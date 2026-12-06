@@ -28,7 +28,7 @@ ask twice, and cut its token use", and come back to a PR.
 | Step | Where | What the user does | What they see |
 |---|---|---|---|
 | 1. Audit (no signup) | Their Claude Code, laptop | `claude mcp add agent-playground …`, then "audit my agent" | `audit.md`: hosts the agent calls, secrets it reads, tools it exposes, model and rough cost per task, risks (keys readable by tools, unbounded loops, no egress limit) |
-| 2. Goals → plan | Same chat | States goals in plain words | Claude Code drafts `.agent-playground/plan.yaml`: 15–30 tasks, 3–6 personas, success criteria, fake service replies, and an adapter for their agent. The user reads it once and approves |
+| 2. Goals → plan | Same chat | States goals in plain words | Claude Code drafts `.agent-playground/plan.yaml`: 15–30 tasks, 3–6 personas (differing in clarity, patience, tone and language, such as an angry customer or someone mixing Hindi and English), success criteria, fake service replies, and an adapter for their agent. The user reads it once and approves |
 | 3. Lab up | Same chat + their terminal | Signs up to Runta, runs `apl key set openai` in their own terminal (the key never goes into chat), sets a budget | A bench computer on Runta boots with their repo, and a board link appears |
 | 4. Go to the cloud | Terminal | Exits and resumes the same session on Runta via Fennec **(M0)**, then closes the laptop | Nothing. That's the point |
 | 5. Rounds | Runta | Opens the board link whenever they like | Task × persona grid filling in, per-round scores, tokens per task, budget used, every transcript |
@@ -119,7 +119,11 @@ Claude Code opens the PR itself with `gh` and the user's own git credentials.
 
 ```yaml
 setup: [npm ci]                              # runs once on the bench
+start:                                       # long-running processes, started before any conversation
+  - { name: db, run: "pg_ctl start -D /var/pg", ready: "pg_isready" }
+  - { name: server, run: "npm run start", ready: "curl -sf localhost:8787/health" }
 adapter: node .agent-playground/adapter.mjs  # speaks the protocol below
+sandbox: { mode: local }                     # none | local | runta | external (see 5.2.1)
 llm:
   - provider: openai                         # openai | anthropic
     host: api.openai.com
@@ -141,6 +145,21 @@ Claude Code writes the adapter in whatever language suits the agent:
 | HTTP agent | Posts each user turn to its endpoint |
 | CLI agent | Runs the command per turn, passing the conversation so far |
 | In-process agent | Imports it directly |
+| Multi-process agent (server, worker, database: Sailor's shape) | Talks to its API. The `start` list brings the stack up on the bench first |
+
+#### 5.2.1 Agents with a sandbox
+
+Many agents run tools in a sandbox (E2B, Daytona, Modal, Docker).
+
+**The condition:** the agent's LLM calls come from its own process, not from inside the sandbox. Sailor meets it: its loop runs in the worker, and the sandbox only runs tools. Agents that meet it are supported in one of three ways:
+
+| `sandbox.mode` | How | Sealed? |
+|---|---|---|
+| `local` | The agent's own local or Docker executor. Tools run on the bench, which is already a sandbox | Fully |
+| `runta` | A small Runta adapter for the agent's sandbox contract (for example Anchor's `SandboxProvider`), so each sandbox is its own Runta computer with an allowlist and key swap | Fully. The sandbox's tokens and network are counted on its own computer |
+| `external` | The provider's host is allowlisted and its key swapped at the gateway | Partly. The key is safe and the agent's LLM tokens are counted, but what runs inside the outside sandbox is out of view. The report says so |
+
+**Unsupported:** an agent whose whole LLM loop runs inside an outside provider's sandbox.
 
 ### 5.3 Bench harness and mocks (`packages/harness`)
 
@@ -215,7 +234,8 @@ The plan stays in the repo, so a re-run after the next change is one command.
 
 ## 6. Data model (`packages/core`)
 
-`Persona { id, name, clarity, expertise, patience, behaviours[], voice }`
+`Persona { id, name, clarity, expertise, patience, tone, language, behaviours[], voice }`
+(tone: calm, warm, curt, angry, anxious; language: a BCP 47 tag or a mix such as "hi+en")
 `Fixture { service, method, path, match?, status, body }`
 `Task { id, title, goal_ids[], opening, hidden_details[], success_criteria[], fixtures[], max_turns?, timeout_s? }`
 `Plan { version, goals[], personas[], tasks[], seed, fresh_per_round, max_rounds, budget_usd, simulator { model }, judge { model } }`
@@ -245,6 +265,7 @@ The plan stays in the repo, so a re-run after the next change is one command.
 
 - Agents that wait on terminal stdin
 - Agents usable only through a UI
+- Agents whose LLM loop runs inside an outside provider's sandbox (5.2.1)
 - Parallel pairs, and one computer per pair
 - Live LLM mocks
 - Hard-coded service hosts
@@ -274,3 +295,4 @@ The plan stays in the repo, so a re-run after the next change is one command.
 | 4 | On the bench, does `execDetached` keep the harness alive, how slow is `exec` per call, and does an allowlisted bench still serve a published port? | Harness talks over the published port instead of `exec` |
 | 5 | Do `llm_usage` events carry timestamps precise enough for per-pair windows, and how late do they arrive? | Pairs get a fixed gap between them, or the adapter reports usage itself |
 | 6 | Does a bench in idle-suspend mode sleep between `exec` calls during a round? | Idle mode is off during rounds and back on afterwards |
+| 7 | Can a Runta VM run Docker (for agents whose `start` list or `local` sandbox needs it)? | Install the stack's processes directly in the VM, or use `sandbox.mode: runta` |
