@@ -28,12 +28,22 @@ describe("Plan", () => {
     expect(parsed.fresh_per_round).toBe(5);
     expect(parsed.max_rounds).toBe(4);
     expect(parsed.personas[0].behaviours).toEqual([]);
+    expect(parsed.personas[0].tone).toBe("calm");
+    expect(parsed.personas[0].language).toBe("en");
     expect(parsed.tasks[0].fixtures[0].status).toBe(200);
   });
 
   it("rejects a task without success criteria", () => {
     const bad = { ...plan, tasks: [{ ...plan.tasks[0], success_criteria: [] }] };
     expect(Plan.safeParse(bad).success).toBe(false);
+  });
+
+  it("accepts single and mixed languages, rejects free text", () => {
+    const withLanguage = (language: string) => ({ ...plan, personas: [{ ...plan.personas[0], tone: "angry", language }] });
+    expect(Plan.safeParse(withLanguage("es")).success).toBe(true);
+    expect(Plan.safeParse(withLanguage("hi+en")).success).toBe(true);
+    expect(Plan.safeParse(withLanguage("pt-BR")).success).toBe(true);
+    expect(Plan.safeParse(withLanguage("Hinglish")).success).toBe(false);
   });
 
   it("rejects ids that aren't lowercase slugs", () => {

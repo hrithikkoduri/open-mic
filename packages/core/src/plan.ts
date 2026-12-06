@@ -10,9 +10,12 @@ export const Persona = z.object({
   clarity: z.enum(["vague", "mixed", "precise"]),
   expertise: z.enum(["novice", "familiar", "expert"]),
   patience: z.enum(["low", "medium", "high"]),
+  tone: z.enum(["calm", "warm", "curt", "angry", "anxious"]).default("calm"),
+  /** BCP 47 tag, or a mix joined with "+", e.g. "es" or "hi+en". */
+  language: z.string().regex(/^[a-z]{2,3}(-[A-Za-z0-9]+)*(\+[a-z]{2,3}(-[A-Za-z0-9]+)*)*$/).default("en"),
   /** e.g. "changes the goal mid-task", "contradicts itself", "pushes for something unsafe", "typos". */
   behaviours: z.array(z.string()).default([]),
-  /** How they write: tone, length, language. */
+  /** How they write beyond tone and language: length, slang, typos. */
   voice: z.string().min(1),
 });
 
