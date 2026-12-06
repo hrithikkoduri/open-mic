@@ -1,0 +1,7 @@
+{
+  "name": "@agent-playground/runner",
+  "private": true,
+  "type": "module",
+  "bin": { "apl": "./src/apl.ts" },
+  "dependencies": { "@agent-playground/core": "*", "@agent-playground/runta": "*" }
+}
