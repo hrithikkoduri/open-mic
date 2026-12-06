@@ -1,0 +1,62 @@
+// What a run produces: transcripts, verdicts, rounds and the lab state the board reads.
+import { z } from "zod";
+
+export const Pair = z.object({ task_id: z.string(), persona_id: z.string(), kind: z.enum(["core", "fresh"]) });
+
+export const Turn = z.object({ role: z.enum(["user", "agent", "step"]), text: z.string(), at: z.iso.datetime() });
+
+export const Verdict = z.object({
+  pass: z.boolean(),
+  reason: z.string(),
+  /** Who caused a failure. Only "agent" failures are fixed in the agent's code. */
+  blame: z.enum(["agent", "simulator", "mock", "harness"]).optional(),
+  evidence: z.array(z.string()).default([]),
+});
+
+export const Usage = z.object({
+  input: z.number().int().min(0),
+  cached: z.number().int().min(0),
+  output: z.number().int().min(0),
+  usd: z.number().min(0),
+});
+
+export const UnmockedCall = z.object({ service: z.string(), method: z.string(), path: z.string(), at: z.iso.datetime() });
+
+export const PairResult = z.object({
+  pair: Pair,
+  status: z.enum(["queued", "running", "judging", "done", "error"]),
+  turns: z.array(Turn),
+  started_at: z.iso.datetime().optional(),
+  ended_at: z.iso.datetime().optional(),
+  end_reason: z.enum(["agent_done", "user_satisfied", "user_gave_up", "max_turns", "timeout", "error"]).optional(),
+  usage: Usage.optional(),
+  unmocked: z.array(UnmockedCall).default([]),
+  verdict: Verdict.optional(),
+});
+
+export const Round = z.object({
+  n: z.number().int().positive(),
+  commit: z.string().optional(),
+  results: z.array(PairResult),
+  core_pass_rate: z.number().min(0).max(1).optional(),
+  fresh_pass_rate: z.number().min(0).max(1).optional(),
+  usd: z.number().min(0).default(0),
+});
+
+export const LabState = z.object({
+  lab_id: z.string(),
+  bench_id: z.string().optional(),
+  board_url: z.string().optional(),
+  status: z.enum(["planning", "ready", "running", "fixing", "over_budget", "done"]),
+  budget: z.object({ limit_usd: z.number().positive(), spent_usd: z.number().min(0) }),
+  rounds: z.array(Round),
+});
+
+export type Pair = z.infer<typeof Pair>;
+export type Turn = z.infer<typeof Turn>;
+export type Verdict = z.infer<typeof Verdict>;
+export type Usage = z.infer<typeof Usage>;
+export type UnmockedCall = z.infer<typeof UnmockedCall>;
+export type PairResult = z.infer<typeof PairResult>;
+export type Round = z.infer<typeof Round>;
+export type LabState = z.infer<typeof LabState>;
