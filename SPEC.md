@@ -287,12 +287,14 @@ The plan stays in the repo, so a re-run after the next change is one command.
 
 ## 11. Open questions (M0 checks)
 
-| # | Question | If no |
-|---|---|---|
-| 1 | Does Fennec move the user's own Claude Code session (history, login, uncommitted changes, MCPs) to Runta? | Claude Code stays on the laptop for the demo, and the memo says lid-closed is untested |
-| 2 | Does our MCP run on Fennec's computer and reach the Runta API? | Same as 1 |
-| 3 | Is Fennec's computer a runtime in the user's Runta account (so we can publish the board port and swap the simulator key there)? | Runner and board move to a third computer we create (a "lab" runtime) |
-| 4 | On the bench, does `execDetached` keep the harness alive, how slow is `exec` per call, and does an allowlisted bench still serve a published port? | Harness talks over the published port instead of `exec` |
-| 5 | Do `llm_usage` events carry timestamps precise enough for per-pair windows, and how late do they arrive? | Pairs get a fixed gap between them, or the adapter reports usage itself |
-| 6 | Does a bench in idle-suspend mode sleep between `exec` calls during a round? | Idle mode is off during rounds and back on afterwards |
-| 7 | Can a Runta VM run Docker (for agents whose `start` list or `local` sandbox needs it)? | Install the stack's processes directly in the VM, or use `sandbox.mode: runta` |
+Results from `probes/m0-bench.ts`, 2026-12-06. Fennec checks are run by the user.
+
+| # | Question | Result | What the design does |
+|---|---|---|---|
+| 1 | Does Fennec move the user's own Claude Code session (history, login, uncommitted changes, MCPs) to Runta? | Pending (user) | If no: Claude Code stays on the laptop for the demo, and the memo says lid-closed is untested |
+| 2 | Does our MCP run on Fennec's computer and reach the Runta API? | Pending (after #1) | Same as #1 |
+| 3 | Is Fennec's computer a runtime in the user's Runta account? | Pending (after Fennec sign-in) | If no: runner and board move to a third computer we create |
+| 4 | Detached harness, `exec` speed, published port with an allowlist | **Yes.** `systemd-run` keeps a process alive (the SDK's `execDetached` doesn't, FRICTION #21). `exec` round-trip is 0.29–0.37 s. The port is served at `https://<port>-<runtime-id>.runta.dev` with the allowlist on | Harness runs as a systemd unit, and the runner talks to it through `exec`. The port URL is public, so the board link carries our own token |
+| 5 | Usage event timestamps and lag | **Precise.** Each `llm_usage` event has `occurred_at_unix_millis` (34 ms after the call ended, by the VM's clock), `payload.timing` (start and end) and `provider_request_id`. All 5 events were visible within 9 s of the last call | Assign tokens to pairs by request timing, or exactly by `provider_request_id`. No gap between pairs is needed |
+| 6 | Does a suspend-mode bench sleep during a round? | **Yes, if nothing calls in.** A busy process doesn't count as activity, so the runtime froze (FRICTION #22). An inbound port request woke it in 8.5 s, and its processes resumed | The bench's idle suspend is off while a round runs and back on afterwards. The board link wakes a suspended bench |
+| 7 | Can a Runta VM run Docker? | **Yes.** Docker 29.10.1 is preinstalled on the Ubuntu 24.04 image, running as root; `hello-world` runs | Multi-process agents can use docker compose in their `start` list |
