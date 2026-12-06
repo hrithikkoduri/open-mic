@@ -2,5 +2,10 @@
   "name": "@agent-playground/runta",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" }
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@runta/runta-sdk": "^0.2.0"
+  }
 }
