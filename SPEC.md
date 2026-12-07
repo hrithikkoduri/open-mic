@@ -30,7 +30,7 @@ ask twice, and cut its token use", and come back to a PR.
 | 1. Audit (no signup) | Their Claude Code, laptop | `claude mcp add agent-playground …`, then "audit my agent" | `audit.md`: hosts the agent calls, secrets it reads, tools it exposes, model and rough cost per task, risks (keys readable by tools, unbounded loops, no egress limit) |
 | 2. Goals → plan | Same chat | States goals in plain words | Claude Code drafts `.agent-playground/plan.yaml`: 15–30 tasks, 3–6 personas (differing in clarity, patience, tone and language, such as an angry customer or someone mixing Hindi and English), success criteria, fake service replies, and an adapter for their agent. The user reads it once and approves |
 | 3. Lab up | Same chat + their terminal | Signs up to Runta, runs `apl key set openai` in their own terminal (the key never goes into chat), sets a budget | A bench computer on Runta boots with their repo, and a board link appears |
-| 4. Go to the cloud | Terminal | Exits and resumes the same session on Runta via Fennec **(M0)**, then closes the laptop | Nothing. That's the point |
+| 4. Go to the cloud | Terminal | Before leaving, `lab_up` puts a working copy of the repo and our MCP on Fennec's cloud computer (§11 #1, #2). The user resumes the same session there with `claude --continue` via Fennec, then closes the laptop | Nothing. That's the point |
 | 5. Rounds | Runta | Opens the board link whenever they like | Task × persona grid filling in, per-round scores, tokens per task, budget used, every transcript |
 | 6. PR | GitHub | Reviews the PR | One commit per round, a final report, and the plan committed as a reusable test suite |
 
@@ -101,7 +101,7 @@ that walks Claude Code through the journey.
 |---|---|---|
 | `scan_repo` | no | Deterministic facts for the audit: LLM SDKs and models used, env vars read, hosts named in the code, tools the agent declares, entry points |
 | `check_plan` | no | Validates `plan.yaml` and `agent-playground.yaml` and returns errors. Lists the core pairs for the seed and the services that have no fixtures |
-| `lab_up` | yes | Creates or reuses the bench, uploads the repo, runs setup, sets the egress allowlist, stub env vars and swap rules, starts the harness, and returns the bench id and the board link. Safe to run twice |
+| `lab_up` | yes | Puts a working copy of the repo on Fennec's computer when it runs there (§11 #1). Creates or reuses the bench, uploads the repo, runs setup, sets the egress allowlist, stub env vars and swap rules, starts the harness, and returns the bench id and the board link. Safe to run twice |
 | `key_status` | yes | Says whether the provider key secret exists. Keys are set with `apl key set` in the user's terminal, never through chat |
 | `try_pair` | yes | Runs one pair now and returns the transcript. Used to debug the adapter and fixtures before a round |
 | `start_round` | yes | Starts round N (core plus fresh pairs) in the detached runner and returns immediately |
@@ -287,13 +287,13 @@ The plan stays in the repo, so a re-run after the next change is one command.
 
 ## 11. Open questions (M0 checks)
 
-Results from `probes/m0-bench.ts`, 2026-12-06. Fennec checks are run by the user.
+Results from `probes/m0-bench.ts` (#4–#7) and the Fennec checks the user ran (#1–#3), 2026-12-06.
 
 | # | Question | Result | What the design does |
 |---|---|---|---|
-| 1 | Does Fennec move the user's own Claude Code session (history, login, uncommitted changes, MCPs) to Runta? | Pending (user) | If no: Claude Code stays on the laptop for the demo, and the memo says lid-closed is untested |
-| 2 | Does our MCP run on Fennec's computer and reach the Runta API? | Pending (after #1) | Same as #1 |
-| 3 | Is Fennec's computer a runtime in the user's Runta account? | Pending (after Fennec sign-in) | If no: runner and board move to a third computer we create |
+| 1 | Does Fennec move the user's own Claude Code session (history, login, uncommitted changes, MCPs) to Runta? | **The session, yes; files and MCPs, no.** The cloud Claude (hostname `runta`) had the history (it recalled the codeword) and the user's subscription with no sign-in. Its folder is `~/.fen/<session>` and is empty: the repo stays on the Mac, and the cloud Claude reaches it over an ssh route Fennec provides (it read the uncommitted ` M notes.txt` there). Local MCP servers are not copied, by design (`internal/setup/native_accounts.go`); claude.ai connectors and plugins are. `claude --continue` started the cloud session but failed to attach with "launch reservation mismatch" (FRICTION #23; `fen attach <session>` works). **Lid closed: yes.** Lid shut 20:39, Mac in deep sleep 20:41–21:01 (`pmset` log); a background loop on the cloud logged 90 ticks with a largest gap of 10 s, and Claude wrote its report at 20:44 | The ssh route to the Mac dies with the lid, so `lab_up` puts a working copy of the repo on Fennec's computer (git clone from the remote, or an upload of the tree) and every later step (rounds, commits, PR) uses that copy. Until the Fennec fix ships, the README says resume with `fen attach` if `--continue` errors |
+| 2 | Does our MCP run on Fennec's computer and reach the Runta API? | **Yes, once installed there.** `claude mcp add -s user …` run inside the cloud Claude wrote to `/root/.local/fennec/native/claude/.claude.json`; a fresh cloud session listed the server as connected (16 tools). The computer's egress is open (denylist, empty) and `api.runta.com` answers it exactly as it answers the Mac | The setup step installs our MCP on the cloud computer as well as the laptop. The Runta token must reach that computer too: open for M3 (a file written by `apl login` there, never through chat) |
+| 3 | Is Fennec's computer a runtime in the user's Runta account? | **Yes.** `GET /v2/runtimes` lists it as "Fennec" (`clean` image), with idle suspend disabled, so it stays up (and bills) with the lid shut | Runner and board run on it; no third computer. The bench is still a separate runtime we create |
 | 4 | Detached harness, `exec` speed, published port with an allowlist | **Yes.** `systemd-run` keeps a process alive (the SDK's `execDetached` doesn't, FRICTION #21). `exec` round-trip is 0.29–0.37 s. The port is served at `https://<port>-<runtime-id>.runta.dev` with the allowlist on | Harness runs as a systemd unit, and the runner talks to it through `exec`. The port URL is public, so the board link carries our own token |
 | 5 | Usage event timestamps and lag | **Precise.** Each `llm_usage` event has `occurred_at_unix_millis` (34 ms after the call ended, by the VM's clock), `payload.timing` (start and end) and `provider_request_id`. All 5 events were visible within 9 s of the last call | Assign tokens to pairs by request timing, or exactly by `provider_request_id`. No gap between pairs is needed |
 | 6 | Does a suspend-mode bench sleep during a round? | **Yes, if nothing calls in.** A busy process doesn't count as activity, so the runtime froze (FRICTION #22). An inbound port request woke it in 8.5 s, and its processes resumed | The bench's idle suspend is off while a round runs and back on afterwards. The board link wakes a suspended bench |
