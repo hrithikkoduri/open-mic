@@ -11,5 +11,5 @@
     "types": ["node"]
   },
   "include": ["packages/*/src/**/*.ts", "probes/**/*.ts"],
-  "exclude": ["packages/board"]
+  "exclude": ["packages/progress-page"]
 }

@@ -1,4 +1,4 @@
-// The board (SPEC §5.6). Its design is mocked and approved before it is built (ROADMAP M7).
+// The progress page (SPEC §5.6). Its design is mocked and approved before it is built (ROADMAP M8).
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 

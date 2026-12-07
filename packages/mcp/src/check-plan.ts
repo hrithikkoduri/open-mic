@@ -1,5 +1,5 @@
 // check_plan, first cut: shape validation of plan.yaml and agent-playground.yaml.
-// Core-pair listing and cross-checks (services without fixtures) come in ROADMAP M5.
+// Core-pair listing and cross-checks (services with no brief) come in ROADMAP M5.
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { AgentConfig, Plan } from "@agent-playground/core";

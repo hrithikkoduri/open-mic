@@ -5,11 +5,11 @@
   "workspaces": ["packages/*"],
   "engines": { "node": ">=22" },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json && tsc -p packages/board/tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p packages/progress-page/tsconfig.json",
     "test": "vitest run",
     "mcp": "tsx packages/mcp/src/server.ts",
     "apl": "tsx packages/runner/src/apl.ts",
-    "board": "npm run dev -w @agent-playground/board"
+    "progress-page": "npm run dev -w @agent-playground/progress-page"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

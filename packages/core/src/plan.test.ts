@@ -5,6 +5,14 @@ const plan = {
   version: 1,
   goals: [{ id: "no-double-ask", text: "Books a meeting without asking the same thing twice" }],
   personas: [{ id: "rushed-pm", name: "Rushed PM", clarity: "vague", expertise: "familiar", patience: "low", voice: "short, lowercase, no greetings" }],
+  services: [
+    {
+      name: "calendar",
+      about: "Team calendar: create and list events",
+      reply_format: '{"id":"evt_1","start":"2026-12-08T09:30:00Z"}',
+      pinned_replies: [{ method: "POST", path: "/events", body: { id: "evt_1" } }],
+    },
+  ],
   tasks: [
     {
       id: "book-standup",
@@ -13,7 +21,7 @@ const plan = {
       opening: "Set up a daily standup with the platform team",
       hidden_details: ["9:30 London time", "skip Fridays"],
       success_criteria: ["Creates one recurring event on weekdays except Friday at 09:30 Europe/London"],
-      fixtures: [{ service: "calendar", method: "POST", path: "/events", body: { id: "evt_1" } }],
+      service_facts: { calendar: "The platform team's calendar is empty on weekday mornings" },
     },
   ],
   seed: 42,
@@ -30,7 +38,8 @@ describe("Plan", () => {
     expect(parsed.personas[0].behaviours).toEqual([]);
     expect(parsed.personas[0].tone).toBe("calm");
     expect(parsed.personas[0].language).toBe("en");
-    expect(parsed.tasks[0].fixtures[0].status).toBe(200);
+    expect(parsed.services[0].pinned_replies[0].status).toBe(200);
+    expect(parsed.tasks[0].service_facts.calendar).toMatch(/empty/);
   });
 
   it("rejects a task without success criteria", () => {

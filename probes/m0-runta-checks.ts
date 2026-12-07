@@ -1,10 +1,10 @@
-// M0 bench probe (SPEC §11 #4–#7). Boots one runtime, checks it, always deletes it.
+// M0 Runta checks (SPEC §11 #4–#7). Boots one runtime, checks it, always deletes it.
 // Prints timings and facts only, never secret values.
 //   #7 Docker inside the VM
 //   #4 execDetached daemon survives; exec round-trip time; published port served with an allowlist on
 //   #5 llm_usage event timestamps and lag
 //   #6 does a busy VM in idle-suspend mode sleep when no exec arrives?
-// Run: npx tsx probes/m0-bench.ts
+// Run: npx tsx probes/m0-runta-checks.ts
 import { execFileSync } from "node:child_process";
 import { Runta, type Runtime } from "@runta/runta-sdk";
 import { runtaRest } from "@agent-playground/runta";
@@ -40,7 +40,7 @@ function urls(node: unknown, found: string[] = []): string[] {
   return found;
 }
 
-const name = `m0-bench-${Date.now().toString(36)}`;
+const name = `m0-checks-${Date.now().toString(36)}`;
 log("boot", "creating", name);
 const rt = await runta.runtimes.create(name, { vcpus: 2, memoryMib: 2048, idleSuspendAfterSecs: IDLE_SECS, ingressSpecs: [{ protocol: "http", runtimePort: 8080 }], timeoutMs: 600_000 });
 log("boot", "ready in", `${((Date.now() - t0) / 1000).toFixed(1)} s`);

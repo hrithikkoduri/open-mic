@@ -2,8 +2,8 @@
 // apl: the user's terminal entry point (SPEC §5.4, §7). Commands land milestone by milestone.
 const commands: Record<string, string> = {
   "key set <provider>": "store a provider key as a Runta secret, read with hidden input (M3)",
-  runner: "run rounds detached on computer A (M6)",
-  board: "serve the board behind a token link (M8)",
+  runner: "run rounds on the primary computer (M6)",
+  "progress-page": "serve the progress page behind a secret-token link (M8)",
 };
 
 const usage = ["usage: apl <command>", "", ...Object.entries(commands).map(([c, d]) => `  ${c.padEnd(20)} ${d}`)].join("\n");

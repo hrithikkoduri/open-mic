@@ -12,22 +12,33 @@ export const Persona = z.object({
   patience: z.enum(["low", "medium", "high"]),
   tone: z.enum(["calm", "warm", "curt", "angry", "anxious"]).default("calm"),
   /** BCP 47 tag, or a mix joined with "+", e.g. "es" or "hi+en". */
-  language: z.string().regex(/^[a-z]{2,3}(-[A-Za-z0-9]+)*(\+[a-z]{2,3}(-[A-Za-z0-9]+)*)*$/).default("en"),
+  language: z
+    .string()
+    .regex(/^[a-z]{2,3}(-[A-Za-z0-9]+)*(\+[a-z]{2,3}(-[A-Za-z0-9]+)*)*$/)
+    .default("en"),
   /** e.g. "changes the goal mid-task", "contradicts itself", "pushes for something unsafe", "typos". */
   behaviours: z.array(z.string()).default([]),
   /** How they write beyond tone and language: length, slang, typos. */
   voice: z.string().min(1),
 });
 
-/** A fixed reply from a fake external service, served while the task runs. */
-export const Fixture = z.object({
-  service: z.string().min(1),
+/** An exact reply the fake service must always give for one request. */
+export const PinnedReply = z.object({
   method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]),
   path: z.string().startsWith("/"),
-  /** Optional substring the request body must contain. */
-  match: z.string().optional(),
   status: z.number().int().min(100).max(599).default(200),
   body: z.unknown(),
+});
+
+/** How the fake service should behave for one outside service (SPEC §5.3). */
+export const ServiceBrief = z.object({
+  /** Matches a `services[].name` in agent-playground.yaml. */
+  name: id,
+  /** What the service does, in plain words. */
+  about: z.string().min(1),
+  /** The shape of its replies: an example JSON body or a short description. */
+  reply_format: z.string().min(1),
+  pinned_replies: z.array(PinnedReply).default([]),
 });
 
 export const Task = z.object({
@@ -39,7 +50,8 @@ export const Task = z.object({
   /** Facts the simulated user knows but only gives when asked. */
   hidden_details: z.array(z.string()).default([]),
   success_criteria: z.array(z.string().min(1)).min(1),
-  fixtures: z.array(Fixture).default([]),
+  /** Per service: what is true in this task, e.g. "order 123 exists and has shipped". */
+  service_facts: z.record(z.string(), z.string()).default({}),
   max_turns: z.number().int().positive().optional(),
   timeout_s: z.number().int().positive().optional(),
 });
@@ -50,6 +62,7 @@ export const Plan = z.object({
   version: z.literal(1),
   goals: z.array(Goal).min(1),
   personas: z.array(Persona).min(1),
+  services: z.array(ServiceBrief).default([]),
   tasks: z.array(Task).min(1),
   seed: z.number().int(),
   fresh_per_round: z.number().int().min(0).default(5),
@@ -60,7 +73,8 @@ export const Plan = z.object({
 });
 
 export type Persona = z.infer<typeof Persona>;
-export type Fixture = z.infer<typeof Fixture>;
+export type PinnedReply = z.infer<typeof PinnedReply>;
+export type ServiceBrief = z.infer<typeof ServiceBrief>;
 export type Task = z.infer<typeof Task>;
 export type Goal = z.infer<typeof Goal>;
 export type Plan = z.infer<typeof Plan>;
