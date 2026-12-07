@@ -1,0 +1,90 @@
+// The harness: a long-running process on the agent computer (started with systemd-run, SPEC §5.3).
+// One JSON request per socket connection, one JSON response back.
+import { randomUUID } from "node:crypto";
+import { mkdirSync, rmSync } from "node:fs";
+import { createServer, type Server } from "node:net";
+import { dirname } from "node:path";
+import type { AgentConfig } from "@agent-playground/core";
+import { Conversation } from "./conversation.ts";
+import { agentEnv } from "./env.ts";
+import type { ActiveTask, FakeService } from "./fake-service.ts";
+import type { z } from "zod";
+import { HarnessRequest, type HarnessResponse } from "./requests.ts";
+
+export interface HarnessOptions {
+  socketPath: string;
+  /** The agent's repo on the agent computer; the adapter runs here. */
+  repoDir: string;
+  config: Pick<AgentConfig, "adapter" | "llm" | "services">;
+  baseEnv?: Record<string, string | undefined>;
+  /** Answers the agent's outside-service calls; its call log comes back on stop. */
+  fakeService?: FakeService;
+  /** The briefs and facts for a task, read fresh from the plan at each start. */
+  loadTask?: (taskId: string) => ActiveTask | undefined;
+}
+
+export interface Harness {
+  server: Server;
+  close(): Promise<void>;
+}
+
+export async function startHarness({ socketPath, repoDir, config, baseEnv = process.env, fakeService, loadTask }: HarnessOptions): Promise<Harness> {
+  const conversations = new Map<string, Conversation>();
+
+  async function handle(raw: string): Promise<HarnessResponse> {
+    let request: z.infer<typeof HarnessRequest>;
+    try {
+      request = HarnessRequest.parse(JSON.parse(raw));
+    } catch (err) {
+      return { ok: false, error: `bad request: ${(err as Error).message}` };
+    }
+    switch (request.op) {
+      case "health":
+        return { ok: true, conversations: conversations.size };
+      case "start": {
+        const id = randomUUID();
+        // Pairs run one at a time, so the fake service follows the latest conversation's task.
+        fakeService?.setTask(loadTask?.(request.task_id) ?? { task_id: request.task_id, briefs: [], facts: {} });
+        conversations.set(id, Conversation.start({ command: config.adapter, cwd: repoDir, env: agentEnv(config, request.task_id, baseEnv) }));
+        return { ok: true, conversation_id: id };
+      }
+      case "send": {
+        const c = conversations.get(request.conversation_id);
+        if (!c) return { ok: false, error: `no conversation ${request.conversation_id}` };
+        return { ok: true, turn: await c.send(request.text, request.timeout_s * 1000) };
+      }
+      case "stop": {
+        const c = conversations.get(request.conversation_id);
+        if (!c) return { ok: false, error: `no conversation ${request.conversation_id}` };
+        conversations.delete(request.conversation_id);
+        return { ok: true, stopped: await c.stop(), service_calls: fakeService?.calls() ?? [] };
+      }
+    }
+  }
+
+  mkdirSync(dirname(socketPath), { recursive: true });
+  rmSync(socketPath, { force: true });
+  const server = createServer((socket) => {
+    let raw = "";
+    socket.setEncoding("utf8");
+    socket.on("data", async (chunk: string) => {
+      raw += chunk;
+      if (!raw.includes("\n")) return;
+      const response = await handle(raw.slice(0, raw.indexOf("\n")));
+      socket.end(JSON.stringify(response) + "\n");
+    });
+    socket.on("error", () => {});
+  });
+  await new Promise<void>((resolve, reject) => server.once("error", reject).listen(socketPath, resolve));
+
+  return {
+    server,
+    async close() {
+      await Promise.all([...conversations.values()].map((c) => c.stop()));
+      conversations.clear();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      await fakeService?.close();
+      rmSync(socketPath, { force: true });
+    },
+  };
+}

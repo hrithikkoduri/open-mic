@@ -1,0 +1,68 @@
+import { execFile } from "node:child_process";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { harnessRequest } from "./client.ts";
+import { startHarness, type Harness } from "./daemon.ts";
+
+const echo = fileURLToPath(new URL("../test-agents/echo.mjs", import.meta.url));
+// macOS limits socket paths to ~104 characters, so keep it short.
+const socketPath = `/tmp/apl-test-${process.pid}.sock`;
+const config = { adapter: `node ${echo}`, llm: [{ provider: "openai" as const, host: "api.openai.com", env: "OPENAI_API_KEY" }], services: [] };
+let harness: Harness;
+
+beforeAll(async () => {
+  harness = await startHarness({ socketPath, repoDir: process.cwd(), config, baseEnv: { PATH: process.env.PATH } });
+});
+afterAll(() => harness.close());
+
+describe("harness over its socket", () => {
+  it("runs a whole conversation: start, send, stop", async () => {
+    expect(await harnessRequest(socketPath, { op: "health" })).toEqual({ ok: true, conversations: 0 });
+    const started = await harnessRequest(socketPath, { op: "start", task_id: "t1" });
+    expect(started.ok).toBe(true);
+    const id = (started as unknown as { conversation_id: string }).conversation_id;
+    const sent = await harnessRequest(socketPath, { op: "send", conversation_id: id, text: "env" });
+    expect(sent).toMatchObject({ ok: true, turn: { ended: "turn_end" } });
+    expect((sent as unknown as { turn: { messages: unknown[] } }).turn.messages[0]).toEqual({ type: "agent", text: "task=t1 key=stub" });
+    expect(await harnessRequest(socketPath, { op: "health" })).toEqual({ ok: true, conversations: 1 });
+    expect(await harnessRequest(socketPath, { op: "stop", conversation_id: id })).toMatchObject({ ok: true, stopped: {} });
+    expect(await harnessRequest(socketPath, { op: "health" })).toEqual({ ok: true, conversations: 0 });
+  });
+
+  it("answers a bad request or unknown conversation with an error, not a crash", async () => {
+    expect(await harnessRequest(socketPath, { op: "send", conversation_id: "nope", text: "hi" })).toEqual({ ok: false, error: "no conversation nope" });
+    expect(await harnessRequest(socketPath, { op: "start" } as never)).toMatchObject({ ok: false, error: expect.stringMatching(/bad request/) });
+  });
+});
+
+describe("apl-harness command", () => {
+  it("serves from a repo's agent-playground.yaml and answers one-shot requests", async () => {
+    const repo = mkdtempSync(join(tmpdir(), "apl-repo-"));
+    writeFileSync(join(repo, "agent-playground.yaml"), `adapter: node ${echo}\nllm:\n  - { provider: openai, host: api.openai.com, env: OPENAI_API_KEY }\n`);
+    const sock = `/tmp/apl-cli-${process.pid}.sock`;
+    const cli = fileURLToPath(new URL("./cli.ts", import.meta.url));
+    const server = execFile("npx", ["tsx", cli, "serve", "--repo", repo, "--socket", sock, "--fake-port", "0"]);
+    try {
+      const run = promisify(execFile);
+      let health = "";
+      for (let i = 0; i < 50 && !health; i++) {
+        health = await run("npx", ["tsx", cli, "health", "--socket", sock]).then(
+          (r) => r.stdout,
+          () => "",
+        );
+        if (!health) await new Promise((r) => setTimeout(r, 200));
+      }
+      expect(JSON.parse(health)).toEqual({ ok: true, conversations: 0 });
+      const { stdout } = await run("npx", ["tsx", cli, "start", '{"task_id":"t9"}', "--socket", sock]);
+      const { conversation_id } = JSON.parse(stdout);
+      const sent = JSON.parse((await run("npx", ["tsx", cli, "send", JSON.stringify({ conversation_id, text: "hi" }), "--socket", sock])).stdout);
+      expect(sent.turn.messages[0]).toEqual({ type: "agent", text: "echo: hi" });
+    } finally {
+      server.kill("SIGTERM");
+    }
+  }, 30_000);
+});
