@@ -1,0 +1,66 @@
+// Which task × persona pairs run in a round (SPEC §5.4). Deterministic from the plan's seed:
+// the same plan always gives the same pairs, so a round can be re-run and compared.
+//   core:  one pair per task, the same every round, personas spread evenly. Scores across rounds compare these.
+//   fresh: new pairs each round, never a core pair and never one an earlier round used. They catch overfitting.
+import type { Plan } from "./plan.ts";
+import type { Pair } from "./results.ts";
+
+type Sampled = Pick<Plan, "seed" | "fresh_per_round"> & { tasks: Array<{ id: string }>; personas: Array<{ id: string }> };
+
+export interface RoundPairs {
+  core: Pair[];
+  fresh: Pair[];
+}
+
+export const pairKey = (p: Pick<Pair, "task_id" | "persona_id">) => `${p.task_id}:${p.persona_id}`;
+
+/** mulberry32: a small, fast seeded generator; plenty for shuffling a few hundred pairs. */
+function random(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffled<T>(items: readonly T[], next: () => number): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(next() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** Ids sorted, so reordering the YAML doesn't change the sample. */
+const ids = (items: Array<{ id: string }>) => items.map((i) => i.id).sort();
+
+/** A separate stream per round, so round 3's fresh pairs don't depend on how many round 2 drew. */
+const roundSeed = (seed: number, round: number) => (seed ^ Math.imul(round, 0x9e3779b1)) >>> 0;
+
+export function corePairs(plan: Sampled): Pair[] {
+  const next = random(plan.seed);
+  const tasks = shuffled(ids(plan.tasks), next);
+  const personas = shuffled(ids(plan.personas), next);
+  return tasks.map((task_id, i) => ({ task_id, persona_id: personas[i % personas.length], kind: "core" }));
+}
+
+/** Pairs for round `round` (1-based). Fresh pairs may be fewer than asked once every pair has been used. */
+export function samplePairs(plan: Sampled, round: number): RoundPairs {
+  if (!Number.isInteger(round) || round < 1) throw new Error(`round must be a positive integer, got ${round}`);
+  const core = corePairs(plan);
+  const used = new Set(core.map(pairKey));
+  const everyPair = ids(plan.tasks).flatMap((task_id) => ids(plan.personas).map((persona_id) => ({ task_id, persona_id })));
+  let fresh: Pair[] = [];
+  for (let r = 1; r <= round; r++) {
+    const pool = everyPair.filter((p) => !used.has(pairKey(p)));
+    fresh = shuffled(pool, random(roundSeed(plan.seed, r)))
+      .slice(0, plan.fresh_per_round)
+      .map((p) => ({ ...p, kind: "fresh" as const }));
+    for (const p of fresh) used.add(pairKey(p));
+  }
+  return { core, fresh };
+}
