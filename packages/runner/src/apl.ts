@@ -1,12 +1,13 @@
 #!/usr/bin/env -S npx tsx
 // apl: the user's terminal entry point (SPEC §5.4, §7). Secrets are typed here, hidden, never in chat.
-import { account, keySecretName, saveRuntaToken } from "@agent-playground/runta";
+import { account, credentialsPath, keySecretName, keyStatus, saveRuntaToken } from "@agent-playground/runta";
 import { Runta } from "@runta/runta-sdk";
 import { readHidden } from "./hidden-input.ts";
 
 const PROVIDERS = ["openai", "anthropic"];
 const commands: Record<string, string> = {
   login: "save your Runta token on this computer (hidden input)",
+  status: "check you're signed in and which LLM keys are stored (never shows values)",
   "key set <provider>": `store an LLM key as a Runta secret (hidden input); provider: ${PROVIDERS.join(" | ")}`,
   runner: "run rounds on the primary computer (M6)",
   "progress-page": "serve the progress page behind a secret-token link (M8)",
@@ -29,9 +30,19 @@ async function keySet(provider: string | undefined) {
   console.log(`Saved as Runta secret "${secret.displayName}". It never goes inside the agent computer; Runta's gateway swaps it in.`);
 }
 
+async function status() {
+  const acct = account(); // throws "run apl login" when there's no token
+  const runtimes = await acct.runta.runtimes.list(); // fails on a bad or revoked token
+  console.log(`Runta: signed in (${process.env.RUNTA_TOKEN ? "token from RUNTA_TOKEN" : `token in ${credentialsPath()}`}); ${runtimes.length} computer(s) in your account`);
+  for (const [provider, id] of Object.entries(await keyStatus(acct, PROVIDERS))) {
+    console.log(`${provider} key: ${id ? `stored (Runta secret "${keySecretName(provider)}")` : `missing; run \`apl key set ${provider}\``}`);
+  }
+}
+
 const [command, sub, arg] = process.argv.slice(2);
 try {
   if (command === "login") await login();
+  else if (command === "status") await status();
   else if (command === "key" && sub === "set") await keySet(arg);
   else if (!command) console.log(usage);
   else {
