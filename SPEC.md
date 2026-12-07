@@ -161,7 +161,7 @@ that walks Claude Code through the journey.
 | `setup_agent_computer` | yes | Creates or reuses the agent computer, uploads the repo, runs setup, starts processes, locks the network, sets stub env and key swaps, starts the harness and fake service. Safe to run twice |
 | `check_key` | yes | Says whether the provider key secret exists. Keys are set with `apl key set` in the user's terminal, never through chat |
 | `try_pair` | yes | Runs one conversation now (scripted lines, or the simulated user from M4) and returns the transcript, fake-service calls and tokens |
-| `move_to_cloud` | yes | Creates the playground computer (or uses Fennec's), installs Claude Code and our MCP, uploads the repo working copy, the conversation and the Runta token, and starts the runner and progress page there |
+| `move_to_cloud` | yes | Creates the playground computer (or uses Fennec's), installs Claude Code and our MCP, uploads the repo working copy and the conversation, stores the Runta token as a Runta secret swapped in for `api.runta.com` (never inside), and starts the runner and progress page there |
 | `start_round` | yes | Starts round N (core plus fresh pairs) in the runner and returns at once |
 | `round_status` | yes | Waits up to N seconds, then returns progress or the round summary |
 | `get_result` | yes | Returns one pair's transcript, verdict, tokens and fake-service calls |
