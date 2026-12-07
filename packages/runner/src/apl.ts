@@ -1,4 +1,3 @@
-#!/usr/bin/env -S npx tsx
 // apl: the user's terminal entry point (SPEC §5.4, §7). Secrets are typed here, hidden, never in chat.
 import { account, credentialsPath, keySecretName, keyStatus, saveRuntaToken } from "@agent-playground/runta";
 import { Runta } from "@runta/runta-sdk";

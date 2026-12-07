@@ -25,6 +25,11 @@ packages/progress-page   the live progress page (Vite + React)
 
 ```bash
 npm install
+npm run build        # dist/apl.mjs (the `apl` command) and dist/apl-harness.mjs
+npm link             # puts `apl` on your PATH
+apl login            # your Runta token, typed hidden; saved to ~/.config/agent-playground/credentials.json (mode 600)
+apl key set openai   # your OpenAI key, typed hidden; stored as a Runta secret, never on your disk
+apl status           # signed in? which keys are stored? (never prints values)
 npm run typecheck
 npm test
 npm run mcp          # start the MCP server on stdio
