@@ -190,7 +190,10 @@ For each pair:
 
 ### 5.5 Budget and tokens
 
-- **Agent tokens:** Runta's `/v2/events` `llm_usage` events (input, cached input, output) for the bench, priced with `core/prices`.
+- **Agent tokens:** Runta's `/v2/events` `llm_usage` events for the bench, put on pairs and priced in `core`:
+  - `usage.ts` splits each event into disjoint buckets (input, cache reads, 5-minute and 1-hour cache writes, output). Runta passes each provider's own counting through: OpenAI's input includes cached tokens, Anthropic's doesn't (FRICTION #25).
+  - Each event goes to a pair exactly by `provider_request_id` when the adapter reports it, otherwise by when the call started (pairs run one at a time). Events that fit no pair are listed in the report, never dropped.
+  - `prices.ts` prices each request on its own, because long-context rates depend on that request's prompt size (Claude Haiku 5.5 above 100K, gpt-5.4 and gpt-5.5 above 272K). Every built-in price names its source page and the date it was read.
   - A project can add prices in `.agent-playground/prices.yaml`; Claude Code looks up unknown models on the web.
   - The runner won't start with an unpriced model.
 - **Simulated user and judge tokens:** from the API responses.
@@ -198,7 +201,7 @@ For each pair:
 - **At 100 %:**
   - The runner removes the LLM hosts from the bench allowlist (takes 1–3 s, FRICTION #3) and stops.
   - Claude Code is not affected, because it's on computer A.
-  - Events arrive about 20 s late, so spending can overshoot by about one pair. The report says so.
+  - Events arrive within about 10 s (M0 #5), so spending can overshoot by about one pair. The report says so.
 
 ### 5.6 Board (`packages/board`)
 

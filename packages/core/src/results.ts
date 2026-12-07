@@ -13,9 +13,12 @@ export const Verdict = z.object({
   evidence: z.array(z.string()).default([]),
 });
 
+/** A pair's agent tokens in disjoint buckets (see usage.ts) and their cost. */
 export const Usage = z.object({
   input: z.number().int().min(0),
-  cached: z.number().int().min(0),
+  cache_read: z.number().int().min(0),
+  cache_write_5m: z.number().int().min(0),
+  cache_write_1h: z.number().int().min(0),
   output: z.number().int().min(0),
   usd: z.number().min(0),
 });

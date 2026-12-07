@@ -3,7 +3,7 @@
 const commands: Record<string, string> = {
   "key set <provider>": "store a provider key as a Runta secret, read with hidden input (M3)",
   runner: "run rounds detached on computer A (M6)",
-  board: "serve the board behind a token link (M7)",
+  board: "serve the board behind a token link (M8)",
 };
 
 const usage = ["usage: apl <command>", "", ...Object.entries(commands).map(([c, d]) => `  ${c.padEnd(20)} ${d}`)].join("\n");
