@@ -1,0 +1,104 @@
+// setup_agent_computer (SPEC §3.1, §5.1): create or reuse the agent computer, put the agent on it,
+// start the harness and fake service, then lock the network. Safe to run twice.
+import type { AgentConfig } from "@agent-playground/core";
+import { agentEnv } from "@agent-playground/harness";
+import { networkPlan, type SecretRule } from "./network.ts";
+import { repoArchive } from "./repo-archive.ts";
+import { mustSh, sh, startUnit, waitUntil, type RuntimeLike } from "./shell.ts";
+
+export const REPO_DIR = "/work/repo";
+export const HARNESS_PATH = "/opt/agent-playground/apl-harness.mjs";
+export const HARNESS_SOCKET = "/run/agent-playground/harness.sock";
+const NODE_VERSION = "v22.12.0";
+
+export interface AgentComputerDeps {
+  /** Finds the agent computer by name or creates it with the SPEC §3.1 settings. */
+  findOrCreate(name: string): Promise<RuntimeLike>;
+  /** PATCH /v2/runtimes/{id}; secret rules aren't in the SDK (FRICTION #7). */
+  patchRuntime(id: string, body: { secret_configuration: SecretRule[] }): Promise<unknown>;
+  /** Secret ids by provider ("openai" → id), from the user's Runta secrets. */
+  secretIds: Record<string, string>;
+  log?: (step: string, detail?: string) => void;
+}
+
+export interface SetupOptions {
+  name: string;
+  repoDir: string;
+  config: AgentConfig;
+  /** The bundled apl-harness (npm run build:harness). */
+  harnessBundle: string;
+}
+
+export interface SetupResult {
+  runtime_id: string;
+  steps: Array<{ step: string; seconds: number }>;
+}
+
+/**
+ * Node isn't on Runta's clean image, and neither is xz (checked 2026-12-07), so take the .tar.gz build.
+ * Installed before the network is locked.
+ */
+export const installNodeCommand = `set -e
+node -v >/dev/null 2>&1 && exit 0
+arch=$(uname -m); case "$arch" in x86_64) a=x64;; aarch64) a=arm64;; *) echo "unsupported arch $arch" >&2; exit 1;; esac
+curl -fsSL -o /tmp/node.tgz https://nodejs.org/dist/${NODE_VERSION}/node-${NODE_VERSION}-linux-$a.tar.gz
+tar -xzf /tmp/node.tgz -C /opt && rm /tmp/node.tgz
+ln -sf /opt/node-${NODE_VERSION}-linux-$a/bin/node /usr/local/bin/node
+node -v`;
+
+export async function setupAgentComputer(deps: AgentComputerDeps, { name, repoDir, config, harnessBundle }: SetupOptions): Promise<SetupResult> {
+  const steps: SetupResult["steps"] = [];
+  const step = async <T>(label: string, run: () => Promise<T>): Promise<T> => {
+    const start = Date.now();
+    deps.log?.(label);
+    const result = await run();
+    steps.push({ step: label, seconds: Math.round((Date.now() - start) / 100) / 10 });
+    return result;
+  };
+  const network = networkPlan(config.llm, deps.secretIds); // fails early if a key is missing
+
+  const rt = await step("find or create the agent computer", () => deps.findOrCreate(name));
+  // Open the network while setting up (setup commands need package registries); it is locked at the end.
+  await step("open the network for setup", async () => {
+    await deps.patchRuntime(rt.id, { secret_configuration: [] });
+    await rt.egress.setPolicy({ mode: "denylist", allowedHosts: [], deniedHosts: [] });
+    await rt.updateIdleSuspendAfterSecs(null);
+  });
+  await step("install Node", () => mustSh(rt, installNodeCommand, 300, "installing Node"));
+  await step("upload the harness", async () => {
+    await mustSh(rt, `mkdir -p ${HARNESS_PATH.replace(/\/[^/]+$/, "")}`);
+    await rt.files.upload(harnessBundle, HARNESS_PATH);
+  });
+  await step("upload the agent's repo", async () => {
+    const archive = repoArchive(repoDir);
+    await rt.files.upload(archive.path, "/tmp/apl-repo.tgz");
+    await mustSh(rt, `rm -rf ${REPO_DIR} && mkdir -p ${REPO_DIR} && tar -xzf /tmp/apl-repo.tgz -C ${REPO_DIR} && rm /tmp/apl-repo.tgz`, 300, "unpacking the repo");
+  });
+  const env = agentEnv(config, "setup", { PATH: "/usr/local/bin:/usr/bin:/bin", HOME: "/root" });
+  for (const command of config.setup) {
+    await step(`setup: ${command}`, () => mustSh(rt, `cd ${REPO_DIR} && ${command}`, 900, `setup command "${command}"`));
+  }
+  for (const proc of config.start) {
+    await step(`start: ${proc.name}`, async () => {
+      await startUnit(rt, `apl-start-${proc.name}`, proc.run, { cwd: REPO_DIR, env });
+      if (proc.ready) await waitUntil(rt, `cd ${REPO_DIR} && ${proc.ready}`, 120, `apl-start-${proc.name}`);
+    });
+  }
+  await step("start the harness and fake service", async () => {
+    await startUnit(rt, "apl-harness", `node ${HARNESS_PATH} serve --repo ${REPO_DIR} --socket ${HARNESS_SOCKET}`, { env: { PATH: env.PATH, HOME: "/root" } });
+    await waitUntil(rt, `node ${HARNESS_PATH} health --socket ${HARNESS_SOCKET}`, 60, "apl-harness");
+  });
+  await step("lock the network", async () => {
+    await deps.patchRuntime(rt.id, { secret_configuration: network.secretRules });
+    await rt.egress.setPolicy({ mode: "allowlist", allowedHosts: network.allowedHosts, deniedHosts: [] });
+    // Rule changes take a few seconds to apply, with no signal (FRICTION #3): wait until a blocked host is blocked.
+    await waitUntil(rt, `test "$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 https://github.com)" = "000"`, 30);
+  });
+  return { runtime_id: rt.id, steps };
+}
+
+/** Is the network locked as planned? Used by setup_agent_computer's report and the M3 proof. */
+export async function checkLocked(rt: RuntimeLike, allowedHost: string) {
+  const code = async (url: string) => (await sh(rt, `curl -s -o /dev/null -w '%{http_code}' --max-time 10 ${url}`, 30)).out.trim();
+  return { blocked: await code("https://github.com"), allowed: await code(`https://${allowedHost}`) };
+}

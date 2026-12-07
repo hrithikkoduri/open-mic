@@ -6,6 +6,10 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@runta/runta-sdk": "^0.2.0"
+    "@runta/runta-sdk": "^0.2.0",
+    "@agent-playground/core": "*",
+    "@agent-playground/harness": "*",
+    "yaml": "^2.9.1",
+    "esbuild": "^0.28.2"
   }
 }

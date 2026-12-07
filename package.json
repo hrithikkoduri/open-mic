@@ -2,19 +2,25 @@
   "name": "agent-playground",
   "private": true,
   "type": "module",
-  "workspaces": ["packages/*"],
-  "engines": { "node": ">=22" },
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && tsc -p packages/progress-page/tsconfig.json",
     "test": "vitest run",
     "mcp": "tsx packages/mcp/src/server.ts",
     "apl": "tsx packages/runner/src/apl.ts",
-    "progress-page": "npm run dev -w @agent-playground/progress-page"
+    "progress-page": "npm run dev -w @agent-playground/progress-page",
+    "build:harness": "esbuild packages/harness/src/cli.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/apl-harness.mjs --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\""
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "esbuild": "^0.28.2"
   }
 }
