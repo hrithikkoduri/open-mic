@@ -285,7 +285,8 @@ The PR body and `AGENT_PLAYGROUND_REPORT.md` give the score per round (core and 
 
 - No key is ever pasted into chat. `apl login` (Runta token) and `apl key set` (provider key) read from the terminal with hidden input.
 - Provider keys become Runta secrets. The agent computer gets `stub` values plus gateway swaps, never Runta's `environment` secrets, which put the **real** value in the VM (FRICTION #12, #18).
-- The Runta token reaches the playground computer as a file written by `move_to_cloud` from the laptop's `apl` config, never through chat.
+- **Runta token on the laptop:** a file only the user can read (`~/.config/agent-playground/credentials.json`, mode 600). It can't be a Runta secret there: Runta secrets are write-only, and reading anything from Runta needs the token first.
+- **Runta token on the playground computer:** never inside it. `move_to_cloud` stores it as the Runta secret `agent-playground-runta`, and the playground computer gets a swap rule for `api.runta.com`: it sends "stub", Runta's gateway puts in the real token. Tested 2026-12-07: without the rule, "stub" got 401; with it, 200; the computer held no token.
 - This repo commits no credentials. `.env.example` lists names only.
 
 ## 8. Real vs faked (for the memo)
@@ -330,4 +331,5 @@ From `probes/m0-runta-checks.ts` (#4–#7) and the Fennec checks the user ran (#
 ### Still to verify (before the milestone that needs it)
 
 - `apl connect`: a terminal into a Runta computer from the laptop (Runta's ssh support), and Claude Code's sign-in from there (M10).
+- ~~Runta's gateway swapping a secret on calls to `api.runta.com`~~: works (§7).
 - GitHub push from the playground computer for the PR (M10).
