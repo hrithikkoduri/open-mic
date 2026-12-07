@@ -5,10 +5,18 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { checkPlan } from "./check-plan.ts";
+import { registerAgentComputerTools } from "./agent-computer-tools.ts";
 
 const server = new McpServer(
   { name: "agent-playground", version: "0.0.1" },
-  { instructions: "Agent Playground tests the user's agent against simulated users on Runta. Tools are added milestone by milestone; see ROADMAP.md." },
+  {
+    instructions: [
+      "Agent Playground tests the user's agent against simulated users on Runta.",
+      "The agent runs on a separate, locked-down Runta computer (the agent computer); its LLM key never goes inside it.",
+      "Never ask for or accept API keys or tokens in chat: the user runs `apl login` and `apl key set <provider>` in their own terminal.",
+      "Order: check_plan → check_key → setup_agent_computer → try_pair. shutdown_computers deletes the agent computer.",
+    ].join(" "),
+  },
 );
 
 server.registerTool(
@@ -24,5 +32,7 @@ server.registerTool(
     return { content: [{ type: "text", text }], isError: !result.ok };
   },
 );
+
+registerAgentComputerTools(server);
 
 await server.connect(new StdioServerTransport());

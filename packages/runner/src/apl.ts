@@ -1,16 +1,44 @@
 #!/usr/bin/env -S npx tsx
-// apl: the user's terminal entry point (SPEC §5.4, §7). Commands land milestone by milestone.
+// apl: the user's terminal entry point (SPEC §5.4, §7). Secrets are typed here, hidden, never in chat.
+import { account, keySecretName, saveRuntaToken } from "@agent-playground/runta";
+import { Runta } from "@runta/runta-sdk";
+import { readHidden } from "./hidden-input.ts";
+
+const PROVIDERS = ["openai", "anthropic"];
 const commands: Record<string, string> = {
-  "key set <provider>": "store a provider key as a Runta secret, read with hidden input (M3)",
+  login: "save your Runta token on this computer (hidden input)",
+  "key set <provider>": `store an LLM key as a Runta secret (hidden input); provider: ${PROVIDERS.join(" | ")}`,
   runner: "run rounds on the primary computer (M6)",
   "progress-page": "serve the progress page behind a secret-token link (M8)",
 };
-
 const usage = ["usage: apl <command>", "", ...Object.entries(commands).map(([c, d]) => `  ${c.padEnd(20)} ${d}`)].join("\n");
-const [command] = process.argv.slice(2);
-if (command) {
-  console.error(`apl ${command}: not built yet\n\n${usage}`);
+
+async function login() {
+  const token = await readHidden("Runta token (from the Runta dashboard; not shown): ");
+  if (!token) throw new Error("no token entered");
+  const runtimes = await new Runta({ token }).runtimes.list(); // fails on a bad token
+  saveRuntaToken(token);
+  console.log(`Signed in. Your account has ${runtimes.length} Runta computer(s).`);
+}
+
+async function keySet(provider: string | undefined) {
+  if (!provider || !PROVIDERS.includes(provider)) throw new Error(`usage: apl key set <${PROVIDERS.join("|")}>`);
+  const value = await readHidden(`${provider} API key (not shown): `);
+  if (!value) throw new Error("no key entered");
+  const secret = await account().runta.secrets.set(keySecretName(provider), value);
+  console.log(`Saved as Runta secret "${secret.displayName}". It never goes inside the agent computer; Runta's gateway swaps it in.`);
+}
+
+const [command, sub, arg] = process.argv.slice(2);
+try {
+  if (command === "login") await login();
+  else if (command === "key" && sub === "set") await keySet(arg);
+  else if (!command) console.log(usage);
+  else {
+    console.error(`apl ${command}: not built yet\n\n${usage}`);
+    process.exitCode = 1;
+  }
+} catch (err) {
+  console.error(`apl: ${(err as Error).message}`);
   process.exitCode = 1;
-} else {
-  console.log(usage);
 }
