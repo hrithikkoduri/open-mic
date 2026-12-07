@@ -16,7 +16,7 @@ Status: scaffold. See the roadmap for what works.
 packages/core      contracts: plan, agent config, adapter protocol, results (zod)
 packages/runta     Runta REST client for what the SDK doesn't wrap
 packages/mcp       MCP server plugged into the user's Claude Code
-packages/harness   on the test computer: harness, adapter turns, fake service
+packages/harness   on the agent computer: harness, adapter turns, fake service
 packages/runner    `apl` CLI and the round runner
 packages/progress-page   the live progress page (Vite + React)
 ```
