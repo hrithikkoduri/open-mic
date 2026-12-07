@@ -14,7 +14,7 @@ const server = new McpServer(
 server.registerTool(
   "check_plan",
   {
-    title: "Check the lab plan",
+    title: "Check the playground plan",
     description: "Validate .agent-playground/plan.yaml and agent-playground.yaml in the repo. Returns every problem found, or ok.",
     inputSchema: { repo: z.string().describe("Absolute path to the user's repo root").optional() },
   },

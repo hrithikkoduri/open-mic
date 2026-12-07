@@ -17,10 +17,10 @@ Every other section uses these words and only these.
 | Term | Meaning |
 |---|---|
 | **Agent** | The user's AI agent being tested, in the user's own repo |
-| **Primary computer** | Where the user's Claude Code, our MCP, the runner and the progress page run. The laptop while planning; a Runta computer once the lab moves to the cloud |
+| **Primary computer** | Where the user's Claude Code, our MCP, the runner and the progress page run. The laptop while planning; a Runta computer once the playground moves to the cloud |
 | **Playground computer** | The primary computer we create on Runta for the user (the default) |
 | **Test computer** | A separate, locked-down Runta computer where the agent runs during tests |
-| **Lab** | One whole test-and-fix effort on one agent: a plan, then rounds, then a PR |
+| **Playground** | One whole test-and-fix effort on one agent: a plan, then rounds, then a PR |
 | **Round** | One pass over a set of pairs, followed by fixes and one commit |
 | **Task** | Something a user wants from the agent, such as "change my seat" |
 | **Persona** | A kind of simulated user: how clear, patient, expert they are, their tone and language |
@@ -36,7 +36,7 @@ Every other section uses these words and only these.
 | **Adapter** | A small script in the user's repo that passes messages between our harness and the agent |
 | **Harness** | Our program on the test computer that starts the adapter and passes turns back and forth |
 | **Runner** | Our program on the primary computer that runs rounds: simulated user, harness calls, judge, tokens |
-| **Progress page** | A web page showing a lab's rounds, scores, tokens, cost and transcripts |
+| **Progress page** | A web page showing a playground's rounds, scores, tokens, cost and transcripts |
 
 ## 1. Who it is for and the trigger
 
@@ -59,7 +59,7 @@ ask twice, and cut its token use", and come back to a PR.
 |---|---|---|---|
 | 1. Audit (no signup) | Their Claude Code, laptop | `claude mcp add agent-playground …`, then "audit my agent" | `audit.md`: outside services the agent calls, secrets it reads, tools it exposes, model and rough cost per task, risks |
 | 2. Goals → plan | Same chat | States goals in plain words | Claude Code drafts `.agent-playground/plan.yaml`: 15–30 tasks, 3–6 personas, success criteria, service briefs, and an adapter. The user reads it once and approves |
-| 3. Lab up | Same chat + their terminal | Signs up to Runta; runs `apl login` and `apl key set openai` in their own terminal (keys never go into chat); sets a budget | The test computer boots with their repo; `try_pair` shows a first conversation |
+| 3. Test computer up | Same chat + their terminal | Signs up to Runta; runs `apl login` and `apl key set openai` in their own terminal (keys never go into chat); sets a budget | The test computer boots with their repo; `try_pair` shows a first conversation |
 | 4. Go to the cloud | Same chat + terminal | Says "move this to the cloud". Then runs `apl connect` and closes the laptop | The playground computer is created with the repo, our MCP and this conversation. `apl connect` opens Claude Code there, on the same conversation |
 | 5. Rounds | Runta | Opens the progress page link whenever they like | Task × persona grid filling in, scores per round, tokens per task, budget used, every transcript |
 | 6. PR | GitHub | Reviews the PR | One commit per round, a final report, and the plan committed as a reusable test suite |
@@ -97,15 +97,15 @@ only validate, seed, run, count, cut off spending, and commit when told.
 
 | Setting | Primary computer (playground computer) | Test computer |
 |---|---|---|
-| Created by | `move_to_cloud` | `lab_up` |
+| Created by | `move_to_cloud` | `setup_test_computer` |
 | Image | `clean` (Ubuntu 24.04, Docker preinstalled) | `clean` |
 | Network out | Open (Claude Code needs Anthropic, GitHub, npm) | Allowlist: the agent's LLM hosts only |
 | Secret swap | None. Claude Code signs in itself | One rule per LLM host: the VM sends "stub", Runta's gateway puts in the real key |
 | Env vars | — | `<KEY>=stub`, fake-service URLs, `APL_TASK_ID` |
 | Token saving (JSON arrays, logs, search results, git diffs) | Off | Off: it would change what the agent sends |
 | Tool I/O capture, session content capture | Off | Off |
-| Idle sleep | Off while a lab runs | Off during a round, on between rounds (5 min). A sleeping computer freezes a running test (M0 #6) |
-| Auto shutdown / delete | Off; `lab_down` deletes it | Off; `lab_down` deletes it |
+| Idle sleep | Off while a playground runs | Off during a round, on between rounds (5 min). A sleeping computer freezes a running test (M0 #6) |
+| Auto shutdown / delete | Off; `shutdown_computers` deletes it | Off; `shutdown_computers` deletes it |
 | Public port | One, for the progress page | None; reached through Runta `exec` |
 | Size | 2 vCPU, 4 GB | 2 vCPU, 4 GB; changeable in `agent-playground.yaml` |
 
@@ -143,7 +143,7 @@ port) need the user's yes.
 5. **The judge gives every failure a blame:** `agent`, `simulator` (the persona broke character or misled), `fake_service` (a wrong or missing reply) or `harness`. Only `agent` failures are fixed in the agent's code. The others are fixed in the plan.
 6. **One commit per round, through a tool.** `commit_round` refuses a second commit for the same round, so the PR history reads as rounds.
 7. **The simulated user and the judge use a cheap model on the user's own key.** It counts against the same budget. Their tokens come from the API responses, apart from the agent's.
-8. **The user's agent stays theirs.** The lab adds an adapter file and an `agent-playground.yaml`, both written by Claude Code and committed in the PR.
+8. **The user's agent stays theirs.** The playground adds an adapter file and an `agent-playground.yaml`, both written by Claude Code and committed in the PR.
 9. **Agent Playground is standalone.** Fennec is a host option (§3.2), not a requirement.
 
 ## 5. Components
@@ -151,23 +151,23 @@ port) need the user's yes.
 ### 5.1 MCP server (`packages/mcp`)
 
 Installed with one command: `claude mcp add agent-playground -- npx agent-playground-mcp`.
-It ships an `instructions` text and a prompt (`/mcp__agent-playground__lab`)
+It ships an `instructions` text and a prompt (`/mcp__agent-playground__start`)
 that walks Claude Code through the journey.
 
 | Tool | Needs Runta | What it does |
 |---|---|---|
 | `scan_repo` | no | Facts for the audit: LLM SDKs and models, env vars read, hosts named in the code, declared tools, entry points |
 | `check_plan` | no | Validates `plan.yaml` and `agent-playground.yaml`. Lists the core pairs for the seed, and services with no brief |
-| `lab_up` | yes | Creates or reuses the test computer, uploads the repo, runs setup, starts processes, locks the network, sets stub env and key swaps, starts the harness and fake service. Safe to run twice |
-| `key_status` | yes | Says whether the provider key secret exists. Keys are set with `apl key set` in the user's terminal, never through chat |
+| `setup_test_computer` | yes | Creates or reuses the test computer, uploads the repo, runs setup, starts processes, locks the network, sets stub env and key swaps, starts the harness and fake service. Safe to run twice |
+| `check_key` | yes | Says whether the provider key secret exists. Keys are set with `apl key set` in the user's terminal, never through chat |
 | `try_pair` | yes | Runs one conversation now (scripted lines, or the simulated user from M4) and returns the transcript, fake-service calls and tokens |
 | `move_to_cloud` | yes | Creates the playground computer (or uses Fennec's), installs Claude Code and our MCP, uploads the repo working copy, the conversation and the Runta token, and starts the runner and progress page there |
 | `start_round` | yes | Starts round N (core plus fresh pairs) in the runner and returns at once |
 | `round_status` | yes | Waits up to N seconds, then returns progress or the round summary |
 | `get_result` | yes | Returns one pair's transcript, verdict, tokens and fake-service calls |
 | `commit_round` | no | Commits staged changes as round N (one per round) and syncs the repo to the test computer |
-| `lab_report` | no | Writes the final report data. Claude Code writes the prose |
-| `lab_down` | yes | Deletes the test computer (and the playground computer when asked) |
+| `write_report` | no | Writes the final report data. Claude Code writes the prose |
+| `shutdown_computers` | yes | Deletes the test computer (and the playground computer when asked) |
 
 Claude Code opens the PR itself with `gh` and the user's own git credentials.
 
@@ -250,7 +250,7 @@ After the round: put Runta's usage events on pairs and price them; have the judg
 
 A static page that reads `state.json`, served by the runner on the primary computer's public port behind a link with a secret token.
 
-- **Header:** lab name, status, current round, budget meter, core and fresh pass rates.
+- **Header:** playground name, status, current round, budget meter, core and fresh pass rates.
 - **Round cards:** score, tokens per task, cost and commit per round.
 - **Grid:** tasks × personas, coloured pass / fail / running / blamed-elsewhere.
 - **Pair view:** the transcript as a chat, the persona, the verdict and blame, tokens, and fake-service calls.
@@ -259,7 +259,7 @@ The design gets a mock for approval before it's built.
 
 ### 5.7 Audit (no signup)
 
-`scan_repo` gathers the facts and Claude Code writes `.agent-playground/audit.md`. It runs locally with no Runta account and ends with what the lab would check.
+`scan_repo` gathers the facts and Claude Code writes `.agent-playground/audit.md`. It runs locally with no Runta account and ends with what the playground would check.
 
 ### 5.8 Final report and PR
 
@@ -277,7 +277,7 @@ The PR body and `AGENT_PLAYGROUND_REPORT.md` give the score per round (core and 
 `Verdict { pass, reason, blame: agent|simulator|fake_service|harness, evidence[] }`
 `PairResult { pair, status, turns[], started_at, ended_at, usage { input, cache_read, cache_write_5m, cache_write_1h, output, usd }, service_calls[], verdict? }`
 `Round { n, commit?, results[], core_pass_rate, fresh_pass_rate, usd }`
-`LabState { lab_id, test_computer_id, primary_computer_id, progress_url, status, budget { limit_usd, spent_usd }, rounds[] }`
+`PlaygroundState { playground_id, test_computer_id, primary_computer_id, progress_url, status, budget { limit_usd, spent_usd }, rounds[] }`
 
 ## 7. Credentials
 
@@ -307,9 +307,9 @@ The PR body and `AGENT_PLAYGROUND_REPORT.md` give the score per round (core and 
 
 ## 10. Growth loop and signals
 
-**Loop:** the free audit gets the agent's code read → the lab needs Runta → the PR lands in a repo the team reviews, with the report and a progress page link → reviewers run the audit on their own agents → the plan stays in the repo, so every later change is a reason to run it again.
+**Loop:** the free audit gets the agent's code read → the playground needs Runta → the PR lands in a repo the team reviews, with the report and a progress page link → reviewers run the audit on their own agents → the plan stays in the repo, so every later change is a reason to run it again.
 
-**Signals:** audit → `lab_up` conversion; the share of PRs merged; the core pass-rate lift per lab.
+**Signals:** audit → `setup_test_computer` conversion; the share of PRs merged; the core pass-rate lift per playground.
 
 ## 11. M0 results
 

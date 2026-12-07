@@ -1,4 +1,4 @@
-// What a run produces: transcripts, verdicts, rounds and the lab state the progress page reads.
+// What a run produces: transcripts, verdicts, rounds and the playground state the progress page reads.
 import { z } from "zod";
 
 export const Pair = z.object({ task_id: z.string(), persona_id: z.string(), kind: z.enum(["core", "fresh"]) });
@@ -54,8 +54,8 @@ export const Round = z.object({
   usd: z.number().min(0).default(0),
 });
 
-export const LabState = z.object({
-  lab_id: z.string(),
+export const PlaygroundState = z.object({
+  playground_id: z.string(),
   test_computer_id: z.string().optional(),
   primary_computer_id: z.string().optional(),
   progress_url: z.string().optional(),
@@ -71,4 +71,4 @@ export type Usage = z.infer<typeof Usage>;
 export type ServiceCall = z.infer<typeof ServiceCall>;
 export type PairResult = z.infer<typeof PairResult>;
 export type Round = z.infer<typeof Round>;
-export type LabState = z.infer<typeof LabState>;
+export type PlaygroundState = z.infer<typeof PlaygroundState>;

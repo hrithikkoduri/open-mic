@@ -6,7 +6,7 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <main>
       <h1>Agent Playground</h1>
-      <p>No lab yet.</p>
+      <p>No playground yet.</p>
     </main>
   </StrictMode>,
 );
