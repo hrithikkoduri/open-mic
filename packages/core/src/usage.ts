@@ -73,7 +73,7 @@ export function normalizeUsage(event: UsageEvent): NormalizedUsage {
   throw new Error(`event ${event.id}: unknown API "${api}", token counting rules not checked`);
 }
 
-/** When a pair ran on the test computer (by its clock), and any provider request ids its adapter reported. */
+/** When a pair ran on the agent computer (by its clock), and any provider request ids its adapter reported. */
 export interface PairWindow {
   key: string;
   start_ms: number;
@@ -94,7 +94,7 @@ export interface Assignment {
 /**
  * Put each usage event on the pair that caused it: exactly by provider request id when the adapter reported one,
  * otherwise by when the call started. Pairs run one at a time, so windows don't overlap; `slackMs` absorbs the
- * small gap between the test computer's clock and the gateway's (34 ms in M0). Events that fit no pair, or more than one,
+ * small gap between the agent computer's clock and the gateway's (34 ms in M0). Events that fit no pair, or more than one,
  * are returned, never dropped.
  */
 export function assignUsage(events: UsageEvent[], windows: PairWindow[], slackMs = 500): Assignment {

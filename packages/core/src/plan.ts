@@ -70,6 +70,8 @@ export const Plan = z.object({
   budget_usd: z.number().positive(),
   simulator: z.object({ model: z.string().min(1) }),
   judge: z.object({ model: z.string().min(1) }),
+  /** Writes fake-service replies. Defaults to the simulator's model. */
+  fake_service: z.object({ model: z.string().min(1) }).optional(),
 });
 
 export type Persona = z.infer<typeof Persona>;

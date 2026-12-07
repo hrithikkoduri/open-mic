@@ -5,7 +5,7 @@ import { assignUsage, normalizeUsage, totalTokens, UsageEvent, type PairWindow }
 const openai = (id: string, startedAt: number, requestId = `req_${id}`) =>
   UsageEvent.parse({
     id,
-    runtime_id: "test-computer",
+    runtime_id: "agent-computer",
     kind: "llm_usage",
     occurred_at_unix_millis: startedAt + 1000,
     payload: {
@@ -20,7 +20,7 @@ const openai = (id: string, startedAt: number, requestId = `req_${id}`) =>
 
 const anthropic = UsageEvent.parse({
   id: "a1",
-  runtime_id: "test-computer",
+  runtime_id: "agent-computer",
   kind: "llm_usage",
   occurred_at_unix_millis: 5_000,
   payload: {

@@ -68,6 +68,7 @@ export const PRICES: PriceTable = {
   "gpt-5.4-mini": openai(0.75, 0.075, 4.5),
   "gpt-5.4-nano": openai(0.2, 0.02, 1.25),
   "gpt-5.5": openai(5, 0.5, 30, [10, 1, 45]),
+  "gpt-4.1-mini": openai(0.4, 0.1, 1.6),
 };
 
 /** The built-in table with a project's overrides on top. Overrides are validated. */

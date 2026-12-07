@@ -1,9 +1,9 @@
-// agent-playground.yaml in the user's repo: how to set up and talk to their agent on the test computer.
+// agent-playground.yaml in the user's repo: how to set up and talk to their agent on the agent computer.
 import { z } from "zod";
 
 export const LlmProvider = z.object({
   provider: z.enum(["openai", "anthropic"]),
-  /** The only hosts the test computer may reach. */
+  /** The only hosts the agent computer may reach. */
   host: z.string().min(1),
   /** Env var the agent reads its key from; set to "stub" in the VM and swapped at Runta's gateway. */
   env: z.string().regex(/^[A-Z_][A-Z0-9_]*$/),
@@ -15,7 +15,7 @@ export const Service = z.object({
   env: z.record(z.string(), z.string()).default({}),
 });
 
-/** A long-running process started on the test computer before any conversation (server, worker, database). */
+/** A long-running process started on the agent computer before any conversation (server, worker, database). */
 export const StartProcess = z.object({
   name: z.string().min(1),
   run: z.string().min(1),

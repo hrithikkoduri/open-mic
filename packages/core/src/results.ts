@@ -56,7 +56,7 @@ export const Round = z.object({
 
 export const PlaygroundState = z.object({
   playground_id: z.string(),
-  test_computer_id: z.string().optional(),
+  agent_computer_id: z.string().optional(),
   primary_computer_id: z.string().optional(),
   progress_url: z.string().optional(),
   status: z.enum(["planning", "ready", "running", "fixing", "over_budget", "done"]),
