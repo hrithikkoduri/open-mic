@@ -3,10 +3,40 @@
 Test your AI agent against simulated users, fix what fails, and get a PR.
 It runs on Runta, and your own Claude Code does the thinking.
 
-Status: draft for approval, 2026-12-06. Anything marked **(M0)** is not yet
-verified and has a fallback; see "Open questions" at the end.
+Agent Playground is its own product. It works with any Runta account on its
+own; Fennec is an optional way in (§3.2).
+
+Status: draft, 2026-12-07. M0 results are in §11.
 
 ---
+
+## Glossary
+
+Every other section uses these words and only these.
+
+| Term | Meaning |
+|---|---|
+| **Agent** | The user's AI agent being tested, in the user's own repo |
+| **Primary computer** | Where the user's Claude Code, our MCP, the runner and the progress page run. The laptop while planning; a Runta computer once the lab moves to the cloud |
+| **Playground computer** | The primary computer we create on Runta for the user (the default) |
+| **Test computer** | A separate, locked-down Runta computer where the agent runs during tests |
+| **Lab** | One whole test-and-fix effort on one agent: a plan, then rounds, then a PR |
+| **Round** | One pass over a set of pairs, followed by fixes and one commit |
+| **Task** | Something a user wants from the agent, such as "change my seat" |
+| **Persona** | A kind of simulated user: how clear, patient, expert they are, their tone and language |
+| **Pair** | One task done by one persona, such as "change my seat" × "angry customer" |
+| **Core pair** | A pair that runs in every round, so scores compare across rounds |
+| **Fresh pair** | A pair that runs in one round only, so fixes can't just target the core pairs |
+| **Simulated user** | A cheap LLM playing a persona in a pair |
+| **Judge** | A cheap LLM that grades each pair: pass or fail, why, and who is to blame |
+| **Outside service** | Anything the agent calls besides its LLM: an orders API, a calendar, a database |
+| **Fake service** | A server on the test computer that answers the agent's calls to outside services |
+| **Service brief** | Claude Code's description of one outside service: what it does and its reply format. The fake service answers from it |
+| **Recorded reply** | A fake-service reply saved the first time and replayed in later rounds |
+| **Adapter** | A small script in the user's repo that passes messages between our harness and the agent |
+| **Harness** | Our program on the test computer that starts the adapter and passes turns back and forth |
+| **Runner** | Our program on the primary computer that runs rounds: simulated user, harness calls, judge, tokens |
+| **Progress page** | A web page showing a lab's rounds, scores, tokens, cost and transcripts |
 
 ## 1. Who it is for and the trigger
 
@@ -27,67 +57,94 @@ ask twice, and cut its token use", and come back to a PR.
 
 | Step | Where | What the user does | What they see |
 |---|---|---|---|
-| 1. Audit (no signup) | Their Claude Code, laptop | `claude mcp add agent-playground …`, then "audit my agent" | `audit.md`: hosts the agent calls, secrets it reads, tools it exposes, model and rough cost per task, risks (keys readable by tools, unbounded loops, no egress limit) |
-| 2. Goals → plan | Same chat | States goals in plain words | Claude Code drafts `.agent-playground/plan.yaml`: 15–30 tasks, 3–6 personas (differing in clarity, patience, tone and language, such as an angry customer or someone mixing Hindi and English), success criteria, fake service replies, and an adapter for their agent. The user reads it once and approves |
-| 3. Lab up | Same chat + their terminal | Signs up to Runta, runs `apl key set openai` in their own terminal (the key never goes into chat), sets a budget | A bench computer on Runta boots with their repo, and a board link appears |
-| 4. Go to the cloud | Terminal | Before leaving, `lab_up` puts a working copy of the repo and our MCP on Fennec's cloud computer (§11 #1, #2). The user resumes the same session there with `claude --continue` via Fennec, then closes the laptop | Nothing. That's the point |
-| 5. Rounds | Runta | Opens the board link whenever they like | Task × persona grid filling in, per-round scores, tokens per task, budget used, every transcript |
+| 1. Audit (no signup) | Their Claude Code, laptop | `claude mcp add agent-playground …`, then "audit my agent" | `audit.md`: outside services the agent calls, secrets it reads, tools it exposes, model and rough cost per task, risks |
+| 2. Goals → plan | Same chat | States goals in plain words | Claude Code drafts `.agent-playground/plan.yaml`: 15–30 tasks, 3–6 personas, success criteria, service briefs, and an adapter. The user reads it once and approves |
+| 3. Lab up | Same chat + their terminal | Signs up to Runta; runs `apl login` and `apl key set openai` in their own terminal (keys never go into chat); sets a budget | The test computer boots with their repo; `try_pair` shows a first conversation |
+| 4. Go to the cloud | Same chat + terminal | Says "move this to the cloud". Then runs `apl connect` and closes the laptop | The playground computer is created with the repo, our MCP and this conversation. `apl connect` opens Claude Code there, on the same conversation |
+| 5. Rounds | Runta | Opens the progress page link whenever they like | Task × persona grid filling in, scores per round, tokens per task, budget used, every transcript |
 | 6. PR | GitHub | Reviews the PR | One commit per round, a final report, and the plan committed as a reusable test suite |
 
 ## 3. Architecture
 
 ```
- ┌───────────────────────────── computer A: the user's Claude Code ─────────────────────────────┐
- │  laptop during the audit and plan; Fennec's Runta cloud computer for the rounds (M0)         │
- │                                                                                              │
- │  Claude Code (the user's own session, own login)                                             │
- │     │  reasons: writes plan, adapter, fixtures; reads failures; fixes code; opens the PR     │
- │     ▼                                                                                        │
- │  agent-playground MCP  ── enforces: schema, seeded pairs, budget, one commit per round       │
- │     │                                                                                        │
- │  runner (detached)  ── simulated-user LLM + judge LLM, writes state.json                     │
- │     │                                                                                        │
- │  board server (published port, token in the link)                                            │
- └─────┼────────────────────────────────────────────────────────────────────────────────────────┘
+ ┌──────────────── primary computer (laptop while planning → playground computer on Runta) ───────────────┐
+ │  Claude Code (the user's own login and conversation)                                                   │
+ │     │  reasons: writes plan, service briefs, adapter; reads failures; fixes code; opens the PR         │
+ │     ▼                                                                                                  │
+ │  agent-playground MCP  ── enforces: schema, seeded pairs, budget, one commit per round                 │
+ │     │                                                                                                  │
+ │  runner (long-running)  ── simulated user + judge (cheap LLM), writes state.json                       │
+ │     │                                                                                                  │
+ │  progress page (public port with a secret token in the link)                                           │
+ └─────┼──────────────────────────────────────────────────────────────────────────────────────────────────┘
        │ Runta API: create, exec, files, egress, secrets, events
        ▼
- ┌───────────────────────────── computer B: the bench (sealed) ─────────────────────────────────┐
- │  harness daemon ── starts the user's adapter per conversation, relays turns (JSON lines)     │
- │  fixture mock server 127.0.0.1:7071 ── fake external services, logs unmatched calls          │
- │  the user's agent (their repo, their code)                                                   │
- │  egress: allowlist = LLM provider hosts only · key in VM = "stub", swapped at the gateway    │
- │  Runta counts every LLM call made here → tokens per task                                     │
- └──────────────────────────────────────────────────────────────────────────────────────────────┘
+ ┌──────────────── test computer (Runta, locked down) ─────────────────────────────────────────────────────┐
+ │  harness ── starts the user's adapter per conversation, passes turns (JSON lines)                      │
+ │  fake service 127.0.0.1:7071 ── answers outside-service calls: recorded reply, else LLM from the brief  │
+ │  the agent (their repo, their code)                                                                    │
+ │  network out: LLM provider hosts only · key in the VM = "stub", swapped in at Runta's gateway          │
+ │  Runta counts every LLM call made here → tokens per pair                                               │
+ └────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Split of work.** Claude Code reasons; the platform enforces invariants.
-Claude Code writes everything that needs judgment: tasks, personas, fixtures,
-the adapter, the fixes, commit messages and the report text. The MCP and
-runner do only deterministic work: they validate, seed, run, count, cut off
-spending, and commit when told.
+**Split of work.** Claude Code reasons; our code enforces rules. Claude Code
+writes everything that needs judgment: tasks, personas, service briefs, the
+adapter, the fixes, commit messages and the report text. The MCP and runner
+only validate, seed, run, count, cut off spending, and commit when told.
+
+### 3.1 The two computers
+
+| Setting | Primary computer (playground computer) | Test computer |
+|---|---|---|
+| Created by | `move_to_cloud` | `lab_up` |
+| Image | `clean` (Ubuntu 24.04, Docker preinstalled) | `clean` |
+| Network out | Open (Claude Code needs Anthropic, GitHub, npm) | Allowlist: the agent's LLM hosts only |
+| Secret swap | None. Claude Code signs in itself | One rule per LLM host: the VM sends "stub", Runta's gateway puts in the real key |
+| Env vars | — | `<KEY>=stub`, fake-service URLs, `APL_TASK_ID` |
+| Token saving (JSON arrays, logs, search results, git diffs) | Off | Off: it would change what the agent sends |
+| Tool I/O capture, session content capture | Off | Off |
+| Idle sleep | Off while a lab runs | Off during a round, on between rounds (5 min). A sleeping computer freezes a running test (M0 #6) |
+| Auto shutdown / delete | Off; `lab_down` deletes it | Off; `lab_down` deletes it |
+| Public port | One, for the progress page | None; reached through Runta `exec` |
+| Size | 2 vCPU, 4 GB | 2 vCPU, 4 GB; changeable in `agent-playground.yaml` |
+
+### 3.2 Hosts: who provides the primary computer
+
+The code that needs a primary computer asks a small **host** interface for
+two things: a Runta runtime id, and a way for the user to connect to it.
+
+| Host | Primary computer | How the conversation moves | Claude sign-in |
+|---|---|---|---|
+| `own` (default) | The playground computer, created by `move_to_cloud` | We upload the conversation file and the repo working copy; `apl connect` opens a terminal there running `claude --resume <id>` | Once, on first `apl connect` |
+| `fennec` (optional) | Fennec's existing computer (its runtime id from `fen runtime status`) | Fennec's own `claude --continue` (or `fen attach <session>` until our upstream fix lands, FRICTION #23) | Already done by Fennec |
+
+Both hosts get our MCP installed (`claude mcp add -s user`, M0 #2) and a
+working copy of the repo, because Fennec's file access goes back to the Mac
+and stops when the lid closes (M0 #1). The test computer and everything else
+are the same code for both. Changes to Fennec's computer (such as a public
+port) need the user's yes.
 
 ## 4. Decisions (with reasons)
 
 1. **Two computers, not one.** On one machine:
-   - The agent under test gets Claude Code's GitHub and LLM access, because Runta's egress rules and key swaps apply to the whole computer.
-   - Its token count mixes with Claude Code's, because Runta counts per computer.
+   - The agent under test would get Claude Code's GitHub and LLM access, because Runta's network rules and key swaps apply to the whole computer.
+   - Its token count would mix with Claude Code's, because Runta counts per computer.
    - The budget cut-off would also cut Claude Code.
 
-   One computer per task is cut: it buys parallelism and isolation that v1 doesn't need, and costs a boot per task.
-2. **Fake services serve fixed replies (fixtures), not live LLM replies.** Claude Code writes the replies while planning, and they count as AI-generated.
-   - Fixed replies make rounds comparable: the same request gets the same reply in round 1 and round 4.
-   - They cost nothing per call.
-   - A call nobody wrote a reply for returns 501 and is logged as "unmocked". The judge sees it, and Claude Code adds a reply before the next round.
-   - Live LLM mocks would also run on the bench and mix into its token count.
-3. **Random but seeded.**
-   - Every round re-runs the same **core** pairs, so a score change means a fix worked.
-   - Each round also adds a few **fresh** pairs nobody has fixed for. That catches overfitting.
-   - The score is the core pass rate. The fresh pass rate is shown next to it.
-4. **Pairs run one at a time in v1.** Runta reports tokens per computer, so per-pair numbers come from non-overlapping time windows. Parallel runs would blur them.
-5. **The judge gives every failure a blame:** `agent`, `simulator` (the persona broke character or misled), `mock` (a missing or wrong fixture) or `harness`. Only `agent` failures are fixed in the agent's code. The others are fixed in the plan.
+   One computer per pair is cut: it buys parallelism v1 doesn't need, and costs a boot per pair.
+2. **Fake services answer with an LLM, then replay.** Claude Code writes a service brief per outside service; the fake service asks a cheap LLM for a reply that fits the brief and the task.
+   - The first reply to a given request in a given task is recorded. Later rounds replay it, so core pairs stay comparable.
+   - A brief can also pin exact replies for requests that must never vary.
+   - The fake service's own LLM calls run on the test computer, so Runta counts them; they are told apart from the agent's by `provider_request_id` and reported as their own line.
+   - A call to a service with no brief gets a 501 and is logged. Claude Code adds a brief before the next round.
+3. **Random but seeded.** Core pairs repeat every round; fresh pairs are new each round. The score is the core pass rate; the fresh pass rate is shown next to it.
+4. **Pairs run one at a time in v1.** Runta reports tokens per computer, so per-pair numbers come from non-overlapping time windows (exact by `provider_request_id` when the adapter reports it).
+5. **The judge gives every failure a blame:** `agent`, `simulator` (the persona broke character or misled), `fake_service` (a wrong or missing reply) or `harness`. Only `agent` failures are fixed in the agent's code. The others are fixed in the plan.
 6. **One commit per round, through a tool.** `commit_round` refuses a second commit for the same round, so the PR history reads as rounds.
-7. **The simulated user and the judge use a cheap model on the user's own key.** It counts against the same budget. Their tokens are counted from the API responses, apart from the agent's.
-8. **The user's agent stays theirs.** The lab touches it in two places: an adapter file and an `agent-playground.yaml`, both written by Claude Code and committed in the PR.
+7. **The simulated user and the judge use a cheap model on the user's own key.** It counts against the same budget. Their tokens come from the API responses, apart from the agent's.
+8. **The user's agent stays theirs.** The lab adds an adapter file and an `agent-playground.yaml`, both written by Claude Code and committed in the PR.
+9. **Agent Playground is standalone.** Fennec is a host option (§3.2), not a requirement.
 
 ## 5. Components
 
@@ -99,17 +156,18 @@ that walks Claude Code through the journey.
 
 | Tool | Needs Runta | What it does |
 |---|---|---|
-| `scan_repo` | no | Deterministic facts for the audit: LLM SDKs and models used, env vars read, hosts named in the code, tools the agent declares, entry points |
-| `check_plan` | no | Validates `plan.yaml` and `agent-playground.yaml` and returns errors. Lists the core pairs for the seed and the services that have no fixtures |
-| `lab_up` | yes | Puts a working copy of the repo on Fennec's computer when it runs there (§11 #1). Creates or reuses the bench, uploads the repo, runs setup, sets the egress allowlist, stub env vars and swap rules, starts the harness, and returns the bench id and the board link. Safe to run twice |
+| `scan_repo` | no | Facts for the audit: LLM SDKs and models, env vars read, hosts named in the code, declared tools, entry points |
+| `check_plan` | no | Validates `plan.yaml` and `agent-playground.yaml`. Lists the core pairs for the seed, and services with no brief |
+| `lab_up` | yes | Creates or reuses the test computer, uploads the repo, runs setup, starts processes, locks the network, sets stub env and key swaps, starts the harness and fake service. Safe to run twice |
 | `key_status` | yes | Says whether the provider key secret exists. Keys are set with `apl key set` in the user's terminal, never through chat |
-| `try_pair` | yes | Runs one pair now and returns the transcript. Used to debug the adapter and fixtures before a round |
-| `start_round` | yes | Starts round N (core plus fresh pairs) in the detached runner and returns immediately |
+| `try_pair` | yes | Runs one conversation now (scripted lines, or the simulated user from M4) and returns the transcript, fake-service calls and tokens |
+| `move_to_cloud` | yes | Creates the playground computer (or uses Fennec's), installs Claude Code and our MCP, uploads the repo working copy, the conversation and the Runta token, and starts the runner and progress page there |
+| `start_round` | yes | Starts round N (core plus fresh pairs) in the runner and returns at once |
 | `round_status` | yes | Waits up to N seconds, then returns progress or the round summary |
-| `get_result` | yes | Returns one pair's full transcript, verdict, tokens and unmocked calls |
-| `commit_round` | no | Commits staged changes as round N (one per round) and syncs the repo to the bench |
-| `lab_report` | no | Writes the final report data (scores per round, tokens, cost, open failures). Claude Code writes the prose |
-| `lab_down` | yes | Deletes the bench |
+| `get_result` | yes | Returns one pair's transcript, verdict, tokens and fake-service calls |
+| `commit_round` | no | Commits staged changes as round N (one per round) and syncs the repo to the test computer |
+| `lab_report` | no | Writes the final report data. Claude Code writes the prose |
+| `lab_down` | yes | Deletes the test computer (and the playground computer when asked) |
 
 Claude Code opens the PR itself with `gh` and the user's own git credentials.
 
@@ -118,151 +176,124 @@ Claude Code opens the PR itself with `gh` and the user's own git credentials.
 `agent-playground.yaml`:
 
 ```yaml
-setup: [npm ci]                              # runs once on the bench
+setup: [pip install -r requirements.txt]     # runs once on the test computer
 start:                                       # long-running processes, started before any conversation
-  - { name: db, run: "pg_ctl start -D /var/pg", ready: "pg_isready" }
-  - { name: server, run: "npm run start", ready: "curl -sf localhost:8787/health" }
-adapter: node .agent-playground/adapter.mjs  # speaks the protocol below
-sandbox: { mode: local }                     # none | local | runta | external (see 5.2.1)
+  - { name: server, run: "uvicorn main:app --port 8000", ready: "curl -sf localhost:8000/health" }
+adapter: python .agent-playground/adapter.py # speaks the protocol below
+sandbox: { mode: none }                      # none | local | runta | external (see 5.2.1)
 llm:
   - provider: openai                         # openai | anthropic
     host: api.openai.com
-    env: OPENAI_API_KEY                      # set to "stub" in the VM; swapped at the gateway
-services:                                    # every external service the agent calls
-  - name: calendar
-    env: { CALENDAR_API_URL: "http://127.0.0.1:7071/calendar" }
+    env: OPENAI_API_KEY                      # "stub" in the VM; swapped in at Runta's gateway
+services:                                    # every outside service the agent calls
+  - name: orders
+    env: { ORDERS_API_URL: "http://127.0.0.1:7071/orders" }
 ```
 
 **Adapter protocol.** JSON Lines over stdin and stdout, one process per conversation.
 
 - From the harness: `{"type":"user","text":"…"}`
-- From the adapter: `{"type":"agent","text":"…"}`, then optionally `{"type":"step","name":"tool","detail":{…}}`, then either `{"type":"waiting"}` (its turn is over) or `{"type":"done"}` (it thinks the task is finished). On failure: `{"type":"error","message":"…"}`.
-
-Claude Code writes the adapter in whatever language suits the agent:
+- From the adapter: `{"type":"agent","text":"…"}`, optionally `{"type":"step","name":"tool","detail":{…}}`, then `{"type":"waiting"}` (its turn is over) or `{"type":"done"}` (it thinks the task is finished). On failure: `{"type":"error","message":"…"}`.
 
 | Agent shape | What the adapter does |
 |---|---|
 | HTTP agent | Posts each user turn to its endpoint |
 | CLI agent | Runs the command per turn, passing the conversation so far |
 | In-process agent | Imports it directly |
-| Multi-process agent (server, worker, database: Sailor's shape) | Talks to its API. The `start` list brings the stack up on the bench first |
+| Multi-process agent (server, worker, database) | Talks to its API; the `start` list brings the stack up first |
 
 #### 5.2.1 Agents with a sandbox
 
-Many agents run tools in a sandbox (E2B, Daytona, Modal, Docker).
+**The condition:** the agent's LLM calls come from its own process, not from inside the sandbox.
 
-**The condition:** the agent's LLM calls come from its own process, not from inside the sandbox. Sailor meets it: its loop runs in the worker, and the sandbox only runs tools. Agents that meet it are supported in one of three ways:
-
-| `sandbox.mode` | How | Sealed? |
+| `sandbox.mode` | How | Locked down? |
 |---|---|---|
-| `local` | The agent's own local or Docker executor. Tools run on the bench, which is already a sandbox | Fully |
-| `runta` | A small Runta adapter for the agent's sandbox contract (for example Anchor's `SandboxProvider`), so each sandbox is its own Runta computer with an allowlist and key swap | Fully. The sandbox's tokens and network are counted on its own computer |
-| `external` | The provider's host is allowlisted and its key swapped at the gateway | Partly. The key is safe and the agent's LLM tokens are counted, but what runs inside the outside sandbox is out of view. The report says so |
+| `local` | The agent's own local or Docker executor; tools run on the test computer | Fully |
+| `runta` | A small Runta adapter for the agent's sandbox, so each sandbox is its own locked-down Runta computer | Fully; its tokens and network are counted on its own computer |
+| `external` | The provider's host is allowlisted and its key swapped at the gateway | Partly: what runs inside the outside sandbox is out of view. The report says so |
 
 **Unsupported:** an agent whose whole LLM loop runs inside an outside provider's sandbox.
 
-### 5.3 Bench harness and mocks (`packages/harness`)
+### 5.3 Harness and fake service (`packages/harness`, on the test computer)
 
-- **Harness daemon.** Started once with `execDetached`, and listens on a Unix socket. `apl-harness start|send|stop` calls arrive through Runta `exec`. Each call returns the agent's messages up to `waiting`, `done` or a timeout.
-- **Fixture mock server** on `127.0.0.1:7071`.
-  - It serves the active task's fixtures, matched on service + method + path, with an optional body match.
-  - Anything unmatched gets a 501 and is logged.
-  - Agents reach it through the base-URL env vars in `agent-playground.yaml`. Agents with hard-coded hosts would need an `/etc/hosts` entry plus a local CA; that's cut from v1.
-- **Run as the agent:** env from the config, stub keys, `APL_TASK_ID`.
+- **Harness.** A long-running process started with `systemd-run` (the SDK's detached exec doesn't stay alive, M0 #4). It listens on a Unix socket; `apl-harness start|send|stop` calls arrive through Runta `exec`. Each call returns the agent's messages up to `waiting`, `done` or a timeout.
+- **Fake service** on `127.0.0.1:7071`, path `/<service>/…`:
+  1. A pinned reply in the brief that matches method + path wins.
+  2. Else a recorded reply for this task + request (method, path, body) is replayed.
+  3. Else a cheap LLM writes one from the service brief, the task's facts for that service, and the request; the reply must fit the brief's format. It is recorded.
+  4. A service with no brief gets a 501 and is logged.
+- **Agent environment:** env from the config, stub keys, `APL_TASK_ID`.
 
-### 5.4 Runner (`packages/runner`)
+### 5.4 Runner (`packages/runner`, on the primary computer)
 
 For each pair:
 
-1. **Start.** Begin a conversation on the bench with the task's fixtures active.
-2. **Open.** The simulated user writes the opening message. Its inputs are the task's opening ask, the persona card, and the hidden details (things it knows but the agent has to ask for).
-3. **Loop.**
-   - The agent replies until it is waiting or done.
-   - The simulated user answers, or ends with `END: satisfied` or `END: gave_up`.
-   - The loop stops at `max_turns` (default 12) or at the timeout (default 10 min).
-4. **Stop.** Collect unmocked calls and the tail of the agent's stderr.
+1. **Start** a conversation on the test computer, with the task's service facts active.
+2. **Open.** The simulated user writes the opening message from the task's opening ask, the persona, and the hidden details (things it knows but the agent has to ask for).
+3. **Loop.** The agent replies until waiting or done; the simulated user answers, or ends with `END: satisfied` or `END: gave_up`. Stops at `max_turns` (default 12) or the timeout (default 10 min).
+4. **Stop.** Collect fake-service calls and the tail of the agent's stderr.
 5. **Record** the pair's time window.
 
-**After the round:**
-- Read Runta's `llm_usage` events for the bench, assign them to pairs by time window, and price them.
-- Have the judge grade each pair: pass or fail, a reason, a blame, and quoted evidence.
-- Write `state.json`.
+After the round: put Runta's usage events on pairs and price them; have the judge grade each pair; write `state.json`.
 
 ### 5.5 Budget and tokens
 
-- **Agent tokens:** Runta's `/v2/events` `llm_usage` events for the bench, put on pairs and priced in `core`:
-  - `usage.ts` splits each event into disjoint buckets (input, cache reads, 5-minute and 1-hour cache writes, output). Runta passes each provider's own counting through: OpenAI's input includes cached tokens, Anthropic's doesn't (FRICTION #25).
-  - Each event goes to a pair exactly by `provider_request_id` when the adapter reports it, otherwise by when the call started (pairs run one at a time). Events that fit no pair are listed in the report, never dropped.
-  - `prices.ts` prices each request on its own, because long-context rates depend on that request's prompt size (Claude Haiku 5.5 above 100K, gpt-5.4 and gpt-5.5 above 272K). Every built-in price names its source page and the date it was read.
-  - A project can add prices in `.agent-playground/prices.yaml`; Claude Code looks up unknown models on the web.
-  - The runner won't start with an unpriced model.
+- **Agent tokens:** Runta's `llm_usage` events for the test computer, put on pairs and priced in `core`:
+  - `usage.ts` splits each event into separate buckets (input, cache reads, 5-minute and 1-hour cache writes, output). OpenAI's input count includes cached tokens, Anthropic's doesn't (FRICTION #25).
+  - Each event goes to a pair exactly by `provider_request_id` when known, otherwise by when the call started. Events that fit no pair are listed in the report, never dropped. The fake service's own calls are reported on their own line.
+  - `prices.ts` prices each request on its own (some models charge more for long prompts). Every built-in price names its source page and the date it was read. A project can add prices in `.agent-playground/prices.yaml`; the runner won't start with an unpriced model.
 - **Simulated user and judge tokens:** from the API responses.
-- **At 80 % of budget:** the board shows a warning.
-- **At 100 %:**
-  - The runner removes the LLM hosts from the bench allowlist (takes 1–3 s, FRICTION #3) and stops.
-  - Claude Code is not affected, because it's on computer A.
-  - Events arrive within about 10 s (M0 #5), so spending can overshoot by about one pair. The report says so.
+- **At 80 % of budget:** the progress page shows a warning.
+- **At 100 %:** the runner removes the LLM hosts from the test computer's allowlist (1–3 s, FRICTION #3) and stops. Claude Code is not affected, because it's on the primary computer. Events arrive within about 10 s (M0 #5), so spending can overshoot by about one pair; the report says so.
 
-### 5.6 Board (`packages/board`)
+### 5.6 Progress page (`packages/progress-page`)
 
-A static page that reads `state.json`. It's served by the runner behind a link with a random token **(M0: where the port is published)**.
+A static page that reads `state.json`, served by the runner on the primary computer's public port behind a link with a secret token.
 
 - **Header:** lab name, status, current round, budget meter, core and fresh pass rates.
-- **Round cards:** for each round, the score, tokens per task, cost and commit.
+- **Round cards:** score, tokens per task, cost and commit per round.
 - **Grid:** tasks × personas, coloured pass / fail / running / blamed-elsewhere.
-- **Pair drawer:** the transcript as a chat, the persona card, the verdict, the blame, tokens, and unmocked calls.
+- **Pair view:** the transcript as a chat, the persona, the verdict and blame, tokens, and fake-service calls.
 
 The design gets a mock for approval before it's built.
 
 ### 5.7 Audit (no signup)
 
-`scan_repo` gathers the facts and Claude Code writes `.agent-playground/audit.md`. It runs locally with no Runta account. It ends with what the lab would check, which is the hand-off to step 2.
+`scan_repo` gathers the facts and Claude Code writes `.agent-playground/audit.md`. It runs locally with no Runta account and ends with what the lab would check.
 
 ### 5.8 Final report and PR
 
-Branch `agent-playground/<date>`. The commits:
-
-1. The plan, adapter and config.
-2. One commit per round.
-3. The report.
-
-The PR body and `AGENT_PLAYGROUND_REPORT.md` include:
-- the score per round, core and fresh
-- tokens and cost per task, before and after
-- remaining failures, each with its blame
-- suggestions
-- a link to the board
-
-The plan stays in the repo, so a re-run after the next change is one command.
+Branch `agent-playground/<date>`. Commits: the plan, adapter and config; one per round; the report.
+The PR body and `AGENT_PLAYGROUND_REPORT.md` give the score per round (core and fresh), tokens and cost per task before and after, remaining failures with their blame, suggestions, and a link to the progress page. The plan stays in the repo, so a re-run is one command.
 
 ## 6. Data model (`packages/core`)
 
 `Persona { id, name, clarity, expertise, patience, tone, language, behaviours[], voice }`
-(tone: calm, warm, curt, angry, anxious; language: a BCP 47 tag or a mix such as "hi+en")
-`Fixture { service, method, path, match?, status, body }`
-`Task { id, title, goal_ids[], opening, hidden_details[], success_criteria[], fixtures[], max_turns?, timeout_s? }`
-`Plan { version, goals[], personas[], tasks[], seed, fresh_per_round, max_rounds, budget_usd, simulator { model }, judge { model } }`
+`ServiceBrief { name, about, reply_format, pinned_replies[] }`
+`Task { id, title, goal_ids[], opening, hidden_details[], success_criteria[], service_facts { <service>: text }, max_turns?, timeout_s? }`
+`Plan { version, goals[], personas[], services[], tasks[], seed, fresh_per_round, max_rounds, budget_usd, simulator { model }, judge { model } }`
 `Pair { task_id, persona_id, kind: core|fresh }`
 `Turn { role: user|agent|step, text, at }`
-`Verdict { pass, reason, blame: agent|simulator|mock|harness, evidence[] }`
-`PairResult { pair, status, turns[], started_at, ended_at, usage { input, cached, output, usd }, unmocked[], verdict? }`
+`Verdict { pass, reason, blame: agent|simulator|fake_service|harness, evidence[] }`
+`PairResult { pair, status, turns[], started_at, ended_at, usage { input, cache_read, cache_write_5m, cache_write_1h, output, usd }, service_calls[], verdict? }`
 `Round { n, commit?, results[], core_pass_rate, fresh_pass_rate, usd }`
-`LabState { lab_id, bench_id, board_url, status, budget { limit_usd, spent_usd }, rounds[] }`
+`LabState { lab_id, test_computer_id, primary_computer_id, progress_url, status, budget { limit_usd, spent_usd }, rounds[] }`
 
 ## 7. Credentials
 
-- No key is ever pasted into chat. `apl key set` reads it from the terminal with hidden input and stores it as a Runta secret.
-- The bench gets `stub` values plus gateway header swaps. It never uses Runta's `environment` secrets: those put the **real** value in the VM (FRICTION #12, #18).
+- No key is ever pasted into chat. `apl login` (Runta token) and `apl key set` (provider key) read from the terminal with hidden input.
+- Provider keys become Runta secrets. The test computer gets `stub` values plus gateway swaps, never Runta's `environment` secrets, which put the **real** value in the VM (FRICTION #12, #18).
+- The Runta token reaches the playground computer as a file written by `move_to_cloud` from the laptop's `apl` config, never through chat.
 - This repo commits no credentials. `.env.example` lists names only.
 
-## 8. Real vs mocked (for the memo)
+## 8. Real vs faked (for the memo)
 
-| Real | Mocked |
+| Real | Faked |
 |---|---|
-| Runta runtimes, egress allowlist, secret swap, token counting | External services the agent calls (fixtures) |
+| Runta computers, network allowlist, secret swap, token counting | Outside services the agent calls (LLM-written, then replayed) |
 | The agent's LLM calls, the simulated user, the judge | — |
 | Claude Code's fixes, the git commits, the PR | — |
-| Two sample agents with planted flaws, shown in the demo as such | — |
+| Two real open-source agents: OpenAI's airline support demo (`openai/openai-cs-agents-demo`, MIT) and the smolagents server example (`huggingface/smolagents`, Apache-2.0). No planted flaws | — |
 
 ## 9. Cut from v1
 
@@ -270,34 +301,31 @@ The plan stays in the repo, so a re-run after the next change is one command.
 - Agents usable only through a UI
 - Agents whose LLM loop runs inside an outside provider's sandbox (5.2.1)
 - Parallel pairs, and one computer per pair
-- Live LLM mocks
-- Hard-coded service hosts
+- Hard-coded service hosts (would need `/etc/hosts` plus a local CA)
 - Providers other than OpenAI and Anthropic
-- Teams, accounts, and a hosted multi-tenant board
+- Teams, accounts, and a hosted multi-user progress page
 
 ## 10. Growth loop and signals
 
-**Loop:**
-1. The free audit gets the agent's code read.
-2. The lab needs Runta.
-3. The PR lands in a repo the team reviews, with the report and a board link.
-4. Reviewers on other agents run the audit on theirs.
-5. The plan stays in the repo, so every later agent change is a reason to run it again.
+**Loop:** the free audit gets the agent's code read → the lab needs Runta → the PR lands in a repo the team reviews, with the report and a progress page link → reviewers run the audit on their own agents → the plan stays in the repo, so every later change is a reason to run it again.
 
-**Signals:**
-1. Audit → `lab_up` conversion.
-2. The share of PRs merged, and the core pass-rate lift per lab.
+**Signals:** audit → `lab_up` conversion; the share of PRs merged; the core pass-rate lift per lab.
 
-## 11. Open questions (M0 checks)
+## 11. M0 results
 
-Results from `probes/m0-bench.ts` (#4–#7) and the Fennec checks the user ran (#1–#3), 2026-12-06.
+From `probes/m0-runta-checks.ts` (#4–#7) and the Fennec checks the user ran (#1–#3), 2026-12-06. "Fennec's computer" is the primary computer under the `fennec` host (§3.2).
 
 | # | Question | Result | What the design does |
 |---|---|---|---|
-| 1 | Does Fennec move the user's own Claude Code session (history, login, uncommitted changes, MCPs) to Runta? | **The session, yes; files and MCPs, no.** The cloud Claude (hostname `runta`) had the history (it recalled the codeword) and the user's subscription with no sign-in. Its folder is `~/.fen/<session>` and is empty: the repo stays on the Mac, and the cloud Claude reaches it over an ssh route Fennec provides (it read the uncommitted ` M notes.txt` there). Local MCP servers are not copied, by design (`internal/setup/native_accounts.go`); claude.ai connectors and plugins are. `claude --continue` started the cloud session but failed to attach with "launch reservation mismatch" (FRICTION #23; `fen attach <session>` works). **Lid closed: yes.** Lid shut 20:39, Mac in deep sleep 20:41–21:01 (`pmset` log); a background loop on the cloud logged 90 ticks with a largest gap of 10 s, and Claude wrote its report at 20:44 | The ssh route to the Mac dies with the lid, so `lab_up` puts a working copy of the repo on Fennec's computer (git clone from the remote, or an upload of the tree) and every later step (rounds, commits, PR) uses that copy. Until the Fennec fix ships, the README says resume with `fen attach` if `--continue` errors |
-| 2 | Does our MCP run on Fennec's computer and reach the Runta API? | **Yes, once installed there.** `claude mcp add -s user …` run inside the cloud Claude wrote to `/root/.local/fennec/native/claude/.claude.json`; a fresh cloud session listed the server as connected (16 tools). The computer's egress is open (denylist, empty) and `api.runta.com` answers it exactly as it answers the Mac | The setup step installs our MCP on the cloud computer as well as the laptop. The Runta token must reach that computer too: open for M3 (a file written by `apl login` there, never through chat) |
-| 3 | Is Fennec's computer a runtime in the user's Runta account? | **Yes.** `GET /v2/runtimes` lists it as "Fennec" (`clean` image), with idle suspend disabled, so it stays up (and bills) with the lid shut | Runner and board run on it; no third computer. The bench is still a separate runtime we create |
-| 4 | Detached harness, `exec` speed, published port with an allowlist | **Yes.** `systemd-run` keeps a process alive (the SDK's `execDetached` doesn't, FRICTION #21). `exec` round-trip is 0.29–0.37 s. The port is served at `https://<port>-<runtime-id>.runta.dev` with the allowlist on | Harness runs as a systemd unit, and the runner talks to it through `exec`. The port URL is public, so the board link carries our own token |
-| 5 | Usage event timestamps and lag | **Precise.** Each `llm_usage` event has `occurred_at_unix_millis` (34 ms after the call ended, by the VM's clock), `payload.timing` (start and end) and `provider_request_id`. All 5 events were visible within 9 s of the last call | Assign tokens to pairs by request timing, or exactly by `provider_request_id`. No gap between pairs is needed |
-| 6 | Does a suspend-mode bench sleep during a round? | **Yes, if nothing calls in.** A busy process doesn't count as activity, so the runtime froze (FRICTION #22). An inbound port request woke it in 8.5 s, and its processes resumed | The bench's idle suspend is off while a round runs and back on afterwards. The board link wakes a suspended bench |
-| 7 | Can a Runta VM run Docker? | **Yes.** Docker 29.10.1 is preinstalled on the Ubuntu 24.04 image, running as root; `hello-world` runs | Multi-process agents can use docker compose in their `start` list |
+| 1 | Does Fennec move the user's own Claude Code session (history, login, uncommitted changes, MCPs) to Runta? | **The session, yes; files and MCPs, no.** The cloud Claude (hostname `runta`) had the history and the user's subscription with no sign-in. Its folder is `~/.fen/<session>` and is empty: files stay on the Mac and are reached over an ssh route Fennec provides. Local MCP servers are not copied, by design. `claude --continue` started the cloud session but failed to attach (FRICTION #23; `fen attach` works). **Lid closed: yes** — Mac in deep sleep 20:41–21:01; a cloud loop logged 90 ticks, largest gap 10 s, and Claude reported at 20:44 | Both hosts get a working copy of the repo on the primary computer. Under the `fennec` host, resume with `fen attach` if `--continue` errors |
+| 2 | Does an MCP run on Fennec's computer and reach the Runta API? | **Yes, once installed there** (`claude mcp add -s user`, persists across sessions). Its network is open and `api.runta.com` answers it | `move_to_cloud` installs our MCP on the primary computer under both hosts |
+| 3 | Is Fennec's computer a runtime in the user's Runta account? | **Yes.** "Fennec", `clean` image, idle sleep disabled | The `fennec` host reads its runtime id; our code treats it like any Runta runtime |
+| 4 | Long-running processes, `exec` speed, public port with an allowlist | **Yes.** `systemd-run` keeps a process alive (the SDK's detached exec doesn't, FRICTION #21). `exec` round-trip 0.29–0.37 s. A port is served at `https://<port>-<runtime-id>.runta.dev` with the allowlist on | Harness runs under `systemd-run`; the runner talks to it through `exec`. The port URL is public, so the progress page link carries a secret token |
+| 5 | Usage event timestamps and lag | **Precise.** Each `llm_usage` event has model, timing and `provider_request_id`; all were visible within 9 s | Exact matching by `provider_request_id`, timing as fallback |
+| 6 | Does an idle-sleep computer sleep during a round? | **Yes, if nothing calls in.** A busy process doesn't count as activity, so it froze (FRICTION #22); an inbound request woke it in 8.5 s | Test computer's idle sleep is off during rounds, on between them |
+| 7 | Can a Runta computer run Docker? | **Yes.** Docker 29.10.1 preinstalled, running as root | Multi-process agents can use docker compose in `start` |
+
+### Still to verify (before the milestone that needs it)
+
+- `apl connect`: a terminal into a Runta computer from the laptop (Runta's ssh support), and Claude Code's sign-in from there (M10).
+- GitHub push from the playground computer for the PR (M10).
