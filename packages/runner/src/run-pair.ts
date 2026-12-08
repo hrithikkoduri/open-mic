@@ -2,12 +2,27 @@
 // simulated user ends it, the agent says it's done, the turn limit, or the time limit; then the judge grades it.
 // Tokens come from our counting proxy's log, split by provider request id into agent / fake service /
 // simulated user / judge, and priced.
-import { assignUsage, costUsd, totalTokens, type FromAdapter, type Pair, type Plan, type PriceTable, type ServiceCall, type Usage, type UsageEvent, type Verdict } from "@agent-playground/core";
+import {
+  assignUsage,
+  costUsd,
+  totalTokens,
+  type FromAdapter,
+  type Pair,
+  type Plan,
+  type PriceTable,
+  type ServiceCall,
+  type Task,
+  type Usage,
+  type UsageEvent,
+  type Verdict,
+} from "@agent-playground/core";
 import { JUDGE_INSTRUCTIONS, judgeInput, parseVerdict, verdictSchema, type JudgedTurn } from "./judge.ts";
 import { parseSimulatedReply, simulatedUserInput, simulatedUserInstructions, type Line } from "./simulated-user.ts";
 
 /** What run-pair needs from the agent computer; packages/runta implements it over Runta exec. */
 export interface AgentComputerLink {
+  /** Bring crashed services back (reported), then reset and prepare for this task; throws what can't be healed. */
+  beforePair(task: Pick<Task, "id" | "prepare">): Promise<Array<{ what: string; service?: string; detail: string }>>;
   clock(): Promise<number>;
   start(taskId: string): Promise<string>;
   send(conversationId: string, text: string, timeoutS: number): Promise<{ messages: FromAdapter[]; ended: string }>;
@@ -19,6 +34,8 @@ export interface AgentComputerLink {
     max_output_tokens?: number;
     schema?: { name: string; schema: Record<string, unknown> };
   }): Promise<{ text: string; provider_request_id?: string }>;
+  /** The agent's own process logs (its start: services) between two times, health checks removed. */
+  processLogs(fromMs: number, toMs: number): Promise<string>;
   /** The counting proxy's calls between two times (agent computer clock), as usage events. */
   countedCalls(fromMs: number, toMs: number): Promise<UsageEvent[]>;
 }
@@ -41,6 +58,10 @@ export interface PairRun {
   verdict: Verdict;
   costs: { agent: Usage; fake_service: Usage; simulated_user: Usage; judge: Usage };
   stderr_tail?: string;
+  /** What was healed or prepared before the pair (e.g. a crashed service restarted, with its log). */
+  before_pair: Array<{ what: string; service?: string; detail: string }>;
+  /** The agent's own server/worker log lines from this pair (e.g. a traceback), when there were any. */
+  process_log?: string;
 }
 
 function toUsage(events: UsageEvent[], prices: PriceTable): Usage {
@@ -55,6 +76,7 @@ export async function runPair(link: AgentComputerLink, plan: Plan, pair: Pair, p
   const persona = plan.personas.find((p) => p.id === pair.persona_id);
   if (!task || !persona) throw new Error(`pair ${pair.task_id}:${pair.persona_id} is not in the plan`);
 
+  const before_pair = await link.beforePair(task);
   const startMs = await link.clock();
   const started_at = new Date().toISOString();
   const deadline = Date.now() + timeout_s * 1000;
@@ -105,8 +127,9 @@ export async function runPair(link: AgentComputerLink, plan: Plan, pair: Pair, p
     }
   }
   const stopped = await link.stop(conversation);
+  const process_log = await link.processLogs(startMs, await link.clock());
 
-  const caseForJudge = { task, goals: plan.goals, persona, turns, end_reason, service_calls: stopped.service_calls, stderr_tail: stopped.stderr_tail };
+  const caseForJudge = { task, goals: plan.goals, persona, turns, end_reason, service_calls: stopped.service_calls, stderr_tail: stopped.stderr_tail, process_log };
   let verdict: Verdict | undefined;
   for (let attempt = 0; attempt < 2 && !verdict; attempt++) {
     const judged = await link.llm({ model: plan.judge.model, instructions: JUDGE_INSTRUCTIONS, input: judgeInput(caseForJudge), max_output_tokens: 1500, schema: verdictSchema });
@@ -126,6 +149,7 @@ export async function runPair(link: AgentComputerLink, plan: Plan, pair: Pair, p
 
   return {
     pair,
+    before_pair,
     turns,
     started_at,
     ended_at: new Date().toISOString(),
@@ -134,5 +158,6 @@ export async function runPair(link: AgentComputerLink, plan: Plan, pair: Pair, p
     verdict: verdict ?? { pass: false, reason: "The judge didn't return a readable verdict twice.", blame: "harness", evidence: [] },
     costs: { agent: toUsage(agentEvents, prices), fake_service: toUsage(by(fakeIds), prices), simulated_user: toUsage(by(simIds), prices), judge: toUsage(by(judgeIds), prices) },
     ...(stopped.stderr_tail && { stderr_tail: stopped.stderr_tail.slice(-1500) }),
+    ...(process_log && { process_log }),
   };
 }

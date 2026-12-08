@@ -30,6 +30,17 @@ export interface SetupOptions {
   harnessBundle: string;
 }
 
+/** A setup step failed: which one, what it printed, and which steps had already finished. */
+export class SetupFailure extends Error {
+  constructor(
+    readonly failed_step: string,
+    readonly error: string,
+    readonly completed_steps: SetupResult["steps"],
+  ) {
+    super(`setup failed at "${failed_step}": ${error}`);
+  }
+}
+
 export interface SetupResult {
   runtime_id: string;
   steps: Array<{ step: string; seconds: number }>;
@@ -52,7 +63,12 @@ export async function setupAgentComputer(deps: AgentComputerDeps, { name, repoDi
   const step = async <T>(label: string, run: () => Promise<T>): Promise<T> => {
     const start = Date.now();
     deps.log?.(label);
-    const result = await run();
+    let result: T;
+    try {
+      result = await run();
+    } catch (err) {
+      throw new SetupFailure(label, (err as Error).message, steps);
+    }
     steps.push({ step: label, seconds: Math.round((Date.now() - start) / 100) / 10 });
     return result;
   };

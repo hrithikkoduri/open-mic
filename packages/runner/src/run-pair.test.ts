@@ -27,6 +27,7 @@ function fakeLink(simReplies: string[], agentReplies: FromAdapter[][], verdict =
   let agent = 0;
   const sent: string[] = [];
   const link: AgentComputerLink = {
+    beforePair: async () => [],
     clock: async () => 1000,
     start: async () => "c1",
     send: async (_c, text) => {
@@ -39,6 +40,7 @@ function fakeLink(simReplies: string[], agentReplies: FromAdapter[][], verdict =
       service_calls: [{ service: "orders", method: "GET", path: "/x", answered_by: "llm", status: 200, at: "2026-12-08T00:00:00.000Z", provider_request_id: "req_fake" }],
     }),
     llm: async (req) => (req.schema ? { text: verdict, provider_request_id: "req_judge" } : { text: simReplies[sim++] ?? "hmm", provider_request_id: `req_sim${sim}` }),
+    processLogs: async () => "",
     countedCalls: async () => [
       event("req_agent1", 1000, 500, 40),
       event("req_agent2", 1000, 600, 50),
@@ -90,6 +92,20 @@ describe("runPair", () => {
     const crash = fakeLink(["hi"], []);
     crash.link.send = async () => ({ messages: [{ type: "agent", text: "partial" }], ended: "exited" });
     expect((await runPair(crash.link, plan, pair, PRICES)).end_reason).toBe("error");
+  });
+
+  it("passes the agent's own server log to the judge and the result", async () => {
+    const { link } = fakeLink(["hi"], []);
+    link.processLogs = async () => "AttributeError: 'functools.partial' object has no attribute '__code__'";
+    const seen: string[] = [];
+    const llm = link.llm;
+    link.llm = async (req) => {
+      if (req.schema) seen.push(req.input[0].content);
+      return llm(req);
+    };
+    const run = await runPair(link, plan, pair, PRICES, { max_turns: 1 });
+    expect(run.process_log).toContain("AttributeError");
+    expect(seen[0]).toContain("AGENT SERVER LOG");
   });
 
   it("blames the harness when the judge twice returns something unreadable", async () => {

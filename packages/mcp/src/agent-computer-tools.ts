@@ -1,8 +1,10 @@
-// MCP tools for the agent computer (SPEC §5.1): setup_agent_computer, check_key, try_pair, shutdown_computers.
+// MCP tools for the agent computer (SPEC §5.1): check_key, setup_agent_computer, try_pair, run_pair, shutdown_computers.
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
   account,
   agentComputerName,
+  BeforePairFailure,
+  SetupFailure,
   buildHarnessBundle,
   findAgentComputer,
   harnessLink,
@@ -26,7 +28,25 @@ const safely =
     try {
       return await run(args);
     } catch (err) {
-      return text((err as Error).message, true);
+      // Failures come back with what Claude Code needs to fix them and try again (SPEC §5.1: self-healing loop).
+      if (err instanceof SetupFailure)
+        return text(
+          {
+            ok: false,
+            stage: "setup",
+            failed_step: err.failed_step,
+            error: err.error,
+            completed_steps: err.completed_steps,
+            next: "Fix the cause (agent-playground.yaml, the adapter, or the agent's code), then run setup_agent_computer again; it is safe to repeat.",
+          },
+          true,
+        );
+      if (err instanceof BeforePairFailure)
+        return text(
+          { ok: false, stage: "before_pair", error: err.message, next: "The agent's services couldn't be brought back or prepared. Fix the cause, then run setup_agent_computer again." },
+          true,
+        );
+      return text({ ok: false, error: (err as Error).message }, true);
     }
   };
 
@@ -100,7 +120,7 @@ export function registerAgentComputerTools(server: McpServer) {
       const dir = repo ?? process.cwd();
       const rt = await findAgentComputer(account(), dir);
       if (!rt) return text("no agent computer for this repo: run setup_agent_computer first", true);
-      return text(await runPair(harnessLink(rt), readPlan(dir), { task_id, persona_id, kind: "core" }, readPrices(dir), { max_turns }));
+      return text(await runPair(harnessLink(rt, readAgentConfig(dir)), readPlan(dir), { task_id, persona_id, kind: "core" }, readPrices(dir), { max_turns }));
     }),
   );
 

@@ -9,3 +9,5 @@ export * from "./try-pair.ts";
 export * from "./bundle.ts";
 export * from "./counting-proxy.ts";
 export * from "./harness-link.ts";
+export * from "./process-logs.ts";
+export * from "./before-pair.ts";

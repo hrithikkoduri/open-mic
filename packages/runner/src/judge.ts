@@ -16,6 +16,7 @@ export interface JudgeCase {
   end_reason: string;
   service_calls: ServiceCall[];
   stderr_tail?: string;
+  process_log?: string;
 }
 
 /** Strict JSON schema for OpenAI structured outputs: every field required, nothing extra. */
@@ -41,7 +42,7 @@ export const JUDGE_INSTRUCTIONS = [
   "- agent: the agent's own behaviour caused it (didn't ask for needed details, guessed, wrong tool use, gave up, wrong answer, ignored a change of mind).",
   "- simulator: the customer broke character, contradicted their own facts, refused to give a detail the agent asked for clearly, or ended for no reason.",
   "- fake_service: an outside service's reply was missing or wrong (for example a 501 'no brief' or a reply that contradicts the task's facts), and that caused the failure.",
-  "- harness: the run itself broke (the agent's process crashed, timed out, or the transcript is cut off) rather than the agent misbehaving.",
+  "- harness: our test setup broke (the adapter couldn't reach the agent, the transcript is cut off, a timeout with no sign of the agent's own fault). If the AGENT SERVER LOG or AGENT PROCESS ERRORS show a crash or exception inside the agent's own code, blame agent and quote the error.",
   "Use blame none when it passed.",
   "Ground every statement in the transcript: describe only what was actually said or done (AGENT TOOL STEP lines are the agent's actions). Never assume an action happened if no tool step or agent message shows it, and never say the customer gave a detail unless a CUSTOMER line contains it.",
   "Evidence: 1 to 4 short exact quotes copied from the transcript that show the failure (or the success). Be strict and specific.",
@@ -71,6 +72,7 @@ export function judgeInput(c: JudgeCase): Array<{ role: "user"; content: string 
         "OUTSIDE SERVICE CALLS (answered by the fake service):",
         calls,
         ...(c.stderr_tail ? ["", "AGENT PROCESS ERRORS (last lines):", c.stderr_tail.slice(-800)] : []),
+        ...(c.process_log ? ["", "AGENT SERVER LOG (its own services, last lines):", c.process_log.slice(-3000)] : []),
       ].join("\n"),
     },
   ];

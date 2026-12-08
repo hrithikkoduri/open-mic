@@ -8,6 +8,7 @@ const PROVIDERS = ["openai", "anthropic"];
 const commands: Record<string, string> = {
   login: "save your Runta token on this computer (hidden input)",
   status: "check you're signed in and which LLM keys are stored (never shows values)",
+  "install-skill": "add the Agent Playground skill to your Claude Code (~/.claude/skills/agent-playground)",
   "key set <provider>": `store an LLM key as a Runta secret (hidden input); provider: ${PROVIDERS.join(" | ")}`,
   runner: "run rounds on the primary computer (M6)",
   "progress-page": "serve the progress page behind a secret-token link (M8)",
@@ -68,10 +69,25 @@ async function status() {
   console.log("");
 }
 
+/** Copies skills/agent-playground/SKILL.md (shipped next to dist/) into the user's Claude Code skills folder. */
+async function installSkill() {
+  const { copyFileSync, mkdirSync, existsSync } = await import("node:fs");
+  const { homedir } = await import("node:os");
+  const { fileURLToPath } = await import("node:url");
+  const source = fileURLToPath(new URL("../skills/agent-playground/SKILL.md", import.meta.url));
+  if (!existsSync(source)) throw new Error(`skill file not found at ${source}`);
+  const dir = `${homedir()}/.claude/skills/agent-playground`;
+  mkdirSync(dir, { recursive: true });
+  copyFileSync(source, `${dir}/SKILL.md`);
+  console.log(ok(`Installed the Agent Playground skill to ${tilde(dir)}/SKILL.md`));
+  console.log("  Claude Code loads it in new sessions.");
+}
+
 const [command, sub, arg] = process.argv.slice(2);
 try {
   if (command === "login") await login();
   else if (command === "status") await status();
+  else if (command === "install-skill") await installSkill();
   else if (command === "key" && sub === "set") await keySet(arg);
   else if (!command) console.log(usage);
   else {

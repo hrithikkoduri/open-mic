@@ -1,8 +1,10 @@
 // The runner's line to the agent computer: each call runs `apl-harness <op>` there through Runta exec.
 // Big requests (an LLM call carrying a whole conversation) go in on stdin.
-import type { FromAdapter, ServiceCall, UsageEvent } from "@agent-playground/core";
+import type { AgentConfig, FromAdapter, ServiceCall, Task, UsageEvent } from "@agent-playground/core";
+import { beforePair } from "./before-pair.ts";
 import { HARNESS_PATH, HARNESS_SOCKET } from "./agent-computer.ts";
 import { PROXY_LOG, proxyLogToEvents } from "./counting-proxy.ts";
+import { processLogs } from "./process-logs.ts";
 import type { RuntimeLike } from "./shell.ts";
 
 async function call<T>(rt: RuntimeLike, op: string, body?: object): Promise<T> {
@@ -17,8 +19,9 @@ async function call<T>(rt: RuntimeLike, op: string, body?: object): Promise<T> {
   return reply as T;
 }
 
-export function harnessLink(rt: RuntimeLike) {
+export function harnessLink(rt: RuntimeLike, config: AgentConfig) {
   return {
+    beforePair: (task: Pick<Task, "id" | "prepare">) => beforePair(rt, config, task),
     clock: async () => Number((await rt.exec(["date", "+%s%3N"])).stdoutText.trim()),
     start: async (taskId: string) => (await call<{ conversation_id: string }>(rt, "start", { task_id: taskId })).conversation_id,
     send: async (conversationId: string, text: string, timeoutS: number) =>
@@ -34,6 +37,7 @@ export function harnessLink(rt: RuntimeLike) {
       max_output_tokens?: number;
       schema?: { name: string; schema: Record<string, unknown> };
     }) => (await call<{ result: { text: string; provider_request_id?: string } }>(rt, "llm", request)).result,
+    processLogs: (fromMs: number, toMs: number) => processLogs(rt, fromMs, toMs),
     countedCalls: async (fromMs: number, toMs: number): Promise<UsageEvent[]> =>
       proxyLogToEvents((await rt.exec(["cat", PROXY_LOG])).stdoutText, rt.id).filter((e) => e.occurred_at_unix_millis >= fromMs && e.occurred_at_unix_millis <= toMs),
   };

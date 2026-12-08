@@ -6,7 +6,9 @@ import { join } from "node:path";
 import { assignUsage, costUsd, priceTable, totalTokens, UsageEvent, type FromAdapter, type NormalizedUsage, type ServiceCall, type Tokens } from "@agent-playground/core";
 import { parse } from "yaml";
 import { PROXY_LOG, proxyLogToEvents } from "./counting-proxy.ts";
-import { findAgentComputer, type Account } from "./playground.ts";
+import { beforePair, type BeforePairNote } from "./before-pair.ts";
+import { findAgentComputer, readAgentConfig, readPlan, type Account } from "./playground.ts";
+import { processLogs } from "./process-logs.ts";
 import type { RuntimeLike } from "./shell.ts";
 import { HARNESS_PATH, HARNESS_SOCKET } from "./agent-computer.ts";
 
@@ -41,6 +43,10 @@ export interface TryPairResult {
   runta_cross_check: { calls: number; tokens: Tokens; matches_ours: boolean } | { calls: 0; note: string };
   /** Calls that couldn't be priced or placed. */
   unplaced: Array<{ event_id: string; reason: string }>;
+  /** What was healed or prepared before the conversation (a crashed service restarted, with its log). */
+  before_pair: BeforePairNote[];
+  /** The agent's own server/worker log lines from this conversation (e.g. a traceback), when there were any. */
+  process_log?: string;
   stderr_tail?: string;
 }
 
@@ -78,6 +84,13 @@ export async function tryPair(acct: Account, repoDir: string, { task_id, lines, 
   const rt = await findAgentComputer(acct, repoDir);
   if (!rt) throw new Error("no agent computer for this repo: run setup_agent_computer first");
 
+  let task: { id: string; prepare?: string } = { id: task_id };
+  try {
+    task = readPlan(repoDir).tasks.find((t) => t.id === task_id) ?? task;
+  } catch {
+    // try_pair works before a plan exists too.
+  }
+  const before_pair = await beforePair(rt, readAgentConfig(repoDir), task);
   const start = await clock(rt);
   const { conversation_id } = (await harness(rt, "start", { task_id })) as { conversation_id: string };
   const transcript: TranscriptTurn[] = [];
@@ -93,6 +106,7 @@ export async function tryPair(acct: Account, repoDir: string, { task_id, lines, 
   }
   const stopped = (await harness(rt, "stop", { conversation_id })) as { stopped: { stderr_tail: string }; service_calls: Array<ServiceCall & { provider_request_id?: string }> };
   const end = await clock(rt);
+  const process_log = await processLogs(rt, start, end);
 
   const fakeIds = new Set(stopped.service_calls.map((c) => c.provider_request_id).filter(Boolean));
   const isFake = (e: UsageEvent) => fakeIds.has(e.payload.provider_request_id ?? "");
@@ -137,6 +151,8 @@ export async function tryPair(acct: Account, repoDir: string, { task_id, lines, 
       ? { calls: runtaUsages.length, tokens: runtaTokens, matches_ours: runtaUsages.length === agentLine.calls && JSON.stringify(runtaTokens) === JSON.stringify(agentLine.tokens) }
       : { calls: 0, note: `Runta recorded no usage for this conversation within ${usage_wait_s} s (Runta gateway machine 153aafa5 records none, FRICTION #26); our count above doesn't depend on it.` },
     unplaced,
+    before_pair,
+    ...(process_log && { process_log }),
     ...(stopped.stopped.stderr_tail && { stderr_tail: stopped.stopped.stderr_tail.slice(-1500) }),
   };
 }
