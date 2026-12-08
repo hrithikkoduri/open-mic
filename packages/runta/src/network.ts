@@ -3,6 +3,12 @@
 // value inside the computer (FRICTION #12, #18).
 import type { AgentConfig } from "@agent-playground/core";
 
+/**
+ * Runta's token saving (trims large tool outputs before the LLM sees them): every method on, or every method off.
+ * Off for the rounds, so they measure the agent as it is; on only for the token-saving check (SPEC §5.5).
+ */
+export const tokenSavingPolicy = (on: boolean) => ({ json_array_enabled: on, log_enabled: on, search_results_enabled: on, git_diff_enabled: on });
+
 export interface SecretRule {
   secret_id: string;
   egress_rules: Array<{ host_pattern: string; path_pattern?: string; action: "header"; name: string; value_template: string }>;

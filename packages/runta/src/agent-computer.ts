@@ -3,7 +3,7 @@
 import type { AgentConfig } from "@agent-playground/core";
 import { agentEnv } from "@agent-playground/harness";
 import { countingProxyCommand, TRUST_ENV } from "./counting-proxy.ts";
-import { networkPlan, type SecretRule } from "./network.ts";
+import { networkPlan, tokenSavingPolicy, type SecretRule } from "./network.ts";
 import { repoArchive } from "./repo-archive.ts";
 import { mustSh, sh, startUnit, waitUntil, type RuntimeLike } from "./shell.ts";
 
@@ -16,7 +16,7 @@ export interface AgentComputerDeps {
   /** Finds the agent computer by name or creates it with the SPEC §3.1 settings. */
   findOrCreate(name: string): Promise<RuntimeLike>;
   /** PATCH /v2/runtimes/{id}; secret rules aren't in the SDK (FRICTION #7). */
-  patchRuntime(id: string, body: { secret_configuration: SecretRule[] }): Promise<unknown>;
+  patchRuntime(id: string, body: { secret_configuration?: SecretRule[]; llm_token_saving_policy?: ReturnType<typeof tokenSavingPolicy> }): Promise<unknown>;
   /** Secret ids by provider ("openai" → id), from the user's Runta secrets. */
   secretIds: Record<string, string>;
   log?: (step: string, detail?: string) => void;
@@ -79,7 +79,7 @@ export async function setupAgentComputer(deps: AgentComputerDeps, { name, repoDi
   const rt = await step("find or create the agent computer", () => deps.findOrCreate(name));
   // Open the network while setting up (setup commands need package registries); it is locked at the end.
   await step("open the network for setup", async () => {
-    await deps.patchRuntime(rt.id, { secret_configuration: [] });
+    await deps.patchRuntime(rt.id, { secret_configuration: [], llm_token_saving_policy: tokenSavingPolicy(false) });
     await rt.egress.setPolicy({ mode: "denylist", allowedHosts: [], deniedHosts: [] });
     await rt.updateIdleSuspendAfterSecs(null);
   });

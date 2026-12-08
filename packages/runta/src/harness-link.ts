@@ -5,6 +5,7 @@ import { beforePair } from "./before-pair.ts";
 import { HARNESS_PATH, HARNESS_SOCKET } from "./agent-computer.ts";
 import { PROXY_LOG, proxyLogToEvents } from "./counting-proxy.ts";
 import { processLogs } from "./process-logs.ts";
+import { tokenSavingPolicy } from "./network.ts";
 import type { RuntimeLike } from "./shell.ts";
 
 async function call<T>(rt: RuntimeLike, op: string, body?: object): Promise<T> {
@@ -19,8 +20,17 @@ async function call<T>(rt: RuntimeLike, op: string, body?: object): Promise<T> {
   return reply as T;
 }
 
-export function harnessLink(rt: RuntimeLike, config: AgentConfig) {
+/** PATCH /v2/runtimes/{id}: Runta's token saving isn't in the SDK. */
+type PatchRuntime = (id: string, body: object) => Promise<unknown>;
+
+export function harnessLink(rt: RuntimeLike, config: AgentConfig, patchRuntime?: PatchRuntime) {
   return {
+    /** Runta's token saving on or off for the agent computer (the token-saving check). */
+    setTokenSaving: async (on: boolean) => {
+      if (!patchRuntime) throw new Error("this link can't change token saving");
+      await patchRuntime(rt.id, { llm_token_saving_policy: tokenSavingPolicy(on) });
+      await new Promise((r) => setTimeout(r, 6000)); // rule changes take a few seconds to apply (FRICTION #3)
+    },
     beforePair: (task: Pick<Task, "id" | "prepare">) => beforePair(rt, config, task),
     /** Budget spent: the agent computer may reach nothing, its LLM hosts included (SPEC §5.5). */
     cutOff: async () => {
