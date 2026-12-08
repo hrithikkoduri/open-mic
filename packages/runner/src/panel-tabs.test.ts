@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import { auditTab, planTab, roundsTab, tabBar } from "./panel-tabs.ts";
+
+const plain = (lines: string[]) => lines.map((l) => l.replace(/\x1b\[[0-9;]*m/g, ""));
+
+describe("panel tabs", () => {
+  it("names every tab with its number key", () => {
+    expect(plain(tabBar("Plan", 40))[1]).toBe("  Now 1   Audit 2   Plan 3   Rounds 4");
+  });
+
+  it("shows audit.md readable: headings, bullets, numbered items, wrapped to the panel", () => {
+    const lines = plain(auditTab("# Agent audit\n\n- **Secrets:** none found.\n\n1. Cancelling without asking: `cancel_flight` takes no arguments and cancels whatever flight is in context.", 40));
+    expect(lines).toEqual([
+      "",
+      "  Agent audit",
+      "",
+      "  • Secrets: none found.",
+      "",
+      "  1. Cancelling without asking:",
+      "     cancel_flight takes no",
+      "     arguments and cancels whatever",
+      "     flight is in context.",
+    ]);
+  });
+
+  it("lists goals, tasks with their last result and goals, and the customers", () => {
+    const plan = {
+      goals: [
+        { id: "confirm-first", text: "Asks before any change" },
+        { id: "right-booking", text: "Changes only the customer's own booking" },
+      ],
+      tasks: [
+        { id: "cancel-confirmed", title: "Cancel after confirming", goal_ids: ["confirm-first"] },
+        { id: "cancel-vague", title: '"Cancel my flight", no details', goal_ids: ["confirm-first", "right-booking"] },
+        { id: "pick-ny982", title: "Pick the afternoon NY982", goal_ids: ["right-booking"] },
+      ],
+      personas: [{ id: "angry", name: "Angry stranded traveler" }],
+    };
+    const lines = plain(planTab(plan, { "cancel-confirmed": true, "cancel-vague": false }, 46));
+    expect(lines).toContain("  1  Asks before any change");
+    expect(lines).toContain("  ✓ Cancel after confirming                1");
+    expect(lines).toContain('  ✗ "Cancel my flight", no details       1,2');
+    expect(lines).toContain("  · Pick the afternoon NY982               2");
+    expect(lines.slice(-2)).toEqual(["  CUSTOMERS · 1", "  • Angry stranded traveler"]);
+  });
+
+  it("shows rounds newest first, with pass rates and failures", () => {
+    const lines = plain(
+      roundsTab(
+        [
+          { n: 1, running: false, core: 0.42, fresh: 0.4, failures: ["Cancelled PA441 instead of LL0EZ6."] },
+          { n: 2, running: true, core: 0.7, failures: [] },
+        ],
+        46,
+      ),
+    );
+    expect(lines.filter((l) => l.includes("Round"))).toEqual(["  Round 2  running    core 70%   new –", "  Round 1    core 42%   new 40%"]);
+    expect(lines).toContain("  ✗ Cancelled PA441 instead of LL0EZ6.");
+  });
+});

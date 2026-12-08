@@ -1,8 +1,9 @@
 // `apl panel`: the live panel in the apl window's right pane (SPEC §5.10). Gathers facts (the repo's files every second;
 // Runta every 15–30 s; the playground computer's live state every 3 s), draws renderPanel, and takes keys:
-// ? details, l open the link, enter run the move's apl command here, c move Claude Code to the playground computer.
+// tab or 1–4 switch tabs (Now, Audit, Plan, Rounds), ↑↓ scroll, ? details, l open the link, enter run the move's apl
+// command here, c move Claude Code to the playground computer.
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import { nameProblem, planFile, playgroundsRoot, type PlaygroundRef, type PlaygroundState } from "@agent-playground/core";
 import {
@@ -16,10 +17,12 @@ import {
   pinnedAgentComputer,
   PROGRESS_PORT,
   readAgentConfig,
+  readPlan,
   remoteProgressLink,
 } from "@agent-playground/runta";
 import { openInBrowser } from "./onboarding.ts";
 import { panelKeys, renderPanel } from "./panel.ts";
+import { auditTab, planTab, roundsTab, tabBar, TABS, type PlanSummary, type RoundSummary, type Tab } from "./panel-tabs.ts";
 import { dim } from "./style.ts";
 import { windowView, type WindowFacts } from "./window-view.ts";
 
@@ -51,6 +54,10 @@ export async function panelApp(repo: string) {
   };
   let details = false;
   let paused = false;
+  let tab: Tab = "Now";
+  let scroll = 0;
+  let audit: string | undefined;
+  let plan: PlanSummary | undefined;
   let progress: { base: string; token: string } | undefined;
   const pg = (): PlaygroundRef | undefined => (facts.playground ? { repo, name: facts.playground } : undefined);
 
@@ -61,6 +68,15 @@ export async function panelApp(repo: string) {
     facts.auditDone = existsSync(join(playgroundsRoot(repo), "audit.md"));
     facts.configWritten = existsSync(join(repo, "agent-playground.yaml"));
     facts.planWritten = Boolean(pg() && existsSync(planFile(pg()!)));
+    const auditFile = join(playgroundsRoot(repo), "audit.md");
+    audit = existsSync(auditFile) ? readFileSync(auditFile, "utf8") : undefined;
+    if (facts.planWritten && !facts.remote) {
+      try {
+        plan = readPlan(pg()!);
+      } catch {
+        // mid-edit or invalid: keep the last plan shown
+      }
+    }
     try {
       loadRuntaToken();
       facts.signedIn = true;
@@ -94,7 +110,8 @@ export async function panelApp(repo: string) {
     if (!progress || !pg()) return;
     const res = await fetch(`${progress.base}/api/state?t=${encodeURIComponent(progress.token)}`);
     if (!res.ok) return;
-    const data = (await res.json()) as { state: PlaygroundState; stop?: unknown; pairs_per_round: { core: number; fresh: number }; stop_rules: { max_rounds: number } };
+    const data = (await res.json()) as { state: PlaygroundState; stop?: unknown; pairs_per_round: { core: number; fresh: number }; stop_rules: { max_rounds: number } } & PlanSummary;
+    plan = { goals: data.goals, tasks: data.tasks, personas: data.personas }; // the plan as it is on the playground computer, where the rounds change it
     facts.remote = { state: data.state, maxRounds: data.stop_rules.max_rounds, pairsPerRound: data.pairs_per_round.core + data.pairs_per_round.fresh, stopped: Boolean(data.stop) };
   };
   const every = (ms: number, job: () => Promise<void> | void) => {
@@ -103,14 +120,34 @@ export async function panelApp(repo: string) {
     setInterval(run, ms);
   };
 
+  /** The Plan tab's marks: each task's result in the latest round that has one. */
+  const lastResults = (): Record<string, boolean | undefined> => {
+    const rounds = facts.remote?.state.rounds.filter((r) => !r.token_saving) ?? [];
+    const latest = [...rounds].reverse().find((r) => r.pairs.some((x) => x.pass !== undefined));
+    return Object.fromEntries((latest?.pairs ?? []).filter((x) => x.kind === "core").map((x) => [x.task_id, x.pass]));
+  };
+  const roundSummaries = (): RoundSummary[] =>
+    (facts.remote?.state.rounds.filter((r) => !r.token_saving) ?? []).map((r) => ({
+      n: r.n,
+      running: r.status === "running",
+      core: r.core_pass_rate,
+      fresh: r.fresh_pass_rate,
+      failures: r.pairs.filter((x) => x.pass === false && x.reason).map((x) => x.reason!.split(/(?<=\.)\s/)[0]),
+    }));
+
   const draw = () => {
     if (paused) return;
     const width = process.stdout.columns ?? 46;
     const rows = process.stdout.rows ?? 30;
     const view = windowView(facts);
-    const lines = renderPanel(view, { width, details });
-    while (lines.length < rows - 1) lines.push("");
-    process.stdout.write(`\x1b[H\x1b[2J${lines.slice(0, rows - 1).join("\n")}\n  ${panelKeys(view, details)}`);
+    const body =
+      tab === "Now" ? renderPanel(view, { width, details }) : tab === "Audit" ? auditTab(audit, width) : tab === "Plan" ? planTab(plan, lastResults(), width) : roundsTab(roundSummaries(), width);
+    const room = rows - 4; // tab bar (3 lines) and the key line
+    scroll = Math.max(0, Math.min(scroll, body.length - room));
+    const shown = body.slice(scroll, scroll + room);
+    while (shown.length < room) shown.push("");
+    const more = body.length > room ? dim(`   ↑↓ ${scroll + room < body.length ? "more" : "top"}`) : "";
+    process.stdout.write(`\x1b[H\x1b[2J${[...tabBar(tab, width), ...shown].join("\n")}\n  ${tab === "Now" ? panelKeys(view, details) : dim("tab switch")}${more}`);
   };
 
   /** Runs the move's apl command in this pane, zoomed to the whole window for its wide screen (apl login, apl keys), then comes back. */
@@ -154,7 +191,15 @@ export async function panelApp(repo: string) {
   process.stdin.on("data", (k: string) => {
     if (paused) return;
     const view = windowView(facts);
-    if (k === "?") details = !details;
+    if (k === "\t" || k === "\x1b[Z") {
+      tab = TABS[(TABS.indexOf(tab) + (k === "\t" ? 1 : TABS.length - 1)) % TABS.length];
+      scroll = 0;
+    } else if (/^[1-4]$/.test(k)) {
+      tab = TABS[Number(k) - 1];
+      scroll = 0;
+    } else if (k === "\x1b[B" || k === "j") scroll++;
+    else if (k === "\x1b[A" || k === "k") scroll = Math.max(0, scroll - 1);
+    else if (k === "?") details = !details;
     else if (k === "l" && facts.link) openInBrowser(facts.link);
     else if ((k === "\r" || k === "\n") && view.move.yours && view.move.command?.startsWith("apl ")) return runHere(view.move.command);
     else if (k === "c" && facts.playgroundComputer && facts.where === "your laptop") return handOff();
