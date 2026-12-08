@@ -2,6 +2,7 @@
 // start the harness and fake service, then lock the network. Safe to run twice.
 import type { AgentConfig } from "@agent-playground/core";
 import { agentEnv } from "@agent-playground/harness";
+import { countingProxyCommand, TRUST_ENV } from "./counting-proxy.ts";
 import { networkPlan, type SecretRule } from "./network.ts";
 import { repoArchive } from "./repo-archive.ts";
 import { mustSh, sh, startUnit, waitUntil, type RuntimeLike } from "./shell.ts";
@@ -74,10 +75,12 @@ export async function setupAgentComputer(deps: AgentComputerDeps, { name, repoDi
     await rt.files.upload(archive.path, "/tmp/apl-repo.tgz");
     await mustSh(rt, `rm -rf ${REPO_DIR} && mkdir -p ${REPO_DIR} && tar -xzf /tmp/apl-repo.tgz -C ${REPO_DIR} && rm /tmp/apl-repo.tgz`, 300, "unpacking the repo");
   });
-  const env = agentEnv(config, "setup", { PATH: "/usr/local/bin:/usr/bin:/bin", HOME: "/root" });
+  const env = agentEnv(config, "setup", { PATH: "/usr/local/bin:/usr/bin:/bin", HOME: "/root", ...TRUST_ENV });
   for (const command of config.setup) {
     await step(`setup: ${command}`, () => mustSh(rt, `cd ${REPO_DIR} && ${command}`, 900, `setup command "${command}"`));
   }
+  // Before any agent process starts, so every LLM call it makes goes through the counting proxy (SPEC §5.5).
+  await step("start the token-counting proxy", () => mustSh(rt, countingProxyCommand(network.allowedHosts, HARNESS_PATH), 120, "starting the counting proxy"));
   for (const proc of config.start) {
     await step(`start: ${proc.name}`, async () => {
       await startUnit(rt, `apl-start-${proc.name}`, proc.run, { cwd: REPO_DIR, env });
@@ -85,7 +88,7 @@ export async function setupAgentComputer(deps: AgentComputerDeps, { name, repoDi
     });
   }
   await step("start the harness and fake service", async () => {
-    await startUnit(rt, "apl-harness", `node ${HARNESS_PATH} serve --repo ${REPO_DIR} --socket ${HARNESS_SOCKET}`, { env: { PATH: env.PATH, HOME: "/root" } });
+    await startUnit(rt, "apl-harness", `node ${HARNESS_PATH} serve --repo ${REPO_DIR} --socket ${HARNESS_SOCKET}`, { env: { PATH: env.PATH, HOME: "/root", ...TRUST_ENV } });
     await waitUntil(rt, `node ${HARNESS_PATH} health --socket ${HARNESS_SOCKET}`, 60, "apl-harness");
   });
   await step("lock the network", async () => {

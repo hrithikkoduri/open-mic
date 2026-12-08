@@ -1,9 +1,11 @@
-// try_pair (SPEC §5.1): one conversation on the agent computer with scripted user lines, then its tokens
-// and cost from Runta's usage events. The simulated user replaces the scripted lines in M4.
+// try_pair (SPEC §5.1): one conversation on the agent computer with scripted user lines, then its tokens and
+// cost from our counting proxy's log (SPEC §5.5), with Runta's usage events as a cross-check. The simulated
+// user replaces the scripted lines in M4.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { assignUsage, costUsd, priceTable, totalTokens, UsageEvent, type FromAdapter, type NormalizedUsage, type ServiceCall, type Tokens } from "@agent-playground/core";
 import { parse } from "yaml";
+import { PROXY_LOG, proxyLogToEvents } from "./counting-proxy.ts";
 import { findAgentComputer, type Account } from "./playground.ts";
 import type { RuntimeLike } from "./shell.ts";
 import { HARNESS_PATH, HARNESS_SOCKET } from "./agent-computer.ts";
@@ -12,7 +14,7 @@ export interface TryPairOptions {
   task_id: string;
   lines: string[];
   timeout_s?: number;
-  /** How long to wait for Runta's usage events (they arrive within ~10 s, M0 #5). */
+  /** How long to wait for Runta's usage events, the cross-check (they arrive within ~10 s when recorded). */
   usage_wait_s?: number;
 }
 
@@ -31,12 +33,14 @@ export interface TryPairResult {
   transcript: TranscriptTurn[];
   ended: "agent_done" | "lines_used" | "exited" | "timeout" | "error";
   service_calls: ServiceCall[];
+  /** The agent's tokens and cost, from our counting proxy. */
   agent: TokenLine;
+  /** The fake service's own LLM calls, from our counting proxy. */
   fake_service: TokenLine;
-  /** Usage events in the window that couldn't be priced or placed. */
+  /** Runta's own count of the agent's calls, when Runta recorded them (Runta gateway machine 153aafa5 records none, FRICTION #26). */
+  runta_cross_check: { calls: number; tokens: Tokens; matches_ours: boolean } | { calls: 0; note: string };
+  /** Calls that couldn't be priced or placed. */
   unplaced: Array<{ event_id: string; reason: string }>;
-  /** Set when Runta recorded no usage events for this conversation: the token lines are then unknown, not zero (FRICTION #26). */
-  usage_missing?: string;
   stderr_tail?: string;
 }
 
@@ -90,8 +94,12 @@ export async function tryPair(acct: Account, repoDir: string, { task_id, lines, 
   const stopped = (await harness(rt, "stop", { conversation_id })) as { stopped: { stderr_tail: string }; service_calls: Array<ServiceCall & { provider_request_id?: string }> };
   const end = await clock(rt);
 
-  // Runta's events, waited for until the count stops changing.
   const fakeIds = new Set(stopped.service_calls.map((c) => c.provider_request_id).filter(Boolean));
+  const isFake = (e: UsageEvent) => fakeIds.has(e.payload.provider_request_id ?? "");
+  // Our count: the proxy's log lines from this conversation (same clock as start/end: the agent computer's).
+  const counted = proxyLogToEvents((await rt.exec(["cat", PROXY_LOG])).stdoutText, rt.id).filter((e) => e.occurred_at_unix_millis >= start && e.occurred_at_unix_millis <= end);
+
+  // Runta's count, waited for until it stops changing.
   let events: UsageEvent[] = [];
   for (let waited = 0, stable = 0; waited < usage_wait_s && stable < 2; waited += 5) {
     await new Promise((r) => setTimeout(r, 5000));
@@ -104,27 +112,31 @@ export async function tryPair(acct: Account, repoDir: string, { task_id, lines, 
   const pricesFile = join(repoDir, ".agent-playground", "prices.yaml");
   const prices = priceTable(existsSync(pricesFile) ? (parse(readFileSync(pricesFile, "utf8")) as Record<string, unknown>) : {});
   const unplaced: TryPairResult["unplaced"] = [];
-  const fake = assignUsage(
-    events.filter((e) => fakeIds.has(e.payload.provider_request_id ?? "")),
-    [{ key: "fake", start_ms: 0, end_ms: Number.MAX_SAFE_INTEGER }],
-  );
+  const everything = [{ key: "all", start_ms: 0, end_ms: Number.MAX_SAFE_INTEGER }];
+  const fake = assignUsage(counted.filter(isFake), everything);
   const agent = assignUsage(
-    events.filter((e) => !fakeIds.has(e.payload.provider_request_id ?? "")),
-    [{ key: "pair", start_ms: start, end_ms: end }],
+    counted.filter((e) => !isFake(e)),
+    everything,
   );
   unplaced.push(...fake.unassigned, ...agent.unassigned);
+  const agentLine = priceLine(agent.byPair.get("all") ?? [], prices, unplaced);
+  const runta = assignUsage(
+    events.filter((e) => !isFake(e)),
+    everything,
+  );
+  const runtaUsages = runta.byPair.get("all") ?? [];
+  const runtaTokens = totalTokens(runtaUsages);
 
   return {
     transcript,
     ended,
     service_calls: stopped.service_calls.map(({ provider_request_id: _, ...call }) => call),
-    agent: priceLine(agent.byPair.get("pair") ?? [], prices, unplaced),
-    fake_service: priceLine(fake.byPair.get("fake") ?? [], prices, unplaced),
+    agent: agentLine,
+    fake_service: priceLine(fake.byPair.get("all") ?? [], prices, unplaced),
+    runta_cross_check: runtaUsages.length
+      ? { calls: runtaUsages.length, tokens: runtaTokens, matches_ours: runtaUsages.length === agentLine.calls && JSON.stringify(runtaTokens) === JSON.stringify(agentLine.tokens) }
+      : { calls: 0, note: `Runta recorded no usage for this conversation within ${usage_wait_s} s (Runta gateway machine 153aafa5 records none, FRICTION #26); our count above doesn't depend on it.` },
     unplaced,
-    ...(events.length === 0 &&
-      transcript.some((t) => t.role === "agent") && {
-        usage_missing: `Runta recorded no usage events for this conversation within ${usage_wait_s} s; token counts are unknown, not zero. Runta's event recording has gaps (FRICTION #26).`,
-      }),
     ...(stopped.stopped.stderr_tail && { stderr_tail: stopped.stopped.stderr_tail.slice(-1500) }),
   };
 }

@@ -7,3 +7,4 @@ export * from "./credentials.ts";
 export * from "./playground.ts";
 export * from "./try-pair.ts";
 export * from "./bundle.ts";
+export * from "./counting-proxy.ts";
