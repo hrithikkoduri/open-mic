@@ -3,12 +3,13 @@
 // tab or 1–4 switch tabs (Now, Audit, Plan, Rounds), ↑↓ scroll, ? details, l open the link, enter run the move's apl
 // command here, c move Claude Code to the playground computer.
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { appendFileSync, existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import { nameProblem, planFile, playgroundsRoot, type PlaygroundRef, type PlaygroundState } from "@agent-playground/core";
 import {
   account,
   computerName,
+  configDir,
   endpointsFor,
   findAgentComputer,
   keyStatus,
@@ -23,7 +24,7 @@ import {
 import { openInBrowser } from "./onboarding.ts";
 import { panelKeys, renderPanel } from "./panel.ts";
 import { auditTab, planTab, roundsTab, tabBar, TABS, type PlanSummary, type RoundSummary, type Tab } from "./panel-tabs.ts";
-import { dim } from "./style.ts";
+import { dim, tilde } from "./style.ts";
 import { windowView, type WindowFacts } from "./window-view.ts";
 
 const tmux = (...args: string[]) => execFileSync("tmux", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
@@ -45,7 +46,19 @@ function newestPlayground(repo: string): string | undefined {
     .sort((a, b) => b.at - a.at)[0]?.name;
 }
 
+/** Where the panel notes what went wrong, so a crash is never silent. */
+const LOG = join(configDir(), "panel.log");
+const note = (err: unknown) => {
+  try {
+    appendFileSync(LOG, `${new Date().toISOString()} ${(err as Error)?.stack ?? String(err)}\n`);
+  } catch {
+    // nowhere to write: the panel still keeps going
+  }
+};
+
 export async function panelApp(repo: string) {
+  process.on("uncaughtException", note);
+  process.on("unhandledRejection", note);
   const facts: WindowFacts = {
     auditDone: false,
     planWritten: false,
@@ -137,6 +150,14 @@ export async function panelApp(repo: string) {
 
   const draw = () => {
     if (paused) return;
+    try {
+      drawNow();
+    } catch (err) {
+      note(err);
+      process.stdout.write(`\x1b[H\x1b[2J\n  ${dim(`The panel hit an error and keeps going: ${(err as Error).message.slice(0, 80)}`)}\n  ${dim(`Details: ${tilde(LOG)}`)}`);
+    }
+  };
+  const drawNow = () => {
     const width = process.stdout.columns ?? 46;
     const rows = process.stdout.rows ?? 30;
     const view = windowView(facts);

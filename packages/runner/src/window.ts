@@ -59,6 +59,9 @@ const STYLE: Array<[string, string]> = [
   ["mouse", "on"],
 ];
 
+/** The panel, restarted if it ever exits, so the window never loses it. */
+export const panelCommand = (repo: string) => `while true; do ${JSON.stringify(process.execPath)} ${JSON.stringify(process.argv[1])} panel --repo ${JSON.stringify(repo)}; sleep 1; done`;
+
 export async function openWindow(repo: string) {
   if (!hasTmux() && !(await getTmux())) return;
   if (!claudeInstalled()) {
@@ -86,8 +89,8 @@ export async function openWindow(repo: string) {
     for (const [option, value] of STYLE) tmux("set", "-t", session, option, value);
     tmux("set", "-t", session, "@apl_where", "your laptop");
     tmux("set", "-t", session, "@apl_title", basename(repo));
-    tmux("split-window", "-h", "-l", String(PANEL_WIDTH), "-t", `${session}:0`, "-c", repo, `${process.execPath} ${process.argv[1]} panel --repo ${JSON.stringify(repo)}`);
-    tmux("select-pane", "-t", `${session}:0.0`);
+    tmux("split-window", "-h", "-l", String(PANEL_WIDTH), "-t", session, "-c", repo, panelCommand(repo));
+    tmux("select-pane", "-t", `${session}:{left}`);
   }
   if (process.env.TMUX) spawnSync("tmux", [...SERVER, "switch-client", "-t", session], { stdio: "inherit" });
   else spawnSync("tmux", [...SERVER, "attach", "-t", session], { stdio: "inherit" });
