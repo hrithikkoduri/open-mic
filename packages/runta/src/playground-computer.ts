@@ -13,7 +13,7 @@ import { installNodeCommand } from "./agent-computer.ts";
 import { CLAUDE_LAUNCH, claudeLaunchScript, currentConversation, projectsDirName, tmuxConf } from "./carry-conversation.ts";
 import { baseBranch, bindGithubRepo, GITHUB_FILE, githubBranches, githubConnectLink, githubRepoOf, runtaGithubRepo, type PlaygroundGithub } from "./github.ts";
 import { loadRuntaToken } from "./credentials.ts";
-import { agentComputerName, computerName, findAgentComputer, keyStatus, PINNED_FILE, providersFor, readAgentConfig, type Account } from "./playground.ts";
+import { agentComputerName, computerName, endpointsFor, findAgentComputer, keyStatus, PINNED_FILE, readAgentConfig, type Account } from "./playground.ts";
 import { newProgressToken, PROGRESS_FILE, PROGRESS_PORT, progressUrl } from "./progress-link.ts";
 import { repoFiles } from "./repo-archive.ts";
 import { mustSh, sh, startUnit, waitUntil, type RuntimeLike } from "./shell.ts";
@@ -57,9 +57,27 @@ const tarEnv = { ...process.env, COPYFILE_DISABLE: "1" };
 function tools(distDir: string, skillsDir: string): string {
   const path = join(mkdtempSync(join(tmpdir(), "apl-tools-")), "tools.tgz");
   const skillsRoot = join(skillsDir, "..", "..");
-  execFileSync("tar", ["--no-xattrs", "-czf", path, "-C", join(distDir, ".."), "dist/apl.mjs", "dist/apl-mcp.mjs", "dist/apl-harness.mjs", ".claude-plugin", ".mcp.json", "-C", skillsRoot, `skills/${basename(skillsDir)}`], {
-    env: tarEnv,
-  });
+  execFileSync(
+    "tar",
+    [
+      "--no-xattrs",
+      "-czf",
+      path,
+      "-C",
+      join(distDir, ".."),
+      "dist/apl.mjs",
+      "dist/apl-mcp.mjs",
+      "dist/apl-harness.mjs",
+      ".claude-plugin",
+      ".mcp.json",
+      "-C",
+      skillsRoot,
+      `skills/${basename(skillsDir)}`,
+    ],
+    {
+      env: tarEnv,
+    },
+  );
   return path;
 }
 
@@ -115,7 +133,10 @@ export async function setupPlaygroundComputer(
   const agent = await step("find this playground's agent computer and its LLM keys", async () => {
     const found = await findAgentComputer(acct, pg);
     if (!found) throw new Error(`playground ${pg.name} has no agent computer yet: run setup_agent_computer first`);
-    const keys = await keyStatus(acct, providersFor(readAgentConfig(repoDir)));
+    const keys = await keyStatus(
+      acct,
+      endpointsFor(readAgentConfig(repoDir), pg).map((e) => e.name),
+    );
     const secret_ids = Object.fromEntries(Object.entries(keys).filter((e): e is [string, string] => Boolean(e[1])));
     return { name: agentComputerName(pg), id: found.id, secret_ids };
   });

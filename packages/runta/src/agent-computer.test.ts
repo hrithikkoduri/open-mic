@@ -8,20 +8,30 @@ import { repoArchive } from "./repo-archive.ts";
 import { systemdRunCommand } from "./shell.ts";
 
 describe("networkPlan", () => {
-  it("allows only the LLM hosts and swaps the key per provider", () => {
-    const plan = networkPlan([{ provider: "openai", host: "api.openai.com", env: "OPENAI_API_KEY" }], { openai: "sec_1" });
+  const openai = { name: "openai", kind: "openai" as const, key_env: "OPENAI_API_KEY", models: [] };
+  it("allows only the endpoints' hosts and swaps each endpoint's key in", () => {
+    const plan = networkPlan([openai], { openai: "sec_1" });
     expect(plan.allowedHosts).toEqual(["api.openai.com"]);
     expect(plan.secretRules).toEqual([{ secret_id: "sec_1", egress_rules: [{ host_pattern: "api.openai.com", action: "header", name: "Authorization", value_template: "Bearer ${secret}" }] }]);
   });
 
-  it("adds OpenAI for the fake service when the agent only uses Anthropic", () => {
-    const plan = networkPlan([{ provider: "anthropic", host: "api.anthropic.com", env: "ANTHROPIC_API_KEY" }], { anthropic: "sec_a", openai: "sec_o" });
-    expect(plan.allowedHosts).toEqual(["api.anthropic.com", "api.openai.com"]);
-    expect(plan.secretRules.find((r) => r.secret_id === "sec_a")!.egress_rules[0]).toMatchObject({ name: "x-api-key", value_template: "${secret}" });
+  it("sends Anthropic's key as x-api-key and an OpenAI-compatible endpoint's as a Bearer header on its own host", () => {
+    const plan = networkPlan(
+      [
+        { name: "claude", kind: "anthropic", key_env: "ANTHROPIC_API_KEY", models: [] },
+        { name: "parasail", kind: "openai-compatible", base_url: "https://api.parasail.io/v1", key_env: "LLM_API_KEY", models: [] },
+      ],
+      { claude: "sec_a", parasail: "sec_p" },
+    );
+    expect(plan.allowedHosts).toEqual(["api.anthropic.com", "api.parasail.io"]);
+    expect(plan.secretRules.map((r) => [r.secret_id, r.egress_rules[0].host_pattern, r.egress_rules[0].name])).toEqual([
+      ["sec_a", "api.anthropic.com", "x-api-key"],
+      ["sec_p", "api.parasail.io", "Authorization"],
+    ]);
   });
 
-  it("says which key to set when one is missing", () => {
-    expect(() => networkPlan([{ provider: "openai", host: "api.openai.com", env: "OPENAI_API_KEY" }], {})).toThrow("apl key set openai");
+  it("says to run apl keys when a key is missing", () => {
+    expect(() => networkPlan([openai], {})).toThrow('no key stored for the LLM endpoint "openai": run `apl keys`');
   });
 
   it("names key secrets so they don't clash with Runta's own OPENAI_API_KEY (FRICTION #16)", () => {

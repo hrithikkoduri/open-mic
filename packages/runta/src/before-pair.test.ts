@@ -5,7 +5,7 @@ import type { RuntimeLike } from "./shell.ts";
 
 const config = AgentConfig.parse({
   adapter: "python a.py",
-  llm: [{ provider: "openai", host: "api.openai.com", env: "OPENAI_API_KEY" }],
+  llm: [{ name: "openai", kind: "openai", key_env: "OPENAI_API_KEY" }],
   start: [{ name: "backend", run: "uvicorn main:app", ready: "curl -sf localhost:8000/health" }],
 });
 

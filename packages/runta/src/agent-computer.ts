@@ -1,6 +1,6 @@
 // setup_agent_computer (SPEC §3.1, §5.1): create or reuse the agent computer, put the agent on it,
 // start the harness and fake service, then lock the network. Safe to run twice.
-import type { AgentConfig } from "@agent-playground/core";
+import type { AgentConfig, LlmEndpoint } from "@agent-playground/core";
 import { agentEnv } from "@agent-playground/harness";
 import { countingProxyCommand, TRUST_ENV } from "./counting-proxy.ts";
 import { networkPlan, tokenSavingPolicy, type SecretRule } from "./network.ts";
@@ -17,7 +17,7 @@ export interface AgentComputerDeps {
   findOrCreate(name: string): Promise<RuntimeLike>;
   /** PATCH /v2/runtimes/{id}; secret rules aren't in the SDK (FRICTION #7). */
   patchRuntime(id: string, body: { secret_configuration?: SecretRule[]; llm_token_saving_policy?: ReturnType<typeof tokenSavingPolicy> }): Promise<unknown>;
-  /** Secret ids by provider ("openai" → id), from the user's Runta secrets. */
+  /** Secret ids by LLM endpoint name ("openrouter" → id), from the user's Runta secrets. */
   secretIds: Record<string, string>;
   log?: (step: string, detail?: string) => void;
 }
@@ -28,6 +28,8 @@ export interface SetupOptions {
   /** The playground this computer serves: the harness reads its plan for the fake service. */
   playground: string;
   config: AgentConfig;
+  /** Every LLM endpoint the agent computer may reach, with its key swapped in (endpointsFor). */
+  endpoints: LlmEndpoint[];
   /** The bundled apl-harness (npm run build:harness). */
   harnessBundle: string;
 }
@@ -60,7 +62,7 @@ tar -xzf /tmp/node.tgz -C /opt && rm /tmp/node.tgz
 ln -sf /opt/node-${NODE_VERSION}-linux-$a/bin/node /usr/local/bin/node
 node -v`;
 
-export async function setupAgentComputer(deps: AgentComputerDeps, { name, repoDir, playground, config, harnessBundle }: SetupOptions): Promise<SetupResult> {
+export async function setupAgentComputer(deps: AgentComputerDeps, { name, repoDir, playground, config, endpoints, harnessBundle }: SetupOptions): Promise<SetupResult> {
   const steps: SetupResult["steps"] = [];
   const step = async <T>(label: string, run: () => Promise<T>): Promise<T> => {
     const start = Date.now();
@@ -74,7 +76,7 @@ export async function setupAgentComputer(deps: AgentComputerDeps, { name, repoDi
     steps.push({ step: label, seconds: Math.round((Date.now() - start) / 100) / 10 });
     return result;
   };
-  const network = networkPlan(config.llm, deps.secretIds); // fails early if a key is missing
+  const network = networkPlan(endpoints, deps.secretIds); // fails early if a key is missing
 
   const rt = await step("find or create the agent computer", () => deps.findOrCreate(name));
   // Open the network while setting up (setup commands need package registries); it is locked at the end.

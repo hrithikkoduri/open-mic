@@ -3,11 +3,11 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { AgentConfig, Plan, planFile, pricesFile, priceTable, type PlaygroundRef, type PriceTable } from "@agent-playground/core";
+import { AgentConfig, endpointsNeedingKeys, keySecretName, Plan, planFile, pricesFile, priceTable, type LlmEndpoint, type PlaygroundRef, type PriceTable } from "@agent-playground/core";
 import { Runta } from "@runta/runta-sdk";
 import { parse } from "yaml";
 import { loadRuntaToken } from "./credentials.ts";
-import { keySecretName } from "./network.ts";
+
 import { runtaRest } from "./rest.ts";
 import type { RuntimeLike } from "./shell.ts";
 import { setupAgentComputer, type SetupResult } from "./agent-computer.ts";
@@ -116,21 +116,38 @@ export async function findAgentComputer({ runta }: Account, pg: PlaygroundRef): 
   return (await runta.runtimes.list(USABLE)).find((r) => r.name === name) as unknown as RuntimeLike | undefined;
 }
 
-/** Which provider keys are stored in Runta (`apl key set`), by provider: secret id or missing. */
-export async function keyStatus({ runta }: Account, providers: string[]): Promise<Record<string, string | undefined>> {
+/** Which endpoint keys are stored in Runta (`apl keys`), by endpoint name: secret id or missing. */
+export async function keyStatus({ runta }: Account, names: string[]): Promise<Record<string, string | undefined>> {
   const pinned = pinnedAgentComputer();
-  if (pinned) return Object.fromEntries(providers.map((p) => [p, pinned.secret_ids[p]]));
+  if (pinned) return Object.fromEntries(names.map((n) => [n, pinned.secret_ids[n]]));
   const secrets = await runta.secrets.list();
-  return Object.fromEntries(providers.map((p) => [p, secrets.find((s) => s.displayName === keySecretName(p))?.id]));
+  return Object.fromEntries(names.map((n) => [n, secrets.find((s) => s.displayName === keySecretName(n))?.id]));
 }
 
-/** The providers whose keys a repo needs: its LLMs, plus OpenAI for the fake service (SPEC §5.3). */
-export const providersFor = (config: AgentConfig) => [...new Set([...config.llm.map((l) => l.provider), "openai"])];
+/** The LLM endpoints a playground needs keys for: the agent's, plus OpenAI for the playground's own models if needed. */
+export function endpointsFor(config: AgentConfig, pg?: PlaygroundRef): LlmEndpoint[] {
+  let named: string | undefined;
+  if (pg) {
+    try {
+      named = readPlan(pg).llm;
+    } catch {
+      // no plan yet: the default endpoint
+    }
+  }
+  return endpointsNeedingKeys(config, named);
+}
+
+const storedIds = (keys: Record<string, string | undefined>) => Object.fromEntries(Object.entries(keys).filter((e): e is [string, string] => Boolean(e[1])));
 
 export async function setupForPlayground(acct: Account, pg: PlaygroundRef, harnessBundle: string, log?: (step: string) => void): Promise<SetupResult> {
   const config = readAgentConfig(pg.repo);
-  const keys = await keyStatus(acct, providersFor(config));
-  const secretIds = Object.fromEntries(Object.entries(keys).filter((e): e is [string, string] => Boolean(e[1])));
+  const endpoints = endpointsFor(config, pg);
+  const secretIds = storedIds(
+    await keyStatus(
+      acct,
+      endpoints.map((e) => e.name),
+    ),
+  );
   const name = agentComputerName(pg);
   return setupAgentComputer(
     {
@@ -145,7 +162,7 @@ export async function setupForPlayground(acct: Account, pg: PlaygroundRef, harne
       secretIds,
       log,
     },
-    { name, repoDir: pg.repo, playground: pg.name, config, harnessBundle },
+    { name, repoDir: pg.repo, playground: pg.name, config, endpoints, harnessBundle },
   );
 }
 

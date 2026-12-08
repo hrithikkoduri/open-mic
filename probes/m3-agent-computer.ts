@@ -7,7 +7,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Runta } from "@runta/runta-sdk";
-import { AgentConfig } from "@agent-playground/core";
+import { AgentConfig, endpointsNeedingKeys } from "@agent-playground/core";
 import { checkLocked, HARNESS_PATH, HARNESS_SOCKET, runtaRest, setupAgentComputer, sh, type RuntimeLike } from "@agent-playground/runta";
 import { parse } from "yaml";
 
@@ -23,7 +23,7 @@ const repo = mkdtempSync(join(tmpdir(), "apl-echo-repo-"));
 copyFileSync(new URL("../packages/harness/test-agents/echo.mjs", import.meta.url), join(repo, "echo.mjs"));
 const configYaml = `adapter: node echo.mjs
 llm:
-  - { provider: openai, host: api.openai.com, env: OPENAI_API_KEY }
+  - { name: openai, kind: openai, key_env: OPENAI_API_KEY }
 services:
   - { name: orders, env: { ORDERS_API_URL: "http://127.0.0.1:7071/orders" } }
 `;
@@ -61,7 +61,7 @@ try {
       secretIds: { openai: secret.id },
       log: (s) => log(s),
     },
-    { name, repoDir: repo, playground: "find-order", config: AgentConfig.parse(parse(configYaml)), harnessBundle: new URL("../dist/apl-harness.mjs", import.meta.url).pathname },
+    { name, repoDir: repo, playground: "find-order", config: AgentConfig.parse(parse(configYaml)), endpoints: endpointsNeedingKeys(AgentConfig.parse(parse(configYaml))), harnessBundle: new URL("../dist/apl-harness.mjs", import.meta.url).pathname },
   );
   log("setup steps (seconds)", result.steps.map((s) => `${s.step}: ${s.seconds}`).join(" | "));
 
