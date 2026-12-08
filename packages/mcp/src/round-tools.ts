@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { playgroundBranch, reportFile, STATE_IGNORE, stateDir } from "@agent-playground/core";
 import { account, buildHarnessBundle, readPlan, setupForPlayground, setupPlaygroundComputer } from "@agent-playground/runta";
-import { readPairRun, readState, reportData, runnerAlive, writeState } from "@agent-playground/runner";
+import { readPairRun, readState, refuseRound, reportData, runnerAlive, whyStop, writeState } from "@agent-playground/runner";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, text } from "./args.ts";
 const failSafe =
@@ -62,7 +62,10 @@ export function registerRoundTools(server: McpServer) {
     },
     failSafe(async ({ round, max_pairs, ...args }) => {
       const pg = playgroundOf(args);
-      const state = readState(pg, readPlan(pg));
+      const plan = readPlan(pg);
+      const state = readState(pg, plan);
+      const refused = refuseRound(state, plan, round);
+      if (refused) return text({ ok: false, error: refused, next: "Stop the rounds: write_report, then tell the user" }, true);
       if (state.status === "running" && runnerAlive(state.runner_pid)) return text({ ok: false, error: `round ${state.rounds.at(-1)?.n} is still running`, next: "Wait with round_status" }, true);
       if (state.rounds.some((r) => r.n === round && r.commit)) return text({ ok: false, error: `round ${round} is already committed`, next: `Start round ${round + 1}` }, true);
       mkdirSync(stateDir(pg), { recursive: true });
@@ -112,11 +115,18 @@ export function registerRoundTools(server: McpServer) {
         }
       }
       if (!now.r) return text({ ok: false, error: "no rounds yet", next: "start_round" }, true);
+      const stop = now.r.status === "running" ? undefined : whyStop(now.s, plan);
       return text({
         status: now.s.status,
         budget: now.s.budget,
         round: now.r,
-        next: now.r.status === "running" ? "Call round_status again" : "Read failures with get_result, fix them, then commit_round",
+        ...(stop && { stop }),
+        next:
+          now.r.status === "running"
+            ? "Call round_status again"
+            : stop
+              ? `The rounds are over (${stop.detail}). Start no more rounds and make no untested fixes: write_report, write AGENT_PLAYGROUND_REPORT.md from it, commit it, and tell the user the result.`
+              : "Read failures with get_result, fix them, then commit_round",
       });
     }),
   );
