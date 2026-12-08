@@ -1,6 +1,7 @@
 // Setting up our token-counting proxy on the agent computer (SPEC §5.5), and reading what it counted.
 // The proxy itself is `apl-harness llm-proxy` (packages/harness/src/llm-proxy.ts).
 import type { UsageEvent } from "@agent-playground/core";
+import { LLM_REQUESTS_FILE } from "@agent-playground/harness";
 
 export const PROXY_DIR = "/opt/agent-playground/proxy";
 export const PROXY_LOG = "/var/log/agent-playground-llm-calls.jsonl";
@@ -36,7 +37,7 @@ if [ ! -f ca.crt ]; then
 fi
 ${leaf}
 cat > config.json <<JSON
-{"upstream":{${upstream}},"certs":{${certs}},"logFile":"${PROXY_LOG}","port":443}
+{"upstream":{${upstream}},"certs":{${certs}},"logFile":"${PROXY_LOG}","requestsFile":"${LLM_REQUESTS_FILE}","port":443}
 JSON
 touch ${PROXY_LOG}
 systemctl stop apl-llm-proxy 2>/dev/null || true
