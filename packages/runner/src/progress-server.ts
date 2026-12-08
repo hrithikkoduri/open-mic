@@ -4,7 +4,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { playgroundBranch, samplePairs, type PlaygroundRef } from "@agent-playground/core";
+import { playedBy, playgroundBranch, samplePairs, type PlaygroundRef } from "@agent-playground/core";
 import { readPlan } from "@agent-playground/runta";
 import { PROGRESS_PAGE } from "./progress-page.ts";
 import { livePath, pairPath, readState } from "./state.ts";
@@ -21,6 +21,7 @@ export function progressData(pg: PlaygroundRef) {
     goals: plan.goals,
     tasks: plan.tasks.map((t) => ({ id: t.id, title: t.title, goal_ids: t.goal_ids, opening: t.opening, hidden_details: t.hidden_details, success_criteria: t.success_criteria })),
     personas: plan.personas,
+    played: playedBy(plan),
     pairs_per_round: { core: core.length, fresh: fresh.length },
     stop_rules: { target_pass_rate: plan.target_pass_rate, max_rounds: plan.max_rounds, budget_usd: plan.budget_usd },
     state,

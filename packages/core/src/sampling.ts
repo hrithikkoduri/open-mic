@@ -48,6 +48,9 @@ export function corePairs(plan: Sampled): Pair[] {
   return tasks.map((task_id, i) => ({ task_id, persona_id: personas[i % personas.length], kind: "core" }));
 }
 
+/** Which persona plays each task in its core pair: task id → persona id. */
+export const playedBy = (plan: Sampled): Record<string, string> => Object.fromEntries(corePairs(plan).map((p) => [p.task_id, p.persona_id]));
+
 /** Pairs for round `round` (1-based). Fresh pairs may be fewer than asked once every pair has been used. */
 export function samplePairs(plan: Sampled, round: number): RoundPairs {
   if (!Number.isInteger(round) || round < 1) throw new Error(`round must be a positive integer, got ${round}`);

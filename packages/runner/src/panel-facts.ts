@@ -3,7 +3,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
-import { nameProblem, planFile, playgroundsRoot, type PlaygroundRef, type PlaygroundState } from "@agent-playground/core";
+import { nameProblem, planFile, playedBy, playgroundsRoot, type PlaygroundRef, type PlaygroundState } from "@agent-playground/core";
 import {
   account,
   computerName,
@@ -72,7 +72,8 @@ export function watchPlayground(repo: string): Watch {
     f.planWritten = Boolean(w.pg() && existsSync(planFile(w.pg()!)));
     if (f.planWritten && !f.remote) {
       try {
-        w.plan = readPlan(w.pg()!);
+        const plan = readPlan(w.pg()!);
+        w.plan = { ...plan, played: playedBy(plan), freshPerRound: plan.fresh_per_round };
       } catch {
         // mid-edit or invalid: keep the last plan shown
       }
@@ -112,7 +113,7 @@ export function watchPlayground(repo: string): Watch {
     const res = await fetch(`${w.progress.base}/api/state?t=${encodeURIComponent(w.progress.token)}`);
     if (!res.ok) return;
     const data = (await res.json()) as { state: PlaygroundState; stop?: { reason: string; detail: string }; pairs_per_round: { core: number; fresh: number } } & PlanSummary;
-    w.plan = { goals: data.goals, tasks: data.tasks, personas: data.personas }; // the plan as it is on the playground computer, where the rounds change it
+    w.plan = { goals: data.goals, tasks: data.tasks, personas: data.personas, played: data.played, freshPerRound: data.pairs_per_round.fresh }; // the plan as it is on the playground computer, where the rounds change it
     const over = data.stop?.reason === "target_met" || data.stop?.reason === "max_rounds";
     f.remote = { state: data.state, pairsPerRound: data.pairs_per_round.core + data.pairs_per_round.fresh, stopped: over, asking: data.stop && !over ? data.stop.detail : undefined };
   };

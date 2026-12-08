@@ -31,7 +31,7 @@ describe("panel views", () => {
     );
   });
 
-  it("shows a conversation: the verdict and blame on top, then the customer by name, the agent, and tool steps on one line", () => {
+  it("shows a conversation: the verdict and blame on top, then the user with how they behave, the agent, and tool steps on one line", () => {
     const data = {
       live: false,
       run: {
@@ -43,12 +43,12 @@ describe("panel views", () => {
         ],
       },
     };
-    const lines = plain(conversationDetail(data, "Priya", 46));
+    const lines = plain(conversationDetail(data, "Calm and precise", 46));
     expect(lines).toEqual(
       expect.arrayContaining([
         "  ✗ FAILED · blamed on the agent",
         "  It cancelled PA441 without asking.",
-        "  Priya",
+        "  User · calm and precise",
         "  Cancel my flight please",
         "  · tool_call cancel_flight",
         "  Agent",

@@ -1,5 +1,5 @@
-// The apl panel's tabs beyond Now (SPEC §5.10): Audit (audit.md, readable), Plan (goals, tasks with their last result,
-// simulated customers) and Rounds (each round's pass rates and failures). Pure renderers, like panel.ts.
+// The apl panel's tabs beyond Now (SPEC §5.10): Audit (audit.md, readable), Plan (goals, tasks with their last result
+// and who plays them, the simulated users) and Rounds (each round's pass rates and failures). Pure renderers, like panel.ts.
 import { renderMarkdown } from "./panel-markdown.ts";
 import { bold, tone } from "./style.ts";
 
@@ -47,6 +47,10 @@ export interface PlanSummary {
   goals: Array<{ id: string; text: string }>;
   tasks: Array<{ id: string; title: string; goal_ids: string[]; opening?: string; hidden_details?: string[]; success_criteria?: string[] }>;
   personas: Array<{ id: string; name: string; voice?: string }>;
+  /** Which simulated user plays each task in its core pair (the same every round): task id → persona id. */
+  played?: Record<string, string>;
+  /** New pairs each round, on top of the core pairs. */
+  freshPerRound?: number;
 }
 
 /** A tab's lines, and the line each selectable item is on (for the cursor and scrolling). */
@@ -62,7 +66,7 @@ const nested = (detail: string[]) => [...detail.map((l) => `  ${tone.brand("│"
 /** The width the details under an item get. */
 export const detailWidth = (width: number) => width - 4;
 
-/** Goals, the tasks by name with their result in the last round (✓ passed, ✗ failed, · not run), and the customers. */
+/** Goals, the tasks by name with their result in the last round (✓ passed, ✗ failed, · not run) and who plays them, and the simulated users. */
 export function planTab(plan: PlanSummary | undefined, lastResults: Record<string, boolean | undefined>, width: number, selected = -1, detail?: string[]): Listing {
   if (!plan) return { lines: ["", `  ${tone.muted("No plan yet. Claude Code writes it after")}`, `  ${tone.muted("reading your agent.")}`], items: [] };
   const w = width - 4;
@@ -70,18 +74,24 @@ export function planTab(plan: PlanSummary | undefined, lastResults: Record<strin
   // Each goal's name: its text up to the first full stop or colon. The panel names the goals; the plan holds their full text.
   plan.goals.forEach((g, i) => wrap(g.text.split(/(?<=\.)\s|:\s/)[0], w - 3, "   ").forEach((l, j) => lines.push(`  ${j ? "" : tone.brand(`${i + 1}  `)}${l}`)));
   lines.push("", `  ${tone.muted(`TASKS · ${plan.tasks.length}`)}${tone.line("   ↑↓ enter")}`);
+  if (plan.played) lines.push(`  ${tone.line(`each round: each task with the user shown${plan.freshPerRound ? `, plus ${plan.freshPerRound} new task + user pairs` : ""}`)}`);
   const items: number[] = [];
+  const goalNumbers = (t: PlanSummary["tasks"][number]) => t.goal_ids.map((g) => plan.goals.findIndex((x) => x.id === g) + 1).join(",");
+  const numberWidth = Math.max(...plan.tasks.map((t) => goalNumbers(t).length));
   plan.tasks.forEach((t, i) => {
     const r = lastResults[t.id];
     const mark = r === true ? tone.pass("✓") : r === false ? tone.fail("✗") : tone.line("·");
-    const goals = tone.brand(t.goal_ids.map((g) => plan.goals.findIndex((x) => x.id === g) + 1).join(","));
+    const who = plan.personas.find((p) => p.id === plan.played?.[t.id])?.name;
+    const label = who ? (who.length > 18 ? `${who.slice(0, 17)}…` : who) : "";
+    const numbers = goalNumbers(t);
+    const goals = (label ? `${tone.muted(label.toLowerCase())}  ` : "") + " ".repeat(numberWidth - numbers.length) + tone.brand(numbers); // labels line up
     const room = w - 4 - visible(goals);
     const title = t.title.length > room ? `${t.title.slice(0, room - 1)}…` : t.title;
     items.push(lines.length);
     lines.push(` ${cursor(i === selected)}${mark} ${i === selected ? bold(title) : title}${" ".repeat(Math.max(1, w - 2 - title.length - visible(goals)))}${goals}`);
     if (i === selected && detail) lines.push(...nested(detail));
   });
-  lines.push("", `  ${tone.muted(`CUSTOMERS · ${plan.personas.length}`)}`);
+  lines.push("", `  ${tone.muted(`SIMULATED USERS · ${plan.personas.length}`)}`);
   for (const p of plan.personas) lines.push(`  ${tone.yours("●")} ${bold(p.name)}${p.voice ? tone.muted(` · ${p.voice.slice(0, Math.max(0, w - p.name.length - 6))}`) : ""}`);
   return { lines, items };
 }

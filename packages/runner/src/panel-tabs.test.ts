@@ -29,7 +29,7 @@ describe("panel tabs", () => {
     ]);
   });
 
-  it("lists goals, tasks with their last result and goals, and the customers", () => {
+  it("lists goals, tasks with their last result, who plays them and goals, and the simulated users", () => {
     const plan = {
       goals: [
         { id: "confirm-first", text: "Asks before any change: never cancels until the customer says yes" },
@@ -40,7 +40,7 @@ describe("panel tabs", () => {
         { id: "cancel-vague", title: '"Cancel my flight", no details', goal_ids: ["confirm-first", "right-booking"] },
         { id: "pick-ny982", title: "Pick the afternoon NY982", goal_ids: ["right-booking"] },
       ],
-      personas: [{ id: "angry", name: "Priya" }],
+      personas: [{ id: "calm", name: "Calm and precise" }],
     };
     const listing = planTab(plan, { "cancel-confirmed": true, "cancel-vague": false }, 46, 1);
     const lines = plain(listing.lines);
@@ -51,7 +51,10 @@ describe("panel tabs", () => {
     expect(lines).toContain(' ▌✗ "Cancel my flight", no details       1,2'); // the cursor on the second task
     expect(lines).toContain("  · Pick the afternoon NY982               2");
     expect(listing.items.map((i) => lines[i].slice(4, 10))).toEqual(["Cancel", '"Cance', "Pick t"]);
-    expect(lines.slice(-2)).toEqual(["  CUSTOMERS · 1", "  ● Priya"]);
+    expect(lines.slice(-2)).toEqual(["  SIMULATED USERS · 1", "  ● Calm and precise"]);
+    const played = plain(planTab({ ...plan, played: { "pick-ny982": "calm" }, freshPerRound: 3 }, {}, 66).lines);
+    expect(played).toContain("  each round: each task with the user shown, plus 3 new task + user pairs");
+    expect(played.find((l) => l.includes("Pick the afternoon"))).toMatch(/calm and precise {4}2$/) // goal numbers right-aligned under the widest ("1,2");
   });
 
   it("shows rounds newest first, with pass rates and failures", () => {

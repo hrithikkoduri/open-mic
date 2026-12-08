@@ -1,5 +1,5 @@
-// The apl panel's details, opened in place under a task or a failure with Enter (SPEC §5.10): a task (what the customer
-// wants, what they won't volunteer, what success means, the last result) and a conversation (the verdict, then each
+// The apl panel's details, opened in place under a task or a failure with Enter (SPEC §5.10): a task (who the user is
+// and what they want, who plays them, what they won't volunteer, what success means, the last result) and a conversation (the verdict, then each
 // turn, colour-coded). The list nests them; these are their lines at the width they get.
 import type { PlanSummary } from "./panel-tabs.ts";
 import { bold, tone } from "./style.ts";
@@ -27,7 +27,7 @@ export interface LastResult {
   persona?: string;
 }
 
-/** One task: what the customer wants, what they won't volunteer, what success means, and how it went last. */
+/** One task: who the user is and what they want, who plays them, what they won't volunteer, what success means, and how it went last. */
 export function taskDetail(task: PlanSummary["tasks"][number], plan: PlanSummary, last: LastResult | undefined, width: number): string[] {
   const w = width - 4;
   // Wrapped as plain text, then the goal's number coloured: colour codes must not count toward the width.
@@ -37,7 +37,9 @@ export function taskDetail(task: PlanSummary["tasks"][number], plan: PlanSummary
   });
   const out = task.title.length > w ? [...wrap(task.title, w).map((l) => `  ${bold(l)}`), ""] : []; // the list cut it short
   out.push(heading("TESTS"), ...goals.map((l) => `  ${l}`), "");
-  if (task.opening) out.push(heading("THE CUSTOMER"), ...wrap(task.opening, w).map((l) => `  ${l}`), "");
+  if (task.opening) out.push(heading("THE USER"), ...wrap(task.opening, w).map((l) => `  ${l}`), "");
+  const who = plan.personas.find((p) => p.id === plan.played?.[task.id]);
+  if (who) out.push(heading("PLAYED, EVERY ROUND"), ...wrap(`${who.name}${who.voice ? `: ${who.voice}` : ""}`, w).map((l, i) => `  ${i ? l : tone.yours(l)}`), "");
   if (task.hidden_details?.length) out.push(heading("WON'T SAY UNLESS ASKED"), ...bullets(task.hidden_details, w), "");
   if (task.success_criteria?.length) out.push(heading("SUCCESS MEANS"), ...bullets(task.success_criteria, w), "");
   out.push(heading("LAST RESULT"));
@@ -57,10 +59,10 @@ export interface ConversationData {
   };
 }
 
-const BLAME: Record<string, string> = { agent: "the agent", simulator: "the simulated customer", fake_service: "a fake service", harness: "Agent Playground" };
+const BLAME: Record<string, string> = { agent: "the agent", simulator: "the simulated user", fake_service: "a fake service", harness: "Agent Playground" };
 
-/** A pair's conversation: the verdict on top, then the customer (amber, by name), the agent (violet) and its tool steps (dim). */
-export function conversationDetail(data: ConversationData | undefined, customer: string, width: number): string[] {
+/** A pair's conversation: the verdict on top, then the user (amber, with how they behave), the agent (violet) and its tool steps (dim). */
+export function conversationDetail(data: ConversationData | undefined, behaviour: string, width: number): string[] {
   const w = width - 4;
   const out: string[] = [];
   if (!data) return [...out, `  ${tone.muted("Loading the conversation…")}`];
@@ -75,7 +77,7 @@ export function conversationDetail(data: ConversationData | undefined, customer:
       out.push(`  ${tone.line(`· ${one.length > w - 2 ? `${one.slice(0, w - 3)}…` : one}`)}`);
       continue;
     }
-    const who = t.role === "user" ? tone.yours(bold(customer)) : tone.brand(bold("Agent"));
+    const who = t.role === "user" ? tone.yours(bold("User")) + tone.muted(` · ${behaviour.toLowerCase()}`) : tone.brand(bold("Agent"));
     out.push("", `  ${who}`, ...wrap(t.text, w).map((l) => `  ${l}`));
   }
   return out;
