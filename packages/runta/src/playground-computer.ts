@@ -1,17 +1,21 @@
 // setup_playground_computer (SPEC §3.1, §3.2 `own` host): the user's Claude Code moves here and drives rounds.
 // Installs Node, Claude Code, our MCP (single-file bundles), apl and the skill; copies the agent's repo with its
 // git history; and lets our tools reach the Runta API with the user's token swapped in at Runta's gateway, so the
-// token never exists on this computer (tested 2026-12-08: "stub" → 401 without the rule, 200 with it).
+// token never exists on this computer (tested 2026-12-08: "stub" → 401 without the rule, 200 with it). It also
+// starts the progress page on the public port, carries the laptop conversation over, and readies tmux so
+// `apl connect` opens (or reattaches to) Claude Code there.
 import { execFileSync } from "node:child_process";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { playgroundBranch, type PlaygroundRef } from "@agent-playground/core";
 import { installNodeCommand } from "./agent-computer.ts";
+import { CLAUDE_LAUNCH, claudeLaunchScript, currentConversation, projectsDirName, tmuxConf } from "./carry-conversation.ts";
 import { loadRuntaToken } from "./credentials.ts";
 import { computerName, type Account } from "./playground.ts";
+import { newProgressToken, PROGRESS_FILE, PROGRESS_PORT, progressUrl } from "./progress-link.ts";
 import { repoFiles } from "./repo-archive.ts";
-import { mustSh, sh, type RuntimeLike } from "./shell.ts";
+import { mustSh, sh, startUnit, waitUntil, type RuntimeLike } from "./shell.ts";
 
 export const TOOLS_DIR = "/opt/agent-playground";
 export const RUNTA_TOKEN_SECRET = "agent-playground-runta";
@@ -25,6 +29,10 @@ export interface PlaygroundSetup {
   /** The branch the round commits go on. */
   branch: string;
   repo_copied: boolean;
+  /** The progress page link (it holds the secret token). */
+  progress_page: string;
+  /** The laptop conversation Claude Code resumes there, when one was found and copied this time. */
+  conversation_carried?: string;
   steps: Array<{ step: string; seconds: number }>;
   next: string;
 }
@@ -50,6 +58,14 @@ function tools(distDir: string, skillsDir: string): string {
     env: tarEnv,
   });
   return path;
+}
+
+/** Puts text in a file on the computer (via a local temp file, so no shell quoting). */
+async function putFile(rt: RuntimeLike, remotePath: string, text: string, mode = "644") {
+  const local = join(mkdtempSync(join(tmpdir(), "apl-put-")), "file");
+  writeFileSync(local, text);
+  await rt.files.upload(local, `${remotePath}.tmp`);
+  await mustSh(rt, `chmod ${mode} ${remotePath}.tmp && mv ${remotePath}.tmp ${remotePath}`);
 }
 
 const gitConfig = (repoDir: string, key: string) => {
@@ -80,7 +96,11 @@ export async function setupPlaygroundComputer(
 
   const rt = await step("find or create the playground computer", async () => {
     const found = (await acct.runta.runtimes.list(USABLE)).find((r) => r.name === name);
-    return (found ?? (await acct.runta.runtimes.create(name, { vcpus: 2, memoryMib: 4096, timeoutMs: 600_000 }))) as unknown as RuntimeLike;
+    // Runta sets a computer's public ports only when it is created.
+    if (found && !found.cachedInfo.ingressSpecs.some((i) => i.runtimePort === PROGRESS_PORT))
+      throw new Error(`${name} was made without the progress page port ${PROGRESS_PORT}, and Runta can't add one later: delete it, then run setup_playground_computer again`);
+    return (found ??
+      (await acct.runta.runtimes.create(name, { vcpus: 2, memoryMib: 4096, timeoutMs: 600_000, ingressSpecs: [{ protocol: "http", runtimePort: PROGRESS_PORT }] }))) as unknown as RuntimeLike;
   });
   await step("keep it awake, network open", async () => {
     await rt.updateIdleSuspendAfterSecs(null);
@@ -100,6 +120,9 @@ export async function setupPlaygroundComputer(
       600,
       "installing Claude Code",
     ),
+  );
+  await step("install tmux", () =>
+    mustSh(rt, "command -v tmux >/dev/null || apt-get install -y -qq tmux >/dev/null 2>&1 || (apt-get update -qq && apt-get install -y -qq tmux >/dev/null)", 300, "installing tmux"),
   );
   await step("install our MCP, apl and the skill", async () => {
     await rt.files.upload(tools(distDir, skillsDir), "/tmp/apl-tools.tgz");
@@ -147,6 +170,30 @@ export async function setupPlaygroundComputer(
     const status = await sh(rt, `. /etc/profile.d/agent-playground.sh && cd ${repoPath} && apl status`, 60);
     if (status.code !== 0 || !status.out.includes("signed in")) throw new Error(`apl status on the playground computer failed: ${(status.err || status.out).slice(-500)}`);
   });
+  const progressPage = await step("start the progress page", async () => {
+    // The token is made once, so the link stays the same across setups.
+    const saved = await sh(rt, `cat ${PROGRESS_FILE}`);
+    const token = saved.code === 0 ? (JSON.parse(saved.out) as { token: string }).token : newProgressToken();
+    const url = progressUrl(rt.id, token);
+    if (saved.code !== 0) await putFile(rt, PROGRESS_FILE, JSON.stringify({ playground: pg.name, url, token }) + "\n", "600");
+    await startUnit(rt, "apl-progress", `node ${TOOLS_DIR}/dist/apl.mjs progress-page --repo ${repoPath} --playground ${pg.name}`, { env: { PATH: "/usr/local/bin:/usr/bin:/bin", HOME: "/root" } });
+    await waitUntil(rt, `curl -sf -o /dev/null 'http://127.0.0.1:${PROGRESS_PORT}/api/state?t=${token}'`, 30, "apl-progress");
+    return url;
+  });
+  const carried = await step("carry this conversation over, ready Claude Code in tmux", async () => {
+    // Only the first time: later, the copy there is the one that grows; never overwrite it.
+    const conversation = currentConversation(repoDir);
+    const remoteDir = `/root/.claude/projects/${projectsDirName(repoPath)}`;
+    const first = (await sh(rt, `test -e ${CLAUDE_LAUNCH}`)).code !== 0;
+    if (!first) return undefined;
+    if (conversation) {
+      await mustSh(rt, `mkdir -p ${remoteDir}`);
+      await rt.files.upload(conversation.file, `${remoteDir}/${conversation.id}.jsonl`);
+    }
+    await putFile(rt, "/root/.tmux.conf", tmuxConf(pg.name));
+    await putFile(rt, CLAUDE_LAUNCH, claudeLaunchScript({ playground: pg.name, repoPath, conversationId: conversation?.id }), "755");
+    return conversation?.id;
+  });
   return {
     playground: pg.name,
     playground_computer: name,
@@ -154,7 +201,9 @@ export async function setupPlaygroundComputer(
     repo_path: repoPath,
     branch,
     repo_copied: repoCopied,
+    progress_page: progressPage,
+    ...(carried && { conversation_carried: carried }),
     steps,
-    next: `The user runs \`apl connect ${pg.name}\` in their terminal to open Claude Code on the playground computer (and signs in to Claude there once).`,
+    next: `Tell the user, and stop there: run \`apl connect ${pg.name}\` in your terminal. Claude Code opens on the playground computer and carries this conversation on (type /login there the first time). Give them the progress page link too.`,
   };
 }
