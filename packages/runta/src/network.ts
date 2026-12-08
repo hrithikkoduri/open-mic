@@ -5,7 +5,7 @@ import type { AgentConfig } from "@agent-playground/core";
 
 export interface SecretRule {
   secret_id: string;
-  egress_rules: Array<{ host_pattern: string; action: "header"; name: string; value_template: string }>;
+  egress_rules: Array<{ host_pattern: string; path_pattern?: string; action: "header"; name: string; value_template: string }>;
 }
 
 export interface NetworkPlan {

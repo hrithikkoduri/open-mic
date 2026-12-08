@@ -114,7 +114,11 @@ export async function tryPair(acct: Account, pg: PlaygroundRef, { task_id, lines
   let events: UsageEvent[] = [];
   for (let waited = 0, stable = 0; waited < usage_wait_s && stable < 2; waited += 5) {
     await new Promise((r) => setTimeout(r, 5000));
-    const next = (await acct.rest.listEvents({ runtime_id: rt.id, kind: "llm_usage" })).map((e) => UsageEvent.parse(e));
+    // On the playground computer the Runta token doesn't reach /v2/events (its token rule covers only its agent
+    // computer), so the cross-check is skipped there; our own count doesn't depend on it.
+    const listed = await acct.rest.listEvents({ runtime_id: rt.id, kind: "llm_usage" }).catch(() => undefined);
+    if (!listed) break;
+    const next = listed.map((e) => UsageEvent.parse(e));
     const inWindow = next.filter((e) => (e.payload.timing?.started_at_unix_ms ?? e.occurred_at_unix_millis) >= start - 500 && e.occurred_at_unix_millis <= end + 15_000);
     stable = inWindow.length === events.length && inWindow.length > 0 ? stable + 1 : 0;
     events = inWindow;

@@ -86,13 +86,40 @@ export const agentComputerName = (pg: PlaygroundRef) => computerName("agent", pg
 /** States worth reusing. Right after a delete, Runta still lists the computer as "deleting" for a while. */
 const USABLE = ["running", "suspended", "paused", "creating"];
 
+/**
+ * On the playground computer, the Runta token only works for its own agent computer's paths (SPEC §7), so it can't
+ * list computers or secrets. Setup writes what it would have looked up here instead.
+ */
+export const PINNED_FILE = "/opt/agent-playground/agent-computer.json";
+
+export interface PinnedAgentComputer {
+  name: string;
+  id: string;
+  /** Runta secret ids of the LLM keys, by provider. */
+  secret_ids: Record<string, string>;
+}
+
+export function pinnedAgentComputer(file = PINNED_FILE): PinnedAgentComputer | undefined {
+  return existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as PinnedAgentComputer) : undefined;
+}
+
 export async function findAgentComputer({ runta }: Account, pg: PlaygroundRef): Promise<RuntimeLike | undefined> {
   const name = agentComputerName(pg);
+  const pinned = pinnedAgentComputer();
+  if (pinned?.name === name) {
+    try {
+      return (await runta.runtimes.get(pinned.id)) as unknown as RuntimeLike;
+    } catch {
+      return undefined; // deleted: setup_agent_computer from the laptop makes a new one
+    }
+  }
   return (await runta.runtimes.list(USABLE)).find((r) => r.name === name) as unknown as RuntimeLike | undefined;
 }
 
 /** Which provider keys are stored in Runta (`apl key set`), by provider: secret id or missing. */
 export async function keyStatus({ runta }: Account, providers: string[]): Promise<Record<string, string | undefined>> {
+  const pinned = pinnedAgentComputer();
+  if (pinned) return Object.fromEntries(providers.map((p) => [p, pinned.secret_ids[p]]));
   const secrets = await runta.secrets.list();
   return Object.fromEntries(providers.map((p) => [p, secrets.find((s) => s.displayName === keySecretName(p))?.id]));
 }
@@ -107,7 +134,13 @@ export async function setupForPlayground(acct: Account, pg: PlaygroundRef, harne
   const name = agentComputerName(pg);
   return setupAgentComputer(
     {
-      findOrCreate: async () => (await findAgentComputer(acct, pg)) ?? ((await acct.runta.runtimes.create(name, { vcpus: 2, memoryMib: 4096, timeoutMs: 600_000 })) as unknown as RuntimeLike),
+      findOrCreate: async () => {
+        const found = await findAgentComputer(acct, pg);
+        if (found) return found;
+        if (pinnedAgentComputer())
+          throw new Error(`the agent computer ${name} is gone; the playground computer can't make one. Run setup_agent_computer from the laptop, then setup_playground_computer`);
+        return (await acct.runta.runtimes.create(name, { vcpus: 2, memoryMib: 4096, timeoutMs: 600_000 })) as unknown as RuntimeLike;
+      },
       patchRuntime: (id, body) => acct.rest.patchRuntime(id, body),
       secretIds,
       log,
