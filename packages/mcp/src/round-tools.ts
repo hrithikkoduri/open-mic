@@ -29,12 +29,12 @@ export function aplPath(): string {
   return found;
 }
 
-/** dist/ and skills/agent-playground in a checkout of agent-playground (setup_playground_computer runs on the laptop). */
+/** dist/ and skills/agent-playground, shipped to the playground computer: next to this file when installed (dist/), or the checkout's when run from source. */
 function shippedTools(): { distDir: string; skillsDir: string } {
-  const root = fileURLToPath(new URL("../../../", import.meta.url));
-  const distDir = join(root, "dist");
+  const installed = fileURLToPath(new URL("./", import.meta.url));
+  const distDir = existsSync(join(installed, "apl-mcp.mjs")) ? installed : fileURLToPath(new URL("../../../dist/", import.meta.url));
   if (!existsSync(join(distDir, "apl-mcp.mjs"))) throw new Error("dist/ isn't built: run npm run build in agent-playground");
-  return { distDir, skillsDir: join(root, "skills", "agent-playground") };
+  return { distDir, skillsDir: join(distDir, "..", "skills", "agent-playground") };
 }
 
 const git = (repo: string, ...args: string[]) => execFileSync("git", args, { cwd: repo, encoding: "utf8" }).trim();
