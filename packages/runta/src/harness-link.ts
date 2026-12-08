@@ -26,7 +26,7 @@ type PatchRuntime = (id: string, body: object) => Promise<unknown>;
 
 export function harnessLink(rt: RuntimeLike, config: AgentConfig, patchRuntime?: PatchRuntime) {
   return {
-    /** Send the agent's saved LLM requests again, with short replies (the token-saving check's measurement). */
+    /** Send the agent's saved LLM requests again, as they were (the token-saving check's measurement). */
     replay: async (ids: string[]) => (await call<{ results: ReplayedCall[] }>(rt, "replay", { ids })).results,
     /** Runta's token saving on or off for the agent computer (the token-saving check). */
     setTokenSaving: async (on: boolean) => {

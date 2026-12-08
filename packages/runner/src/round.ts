@@ -10,7 +10,7 @@ export interface RoundLink extends AgentComputerLink {
   cutOff(): Promise<void>;
   /** Runta's token saving on or off for the agent computer. */
   setTokenSaving(on: boolean): Promise<void>;
-  /** Send saved agent LLM requests again, with short replies. */
+  /** Send saved agent LLM requests again, as they were. */
   replay(ids: string[]): Promise<ReplayedCall[]>;
 }
 

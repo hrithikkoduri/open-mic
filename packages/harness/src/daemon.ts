@@ -76,7 +76,7 @@ export async function startHarness({
         return { ok: true, stopped: await c.stop(), service_calls: fakeService?.calls() ?? [] };
       }
       case "replay":
-        return { ok: true, results: await replay(requestsFile, request.ids, request.max_output_tokens) };
+        return { ok: true, results: await replay(requestsFile, request.ids) };
       case "llm": {
         const { op: _, ...call } = request;
         try {

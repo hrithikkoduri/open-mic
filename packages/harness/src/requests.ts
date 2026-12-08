@@ -9,8 +9,8 @@ export const HarnessRequest = z.discriminatedUnion("op", [
   z.object({ op: z.literal("stop"), conversation_id: z.string() }),
   /** One LLM call for the runner's simulated user or judge (llm-call.ts). */
   LlmCallRequest.extend({ op: z.literal("llm") }),
-  /** Send saved agent LLM requests again, with short replies, and return the provider's counts (replay.ts). */
-  z.object({ op: z.literal("replay"), ids: z.array(z.string().min(1)).max(5000), max_output_tokens: z.number().int().positive().max(1024).default(16) }),
+  /** Send saved agent LLM requests again, as they were, and return the provider's counts (replay.ts). */
+  z.object({ op: z.literal("replay"), ids: z.array(z.string().min(1)).max(5000) }),
 ]);
 export type HarnessRequest = z.input<typeof HarnessRequest>;
 
