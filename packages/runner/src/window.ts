@@ -77,9 +77,12 @@ export async function openWindow(repo: string) {
   if (!exists) {
     const cols = String(process.stdout.columns ?? 160);
     const rows = String(process.stdout.rows ?? 45);
-    tmux("new-session", "-d", "-s", session, "-x", cols, "-y", rows, "-c", repo, "claude");
+    // APL_WINDOW tells Claude Code's Agent Playground tools that the panel runs apl commands (window-note.ts)
+    tmux("new-session", "-d", "-s", session, "-x", cols, "-y", rows, "-c", repo, "-e", "APL_WINDOW=1", "claude");
     tmux("set", "-s", "escape-time", "10"); // Claude Code interrupts on Esc: no delay
     tmux("set", "-s", "default-terminal", "tmux-256color");
+    tmux("set", "-s", "focus-events", "on"); // Claude Code asks for it
+    tmux("set", "-as", "terminal-features", ",*:hyperlinks"); // keep Claude Code's file links clickable
     for (const [option, value] of STYLE) tmux("set", "-t", session, option, value);
     tmux("set", "-t", session, "@apl_where", "your laptop");
     tmux("set", "-t", session, "@apl_title", basename(repo));

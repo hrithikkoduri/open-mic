@@ -119,8 +119,8 @@ async function setup() {
     return;
   }
   console.log(ok(`Added Agent Playground ${version()} to Claude Code, and checked it: the plugin is on and its tools answer`));
-  console.log(`\n  Start a new Claude Code session in your agent's repo (terminal or desktop app) and say`);
-  console.log(`  ${bold('"audit my agent in agent playground"')} (no account needed) or ${bold('"test my agent in agent playground"')}.\n`);
+  console.log(`\n  Next: in your agent's repo, run ${bold("apl")}. It opens your Claude Code beside the Agent Playground panel.`);
+  console.log(`  Then say ${bold('"audit my agent in agent playground"')} (no account needed) or ${bold('"test my agent in agent playground"')}.\n`);
 }
 
 /** One round in this process; start_round launches it in the background and round_status reads its progress. */
