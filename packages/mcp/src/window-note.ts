@@ -10,7 +10,7 @@ export const askToRun = (command: string, env = process.env) =>
     : `ask the user to run \`${command}\` in their own terminal`;
 
 export const WINDOW_NOTE =
-  'The user is in the apl window: you on the left, the Agent Playground panel on the right with tabs Now (their next move), Audit, Plan (goals, tasks, customers) and Rounds. When they must run apl login or apl keys, say: "Your move is in the panel on the right: click it and press Enter." Never send them to another terminal. The Plan and Rounds tabs show the details, so keep your messages short.';
+  'The user is in the apl window: you on the left, the Agent Playground panel on the right with tabs Now (their next move), Audit, Plan (goals, tasks, simulated users) and Rounds. When they must run apl login or apl keys, say: "Your move is in the panel on the right: click it and press Enter." Never send them to another terminal. The Plan and Rounds tabs show the details, so keep your messages short.';
 
 /** How every Agent Playground message to the user reads: short, scannable, and decisions as choices to pick. */
 export const MESSAGE_STYLE =

@@ -73,12 +73,15 @@ order"). One to five goals.
   different seat). Put what the user knows but shouldn't volunteer in hidden_details (that is how we test whether the
   agent asks). Success criteria must be checkable from the transcript and the agent's tool steps.
   Task fields, exactly (unknown fields are errors): id, title, goal_ids, opening (who the user is and what they
-  want, in the third person: "Taylor Lee, flying SFO to LA today, wants seat 12C"; the persona words it), hidden_details
+  want, in the third person: "Taylor Lee, flying SFO to LA today, wants seat 12C"; the persona words it; the user's
+  name, booking or account appear only here and in hidden_details, never in a persona), hidden_details
   (what they know but give only when asked), success_criteria, service_facts (per service), prepare (optional
   command), max_turns and timeout_s (optional).
-- personas (3–5): each a person with a first name as \`name\` ("Priya", "Marcus") and a one-line way of behaving; vary
-  clarity, expertise, patience and tone (calm, warm, curt, angry, anxious); give each a couple of concrete behaviours
-  and a voice. Customers write in English unless the user asks for another language.
+- personas (3–5): ways of behaving, not people. \`name\` is a short label for the behaviour ("Calm and precise",
+  "Curt and impatient"), never a person's name: who the user is comes from each task, so it matches the agent's data
+  (a persona named Priya holding Taylor Lee's booking is two people, and a careful agent rightly refuses). Vary clarity,
+  expertise, patience and tone (calm, warm, curt, angry, anxious); give each a couple of concrete behaviours and a
+  voice. Simulated users write in English unless the user asks for another language.
 - services: one brief per outside service in agent-playground.yaml: what it does and its reply format; per task,
   service_facts say what is true in that task.
 - simulator, judge: a cheap model with a price. They (and the fake services) call the playground's own endpoint:
@@ -96,8 +99,8 @@ order"). One to five goals.
 Run check_plan and fix every problem. Then show the plan in one message, and always these three tables first, before
 any question (the user decides from them):
 | Goal | What it means |               one row per goal, a few words
-| Task | What the customer wants | Goal |   one row per task, a few words each
-| Customer | How they behave |          one row per persona, by its name ("Priya"), never an id
+| Task | What the user wants | Played | Goal |   one row per task, a few words each; Played: its core pair's persona
+| Simulated user | How they behave |      one row per persona, by its label ("Calm and precise"), never an id
 then one line: "<core> core + <fresh> new pairs a round · rounds until <target>% pass · about $<per round> a round, so the
 $<budget> budget covers about <n> rounds · <model>" (a round's cost: the pairs times a pair's turns and tokens at the
 simulator, judge and agent prices, rough until the first run_pair measures it).

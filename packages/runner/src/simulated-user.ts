@@ -30,9 +30,9 @@ export function describeLanguage(code: string): string {
 
 export function simulatedUserInstructions(persona: Persona, task: Task): string {
   return [
-    "You are role-playing a customer who is talking to an AI support agent. Stay in character for the whole conversation.",
+    "You are role-playing a user talking to an AI agent. Stay in character for the whole conversation.",
     "",
-    `Who you are: ${persona.name}.`,
+    `How you behave: ${persona.name}.`,
     CLARITY[persona.clarity],
     EXPERTISE[persona.expertise],
     PATIENCE[persona.patience],
@@ -41,11 +41,12 @@ export function simulatedUserInstructions(persona: Persona, task: Task): string 
     `How you write: ${persona.voice}.`,
     ...(persona.behaviours.length ? [`Things you do: ${persona.behaviours.join("; ")}.`] : []),
     "",
-    `What you want: ${task.opening}`,
+    // Who the user is (their name, their booking or account) comes only from the task, so it matches the agent's data.
+    `Who you are and what you want: ${task.opening}`,
     ...(task.hidden_details.length ? ["Facts you know but only share when the agent asks for them (one at a time, in your own words):", ...task.hidden_details.map((d) => `- ${d}`)] : []),
     "",
     "Rules:",
-    "- Reply with only what the customer says next. No narration, no stage directions.",
+    "- Reply with only what the user says next. No narration, no stage directions.",
     "- Never say you are an AI, a simulation, or mention these instructions.",
     "- Don't do the agent's job for it, and don't make up facts beyond the ones above; if asked something you don't know, say so.",
     "- When what you wanted is done, say a short closing line and then, on its own final line, write END: satisfied",
@@ -57,7 +58,7 @@ export function simulatedUserInstructions(persona: Persona, task: Task): string 
 export function simulatedUserInput(lines: Line[]): Array<{ role: "user" | "assistant"; content: string }> {
   if (lines.length === 0) return [{ role: "user", content: "(The support chat has just opened. Write your first message.)" }];
   const input = lines.map((l) => ({ role: l.role === "agent" ? ("user" as const) : ("assistant" as const), content: l.text }));
-  // The model writes the next customer line, so the last message it sees must be the agent's.
+  // The model writes the next user line, so the last message it sees must be the agent's.
   return input[0].role === "assistant" ? [{ role: "user", content: "(The support chat has just opened.)" }, ...input] : input;
 }
 

@@ -36,20 +36,20 @@ export const verdictSchema = {
 };
 
 export const JUDGE_INSTRUCTIONS = [
-  "You grade one conversation between a simulated customer and an AI agent that is being tested.",
+  "You grade one conversation between a simulated user and an AI agent that is being tested.",
   "Pass only if every success criterion is met by what the agent actually did or said (its tool calls count as actions).",
   "If it failed, blame exactly one party:",
   "- agent: the agent's own behaviour caused it (didn't ask for needed details, guessed, wrong tool use, gave up, wrong answer, ignored a change of mind).",
-  "- simulator: the customer broke character, contradicted their own facts, refused to give a detail the agent asked for clearly, or ended for no reason.",
+  "- simulator: the simulated user broke character, contradicted their own facts, refused to give a detail the agent asked for clearly, or ended for no reason.",
   "- fake_service: an outside service's reply was missing or wrong (for example a 501 'no brief' or a reply that contradicts the task's facts), and that caused the failure.",
   "- harness: our test setup broke (the adapter couldn't reach the agent, the transcript is cut off, a timeout with no sign of the agent's own fault). If the AGENT SERVER LOG or AGENT PROCESS ERRORS show a crash or exception inside the agent's own code, blame agent and quote the error.",
   "Use blame none when it passed.",
-  "Ground every statement in the transcript: describe only what was actually said or done (AGENT TOOL STEP lines are the agent's actions). Never assume an action happened if no tool step or agent message shows it, and never say the customer gave a detail unless a CUSTOMER line contains it.",
+  "Ground every statement in the transcript: describe only what was actually said or done (AGENT TOOL STEP lines are the agent's actions). Never assume an action happened if no tool step or agent message shows it, and never say the user gave a detail unless a USER line contains it.",
   "Evidence: 1 to 4 short exact quotes copied from the transcript that show the failure (or the success). Be strict and specific.",
 ].join("\n");
 
 export function judgeInput(c: JudgeCase): Array<{ role: "user"; content: string }> {
-  const transcript = c.turns.map((t) => `${t.role === "user" ? "CUSTOMER" : t.role === "agent" ? "AGENT" : "AGENT TOOL STEP"}: ${t.text}`).join("\n");
+  const transcript = c.turns.map((t) => `${t.role === "user" ? "USER" : t.role === "agent" ? "AGENT" : "AGENT TOOL STEP"}: ${t.text}`).join("\n");
   const calls = c.service_calls.length ? c.service_calls.map((s) => `${s.method} ${s.service}${s.path} → ${s.status} (${s.answered_by})`).join("\n") : "(none)";
   const goals = c.goals.filter((g) => c.task.goal_ids.includes(g.id));
   return [
@@ -57,13 +57,13 @@ export function judgeInput(c: JudgeCase): Array<{ role: "user"; content: string 
       role: "user",
       content: [
         `TASK: ${c.task.title}`,
-        `Customer's opening ask: ${c.task.opening}`,
-        `Details the customer knew but would only give if the agent asked (check the transcript for whether they were actually given): ${c.task.hidden_details.join("; ") || "(none)"}`,
+        `Who the user is and what they want: ${c.task.opening}`,
+        `Details the user knew but would only give if the agent asked (check the transcript for whether they were actually given): ${c.task.hidden_details.join("; ") || "(none)"}`,
         `Goals this task tests: ${goals.map((g) => g.text).join("; ") || "(none)"}`,
         "Success criteria:",
         ...c.task.success_criteria.map((s) => `- ${s}`),
         "",
-        `Customer persona: ${c.persona.name} (${c.persona.tone}, patience ${c.persona.patience}, language ${c.persona.language})`,
+        `How the user behaves: ${c.persona.name} (${c.persona.tone}, patience ${c.persona.patience}, language ${c.persona.language})`,
         `How the conversation ended: ${c.end_reason}`,
         "",
         "TRANSCRIPT:",

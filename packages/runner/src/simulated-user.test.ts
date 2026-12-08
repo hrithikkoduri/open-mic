@@ -30,7 +30,7 @@ describe("simulatedUserInstructions", () => {
     expect(text).toContain("Your tone: angry.");
     expect(text).toContain("a natural mix of Hindi and English");
     expect(text).toContain("changes the seat they want halfway");
-    expect(text).toContain("What you want: I want to change my seat");
+    expect(text).toContain("Who you are and what you want: I want to change my seat");
     expect(text).toContain("- confirmation LL0EZ6");
   });
   it("says how to end", () => {
