@@ -62,8 +62,9 @@ order"). One to five goals.
 - simulator, judge: a cheap model with a price (gpt-5.4-mini). seed: any integer.
 - stop rules: target_pass_rate (default 0.9: core and fresh pass rates both at least this), max_rounds (default 4),
   budget_usd (what the user agreed). The rounds stop at the first one hit.
-- token_saving_check (default true): after the rounds, the core pairs run once more with Runta's token saving on, and
-  the report shows the agent's tokens and cost off vs on. It costs about one set of core pairs; the user can skip it.
+- token_saving_check (default true): after the rounds, the agent's LLM requests from the last round are sent again with
+  Runta's token saving off and on, and the core pairs run once with it on; the report shows the saving and whether the
+  agent still passes. It costs about one round of core pairs; the user can skip it.
 
 ## 6. Check, show, and get a yes before spending
 Run check_plan and fix every problem. Show the user: the goals, the task list (one line each), the personas, the

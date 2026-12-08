@@ -28,7 +28,7 @@ export function roundsGuide(pg: PlaygroundRef) {
       spent_usd: state.budget.spent_usd,
     },
     token_saving_check: plan.token_saving_check
-      ? `after the rounds: the ${core.length} core pairs once more on the final code with Runta's token saving on, compared with the last round (about the cost of those ${core.length} pairs; the user can skip it)`
+      ? `after the rounds: the agent's LLM requests from the last round are sent again with Runta's token saving off and on (same requests, so the difference is the saving), then the ${core.length} core pairs run with it on to check the agent still passes. Costs about one round of core pairs; the user can skip it`
       : "off (token_saving_check: false)",
     rounds_so_far: state.rounds.map((r) => ({
       n: r.n,
@@ -60,7 +60,7 @@ export function roundsGuide(pg: PlaygroundRef) {
     "4. commit_round n with one line on what you fixed. It syncs the agent computer, so round n+1 tests the fixes.",
     "5. Back to 1 with n+1, until round_status says the rounds are over (target met, max rounds, or budget spent).",
     "6. If round_status says the token-saving check is due, run it: start_round with the next round number and token_saving: true, then round_status until done. Make no fixes for it.",
-    "7. Then write_report, write AGENT_PLAYGROUND_REPORT.md from it in plain words (with the token-saving numbers: agent input tokens and cost off vs on, and whether the pass rate held), commit it, and tell the user the result in a few lines.",
+    "7. Then write_report, write AGENT_PLAYGROUND_REPORT.md from it in plain words (with the token-saving check: the replay's input tokens and cost off vs on, per task, and whether the core pass rate held with saving on), commit it, and tell the user the result in a few lines.",
     "Stop and ask the user only when a fix needs a decision that is theirs (a product rule the plan doesn't settle), or a failure you can't fix keeps coming back.",
   ].join("\n");
   const over = !stop
