@@ -19,6 +19,7 @@ const server = new McpServer(
       "The agent runs on a separate, locked-down Runta computer (the agent computer); its LLM key never goes inside it.",
       "Never ask for or accept API keys or tokens in chat: the user runs `apl login` and `apl key set <provider>` in their own terminal.",
       "Order: check_plan → check_key → setup_agent_computer → try_pair (scripted lines) → run_pair (one pair with the simulated user and judge).",
+      "On the playground computer, call rounds_guide first: talk to the user, get their yes, then run the rounds on your own.",
       "Rounds: start_round → round_status until done → get_result for failures → fix (agent-blamed failures in the agent's code, the others in the plan) → commit_round → next round. write_report at the end. shutdown_computers deletes the agent computer.",
     ].join(" "),
   },

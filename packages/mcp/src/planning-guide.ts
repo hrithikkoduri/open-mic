@@ -59,11 +59,13 @@ order"). One to five goals.
   "hi+en" for a natural Hindi-English mix); give each a couple of concrete behaviours and a voice.
 - services: one brief per outside service in agent-playground.yaml: what it does and its reply format; per task,
   service_facts say what is true in that task.
-- simulator, judge: a cheap model with a price (gpt-5.4-mini). seed: any integer. budget_usd: what the user agreed.
+- simulator, judge: a cheap model with a price (gpt-5.4-mini). seed: any integer.
+- stop rules: target_pass_rate (default 0.9: core and fresh pass rates both at least this), max_rounds (default 4),
+  budget_usd (what the user agreed). The rounds stop at the first one hit.
 
 ## 6. Check, show, and get a yes before spending
 Run check_plan and fix every problem. Show the user: the goals, the task list (one line each), the personas, the
-core pairs, and the budget. Spend nothing until they say yes.
+core pairs, and the stop rules (target pass rate, max rounds, budget). Spend nothing until they say yes.
 
 ## 7. First run
 check_key (if a key is missing, ask the user to run \`apl key set <provider>\` in their own terminal; never take a

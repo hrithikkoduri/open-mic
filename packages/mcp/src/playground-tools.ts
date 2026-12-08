@@ -1,5 +1,6 @@
 // start_playground (SPEC §1, §5.9): the first call when the user says "agent playground". Names the playground,
-// makes its folder, and returns the guide for going from the goal to a plan.
+// makes its folder, and returns the guide for going from the goal to a plan. rounds_guide: the first call on the
+// playground computer.
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -7,8 +8,9 @@ import { listPlaygrounds, nameProblem, Plan, planFile, playgroundDir } from "@ag
 import { readState } from "@agent-playground/runner";
 import { parse } from "yaml";
 import { z } from "zod";
-import { repoArg, text } from "./args.ts";
+import { playgroundArgs, playgroundOf, repoArg, text } from "./args.ts";
 import { planningGuide } from "./planning-guide.ts";
+import { roundsGuide } from "./rounds-guide.ts";
 
 /** A short look at an existing playground: its goals, tasks and rounds so far. */
 function summary(repo: string, name: string) {
@@ -38,6 +40,23 @@ export function registerPlaygroundTools(server: McpServer) {
     async ({ repo, name, goal }) => {
       const result = startPlayground(repo ?? process.cwd(), name, goal);
       return text(result, !result.ok);
+    },
+  );
+
+  server.registerTool(
+    "rounds_guide",
+    {
+      title: "How to run the rounds",
+      description:
+        "Call this first when Claude Code starts on the playground computer. Returns the playground's goals, tasks, personas, pairs per round, stop rules (target pass rate, max rounds, budget) and rounds so far, plus the guide: talk to the user first, get their yes, then run the rounds on your own.",
+      inputSchema: playgroundArgs,
+    },
+    async (args) => {
+      try {
+        return text(roundsGuide(playgroundOf(args)));
+      } catch (err) {
+        return text({ ok: false, error: (err as Error).message }, true);
+      }
     },
   );
 }
