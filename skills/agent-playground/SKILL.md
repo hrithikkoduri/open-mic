@@ -12,6 +12,11 @@ agent, write the config, adapter and plan, run pairs, read what failed, fix it, 
 it returns. A repo can have several playgrounds, one per goal; pass `playground` to the tools when it has more than
 one. This skill covers what tends to go wrong.
 
+**If the tools aren't there** (no `scan_repo` or `start_playground` in this session), Agent Playground isn't set up in
+this Claude Code, or this session started before it was. Tell the user exactly this: run `apl setup` in a terminal
+(it says whether Claude Code has Agent Playground), then start a new Claude Code session. Don't suggest adding a
+connector: Agent Playground runs on their computer, not as a claude.ai connector.
+
 ## The loop: every failure comes back to you, so fix and rerun
 
 1. `check_plan` until it reports no problems. Read its warnings too.
