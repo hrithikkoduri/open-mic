@@ -4,7 +4,8 @@ import { crossCheck } from "./cross-check.ts";
 
 const config = AgentConfig.parse({
   adapter: "python adapter.py",
-  llm: [{ provider: "openai", host: "api.openai.com", env: "OPENAI_API_KEY" }],
+  llm: [{ name: "openai", kind: "openai", key_env: "OPENAI_API_KEY", models: [] }],
+  env: {},
   services: [{ name: "orders", env: { ORDERS_API_URL: "http://127.0.0.1:7071/orders" } }],
 });
 const base = {
@@ -69,5 +70,15 @@ describe("crossCheck", () => {
     expect(r.warnings).toContain("1 tasks; 15–30 give a stable score");
     expect(r.warnings).toContain("1 personas; 3–6 cover different kinds of users");
     expect(r.warnings).toContain('task "where" has no hidden details, so it can\'t test whether the agent asks for what it needs');
+  });
+
+  it("needs the plan's endpoint to exist and be usable, and prices for the agent's own models", () => {
+    const withAgent = AgentConfig.parse({
+      ...config,
+      llm: [{ name: "parasail", kind: "openai-compatible", base_url: "https://api.parasail.io/v1", key_env: "LLM_API_KEY", models: ["parasail-deepseek-v4.1"] }],
+    });
+    const r = crossCheck(Plan.parse({ ...base, llm: "openrouter" }), withAgent);
+    expect(r.problems).toContain('plan: the plan names the LLM endpoint "openrouter", which agent-playground.yaml doesn\'t have');
+    expect(r.problems).toContain('plan: agent (parasail) model "parasail-deepseek-v4.1" has no price; add it to .agent-playground/prices.yaml with its source page');
   });
 });

@@ -1,6 +1,6 @@
 // check_plan's cross-checks (SPEC §5.1): things the schemas alone can't catch, because they span the plan,
 // the agent's config and the price table. Problems block a run; warnings are advice.
-import { corePairs, priceTable, findPrice, type AgentConfig, type Plan, type PriceTable } from "@agent-playground/core";
+import { corePairs, priceTable, findPrice, playgroundEndpoint, type AgentConfig, type Plan, type PriceTable } from "@agent-playground/core";
 
 export interface CrossCheck {
   problems: string[];
@@ -34,7 +34,14 @@ export function crossCheck(plan: Plan, config: AgentConfig, prices: PriceTable =
   for (const name of briefed) if (!configured.has(name)) problems.push(`service brief "${name}" isn't in agent-playground.yaml services, so the agent is never pointed at the fake service for it`);
   for (const t of plan.tasks) for (const s of Object.keys(t.service_facts)) if (!briefed.has(s)) problems.push(`plan: task "${t.id}" has facts for service "${s}", which has no brief`);
 
-  const models = [["simulator", plan.simulator.model], ["judge", plan.judge.model], ...(plan.fake_service ? ([["fake_service", plan.fake_service.model]] as const) : [])];
+  try {
+    playgroundEndpoint(config, plan.llm);
+  } catch (err) {
+    problems.push(`plan: ${(err as Error).message}`);
+  }
+  // The agent's own models are priced too: the report gives its cost per task.
+  const agentModels = config.llm.flatMap((e) => e.models.map((m) => [`agent (${e.name})`, m] as const));
+  const models = [["simulator", plan.simulator.model], ["judge", plan.judge.model], ...(plan.fake_service ? ([["fake_service", plan.fake_service.model]] as const) : []), ...agentModels];
   for (const [role, model] of models) {
     try {
       findPrice(prices, model);

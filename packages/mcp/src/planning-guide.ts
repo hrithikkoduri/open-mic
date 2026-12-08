@@ -12,7 +12,9 @@ const READ_AND_CONFIG = `## 1. Read the agent (no changes yet)
 ## 1. Read the agent (no changes yet)
 Find out, from the code itself:
 - How it runs: one process, a server (and which port and health route), server + worker + database, or docker compose.
-- Its LLM calls: SDK, provider (OpenAI or Anthropic), host, and the env var it reads its key from.
+- Its LLM calls: how it reaches the model (an SDK, a framework, plain HTTP), which endpoint (OpenAI, Anthropic, or an
+  OpenAI-compatible API such as OpenRouter or Parasail, often set by a base-URL variable), which models, and the env
+  vars it reads for the key, the base URL and the model.
 - Its tools, and every outside service it calls (URL, SDK, env var). Note any sandbox it uses (E2B, Modal, Docker).
 - Its data: what bookings, orders, users, documents… it can actually see, and where they live: in its own code
   (demo data), in an outside service, or in its own database.
@@ -22,11 +24,26 @@ Find out, from the code itself:
 setup:   commands run once on the agent computer (install dependencies)
 start:   long-running processes in order, each with a \`ready\` check (e.g. docker compose up; curl -sf localhost:8000/health)
 adapter: the command that starts your adapter (step 3)
-llm:     one entry per provider: { provider, host, env }. The key is "stub" inside the agent computer; Runta swaps it in
+llm:     one entry per LLM endpoint the agent calls, exactly these fields:
+           name: short lowercase name, like openai or parasail (names the stored key)
+           kind: openai | anthropic | openai-compatible
+           base_url: required for openai-compatible (e.g. https://api.parasail.io/v1); omit for OpenAI's and Anthropic's own APIs
+           key_env: the env var the agent reads the key from ("stub" inside the agent computer; Runta swaps the real key in)
+           models: the model ids the agent uses there, exactly as the endpoint names them
+           key_page: optional, where the user makes a key (apl keys knows OpenAI, Anthropic, OpenRouter, Parasail)
+env:     plain settings the agent reads, not secrets: e.g. { LLM_BASE_URL: https://api.parasail.io/v1, LLM_MODEL: ... }
 services: one entry per outside service: { name, env: { THEIR_URL_VAR: "http://127.0.0.1:7071/<name>" } }
 sandbox: { mode: none | local | runta | external }
 reset:   how to reset between pairs: { mode: none } if it keeps no state; { mode: command, run: "..." } to clear its
          database; { mode: checkpoint } to restore a snapshot of the whole agent computer (16 s per pair)
+
+If the code doesn't say which endpoint and model the agent really runs with (it reads a base URL or model from the
+environment, or has several), ask the user, in one line: "Which provider and model do you run it with?". From an answer
+like "Parasail, DeepSeek v4.1", fill in the exact base URL and model id from the provider's docs or model list; ask
+again if unsure. Then give the user the exact command, in a code block: cd <the repo> && apl keys
+It asks, in their terminal, for each key the playground needs, checks the key and that the models exist, and asks again
+if the key is refused. If it reports a model the endpoint doesn't have, fix models (and env) here and use the closest
+name it lists.
 
 ## 3. Write the adapter (.agent-playground/adapter.<ext>, in the agent's own language)
 JSON Lines on stdin/stdout, one process per conversation:
@@ -59,7 +76,10 @@ order"). One to five goals.
   "hi+en" for a natural Hindi-English mix); give each a couple of concrete behaviours and a voice.
 - services: one brief per outside service in agent-playground.yaml: what it does and its reply format; per task,
   service_facts say what is true in that task.
-- simulator, judge: a cheap model with a price (gpt-5.4-mini). seed: any integer.
+- simulator, judge: a cheap model with a price. They (and the fake services) call the playground's own endpoint:
+  \`llm\` names one from agent-playground.yaml (OpenAI or OpenAI-compatible); unset, it is the agent's first such
+  endpoint, else OpenAI. Pick a model that endpoint has: gpt-5.4-mini on OpenAI, openai/gpt-5.4-mini on OpenRouter, a
+  small model the endpoint lists elsewhere. seed: any integer.
 - stop rules: target_pass_rate (default 0.9: core and fresh pass rates both at least this), max_rounds (default 4),
   budget_usd (what the user agreed). The rounds stop at the first one hit.
 - token_saving_check (default true): after the rounds, the agent's LLM requests from the last round are sent again with
@@ -72,7 +92,7 @@ core pairs, and the stop rules (target pass rate, max rounds, budget). Spend not
 
 ## 7. First run
 check_key (not signed in: ask the user to run \`apl login\` in their own terminal, which walks them through; a key
-missing: \`apl key set <provider>\`; never take a key in chat) → setup_agent_computer → try_pair with two or three scripted lines to prove the adapter works →
+missing: \`cd <repo> && apl keys\`; never take a key in chat) → setup_agent_computer → try_pair with two or three scripted lines to prove the adapter works →
 run_pair on one core pair. Show the transcript and the verdict.
 
 ## 8. Move to the playground computer
@@ -85,11 +105,11 @@ export const planningGuide = ({ playground, goal, configExists }: GuideInput) =>
     'against simulated users, and you will fix what fails. Pass playground: "' + playground + '" to every agent-playground tool.',
     "In your first reply, before reading or writing anything, tell the user in a few plain lines: the playground runs their",
     "agent on Runta (a locked-down cloud computer for the agent, and one where Claude Code runs the test rounds); they",
-    "need a Runta account (sign-up is free, with $50 in credits and no card) and an OpenAI API key, which the simulated",
-    "users and the judge use. Ask them to run `apl login` in their own terminal now: it walks them through making the",
-    "account and an API key. Then `apl key set openai`. Both keys are typed there, hidden, never in this chat. Meanwhile",
-    "you read the agent and write the plan; nothing here needs Runta until step 7. If check_key later says they aren't",
-    "signed in or a key is missing, tell them the same commands again.",
+    "need a Runta account (sign-up is free, with $50 in credits and no card) and a key for the LLM their agent uses. Ask",
+    "them to run `apl login` in their own terminal now: it walks them through making the account and an API key. Say",
+    "you'll give them one more command, `apl keys`, once you've worked out which LLM the agent uses. Keys are typed",
+    "there, hidden, never in this chat. Meanwhile you read the agent and write the plan; nothing here needs Runta until",
+    "step 7. If check_key later says they aren't signed in or a key is missing, tell them the command again.",
     "Work in this order, and show the user a short summary at the end of each step.",
     "If .agent-playground/audit.md exists (the zero-signup audit), read it first: its goals and outside hosts are a head start.",
     ...(goal ? ["", `The user's goal, in their words: ${goal}`] : []),

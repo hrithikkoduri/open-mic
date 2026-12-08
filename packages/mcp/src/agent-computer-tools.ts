@@ -9,7 +9,7 @@ import {
   findAgentComputer,
   harnessLink,
   keyStatus,
-  providersFor,
+  endpointsFor,
   readAgentConfig,
   readPlan,
   readPrices,
@@ -17,6 +17,7 @@ import {
   shutdownAgentComputer,
   tryPair,
 } from "@agent-playground/runta";
+import { hostOf } from "@agent-playground/core";
 import { runPair } from "@agent-playground/runner";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, repoArg, text } from "./args.ts";
@@ -54,18 +55,28 @@ export function registerAgentComputerTools(server: McpServer) {
     {
       title: "Check LLM keys",
       description:
-        "Says which LLM keys this agent needs and whether each is stored in the user's Runta account. Keys are added by the user in their own terminal with `apl key set <provider>`, never through chat.",
-      inputSchema: repoArg,
+        "Says which LLM endpoints this playground needs keys for (agent-playground.yaml's llm, plus OpenAI for the playground's own models when the agent has no OpenAI or OpenAI-compatible endpoint) and whether each key is stored in the user's Runta account. The user adds them in their own terminal with `apl keys`, run in the repo, which checks each key and model with its endpoint; never through chat.",
+      inputSchema: playgroundArgs,
     },
-    safely(async ({ repo }) => {
-      const dir = repo ?? process.cwd();
-      const status = await keyStatus(account(), providersFor(readAgentConfig(dir)));
-      const missing = Object.entries(status)
-        .filter(([, id]) => !id)
-        .map(([p]) => p);
+    safely(async (args) => {
+      let pg;
+      try {
+        pg = playgroundOf(args);
+      } catch {
+        pg = undefined; // no playground yet: the default endpoint for the playground's own models
+      }
+      const config = readAgentConfig(pg?.repo ?? args.repo ?? process.cwd());
+      const endpoints = endpointsFor(config, pg);
+      const status = await keyStatus(
+        account(),
+        endpoints.map((e) => e.name),
+      );
+      const missing = endpoints.filter((e) => !status[e.name]);
       return text({
-        keys: Object.fromEntries(Object.entries(status).map(([p, id]) => [p, id ? "stored" : "missing"])),
-        next: missing.length ? missing.map((p) => `ask the user to run: apl key set ${p}`) : "all keys stored",
+        keys: Object.fromEntries(endpoints.map((e) => [e.name, { kind: e.kind, host: hostOf(e), key: status[e.name] ? "stored" : "missing" }])),
+        next: missing.length
+          ? `ask the user to run \`apl keys\` in their own terminal, in ${pg?.repo ?? args.repo ?? "the repo"}: it asks for ${missing.map((e) => e.name).join(", ")}, and checks each key and model`
+          : "all keys stored",
       });
     }),
   );

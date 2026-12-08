@@ -13,7 +13,7 @@ async function repoWith(files: Record<string, string>) {
 
 const config = `adapter: node .agent-playground/adapter.mjs
 llm:
-  - { provider: openai, host: api.openai.com, env: OPENAI_API_KEY }
+  - { name: openai, kind: openai, key_env: OPENAI_API_KEY }
 `;
 
 describe("checkPlan", () => {
