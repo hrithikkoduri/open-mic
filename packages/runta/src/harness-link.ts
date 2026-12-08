@@ -22,6 +22,10 @@ async function call<T>(rt: RuntimeLike, op: string, body?: object): Promise<T> {
 export function harnessLink(rt: RuntimeLike, config: AgentConfig) {
   return {
     beforePair: (task: Pick<Task, "id" | "prepare">) => beforePair(rt, config, task),
+    /** Budget spent: the agent computer may reach nothing, its LLM hosts included (SPEC §5.5). */
+    cutOff: async () => {
+      await rt.egress.setPolicy({ mode: "allowlist", allowedHosts: [], deniedHosts: [] });
+    },
     clock: async () => Number((await rt.exec(["date", "+%s%3N"])).stdoutText.trim()),
     start: async (taskId: string) => (await call<{ conversation_id: string }>(rt, "start", { task_id: taskId })).conversation_id,
     send: async (conversationId: string, text: string, timeoutS: number) =>

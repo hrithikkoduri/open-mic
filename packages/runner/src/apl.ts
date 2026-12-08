@@ -1,7 +1,9 @@
 // apl: the user's terminal entry point (SPEC §5.4, §7). Secrets are typed here, hidden, never in chat.
-import { account, credentialsPath, keySecretName, keyStatus, saveRuntaToken } from "@agent-playground/runta";
+import { parseArgs } from "node:util";
+import { account, credentialsPath, findAgentComputer, harnessLink, keySecretName, keyStatus, readAgentConfig, readPlan, readPrices, saveRuntaToken } from "@agent-playground/runta";
 import { Runta } from "@runta/runta-sdk";
 import { readHidden } from "./hidden-input.ts";
+import { runRound } from "./round.ts";
 import { bad, bold, ok, optional, table, tilde } from "./style.ts";
 
 const PROVIDERS = ["openai", "anthropic"];
@@ -9,8 +11,9 @@ const commands: Record<string, string> = {
   login: "save your Runta token on this computer (hidden input)",
   status: "check you're signed in and which LLM keys are stored (never shows values)",
   "install-skill": "add the Agent Playground skill to your Claude Code (~/.claude/skills/agent-playground)",
+  connect: "open Claude Code on this repo's playground computer (run in the repo)",
   "key set <provider>": `store an LLM key as a Runta secret (hidden input); provider: ${PROVIDERS.join(" | ")}`,
-  runner: "run rounds on the primary computer (M6)",
+  "runner --repo <dir> --round <n> [--max-pairs <k>]": "run one round (start_round launches it for you)",
   "progress-page": "serve the progress page behind a secret-token link (M8)",
 };
 const usage = ["usage: apl <command>", "", ...Object.entries(commands).map(([c, d]) => `  ${c.padEnd(20)} ${d}`)].join("\n");
@@ -83,11 +86,62 @@ async function installSkill() {
   console.log("  Claude Code loads it in new sessions.");
 }
 
+/**
+ * Opens Claude Code on the playground computer, in the agent's repo there. The first time, it makes an SSH key
+ * just for Agent Playground (~/.config/agent-playground/ssh_ed25519) and registers it with the user's Runta
+ * account; their own ~/.ssh keys are never used.
+ */
+async function connect() {
+  const { execFileSync, spawnSync } = await import("node:child_process");
+  const { existsSync, readFileSync } = await import("node:fs");
+  const { configDir, computerName, loadRuntaToken, playgroundRepoPath } = await import("@agent-playground/runta");
+  const repo = process.cwd();
+  const name = computerName("playground", repo);
+  const rt = (await account().runta.runtimes.list(["running", "suspended", "paused"])).find((r) => r.name === name);
+  if (!rt) throw new Error(`no playground computer for this repo (${name}): ask Claude Code to run setup_playground_computer here first`);
+  const env = { ...process.env, RUNTA_TOKEN: loadRuntaToken() };
+  const key = `${configDir()}/ssh_ed25519`;
+  if (!existsSync(key)) {
+    execFileSync("ssh-keygen", ["-t", "ed25519", "-N", "", "-C", "agent-playground", "-f", key], { stdio: "ignore" });
+    console.log(ok(`Made an SSH key just for Agent Playground: ${tilde(key)}`));
+  }
+  const publicKey = readFileSync(`${key}.pub`, "utf8").trim().split(/\s+/).slice(0, 2).join(" ");
+  const registered = execFileSync("runta", ["ssh", "key", "ls"], { env, encoding: "utf8" });
+  if (!registered.includes(publicKey.split(" ")[1])) {
+    execFileSync("runta", ["ssh", "key", "add", "agent-playground", `${key}.pub`], { env, stdio: "ignore" });
+    console.log(ok("Registered it with your Runta account (runta ssh key ls shows it)"));
+  }
+  console.log(ok(`Opening Claude Code on ${name}, in ${playgroundRepoPath(repo)}. First time there: type /login to sign in.`));
+  const r = spawnSync("runta", ["ssh", rt.id, "--identity", key, "--", "-t", `bash -lc 'cd ${playgroundRepoPath(repo)} && claude'`], { env, stdio: "inherit" });
+  process.exitCode = r.status ?? 1;
+}
+
+/** One round in this process; start_round launches it in the background and round_status reads its progress. */
+async function runner() {
+  const { values } = parseArgs({ args: process.argv.slice(3), options: { repo: { type: "string" }, round: { type: "string" }, "max-pairs": { type: "string" } } });
+  if (!values.repo || !values.round) throw new Error("usage: apl runner --repo <dir> --round <n> [--max-pairs <k>]");
+  const acct = account();
+  const rt = await findAgentComputer(acct, values.repo);
+  if (!rt) throw new Error("no agent computer for this repo: run setup_agent_computer first");
+  const state = await runRound({
+    repo: values.repo,
+    round: Number(values.round),
+    plan: readPlan(values.repo),
+    prices: readPrices(values.repo),
+    link: harnessLink(rt, readAgentConfig(values.repo)),
+    ...(values["max-pairs"] && { max_pairs: Number(values["max-pairs"]) }),
+  });
+  const r = state.rounds.find((x) => x.n === Number(values.round))!;
+  console.log(`round ${r.n} ${r.status}: core ${r.core_pass_rate ?? "-"}, fresh ${r.fresh_pass_rate ?? "-"}, $${r.usd.toFixed(4)}`);
+}
+
 const [command, sub, arg] = process.argv.slice(2);
 try {
   if (command === "login") await login();
   else if (command === "status") await status();
   else if (command === "install-skill") await installSkill();
+  else if (command === "runner") await runner();
+  else if (command === "connect") await connect();
   else if (command === "key" && sub === "set") await keySet(arg);
   else if (!command) console.log(usage);
   else {
