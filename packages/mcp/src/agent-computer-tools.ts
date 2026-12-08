@@ -1,6 +1,21 @@
 // MCP tools for the agent computer (SPEC §5.1): setup_agent_computer, check_key, try_pair, shutdown_computers.
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { account, buildHarnessBundle, findAgentComputer, keyStatus, providersFor, readAgentConfig, setupForRepo, shutdownAgentComputer, agentComputerName, tryPair } from "@agent-playground/runta";
+import {
+  account,
+  agentComputerName,
+  buildHarnessBundle,
+  findAgentComputer,
+  harnessLink,
+  keyStatus,
+  providersFor,
+  readAgentConfig,
+  readPlan,
+  readPrices,
+  setupForRepo,
+  shutdownAgentComputer,
+  tryPair,
+} from "@agent-playground/runta";
+import { runPair } from "@agent-playground/runner";
 import { z } from "zod";
 
 const repoArg = { repo: z.string().describe("Absolute path to the agent's repo root (defaults to the current folder)").optional() };
@@ -66,6 +81,27 @@ export function registerAgentComputerTools(server: McpServer) {
       },
     },
     safely(async ({ repo, task_id, lines, timeout_s }) => text(await tryPair(account(), repo ?? process.cwd(), { task_id, lines, timeout_s }))),
+  );
+
+  server.registerTool(
+    "run_pair",
+    {
+      title: "Run one pair",
+      description:
+        "Runs one pair from the plan on the agent computer: the simulated user (playing the persona, wanting the task) talks with the agent until it is satisfied, gives up, the agent says it is done, or a limit is hit; then the judge grades it against the task's success criteria and blames any failure on the agent, the simulated user, the fake service or the harness. Returns the transcript, the verdict, and the tokens and cost of the agent, the fake service, the simulated user and the judge, counted by our proxy.",
+      inputSchema: {
+        ...repoArg,
+        task_id: z.string().describe("A task id from the plan"),
+        persona_id: z.string().describe("A persona id from the plan"),
+        max_turns: z.number().int().positive().max(40).optional().describe("Simulated-user turns before stopping (default 12)"),
+      },
+    },
+    safely(async ({ repo, task_id, persona_id, max_turns }) => {
+      const dir = repo ?? process.cwd();
+      const rt = await findAgentComputer(account(), dir);
+      if (!rt) return text("no agent computer for this repo: run setup_agent_computer first", true);
+      return text(await runPair(harnessLink(rt), readPlan(dir), { task_id, persona_id, kind: "core" }, readPrices(dir), { max_turns }));
+    }),
   );
 
   server.registerTool(

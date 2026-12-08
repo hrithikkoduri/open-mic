@@ -1,0 +1,40 @@
+// The runner's line to the agent computer: each call runs `apl-harness <op>` there through Runta exec.
+// Big requests (an LLM call carrying a whole conversation) go in on stdin.
+import type { FromAdapter, ServiceCall, UsageEvent } from "@agent-playground/core";
+import { HARNESS_PATH, HARNESS_SOCKET } from "./agent-computer.ts";
+import { PROXY_LOG, proxyLogToEvents } from "./counting-proxy.ts";
+import type { RuntimeLike } from "./shell.ts";
+
+async function call<T>(rt: RuntimeLike, op: string, body?: object): Promise<T> {
+  const r = await rt.exec(["node", HARNESS_PATH, op, ...(body ? ["-"] : []), "--socket", HARNESS_SOCKET], { timeoutSecs: 1900, ...(body && { stdin: JSON.stringify(body) }) });
+  let reply: Record<string, unknown>;
+  try {
+    reply = JSON.parse(r.stdoutText || "{}");
+  } catch {
+    throw new Error(`harness ${op}: unreadable reply: ${(r.stdoutText || r.stderrText).slice(0, 300)}`);
+  }
+  if (!reply.ok) throw new Error(`harness ${op}: ${String(reply.error ?? r.stderrText).slice(0, 500)}`);
+  return reply as T;
+}
+
+export function harnessLink(rt: RuntimeLike) {
+  return {
+    clock: async () => Number((await rt.exec(["date", "+%s%3N"])).stdoutText.trim()),
+    start: async (taskId: string) => (await call<{ conversation_id: string }>(rt, "start", { task_id: taskId })).conversation_id,
+    send: async (conversationId: string, text: string, timeoutS: number) =>
+      (await call<{ turn: { messages: FromAdapter[]; ended: string } }>(rt, "send", { conversation_id: conversationId, text, timeout_s: timeoutS })).turn,
+    stop: async (conversationId: string) => {
+      const r = await call<{ stopped: { stderr_tail: string }; service_calls: Array<ServiceCall & { provider_request_id?: string }> }>(rt, "stop", { conversation_id: conversationId });
+      return { stderr_tail: r.stopped.stderr_tail, service_calls: r.service_calls };
+    },
+    llm: async (request: {
+      model: string;
+      instructions: string;
+      input: Array<{ role: "user" | "assistant"; content: string }>;
+      max_output_tokens?: number;
+      schema?: { name: string; schema: Record<string, unknown> };
+    }) => (await call<{ result: { text: string; provider_request_id?: string } }>(rt, "llm", request)).result,
+    countedCalls: async (fromMs: number, toMs: number): Promise<UsageEvent[]> =>
+      proxyLogToEvents((await rt.exec(["cat", PROXY_LOG])).stdoutText, rt.id).filter((e) => e.occurred_at_unix_millis >= fromMs && e.occurred_at_unix_millis <= toMs),
+  };
+}

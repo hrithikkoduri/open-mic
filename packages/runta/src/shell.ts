@@ -8,7 +8,7 @@ export interface ExecResult {
 /** The parts of the SDK's Runtime we use; tests pass a fake. */
 export interface RuntimeLike {
   readonly id: string;
-  exec(command: string | readonly string[], options?: { timeoutSecs?: number | null; env?: Record<string, string> | null; cwd?: string | null }): Promise<ExecResult>;
+  exec(command: string | readonly string[], options?: { timeoutSecs?: number | null; env?: Record<string, string> | null; cwd?: string | null; stdin?: string | null }): Promise<ExecResult>;
   files: { write(path: string, content: string | Uint8Array, options?: { executable?: boolean }): Promise<void>; upload(src: string, dst: string): Promise<void> };
   egress: { setPolicy(policy: { mode: "allowlist" | "denylist"; allowedHosts: string[]; deniedHosts: string[] }): Promise<unknown> };
   updateIdleSuspendAfterSecs(secs: number | null): Promise<unknown>;

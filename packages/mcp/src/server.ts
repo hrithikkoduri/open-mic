@@ -14,7 +14,7 @@ const server = new McpServer(
       "Agent Playground tests the user's agent against simulated users on Runta.",
       "The agent runs on a separate, locked-down Runta computer (the agent computer); its LLM key never goes inside it.",
       "Never ask for or accept API keys or tokens in chat: the user runs `apl login` and `apl key set <provider>` in their own terminal.",
-      "Order: check_plan → check_key → setup_agent_computer → try_pair. shutdown_computers deletes the agent computer.",
+      "Order: check_plan → check_key → setup_agent_computer → try_pair (scripted lines) → run_pair (simulated user and judge). shutdown_computers deletes the agent computer.",
     ].join(" "),
   },
 );

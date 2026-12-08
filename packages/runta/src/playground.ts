@@ -2,7 +2,8 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { AgentConfig } from "@agent-playground/core";
+import { existsSync } from "node:fs";
+import { AgentConfig, Plan, priceTable, type PriceTable } from "@agent-playground/core";
 import { Runta } from "@runta/runta-sdk";
 import { parse } from "yaml";
 import { loadRuntaToken } from "./credentials.ts";
@@ -22,6 +23,16 @@ export function account(token = loadRuntaToken()): Account {
 
 export function readAgentConfig(repoDir: string): AgentConfig {
   return AgentConfig.parse(parse(readFileSync(join(repoDir, "agent-playground.yaml"), "utf8")));
+}
+
+export function readPlan(repoDir: string): Plan {
+  return Plan.parse(parse(readFileSync(join(repoDir, ".agent-playground", "plan.yaml"), "utf8")));
+}
+
+/** Built-in prices plus the repo's own (.agent-playground/prices.yaml). */
+export function readPrices(repoDir: string): PriceTable {
+  const file = join(repoDir, ".agent-playground", "prices.yaml");
+  return priceTable(existsSync(file) ? (parse(readFileSync(file, "utf8")) as Record<string, unknown>) : {});
 }
 
 /** One agent computer per agent repo, found again by name, so no local state is needed. */
