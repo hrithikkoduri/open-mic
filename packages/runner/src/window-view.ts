@@ -39,9 +39,10 @@ function todos(f: WindowFacts): Todo[] {
   if (!f.playground) return [{ text: f.auditDone ? 'In Claude Code, say "test my agent in agent playground"' : 'In Claude Code, say "audit my agent in agent playground" (no account needed)' }];
   const out: Todo[] = [];
   if (f.signedIn === false) out.push({ text: "Sign in to Runta: a free account, $50 in credits", command: "apl login" });
+  // The key stays listed until it is stored: before the config names the LLM (no command yet), and while it is checked.
   if (f.missingKeys?.length) out.push({ text: `Add the key for ${f.missingKeys.join(", ")}`, command: "apl keys" });
-  else if (f.signedIn === false)
-    out.push(f.configWritten ? { text: "Add the key for your agent's LLM", command: "apl keys" } : { text: "Add the key for your agent's LLM, once Claude Code finds which" });
+  else if (!f.configWritten) out.push({ text: "Add the key for your agent's LLM, once Claude Code finds which" });
+  else if (f.missingKeys === undefined) out.push({ text: "Add the key for your agent's LLM", command: "apl keys" });
   if (f.remote?.asking) out.push({ text: `Answer Claude Code: ${f.remote.asking}. Keep going or stop?` });
   if (f.playgroundComputer && f.where === "your laptop" && !(f.remote?.stopped || f.remote?.state.status === "done"))
     out.push({ text: "Move Claude Code to the playground computer (this conversation comes with it)", command: "press c" });

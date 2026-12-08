@@ -21,6 +21,12 @@ describe("windowView", () => {
     expect(windowView(facts({ auditDone: true }))).toMatchObject({ stage: "Plan", headline: "audit done" });
   });
 
+  it("keeps the key listed after signing in, until it is stored", () => {
+    expect(commands(facts({ playground: "pg", signedIn: true }))).toEqual(["Add the key for your agent's LLM, once Claude Code finds which"]);
+    expect(commands(facts({ playground: "pg", signedIn: true, configWritten: true }))).toEqual(["apl keys"]);
+    expect(commands(facts({ playground: "pg", signedIn: true, configWritten: true, missingKeys: [] }))).toEqual([]);
+  });
+
   it("lists signing in and the key together while both are pending", () => {
     expect(commands(facts({ playground: "pg", signedIn: false }))).toEqual(["apl login", "Add the key for your agent's LLM, once Claude Code finds which"]);
     expect(commands(facts({ playground: "pg", signedIn: false, configWritten: true }))).toEqual(["apl login", "apl keys"]);
@@ -31,7 +37,10 @@ describe("windowView", () => {
   });
 
   it("says what Claude Code is doing when nothing is the user's", () => {
-    expect(windowView(facts({ playground: "pg", signedIn: true }))).toMatchObject({ todo: [], waiting: "Claude Code is reading your agent and writing the plan." });
+    expect(windowView(facts({ playground: "pg", signedIn: true, configWritten: true, missingKeys: [] }))).toMatchObject({
+      todo: [],
+      waiting: "Claude Code is reading your agent and writing the plan.",
+    });
     expect(windowView(facts({ ...ready, agentComputer: false, playgroundComputer: false }))).toMatchObject({ stage: "Agent computer", todo: [] });
   });
 
