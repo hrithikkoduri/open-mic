@@ -27,7 +27,7 @@ describe("panel tabs", () => {
     const plan = {
       goals: [
         { id: "confirm-first", text: "Asks before any change" },
-        { id: "right-booking", text: "Changes only the customer's own booking" },
+        { id: "right-booking", text: "Changes only the customer's own booking. Never a default or demo one." },
       ],
       tasks: [
         { id: "cancel-confirmed", title: "Cancel after confirming", goal_ids: ["confirm-first"] },
@@ -39,6 +39,7 @@ describe("panel tabs", () => {
     const listing = planTab(plan, { "cancel-confirmed": true, "cancel-vague": false }, 46, 1);
     const lines = plain(listing.lines);
     expect(lines).toContain("  1  Asks before any change");
+    expect(lines).toContain("  2  Changes only the customer's own booking."); // the first sentence only
     expect(lines).toContain("  ✓ Cancel after confirming                1");
     expect(lines).toContain(' ▌✗ "Cancel my flight", no details       1,2'); // the cursor on the second task
     expect(lines).toContain("  · Pick the afternoon NY982               2");
