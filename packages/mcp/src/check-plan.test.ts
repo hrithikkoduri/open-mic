@@ -32,6 +32,22 @@ describe("checkPlan", () => {
     expect(problems.some((p) => p.includes("agent-playground.yaml"))).toBe(false);
   });
 
+  it("adds cross-check results once both files are valid", async () => {
+    const plan = `version: 1
+goals: [{ id: g, text: Goal }]
+personas: [{ id: p, name: P, clarity: precise, expertise: familiar, patience: high, voice: plain }]
+tasks: [{ id: t, title: T, goal_ids: [g], opening: Hi, hidden_details: [x], success_criteria: [done] }]
+seed: 1
+budget_usd: 1
+simulator: { model: gpt-5.4-mini }
+judge: { model: gpt-5.4-mini }
+`;
+    const result = await checkPlan(await repoWith({ ".agent-playground/plan.yaml": plan, "agent-playground.yaml": config }));
+    expect(result.ok).toBe(true);
+    expect(result.core_pairs).toEqual(["t × p"]);
+    expect(result.warnings.length).toBeGreaterThan(0);
+  });
+
   it("reports invalid YAML instead of throwing", async () => {
     const repo = await repoWith({ ".agent-playground/plan.yaml": "goals: [unclosed", "agent-playground.yaml": config });
     const { problems } = await checkPlan(repo);

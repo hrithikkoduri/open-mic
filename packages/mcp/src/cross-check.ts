@@ -1,0 +1,56 @@
+// check_plan's cross-checks (SPEC §5.1): things the schemas alone can't catch, because they span the plan,
+// the agent's config and the price table. Problems block a run; warnings are advice.
+import { corePairs, priceTable, findPrice, type AgentConfig, type Plan, type PriceTable } from "@agent-playground/core";
+
+export interface CrossCheck {
+  problems: string[];
+  warnings: string[];
+  core_pairs: string[];
+  possible_pairs: number;
+}
+
+const dupes = (ids: string[]) => [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
+
+export function crossCheck(plan: Plan, config: AgentConfig, prices: PriceTable = priceTable()): CrossCheck {
+  const problems: string[] = [];
+  const warnings: string[] = [];
+
+  for (const [what, ids] of [
+    ["goal", plan.goals.map((g) => g.id)],
+    ["persona", plan.personas.map((p) => p.id)],
+    ["task", plan.tasks.map((t) => t.id)],
+    ["service brief", plan.services.map((s) => s.name)],
+  ] as const) {
+    for (const id of dupes([...ids])) problems.push(`plan: ${what} id "${id}" is used twice`);
+  }
+
+  const goalIds = new Set(plan.goals.map((g) => g.id));
+  for (const t of plan.tasks) for (const g of t.goal_ids) if (!goalIds.has(g)) problems.push(`plan: task "${t.id}" names goal "${g}", which isn't in goals`);
+  for (const g of plan.goals) if (!plan.tasks.some((t) => t.goal_ids.includes(g.id))) warnings.push(`goal "${g.id}" has no task testing it`);
+
+  const configured = new Set(config.services.map((s) => s.name));
+  const briefed = new Set(plan.services.map((s) => s.name));
+  for (const name of configured) if (!briefed.has(name)) problems.push(`service "${name}" is in agent-playground.yaml but has no brief in the plan, so the fake service would answer 501`);
+  for (const name of briefed) if (!configured.has(name)) problems.push(`service brief "${name}" isn't in agent-playground.yaml services, so the agent is never pointed at the fake service for it`);
+  for (const t of plan.tasks) for (const s of Object.keys(t.service_facts)) if (!briefed.has(s)) problems.push(`plan: task "${t.id}" has facts for service "${s}", which has no brief`);
+
+  const models = [["simulator", plan.simulator.model], ["judge", plan.judge.model], ...(plan.fake_service ? ([["fake_service", plan.fake_service.model]] as const) : [])];
+  for (const [role, model] of models) {
+    try {
+      findPrice(prices, model);
+    } catch {
+      problems.push(`plan: ${role} model "${model}" has no price; add it to .agent-playground/prices.yaml with its source page`);
+    }
+  }
+
+  if (plan.tasks.length < 15 || plan.tasks.length > 30) warnings.push(`${plan.tasks.length} tasks; 15–30 give a stable score`);
+  if (plan.personas.length < 3 || plan.personas.length > 6) warnings.push(`${plan.personas.length} personas; 3–6 cover different kinds of users`);
+  for (const t of plan.tasks) if (t.hidden_details.length === 0) warnings.push(`task "${t.id}" has no hidden details, so it can't test whether the agent asks for what it needs`);
+
+  return {
+    problems,
+    warnings,
+    core_pairs: corePairs(plan).map((p) => `${p.task_id} × ${p.persona_id}`),
+    possible_pairs: plan.tasks.length * plan.personas.length,
+  };
+}
