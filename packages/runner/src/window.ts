@@ -90,7 +90,7 @@ export async function openWindow(repo: string) {
     tmux("set", "-t", session, "@apl_where", "your laptop");
     tmux("set", "-t", session, "@apl_title", basename(repo));
     tmux("split-window", "-h", "-l", String(PANEL_WIDTH), "-t", session, "-c", repo, panelCommand(repo));
-    tmux("select-pane", "-t", `${session}:{left}`);
+    tmux("select-pane", "-t", `${session}:.{left}`);
   }
   if (process.env.TMUX) spawnSync("tmux", [...SERVER, "switch-client", "-t", session], { stdio: "inherit" });
   else spawnSync("tmux", [...SERVER, "attach", "-t", session], { stdio: "inherit" });
