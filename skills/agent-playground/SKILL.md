@@ -1,6 +1,6 @@
 ---
 name: agent-playground
-description: Test, debug and fix an AI agent with Agent Playground (the agent-playground MCP on Runta). Use whenever the user says "agent playground" (for example "test my agent in agent playground: it must never change the wrong booking"); start with the start_playground tool. When they ask to audit their agent ("audit my agent in agent playground"), call scan_repo: no Runta account needed. Also use when writing agent-playground.yaml, an adapter, or a playground plan (.agent-playground/<playground>/plan.yaml); when setup_agent_computer, try_pair or run_pair fails; when reading a pair's verdict to decide what to fix; or when running test-and-fix rounds.
+description: Test, debug and fix an AI agent with Agent Playground (the agent-playground MCP on Runta). When the user says "Start Agent Playground" (the apl window's first message) or asks how to start, call the welcome tool first. Use whenever the user says "agent playground" (for example "test my agent in agent playground: it must never change the wrong booking"); start with the start_playground tool. When they ask to audit their agent ("audit my agent in agent playground"), call scan_repo: no Runta account needed. Also use when writing agent-playground.yaml, an adapter, or a playground plan (.agent-playground/<playground>/plan.yaml); when setup_agent_computer, try_pair or run_pair fails; when reading a pair's verdict to decide what to fix; or when running test-and-fix rounds.
 ---
 
 # Agent Playground

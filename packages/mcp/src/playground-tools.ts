@@ -12,6 +12,7 @@ import { z } from "zod";
 import { playgroundArgs, playgroundOf, repoArg, text } from "./args.ts";
 import { planningGuide } from "./planning-guide.ts";
 import { roundsGuide } from "./rounds-guide.ts";
+import { welcomeFacts, welcomeGuide } from "./welcome.ts";
 
 /** A short look at an existing playground: its goals, tasks and rounds so far. */
 function summary(repo: string, name: string) {
@@ -34,7 +35,28 @@ const signedIn = () => {
     return false;
   }
 };
+/** A few words on where a playground stands, for the welcome. */
+function whereItStands(repo: string, name: string): string {
+  const s = summary(repo, name);
+  if ("plan_problem" in s) return "its plan has a problem to fix";
+  return s.rounds ? `${s.rounds} round${s.rounds === 1 ? "" : "s"} so far, $${s.spent_usd.toFixed(2)} spent` : "plan ready, no rounds yet";
+}
+
 export function registerPlaygroundTools(server: McpServer) {
+  server.registerTool(
+    "welcome",
+    {
+      title: "Welcome the user",
+      description:
+        'Call this first when the user opens Agent Playground (apl\'s window sends "Start Agent Playground" as its first message) or asks what Agent Playground is or how to start. Returns the welcome to show: what it is, where they are, the steps, and the question of where to start, with options that fit this repo.',
+      inputSchema: repoArg,
+    },
+    async ({ repo }) => {
+      const dir = repo ?? process.cwd();
+      return text(welcomeGuide(welcomeFacts(dir, signedIn(), (name) => whereItStands(dir, name))));
+    },
+  );
+
   server.registerTool(
     "start_playground",
     {

@@ -12,6 +12,8 @@ const SERVER = ["-L", "apl", "-f", "/dev/null"];
 const tmux = (...args: string[]) => execFileSync("tmux", [...SERVER, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 /** The panel's share of the window: room for the full audit and plan beside Claude Code. */
 export const PANEL_WIDTH = "42%";
+/** Claude Code's first message in a new window: Agent Playground answers it with the welcome (the welcome tool). */
+export const OPENING = "Start Agent Playground";
 
 function hasTmux(): boolean {
   try {
@@ -82,7 +84,7 @@ export async function openWindow(repo: string) {
     const cols = String(process.stdout.columns ?? 160);
     const rows = String(process.stdout.rows ?? 45);
     // APL_WINDOW tells Claude Code's Agent Playground tools that the panel runs apl commands (window-note.ts)
-    tmux("new-session", "-d", "-s", session, "-x", cols, "-y", rows, "-c", repo, "-e", "APL_WINDOW=1", "claude");
+    tmux("new-session", "-d", "-s", session, "-x", cols, "-y", rows, "-c", repo, "-e", "APL_WINDOW=1", `claude "${OPENING}"`);
     tmux("set", "-s", "escape-time", "10"); // Claude Code interrupts on Esc: no delay
     tmux("set", "-s", "default-terminal", "tmux-256color");
     tmux("set", "-s", "focus-events", "on"); // Claude Code asks for it
