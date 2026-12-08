@@ -53,11 +53,11 @@ function repoWithHistory(repoDir: string): string {
 /** macOS tar adds Apple file attributes that Linux tar warns about; leave them out. */
 const tarEnv = { ...process.env, COPYFILE_DISABLE: "1" };
 
-/** dist/{apl,apl-mcp,apl-harness}.mjs and skills/agent-playground/, at the same paths under TOOLS_DIR. */
+/** dist/{apl,apl-mcp,apl-harness}.mjs, skills/agent-playground/ and the plugin files (apl setup installs them as a Claude Code plugin), at the same paths under TOOLS_DIR. */
 function tools(distDir: string, skillsDir: string): string {
   const path = join(mkdtempSync(join(tmpdir(), "apl-tools-")), "tools.tgz");
   const skillsRoot = join(skillsDir, "..", "..");
-  execFileSync("tar", ["--no-xattrs", "-czf", path, "-C", join(distDir, ".."), "dist/apl.mjs", "dist/apl-mcp.mjs", "dist/apl-harness.mjs", "-C", skillsRoot, `skills/${basename(skillsDir)}`], {
+  execFileSync("tar", ["--no-xattrs", "-czf", path, "-C", join(distDir, ".."), "dist/apl.mjs", "dist/apl-mcp.mjs", "dist/apl-harness.mjs", ".claude-plugin", ".mcp.json", "-C", skillsRoot, `skills/${basename(skillsDir)}`], {
     env: tarEnv,
   });
   return path;
