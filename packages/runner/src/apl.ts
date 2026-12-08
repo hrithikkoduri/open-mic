@@ -96,7 +96,7 @@ async function installSkill() {
 async function connect(playground: string | undefined) {
   const { execFileSync, spawnSync } = await import("node:child_process");
   const { existsSync, readFileSync } = await import("node:fs");
-  const { configDir, computerName, loadRuntaToken, playgroundRepoPath } = await import("@agent-playground/runta");
+  const { CLAUDE_LAUNCH, configDir, computerName, loadRuntaToken, playgroundRepoPath, TMUX_SESSION } = await import("@agent-playground/runta");
   const pg = resolvePlayground(process.cwd(), playground);
   const repo = pg.repo;
   const name = computerName("playground", pg);
@@ -115,7 +115,10 @@ async function connect(playground: string | undefined) {
     console.log(ok("Registered it with your Runta account (runta ssh key ls shows it)"));
   }
   console.log(ok(`Opening Claude Code on ${name}, in ${playgroundRepoPath(repo)}. First time there: type /login to sign in.`));
-  const r = spawnSync("runta", ["ssh", rt.id, "--identity", key, "--", "-t", `bash -lc 'cd ${playgroundRepoPath(repo)} && claude'`], { env, stdio: "inherit" });
+  console.log("  To leave it running: Ctrl-b then d. To come back: apl connect.");
+  // -A: attach to the playground's tmux session if it is there, or start it with Claude Code in it.
+  const tmux = `tmux new-session -A -s ${TMUX_SESSION} -c ${playgroundRepoPath(repo)} ${CLAUDE_LAUNCH}`;
+  const r = spawnSync("runta", ["ssh", rt.id, "--identity", key, "--", "-t", `bash -lc '${tmux}'`], { env, stdio: "inherit" });
   process.exitCode = r.status ?? 1;
 }
 
