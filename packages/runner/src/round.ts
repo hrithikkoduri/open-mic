@@ -2,7 +2,7 @@
 // Writes state.json after every pair, so round_status and the progress page see progress as it happens.
 import { samplePairs, type Plan, type PlaygroundRef, type PriceTable } from "@agent-playground/core";
 import { runPair, type AgentComputerLink, type RunPairOptions } from "./run-pair.ts";
-import { passRate, readState, runnerAlive, summarize, totalUsd, writePairRun, writeState } from "./state.ts";
+import { passRate, readState, runnerAlive, summarize, totalUsd, writeLiveTurns, writePairRun, writeState } from "./state.ts";
 
 export interface RoundLink extends AgentComputerLink {
   /** Cuts the agent computer off from its LLM hosts (budget spent). */
@@ -55,7 +55,10 @@ export async function runRound({ playground, round, plan, prices, link, pid = pr
     summary.status = "running";
     writeState(playground, state);
     try {
-      const run = await runPair(link, plan, { task_id: summary.task_id, persona_id: summary.persona_id, kind: summary.kind }, prices, pairOptions);
+      const run = await runPair(link, plan, { task_id: summary.task_id, persona_id: summary.persona_id, kind: summary.kind }, prices, {
+        ...pairOptions,
+        onTurns: (turns) => writeLiveTurns(playground, round, summary.task_id, summary.persona_id, turns),
+      });
       writePairRun(playground, round, run);
       Object.assign(summary, summarize(run));
       const usd = totalUsd(run);

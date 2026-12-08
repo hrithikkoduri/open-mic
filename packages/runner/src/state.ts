@@ -1,13 +1,15 @@
 // Where a playground's rounds are kept (SPEC §5.4, §5.6, §5.9): .agent-playground/<name>/state/ in the agent's repo.
 //   state.json                         the playground: budget, rounds, pair summaries (the progress page reads it)
 //   round-<n>/<task>__<persona>.json   one pair's full run: transcript, verdict, costs, the agent's logs
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+//   round-<n>/<task>__<persona>.live.json   the conversation so far, while the pair runs (the progress page)
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PlaygroundState, stateDir, type PairSummary, type Plan, type PlaygroundRef } from "@agent-playground/core";
 import type { PairRun } from "./run-pair.ts";
 
 export const statePath = (pg: PlaygroundRef) => join(stateDir(pg), "state.json");
 export const pairPath = (pg: PlaygroundRef, round: number, taskId: string, personaId: string) => join(stateDir(pg), `round-${round}`, `${taskId}__${personaId}.json`);
+export const livePath = (pg: PlaygroundRef, round: number, taskId: string, personaId: string) => join(stateDir(pg), `round-${round}`, `${taskId}__${personaId}.live.json`);
 
 function writeAtomic(path: string, data: unknown) {
   mkdirSync(join(path, ".."), { recursive: true });
@@ -25,7 +27,12 @@ export function readState(pg: PlaygroundRef, plan: Pick<Plan, "budget_usd">): Pl
 }
 
 export const writeState = (pg: PlaygroundRef, state: PlaygroundState) => writeAtomic(statePath(pg), state);
-export const writePairRun = (pg: PlaygroundRef, round: number, run: PairRun) => writeAtomic(pairPath(pg, round, run.pair.task_id, run.pair.persona_id), run);
+export function writePairRun(pg: PlaygroundRef, round: number, run: PairRun) {
+  writeAtomic(pairPath(pg, round, run.pair.task_id, run.pair.persona_id), run);
+  rmSync(livePath(pg, round, run.pair.task_id, run.pair.persona_id), { force: true });
+}
+
+export const writeLiveTurns = (pg: PlaygroundRef, round: number, taskId: string, personaId: string, turns: PairRun["turns"]) => writeAtomic(livePath(pg, round, taskId, personaId), { turns });
 
 export function readPairRun(pg: PlaygroundRef, round: number, taskId: string, personaId: string): PairRun {
   const path = pairPath(pg, round, taskId, personaId);

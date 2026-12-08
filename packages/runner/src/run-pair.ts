@@ -44,6 +44,8 @@ export interface RunPairOptions {
   max_turns?: number;
   timeout_s?: number;
   turn_timeout_s?: number;
+  /** Called with the conversation so far after each simulated-user line and each agent reply (the live view). */
+  onTurns?: (turns: PairRun["turns"]) => void;
 }
 
 export type EndReason = "agent_done" | "user_satisfied" | "user_gave_up" | "max_turns" | "timeout" | "error";
@@ -71,7 +73,13 @@ function toUsage(events: UsageEvent[], prices: PriceTable): Usage {
   return { input: t.input, cache_read: t.cache_read, cache_write_5m: t.cache_write_5m, cache_write_1h: t.cache_write_1h, output: t.output, usd };
 }
 
-export async function runPair(link: AgentComputerLink, plan: Plan, pair: Pair, prices: PriceTable, { max_turns = 12, timeout_s = 600, turn_timeout_s = 180 }: RunPairOptions = {}): Promise<PairRun> {
+export async function runPair(
+  link: AgentComputerLink,
+  plan: Plan,
+  pair: Pair,
+  prices: PriceTable,
+  { max_turns = 12, timeout_s = 600, turn_timeout_s = 180, onTurns }: RunPairOptions = {},
+): Promise<PairRun> {
   const task = plan.tasks.find((t) => t.id === pair.task_id);
   const persona = plan.personas.find((p) => p.id === pair.persona_id);
   if (!task || !persona) throw new Error(`pair ${pair.task_id}:${pair.persona_id} is not in the plan`);
@@ -100,6 +108,7 @@ export async function runPair(link: AgentComputerLink, plan: Plan, pair: Pair, p
     if (message) {
       lines.push({ role: "user", text: message });
       add("user", message);
+      onTurns?.(turns);
     }
     if (ending) {
       end_reason = ending === "satisfied" ? "user_satisfied" : "user_gave_up";
@@ -113,6 +122,7 @@ export async function runPair(link: AgentComputerLink, plan: Plan, pair: Pair, p
       } else if (m.type === "step") add("step", `${m.name}${m.detail === undefined ? "" : ` ${JSON.stringify(m.detail)}`}`);
       else if (m.type === "error") add("step", `error: ${m.message}`);
     }
+    onTurns?.(turns);
     if (reply.ended === "timeout") {
       end_reason = "timeout";
       break;
