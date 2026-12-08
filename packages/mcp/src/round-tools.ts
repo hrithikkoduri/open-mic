@@ -1,0 +1,189 @@
+// MCP tools for rounds (SPEC §5.1, §5.4): start_round, round_status, get_result, commit_round, write_report.
+// The round runs in a background process (`apl runner`), so the tool returns at once; its progress is read from
+// .agent-playground/state/state.json.
+import { execFileSync, spawn } from "node:child_process";
+import { existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { account, buildHarnessBundle, readPlan, setupForRepo, setupPlaygroundComputer } from "@agent-playground/runta";
+import { readPairRun, readState, reportData, runnerAlive, stateDir, writeState } from "@agent-playground/runner";
+import { z } from "zod";
+
+const repoArg = { repo: z.string().describe("Absolute path to the agent's repo root (defaults to the current folder)").optional() };
+const text = (value: unknown, isError = false) => ({ content: [{ type: "text" as const, text: typeof value === "string" ? value : JSON.stringify(value, null, 2) }], isError });
+const failSafe =
+  <A>(run: (args: A) => Promise<ReturnType<typeof text>>) =>
+  async (args: A) => {
+    try {
+      return await run(args);
+    } catch (err) {
+      return text({ ok: false, error: (err as Error).message }, true);
+    }
+  };
+
+/** The apl command: APL_BIN, next to this file when bundled (dist/), or the repo's dist/ when run from source. */
+export function aplPath(): string {
+  const candidates = [process.env.APL_BIN, fileURLToPath(new URL("./apl.mjs", import.meta.url)), fileURLToPath(new URL("../../../dist/apl.mjs", import.meta.url))];
+  const found = candidates.find((p): p is string => Boolean(p && existsSync(p)));
+  if (!found) throw new Error("apl isn't built: run npm run build in agent-playground");
+  return found;
+}
+
+/** dist/ and skills/agent-playground in a checkout of agent-playground (setup_playground_computer runs on the laptop). */
+function shippedTools(): { distDir: string; skillsDir: string } {
+  const root = fileURLToPath(new URL("../../../", import.meta.url));
+  const distDir = join(root, "dist");
+  if (!existsSync(join(distDir, "apl-mcp.mjs"))) throw new Error("dist/ isn't built: run npm run build in agent-playground");
+  return { distDir, skillsDir: join(root, "skills", "agent-playground") };
+}
+
+const git = (repo: string, ...args: string[]) => execFileSync("git", args, { cwd: repo, encoding: "utf8" }).trim();
+const roundMarker = (n: number) => `agent-playground round ${n}:`;
+
+export function registerRoundTools(server: McpServer) {
+  server.registerTool(
+    "setup_playground_computer",
+    {
+      title: "Set up the playground computer",
+      description:
+        "Creates (or reuses) the playground computer on Runta, where the user's Claude Code will run the rounds: installs Node, Claude Code, this MCP, apl and the Agent Playground skill, copies this repo with its git history (only the first time; the copy there is never overwritten), and lets the tools reach Runta with the user's token swapped in at Runta's gateway (the token never exists on that computer). Run it from the laptop. Then the user runs `apl connect` in their own terminal.",
+      inputSchema: repoArg,
+    },
+    failSafe(async ({ repo }) => text(await setupPlaygroundComputer(account(), repo ?? process.cwd(), shippedTools()))),
+  );
+
+  server.registerTool(
+    "start_round",
+    {
+      title: "Start a round",
+      description:
+        "Starts round N in the background: the round's core pairs (the same every round) and fresh pairs (new each round), one at a time, with the simulated user and judge, the budget enforced before each pair. Returns at once; follow it with round_status. Use max_pairs for a small round while trying things out.",
+      inputSchema: { ...repoArg, round: z.number().int().positive(), max_pairs: z.number().int().positive().optional().describe("Run at most this many pairs, core first") },
+    },
+    failSafe(async ({ repo, round, max_pairs }) => {
+      const dir = repo ?? process.cwd();
+      const state = readState(dir, readPlan(dir));
+      if (state.status === "running" && runnerAlive(state.runner_pid)) return text({ ok: false, error: `round ${state.rounds.at(-1)?.n} is still running`, next: "Wait with round_status" }, true);
+      if (state.rounds.some((r) => r.n === round && r.commit)) return text({ ok: false, error: `round ${round} is already committed`, next: `Start round ${round + 1}` }, true);
+      mkdirSync(stateDir(dir), { recursive: true });
+      const logFile = join(stateDir(dir), `runner-round-${round}.log`);
+      const out = openSync(logFile, "w");
+      const child = spawn(process.execPath, [aplPath(), "runner", "--repo", dir, "--round", String(round), ...(max_pairs ? ["--max-pairs", String(max_pairs)] : [])], {
+        detached: true,
+        stdio: ["ignore", out, out],
+        env: process.env,
+      });
+      child.unref();
+      await new Promise((r) => setTimeout(r, 3000));
+      if (!runnerAlive(child.pid)) {
+        const log = readFileSync(logFile, "utf8").slice(-2000);
+        if (!readState(dir, readPlan(dir)).rounds.some((r) => r.n === round)) return text({ ok: false, error: "the runner stopped at once", log }, true);
+      }
+      return text({ ok: true, round, pid: child.pid, log: logFile, next: "Call round_status to follow it" });
+    }),
+  );
+
+  server.registerTool(
+    "round_status",
+    {
+      title: "Round status",
+      description:
+        "Progress of the current (or given) round: each pair's status, verdict, blame, reason and cost; pass rates; budget. Waits up to wait_s seconds for the next pair to finish if the round is running.",
+      inputSchema: { ...repoArg, round: z.number().int().positive().optional(), wait_s: z.number().int().min(0).max(600).optional().describe("Wait this long for progress (default 60)") },
+    },
+    failSafe(async ({ repo, round, wait_s = 60 }) => {
+      const dir = repo ?? process.cwd();
+      const plan = readPlan(dir);
+      const snapshot = () => {
+        const s = readState(dir, plan);
+        const r = round ? s.rounds.find((x) => x.n === round) : s.rounds.at(-1);
+        return { s, r, done: r ? r.pairs.filter((p) => p.status !== "queued" && p.status !== "running").length : 0 };
+      };
+      let now = snapshot();
+      const deadline = Date.now() + wait_s * 1000;
+      const startDone = now.done;
+      while (now.r?.status === "running" && now.done === startDone && Date.now() < deadline) {
+        await new Promise((res) => setTimeout(res, 5000));
+        now = snapshot();
+        if (now.r?.status === "running" && !runnerAlive(now.s.runner_pid)) {
+          Object.assign(now.r, { status: "stopped", ended_at: new Date().toISOString() });
+          now.s.status = "fixing";
+          writeState(dir, now.s);
+        }
+      }
+      if (!now.r) return text({ ok: false, error: "no rounds yet", next: "start_round" }, true);
+      return text({
+        status: now.s.status,
+        budget: now.s.budget,
+        round: now.r,
+        next: now.r.status === "running" ? "Call round_status again" : "Read failures with get_result, fix them, then commit_round",
+      });
+    }),
+  );
+
+  server.registerTool(
+    "get_result",
+    {
+      title: "Get one pair's result",
+      description:
+        "One pair's full run in a round: the transcript with tool steps, the verdict with blame and evidence, costs, outside-service calls, the agent's own process log (tracebacks) and anything restarted before it.",
+      inputSchema: { ...repoArg, round: z.number().int().positive(), task_id: z.string(), persona_id: z.string() },
+    },
+    failSafe(async ({ repo, round, task_id, persona_id }) => text(readPairRun(repo ?? process.cwd(), round, task_id, persona_id))),
+  );
+
+  server.registerTool(
+    "commit_round",
+    {
+      title: "Commit the round's fixes",
+      description:
+        "Commits everything you changed since the round (the agent's code, the plan, recorded fake-service replies) as one commit for round N, then uploads the repo to the agent computer and restarts the agent there so the next round tests the fixes. One commit per round: a second commit for the same round is refused.",
+      inputSchema: { ...repoArg, round: z.number().int().positive(), message: z.string().min(3).describe("What you fixed, in one line") },
+    },
+    failSafe(async ({ repo, round, message }) => {
+      const dir = repo ?? process.cwd();
+      const state = readState(dir, readPlan(dir));
+      const r = state.rounds.find((x) => x.n === round);
+      if (!r) return text({ ok: false, error: `round ${round} hasn't run` }, true);
+      if (r.status === "running") return text({ ok: false, error: `round ${round} is still running` }, true);
+      if (r.commit || git(dir, "log", "--oneline", "--fixed-strings", `--grep=${roundMarker(round)}`)) return text({ ok: false, error: `round ${round} is already committed` }, true);
+      const ignore = join(dir, ".gitignore");
+      const ignored = existsSync(ignore) ? readFileSync(ignore, "utf8") : "";
+      if (!ignored.includes(".agent-playground/state/")) writeFileSync(ignore, `${ignored}${ignored && !ignored.endsWith("\n") ? "\n" : ""}.agent-playground/state/\n`);
+      git(dir, "add", "-A", "--", ".", ":!.agent-playground/state");
+      if (!git(dir, "diff", "--cached", "--name-only"))
+        return text({ ok: false, error: "nothing changed since the round", next: "Fix something first, or start the next round without committing" }, true);
+      const rate = (x?: number) => (x === undefined ? "-" : `${Math.round(x * 100)}%`);
+      git(
+        dir,
+        "commit",
+        "-m",
+        `${roundMarker(round)} ${message}`,
+        "-m",
+        `Core pass rate ${rate(r.core_pass_rate)}, fresh ${rate(r.fresh_pass_rate)}, ${r.pairs.filter((p) => p.pass).length}/${r.pairs.length} pairs passed, $${r.usd.toFixed(4)}.`,
+      );
+      const sha = git(dir, "rev-parse", "--short", "HEAD");
+      r.commit = sha;
+      writeState(dir, state);
+      const sync = await setupForRepo(account(), dir, await buildHarnessBundle());
+      return text({ ok: true, commit: sha, synced_to_agent_computer: sync.runtime_id, next: `start_round ${round + 1}` });
+    }),
+  );
+
+  server.registerTool(
+    "write_report",
+    {
+      title: "Write the report data",
+      description:
+        "Writes .agent-playground/report.json: scores per round, the agent's cost per task before and after, what still fails with its blame, and the budget. Write AGENT_PLAYGROUND_REPORT.md from it, in plain words, for the PR.",
+      inputSchema: repoArg,
+    },
+    failSafe(async ({ repo }) => {
+      const dir = repo ?? process.cwd();
+      const data = reportData(readState(dir, readPlan(dir)));
+      writeFileSync(join(dir, ".agent-playground", "report.json"), JSON.stringify(data, null, 2) + "\n");
+      return text(data);
+    }),
+  );
+}
