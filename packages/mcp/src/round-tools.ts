@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { playgroundBranch, reportFile, STATE_IGNORE, stateDir } from "@agent-playground/core";
-import { account, buildHarnessBundle, readPlan, setupForPlayground, setupPlaygroundComputer } from "@agent-playground/runta";
+import { account, buildHarnessBundle, PINNED_FILE, readPlan, setupForPlayground, setupPlaygroundComputer } from "@agent-playground/runta";
 import { readPairRun, readState, refuseRound, reportData, runnerAlive, tokenSavingDue, whyStop, writeState } from "@agent-playground/runner";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, text } from "./args.ts";
@@ -36,6 +36,9 @@ function shippedTools(): { distDir: string; skillsDir: string } {
   if (!existsSync(join(distDir, "apl-mcp.mjs"))) throw new Error("dist/ isn't built: run npm run build in agent-playground");
   return { distDir, skillsDir: join(distDir, "..", "skills", "agent-playground") };
 }
+
+/** The playground computer is where setup pinned the agent computer; a probe can say so with APL_ROUNDS_HERE=1. */
+export const roundsAllowedHere = (pinnedFile = PINNED_FILE, env = process.env) => existsSync(pinnedFile) || env.APL_ROUNDS_HERE === "1";
 
 const git = (repo: string, ...args: string[]) => execFileSync("git", args, { cwd: repo, encoding: "utf8" }).trim();
 const roundMarker = (playground: string, n: number) => `agent-playground ${playground} round ${n}:`;
@@ -66,6 +69,15 @@ export function registerRoundTools(server: McpServer) {
       },
     },
     failSafe(async ({ round, max_pairs, token_saving, ...args }) => {
+      if (!roundsAllowedHere())
+        return text(
+          {
+            ok: false,
+            error: "rounds run only on the playground computer, so they keep going when the laptop sleeps and the user can watch them; this is the laptop",
+            next: "Run setup_playground_computer. If it fails, tell the user its error in plain words and stop; don't run rounds on the laptop.",
+          },
+          true,
+        );
       const pg = playgroundOf(args);
       const plan = readPlan(pg);
       const state = readState(pg, plan);

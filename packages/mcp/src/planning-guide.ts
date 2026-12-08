@@ -96,7 +96,9 @@ missing: \`cd <repo> && apl keys\`; never take a key in chat) → setup_agent_co
 run_pair on one core pair. Show the transcript and the verdict.
 
 ## 8. Move to the playground computer
-setup_playground_computer, then tell the user, in one line: run \`apl connect ${pg}\` in your terminal. Claude Code
+setup_playground_computer, then tell the user, in one line: run \`apl connect ${pg}\` in your terminal. Rounds run only
+there (start_round refuses on the laptop): if setup_playground_computer fails, tell the user its error in plain words
+and stop; never run the rounds here instead. Claude Code
 on the playground computer carries this conversation on and runs the rounds.`;
 
 export const planningGuide = ({ playground, goal, configExists }: GuideInput) =>
