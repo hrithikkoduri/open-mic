@@ -4,7 +4,7 @@ import { z } from "zod";
 
 const id = z.string().regex(/^[a-z0-9][a-z0-9-]*$/, "lowercase letters, digits and dashes");
 
-export const Persona = z.object({
+export const Persona = z.strictObject({
   id,
   name: z.string().min(1),
   clarity: z.enum(["vague", "mixed", "precise"]),
@@ -23,7 +23,7 @@ export const Persona = z.object({
 });
 
 /** An exact reply the fake service must always give for one request. */
-export const PinnedReply = z.object({
+export const PinnedReply = z.strictObject({
   method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]),
   path: z.string().startsWith("/"),
   status: z.number().int().min(100).max(599).default(200),
@@ -31,7 +31,7 @@ export const PinnedReply = z.object({
 });
 
 /** How the fake service should behave for one outside service (SPEC §5.3). */
-export const ServiceBrief = z.object({
+export const ServiceBrief = z.strictObject({
   /** Matches a `services[].name` in agent-playground.yaml. */
   name: id,
   /** What the service does, in plain words. */
@@ -41,24 +41,26 @@ export const ServiceBrief = z.object({
   pinned_replies: z.array(PinnedReply).default([]),
 });
 
-export const Task = z.object({
+export const Task = z.strictObject({
   id,
   title: z.string().min(1),
   goal_ids: z.array(id).min(1),
-  /** What the user wants, before the persona puts it in their own words. */
+  /** Who the user is and what they want, in the third person; the persona says it in their own words (e.g. "Taylor Lee, flying SFO to LA today, wants seat 12C"). */
   opening: z.string().min(1),
   /** Facts the simulated user knows but only gives when asked. */
   hidden_details: z.array(z.string()).default([]),
   success_criteria: z.array(z.string().min(1)).min(1),
   /** Per service: what is true in this task, e.g. "order 123 exists and has shipped". */
   service_facts: z.record(z.string(), z.string()).default({}),
+  /** A command run on the agent computer, in the repo, before each pair of this task: loads the data the task needs (SQL, the app's own API, fixtures). */
+  prepare: z.string().min(1).optional(),
   max_turns: z.number().int().positive().optional(),
   timeout_s: z.number().int().positive().optional(),
 });
 
-export const Goal = z.object({ id, text: z.string().min(1) });
+export const Goal = z.strictObject({ id, text: z.string().min(1) });
 
-export const Plan = z.object({
+export const Plan = z.strictObject({
   version: z.literal(1),
   goals: z.array(Goal).min(1),
   personas: z.array(Persona).min(1),
@@ -68,10 +70,10 @@ export const Plan = z.object({
   fresh_per_round: z.number().int().min(0).default(5),
   max_rounds: z.number().int().positive().default(4),
   budget_usd: z.number().positive(),
-  simulator: z.object({ model: z.string().min(1) }),
-  judge: z.object({ model: z.string().min(1) }),
+  simulator: z.strictObject({ model: z.string().min(1) }),
+  judge: z.strictObject({ model: z.string().min(1) }),
   /** Writes fake-service replies. Defaults to the simulator's model. */
-  fake_service: z.object({ model: z.string().min(1) }).optional(),
+  fake_service: z.strictObject({ model: z.string().min(1) }).optional(),
 });
 
 export type Persona = z.infer<typeof Persona>;

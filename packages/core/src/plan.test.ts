@@ -60,3 +60,11 @@ describe("Plan", () => {
     expect(Plan.safeParse(bad).success).toBe(false);
   });
 });
+
+describe("unknown fields", () => {
+  it("are errors, so a misspelt or invented field isn't silently dropped", () => {
+    const r = Plan.safeParse({ ...plan, tasks: [{ ...plan.tasks[0], user_goal: "You are Taylor" }] });
+    expect(r.success).toBe(false);
+    expect(JSON.stringify(r.error?.issues)).toContain("user_goal");
+  });
+});

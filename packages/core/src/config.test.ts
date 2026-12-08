@@ -28,3 +28,13 @@ describe("AgentConfig", () => {
     expect(AgentConfig.safeParse({ adapter: "a", llm, sandbox: { mode: "external", host: "api.e2b.dev", env: "E2B_API_KEY" } }).success).toBe(true);
   });
 });
+
+describe("reset between pairs", () => {
+  it("defaults to none, and accepts a command or a checkpoint", () => {
+    const base = { adapter: "python a.py", llm: [{ provider: "openai", host: "api.openai.com", env: "OPENAI_API_KEY" }] };
+    expect(AgentConfig.parse(base).reset).toEqual({ mode: "none" });
+    expect(AgentConfig.parse({ ...base, reset: { mode: "command", run: "psql -c 'truncate bookings'" } }).reset.mode).toBe("command");
+    expect(AgentConfig.parse({ ...base, reset: { mode: "checkpoint" } }).reset.mode).toBe("checkpoint");
+    expect(AgentConfig.safeParse({ ...base, reset: { mode: "command" } }).success).toBe(false);
+  });
+});
