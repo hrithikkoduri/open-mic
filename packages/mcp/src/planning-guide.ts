@@ -92,13 +92,17 @@ order"). One to five goals.
   agent still passes. It costs about one round of core pairs; the user can skip it.
 
 ## 6. Check, show, and get a yes before spending
-Run check_plan and fix every problem. Then show the plan in one short message, as tables, with no paragraphs:
-| Goal | What it means |               one row per goal
+Run check_plan and fix every problem. Then show the plan in one message, and always these three tables first, before
+any question (the user decides from them):
+| Goal | What it means |               one row per goal, a few words
 | Task | What the customer wants | Goal |   one row per task, a few words each
 | Customer | How they behave |          one row per persona, by its name ("Priya"), never an id
-then one line: "<core> core + <fresh> new pairs a round · stops at <target>% pass, <max> rounds or $<budget> · <model>",
-${inWindow() ? 'then "The Plan tab in the panel shows it too.", ' : ""}then ask with AskUserQuestion: "Start the first run" (with its budget) or "Change the plan". Spend nothing until they
-say yes.
+then one line: "<core> core + <fresh> new pairs a round · stops at <target>% pass, <max> rounds or $<budget> · <model>".
+${inWindow() ? 'Then "The Plan view in the panel shows it too." ' : ""}Then call check_key. If they aren't signed in or a key is
+missing, say in one line what is still theirs to do (${inWindow() ? "it is under YOUR MOVE in the panel" : "the commands"}), and ask
+with AskUserQuestion: "Start once I've signed in and added the key" or "Change the plan". Otherwise ask: "Start the
+first run" (with its budget) or "Change the plan". Spend nothing until they say yes; if they say start while a key is
+still missing, check_key again and say what is missing.
 
 ## 7. First run
 check_key (not signed in: ${askToRun("apl login")}, which walks them through; a key missing:
