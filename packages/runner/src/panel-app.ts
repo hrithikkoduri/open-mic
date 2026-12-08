@@ -23,7 +23,9 @@ import {
 } from "@agent-playground/runta";
 import { openInBrowser } from "./onboarding.ts";
 import { panelKeys, renderPanel } from "./panel.ts";
-import { auditTab, planTab, roundsTab, tabBar, TABS, type PlanSummary, type RoundSummary, type Tab } from "./panel-tabs.ts";
+import { auditTab, planTab, roundsTab, tabBar, TABS, type Listing, type PlanSummary, type Tab } from "./panel-tabs.ts";
+import { failureList, lastPairs, roundSummaries } from "./panel-data.ts";
+import { conversationView, taskView, type ConversationData } from "./panel-views.ts";
 import { dim, tilde } from "./style.ts";
 import { windowView, type WindowFacts } from "./window-view.ts";
 
@@ -71,6 +73,10 @@ export async function panelApp(repo: string) {
   let scroll = 0;
   let audit: string | undefined;
   let plan: PlanSummary | undefined;
+  /** The cursor in the Plan and Rounds tabs, and the view Enter opened (a task, or a failed pair's conversation). */
+  const selected: Record<"Plan" | "Rounds", number> = { Plan: 0, Rounds: 0 };
+  let open: { kind: "task"; id: string } | { kind: "pair"; round: number; task: string; persona: string } | undefined;
+  let conversation: ConversationData | undefined;
   let progress: { base: string; token: string } | undefined;
   const pg = (): PlaygroundRef | undefined => (facts.playground ? { repo, name: facts.playground } : undefined);
 
@@ -133,20 +139,16 @@ export async function panelApp(repo: string) {
     setInterval(run, ms);
   };
 
-  /** The Plan tab's marks: each task's result in the latest round that has one. */
-  const lastResults = (): Record<string, boolean | undefined> => {
-    const rounds = facts.remote?.state.rounds.filter((r) => !r.token_saving) ?? [];
-    const latest = [...rounds].reverse().find((r) => r.pairs.some((x) => x.pass !== undefined));
-    return Object.fromEntries((latest?.pairs ?? []).filter((x) => x.kind === "core").map((x) => [x.task_id, x.pass]));
+  const rounds = () => facts.remote?.state.rounds ?? [];
+  const personaName = (id: string) => plan?.personas.find((p) => p.id === id)?.name ?? id;
+
+  const loadConversation = async () => {
+    if (open?.kind !== "pair" || !progress) return;
+    const q = new URLSearchParams({ t: progress.token, round: String(open.round), task: open.task, persona: open.persona });
+    const res = await fetch(`${progress.base}/api/pair?${q}`);
+    if (res.ok) conversation = (await res.json()) as ConversationData;
+    draw();
   };
-  const roundSummaries = (): RoundSummary[] =>
-    (facts.remote?.state.rounds.filter((r) => !r.token_saving) ?? []).map((r) => ({
-      n: r.n,
-      running: r.status === "running",
-      core: r.core_pass_rate,
-      fresh: r.fresh_pass_rate,
-      failures: r.pairs.filter((x) => x.pass === false && x.reason).map((x) => x.reason!.split(/(?<=\.)\s/)[0]),
-    }));
 
   const draw = () => {
     if (paused) return;
@@ -160,15 +162,35 @@ export async function panelApp(repo: string) {
   const drawNow = () => {
     const width = process.stdout.columns ?? 46;
     const rows = process.stdout.rows ?? 30;
-    const view = windowView(facts);
-    const body =
-      tab === "Now" ? renderPanel(view, { width, details }) : tab === "Audit" ? auditTab(audit, width) : tab === "Plan" ? planTab(plan, lastResults(), width) : roundsTab(roundSummaries(), width);
     const room = rows - 4; // tab bar (3 lines) and the key line
-    scroll = Math.max(0, Math.min(scroll, body.length - room));
-    const shown = body.slice(scroll, scroll + room);
+    const view = windowView(facts);
+    let listing: Listing = { lines: [], items: [] };
+    const o = open;
+    if (o?.kind === "task") {
+      const task = plan?.tasks.find((t) => t.id === o.id);
+      const last = lastPairs(rounds()).get(o.id);
+      listing.lines = task && plan ? taskView(task, plan, last && { pass: Boolean(last.pass), reason: last.reason, persona: personaName(last.persona_id) }, width) : [];
+    } else if (o?.kind === "pair") {
+      const title = `${plan?.tasks.find((t) => t.id === o.task)?.title ?? o.task} · round ${o.round}`;
+      listing.lines = conversationView(conversation, title, personaName(o.persona), width);
+    } else if (tab === "Now") listing.lines = renderPanel(view, { width, details });
+    else if (tab === "Audit") listing.lines = auditTab(audit, width);
+    else if (tab === "Plan") listing = planTab(plan, Object.fromEntries([...lastPairs(rounds())].map(([id, x]) => [id, x.pass])), width, selected.Plan);
+    else listing = roundsTab(roundSummaries(rounds()), width, selected.Rounds);
+
+    // Keep the cursor's row in view
+    if (!open && (tab === "Plan" || tab === "Rounds") && listing.items.length) {
+      const sel = Math.min(selected[tab], listing.items.length - 1);
+      const line = listing.items[sel];
+      if (line < scroll + 1) scroll = Math.max(0, line - 2);
+      if (line >= scroll + room - 1) scroll = line - room + 3;
+    }
+    scroll = Math.max(0, Math.min(scroll, listing.lines.length - room));
+    const shown = listing.lines.slice(scroll, scroll + room);
     while (shown.length < room) shown.push("");
-    const more = body.length > room ? dim(`   ↑↓ ${scroll + room < body.length ? "more" : "top"}`) : "";
-    process.stdout.write(`\x1b[H\x1b[2J${[...tabBar(tab, width), ...shown].join("\n")}\n  ${tab === "Now" ? panelKeys(view, details) : dim("tab switch")}${more}`);
+    const more = listing.lines.length > room ? dim(`   ${scroll + room < listing.lines.length ? "↓ more" : "↑ top"}`) : "";
+    const keysLine = open ? dim("esc back  ·  ↑↓ scroll") : tab === "Now" ? panelKeys(view, details) : listing.items.length ? dim("↑↓ pick  ·  enter open  ·  tab switch") : dim("tab switch");
+    process.stdout.write(`\x1b[H\x1b[2J${[...tabBar(tab, width), ...shown].join("\n")}\n  ${keysLine}${more}`);
   };
 
   /** Runs the move's apl command in this pane, zoomed to the whole window for its wide screen (apl login, apl keys), then comes back. */
@@ -212,17 +234,34 @@ export async function panelApp(repo: string) {
   process.stdin.on("data", (k: string) => {
     if (paused) return;
     const view = windowView(facts);
-    if (k === "\t" || k === "\x1b[Z") {
-      tab = TABS[(TABS.indexOf(tab) + (k === "\t" ? 1 : TABS.length - 1)) % TABS.length];
+    const list = tab === "Plan" || tab === "Rounds" ? tab : undefined;
+    const count = tab === "Plan" ? (plan?.tasks.length ?? 0) : tab === "Rounds" ? failureList(rounds()).length : 0;
+    const enter = k === "\r" || k === "\n";
+    if (k === "\t" || k === "\x1b[Z" || /^[1-4]$/.test(k)) {
+      tab = /^[1-4]$/.test(k) ? TABS[Number(k) - 1] : TABS[(TABS.indexOf(tab) + (k === "\t" ? 1 : TABS.length - 1)) % TABS.length];
+      open = undefined;
       scroll = 0;
-    } else if (/^[1-4]$/.test(k)) {
-      tab = TABS[Number(k) - 1];
+    } else if (open && (k === "\x1b" || k === "\x1b[D" || k === "\x7f" || k === "q")) {
+      open = undefined;
+      conversation = undefined;
+    } else if (k === "\x1b[B" || k === "j") {
+      if (!open && list && count) selected[list] = Math.min(count - 1, selected[list] + 1);
+      else scroll++;
+    } else if (k === "\x1b[A" || k === "k") {
+      if (!open && list && count) selected[list] = Math.max(0, selected[list] - 1);
+      else scroll = Math.max(0, scroll - 1);
+    } else if (enter && !open && tab === "Plan" && plan?.tasks[selected.Plan]) {
+      open = { kind: "task", id: plan.tasks[selected.Plan].id };
       scroll = 0;
-    } else if (k === "\x1b[B" || k === "j") scroll++;
-    else if (k === "\x1b[A" || k === "k") scroll = Math.max(0, scroll - 1);
-    else if (k === "?") details = !details;
+    } else if (enter && !open && tab === "Rounds" && failureList(rounds())[selected.Rounds]) {
+      const f = failureList(rounds())[selected.Rounds];
+      open = { kind: "pair", round: f.round, task: f.task_id, persona: f.persona_id };
+      conversation = undefined;
+      scroll = 0;
+      void loadConversation();
+    } else if (k === "?") details = !details;
     else if (k === "l" && facts.link) openInBrowser(facts.link);
-    else if ((k === "\r" || k === "\n") && view.move.yours && view.move.command?.startsWith("apl ")) return runHere(view.move.command);
+    else if (enter && tab === "Now" && view.move.yours && view.move.command?.startsWith("apl ")) return runHere(view.move.command);
     else if (k === "c" && facts.playgroundComputer && facts.where === "your laptop") return handOff();
     else if (k === "\u0003") {
       process.stdout.write("\x1b[?25h");
@@ -248,6 +287,7 @@ export async function panelApp(repo: string) {
     every(15_000, computers);
   }
   every(3000, remote);
+  every(3000, () => (open?.kind === "pair" && conversation?.live ? loadConversation() : undefined)); // a running pair, live
   setInterval(draw, 1000);
   draw();
 }

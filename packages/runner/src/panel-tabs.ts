@@ -52,27 +52,45 @@ export function auditTab(markdown: string | undefined, width: number): string[] 
 
 export interface PlanSummary {
   goals: Array<{ id: string; text: string }>;
-  tasks: Array<{ id: string; title: string; goal_ids: string[] }>;
-  personas: Array<{ id: string; name: string }>;
+  tasks: Array<{ id: string; title: string; goal_ids: string[]; opening?: string; hidden_details?: string[]; success_criteria?: string[] }>;
+  personas: Array<{ id: string; name: string; voice?: string }>;
 }
 
+/** A tab's lines, and the line each selectable item is on (for the cursor and scrolling). */
+export interface Listing {
+  lines: string[];
+  items: number[];
+}
+
+/** The cursor: a violet bar before the selected row. */
+const cursor = (on: boolean) => (on ? tone.brand("▌") : " ");
+
 /** Goals, the tasks by name with their result in the last round (✓ passed, ✗ failed, · not run), and the customers. */
-export function planTab(plan: PlanSummary | undefined, lastResults: Record<string, boolean | undefined>, width: number): string[] {
-  if (!plan) return ["", `  ${tone.muted("No plan yet. Claude Code writes it after")}`, `  ${tone.muted("reading your agent.")}`];
+export function planTab(plan: PlanSummary | undefined, lastResults: Record<string, boolean | undefined>, width: number, selected = -1): Listing {
+  if (!plan) return { lines: ["", `  ${tone.muted("No plan yet. Claude Code writes it after")}`, `  ${tone.muted("reading your agent.")}`], items: [] };
   const w = width - 4;
-  const out: string[] = ["", `  ${tone.muted("GOALS")}`];
-  plan.goals.forEach((g, i) => wrap(g.text, w - 3, "   ").forEach((l, j) => out.push(`  ${j ? "" : tone.brand(`${i + 1}  `)}${l}`)));
-  out.push("", `  ${tone.muted(`TASKS · ${plan.tasks.length}`)}`);
-  for (const t of plan.tasks) {
+  const lines: string[] = ["", `  ${tone.muted("GOALS")}`];
+  plan.goals.forEach((g, i) => wrap(g.text, w - 3, "   ").forEach((l, j) => lines.push(`  ${j ? "" : tone.brand(`${i + 1}  `)}${l}`)));
+  lines.push("", `  ${tone.muted(`TASKS · ${plan.tasks.length}`)}${tone.line("   ↑↓ enter")}`);
+  const items: number[] = [];
+  plan.tasks.forEach((t, i) => {
     const r = lastResults[t.id];
     const mark = r === true ? tone.pass("✓") : r === false ? tone.fail("✗") : tone.line("·");
-    const goals = tone.line(t.goal_ids.map((g) => plan.goals.findIndex((x) => x.id === g) + 1).join(","));
-    const title = t.title.length > w - 6 - visible(goals) ? `${t.title.slice(0, w - 7 - visible(goals))}…` : t.title;
-    out.push(`  ${mark} ${title}${" ".repeat(Math.max(1, w - 2 - title.length - visible(goals)))}${goals}`);
-  }
-  out.push("", `  ${tone.muted(`CUSTOMERS · ${plan.personas.length}`)}`);
-  for (const p of plan.personas) out.push(`  ${tone.muted("•")} ${p.name}`);
-  return out;
+    const goals = tone.brand(t.goal_ids.map((g) => plan.goals.findIndex((x) => x.id === g) + 1).join(","));
+    const room = w - 4 - visible(goals);
+    const title = t.title.length > room ? `${t.title.slice(0, room - 1)}…` : t.title;
+    items.push(lines.length);
+    lines.push(` ${cursor(i === selected)}${mark} ${i === selected ? bold(title) : title}${" ".repeat(Math.max(1, w - 2 - title.length - visible(goals)))}${goals}`);
+  });
+  lines.push("", `  ${tone.muted(`CUSTOMERS · ${plan.personas.length}`)}`);
+  for (const p of plan.personas) lines.push(`  ${tone.yours("●")} ${bold(p.name)}${p.voice ? tone.muted(` · ${p.voice.slice(0, Math.max(0, w - p.name.length - 6))}`) : ""}`);
+  return { lines, items };
+}
+
+export interface RoundFailure {
+  task_id: string;
+  persona_id: string;
+  reason: string;
 }
 
 export interface RoundSummary {
@@ -80,20 +98,26 @@ export interface RoundSummary {
   running: boolean;
   core?: number;
   fresh?: number;
-  failures: string[];
+  failures: RoundFailure[];
 }
 
 const pct = (r?: number) => (r === undefined ? "–" : `${Math.round(r * 100)}%`);
 
-/** Each round: its pass rates, then its failures, one line each. */
-export function roundsTab(rounds: RoundSummary[], width: number): string[] {
-  if (!rounds.length) return ["", `  ${tone.muted("No rounds yet. They start after the hand-off")}`, `  ${tone.muted("to the playground computer.")}`];
+/** Each round, newest first: its pass rates, then its failures, each one selectable. */
+export function roundsTab(rounds: RoundSummary[], width: number, selected = -1): Listing {
+  if (!rounds.length) return { lines: ["", `  ${tone.muted("No rounds yet. They start after the hand-off")}`, `  ${tone.muted("to the playground computer.")}`], items: [] };
   const w = width - 4;
-  const out: string[] = [""];
+  const lines: string[] = [""];
+  const items: number[] = [];
   for (const r of [...rounds].reverse()) {
-    out.push(`  ${bold(`Round ${r.n}`)}${r.running ? tone.yours("  running") : ""}${" ".repeat(4)}${tone.muted("core")} ${bold(pct(r.core))}   ${tone.muted("new")} ${bold(pct(r.fresh))}`);
-    for (const f of r.failures) wrap(f, w - 2, "  ").forEach((l, i) => out.push(`  ${i ? "" : tone.fail("✗ ")}${l}`));
-    out.push("");
+    lines.push(`  ${bold(`Round ${r.n}`)}${r.running ? tone.yours("  running") : ""}${" ".repeat(4)}${tone.muted("core")} ${bold(pct(r.core))}   ${tone.muted("new")} ${bold(pct(r.fresh))}`);
+    for (const f of r.failures) {
+      const on = items.length === selected;
+      items.push(lines.length);
+      wrap(f.reason, w - 3, "   ").forEach((l, i) => lines.push(` ${cursor(on)}${i ? "  " : tone.fail("✗ ")}${on ? bold(l.trimStart()) : l.trimStart()}`));
+    }
+    lines.push("");
   }
-  return out;
+  if (items.length) lines.push(`  ${tone.line("↑↓ pick a failure · enter opens the conversation")}`);
+  return { lines, items };
 }
