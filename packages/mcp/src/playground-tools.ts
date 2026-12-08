@@ -6,6 +6,7 @@ import { join } from "node:path";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { listPlaygrounds, nameProblem, Plan, planFile, playgroundDir } from "@agent-playground/core";
 import { readState } from "@agent-playground/runner";
+import { loadRuntaToken } from "@agent-playground/runta";
 import { parse } from "yaml";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, repoArg, text } from "./args.ts";
@@ -24,6 +25,15 @@ function summary(repo: string, name: string) {
   }
 }
 
+/** Has the user signed in to Runta on this computer (apl login)? Read locally: no network, no account needed. */
+const signedIn = () => {
+  try {
+    loadRuntaToken();
+    return true;
+  } catch {
+    return false;
+  }
+};
 export function registerPlaygroundTools(server: McpServer) {
   server.registerTool(
     "start_playground",
@@ -80,6 +90,6 @@ export function startPlayground(repo: string, name: string, goal?: string) {
     playground: name,
     exists: false,
     other_playgrounds: Object.fromEntries(others.map((n) => [n, summary(repo, n)])),
-    guide: planningGuide({ playground: name, goal, configExists: existsSync(join(repo, "agent-playground.yaml")) }),
+    guide: planningGuide({ playground: name, goal, configExists: existsSync(join(repo, "agent-playground.yaml")), signedIn: signedIn() }),
   };
 }

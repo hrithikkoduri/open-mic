@@ -7,6 +7,8 @@ export interface GuideInput {
   goal?: string;
   /** agent-playground.yaml is already written (another playground of this repo did it): reuse it. */
   configExists: boolean;
+  /** The user has a Runta token on this computer (apl login). */
+  signedIn?: boolean;
 }
 
 const READ_AND_CONFIG = `## 1. Read the agent (no changes yet)
@@ -107,17 +109,30 @@ there (start_round refuses on the laptop): if setup_playground_computer fails, t
 and stop; never run the rounds here instead. Claude Code
 on the playground computer carries this conversation on and runs the rounds.`;
 
-export const planningGuide = ({ playground, goal, configExists }: GuideInput) =>
+/**
+ * What Claude Code tells the user first. Signed in already: that, and that the next move (the LLM key) comes once it has
+ * read the agent. Not signed in: what Runta is, and to sign in now, while it reads the agent.
+ */
+function firstReply(signedIn: boolean): string[] {
+  const where = (command: string) => (inWindow() ? 'say: "Your move is in the panel on the right: click it and press Enter"' : `\`${command}\` in their own terminal`);
+  const intro =
+    "In your first reply, before reading or writing anything, tell the user in two or three short lines: the playground runs their agent on Runta (a locked-down cloud computer for the agent, and one where Claude Code runs the test rounds).";
+  const keys = `When you have written agent-playground.yaml, the next move is the key for their agent's LLM: ${where("cd <the repo> && apl keys")}. Keys are typed there, hidden, never in this chat.`;
+  return signedIn
+    ? [intro, "They are already signed in to Runta: say so in a few words, and don't ask them to sign in.", keys, "Meanwhile you read the agent and write the plan."]
+    : [
+        intro,
+        `They need a Runta account (sign-up is free, with $50 in credits and no card): ask them to sign in now (${where("apl login")}); it walks them through the account and an API key.`,
+        keys,
+        "Meanwhile you read the agent and write the plan. If check_key later says they aren't signed in or a key is missing, tell them again.",
+      ];
+}
+
+export const planningGuide = ({ playground, goal, configExists, signedIn = false }: GuideInput) =>
   [
     `You are setting up the Agent Playground playground "${playground}" for the agent in this repo: the agent will be tested on Runta`,
     'against simulated users, and you will fix what fails. Pass playground: "' + playground + '" to every agent-playground tool.',
-    "In your first reply, before reading or writing anything, tell the user in a few plain lines: the playground runs their",
-    "agent on Runta (a locked-down cloud computer for the agent, and one where Claude Code runs the test rounds); they",
-    "need a Runta account (sign-up is free, with $50 in credits and no card) and a key for the LLM their agent uses. Ask",
-    `them to sign in now (${inWindow() ? 'say: "Your move is in the panel on the right: click it and press Enter"' : "\`apl login\` in their own terminal"}): it walks them through making the account and an API key. Say`,
-    "you'll give them one more command, `apl keys`, once you've worked out which LLM the agent uses. Keys are typed",
-    "there, hidden, never in this chat. Meanwhile you read the agent and write the plan; nothing here needs Runta until",
-    "step 7. If check_key later says they aren't signed in or a key is missing, tell them the command again.",
+    ...firstReply(signedIn),
     "Work in this order. At the end of each step show the user a short summary: tables and one-line bullets, never",
     "paragraphs.",
     ...(inWindow() ? [WINDOW_NOTE] : []),
