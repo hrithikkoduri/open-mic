@@ -6,6 +6,8 @@ import { createServer, type Server } from "node:net";
 import { dirname } from "node:path";
 import type { AgentConfig } from "@agent-playground/core";
 import { Conversation } from "./conversation.ts";
+import { LLM_REQUESTS_FILE } from "./llm-proxy.ts";
+import { replay } from "./replay.ts";
 import { agentEnv } from "./env.ts";
 import { openaiCaller, type LlmCaller } from "./llm-call.ts";
 import type { ActiveTask, FakeService } from "./fake-service.ts";
@@ -24,6 +26,8 @@ export interface HarnessOptions {
   loadTask?: (taskId: string) => ActiveTask | undefined;
   /** Makes the runner's simulated-user and judge calls (default: OpenAI with a stub key, swapped by Runta). */
   callLlm?: LlmCaller;
+  /** The counting proxy's saved requests, for the token-saving check's replay. */
+  requestsFile?: string;
 }
 
 export interface Harness {
@@ -31,7 +35,16 @@ export interface Harness {
   close(): Promise<void>;
 }
 
-export async function startHarness({ socketPath, repoDir, config, baseEnv = process.env, fakeService, loadTask, callLlm = openaiCaller() }: HarnessOptions): Promise<Harness> {
+export async function startHarness({
+  socketPath,
+  repoDir,
+  config,
+  baseEnv = process.env,
+  fakeService,
+  loadTask,
+  callLlm = openaiCaller(),
+  requestsFile = LLM_REQUESTS_FILE,
+}: HarnessOptions): Promise<Harness> {
   const conversations = new Map<string, Conversation>();
 
   async function handle(raw: string): Promise<HarnessResponse> {
@@ -62,6 +75,8 @@ export async function startHarness({ socketPath, repoDir, config, baseEnv = proc
         conversations.delete(request.conversation_id);
         return { ok: true, stopped: await c.stop(), service_calls: fakeService?.calls() ?? [] };
       }
+      case "replay":
+        return { ok: true, results: await replay(requestsFile, request.ids, request.max_output_tokens) };
       case "llm": {
         const { op: _, ...call } = request;
         try {
