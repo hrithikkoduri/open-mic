@@ -26,9 +26,12 @@ packages/progress-page   the live progress page (Vite + React)
 Needs Node 22+ and [Claude Code](https://claude.com/claude-code).
 
 ```bash
-npm install -g github:hrithikkoduri/agent-playground
+gh release download -R hrithikkoduri/agent-playground -p 'agent-playground-*.tgz' -D /tmp
+npm install -g /tmp/agent-playground-*.tgz
 apl setup            # adds our MCP server and the skill to Claude Code
 ```
+
+(Until it's on npm, each version is a package file on the repo's GitHub releases.)
 
 Then open Claude Code in your agent's repo and say:
 

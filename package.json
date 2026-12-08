@@ -27,7 +27,7 @@
     "apl": "tsx packages/runner/src/apl.ts",
     "progress-page": "npm run dev -w @agent-playground/progress-page",
     "build": "node scripts/build.mjs",
-    "prepare": "node scripts/prepare.mjs"
+    "prepare": "node scripts/build.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
