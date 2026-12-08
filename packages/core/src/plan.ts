@@ -75,6 +75,9 @@ export const Plan = z.strictObject({
   token_saving_check: z.boolean().default(true),
   max_rounds: z.number().int().positive().default(4),
   budget_usd: z.number().positive(),
+  /** The agent-playground.yaml LLM endpoint the simulated user, judge and fake services call (OpenAI or OpenAI-compatible).
+   * Unset: the agent's first OpenAI or OpenAI-compatible endpoint, else OpenAI. */
+  llm: z.string().min(1).optional(),
   simulator: z.strictObject({ model: z.string().min(1) }),
   judge: z.strictObject({ model: z.string().min(1) }),
   /** Writes fake-service replies. Defaults to the simulator's model. */
