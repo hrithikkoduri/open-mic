@@ -54,7 +54,10 @@ Then these sections:
 
 End with one line: Agent Playground tests these against simulated users on Runta, fixes what fails, and measures the
 token saving exactly. Say "test my agent in agent playground" to start (it needs a free Runta account).
-Keep the file short: about a screen and a half.`;
+Keep the file short: about a screen and a half.
+
+Then, in chat: one line, the three numbers as a small table, the risks as at most five one-line bullets, and where the
+full audit is (the panel's Audit tab in the apl window, else .agent-playground/audit.md). No paragraphs.`;
 
 export function scanRepo(repo: string, tracePath?: string): ScanResult {
   let token_waste: TokenWaste | undefined;

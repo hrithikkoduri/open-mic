@@ -1,7 +1,7 @@
 #!/usr/bin/env -S npx tsx
 // agent-playground MCP server (stdio). Claude Code reasons; these tools do the
 // deterministic work and enforce the invariants (SPEC §3, §5.1).
-import { inWindow, WINDOW_NOTE } from "./window-note.ts";
+import { inWindow, MESSAGE_STYLE, WINDOW_NOTE } from "./window-note.ts";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
@@ -21,6 +21,7 @@ const server = new McpServer(
       "A repo can have several playgrounds, one per goal; pass playground to the tools when there is more than one.",
       'When the user asks to audit their agent (for example "audit my agent in agent playground"), call scan_repo and follow its guide: it needs no Runta account. If they have a trace or a log of the agent\'s LLM requests, pass its path as trace_path (save a pasted one to a file first).',
       "The agent runs on a separate, locked-down Runta computer (the agent computer); its LLM key never goes inside it.",
+      MESSAGE_STYLE,
       inWindow()
         ? `Never ask for or accept API keys or tokens in chat. ${WINDOW_NOTE}`
         : "Never ask for or accept API keys or tokens in chat: the user runs `apl login` and, in the repo, `apl keys` in their own terminal.",

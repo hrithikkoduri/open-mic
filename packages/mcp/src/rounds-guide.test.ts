@@ -42,7 +42,7 @@ describe("rounds_guide", () => {
     });
     expect(g.pairs_per_round.fresh).toBe(1);
     expect(g.guide).toContain("Talk first");
-    expect(g.guide).toContain("Start the rounds, or change something first?");
+    expect(g.guide).toContain('ask with AskUserQuestion: "Start the rounds" or "Change something first"');
     expect(g.guide).toContain("commit_round n");
   });
 

@@ -1,5 +1,6 @@
 // rounds_guide (SPEC §2 step 4, §5.4): the first call of Claude Code on the playground computer. It returns the
 // numbers to show the user and how to run the rounds on its own once they say yes.
+import { MESSAGE_STYLE } from "./window-note.ts";
 import { playgroundBranch, samplePairs, type PlaygroundRef } from "@agent-playground/core";
 import { existsSync, readFileSync } from "node:fs";
 import { GITHUB_FILE, localProgressLink, readPlan, type PlaygroundGithub } from "@agent-playground/runta";
@@ -73,7 +74,8 @@ export function roundsGuide(pg: PlaygroundRef) {
         "- the token-saving check after the rounds, if the plan has it, and that they can skip it;",
         "- the progress page link, if there is one;",
         "- that it ends with a PR (where it goes), if there is a GitHub repo.",
-        'Then ask one question: "Start the rounds, or change something first?" If they ask for changes, edit the plan, run check_plan, show what changed, and ask again. To skip the token-saving check, set token_saving_check: false in the plan.',
+        'Then ask with AskUserQuestion: "Start the rounds" or "Change something first". If they ask for changes, edit the plan, run check_plan, show what changed, and ask again. To skip the token-saving check, set token_saving_check: false in the plan.',
+        MESSAGE_STYLE,
       ].join("\n");
   const loop = [
     "Once they say yes, run on your own; don't ask again between rounds:",

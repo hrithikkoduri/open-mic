@@ -1,6 +1,6 @@
 // What start_playground returns: how the user's Claude Code goes from a goal to a plan, an agent config and an
 // adapter (SPEC §2 steps 1–3, §5.2, §5.9). Claude Code does the judgment; the tools check it.
-import { askToRun, inWindow, WINDOW_NOTE } from "./window-note.ts";
+import { askToRun, inWindow, MESSAGE_STYLE, WINDOW_NOTE } from "./window-note.ts";
 
 export interface GuideInput {
   playground: string;
@@ -76,8 +76,9 @@ order"). One to five goals.
   want, in the third person: "Taylor Lee, flying SFO to LA today, wants seat 12C"; the persona words it), hidden_details
   (what they know but give only when asked), success_criteria, service_facts (per service), prepare (optional
   command), max_turns and timeout_s (optional).
-- personas (3–5): vary clarity, expertise, patience, tone (calm, warm, curt, angry, anxious) and language (e.g. "es",
-  "hi+en" for a natural Hindi-English mix); give each a couple of concrete behaviours and a voice.
+- personas (3–5): each a person with a first name as \`name\` ("Priya", "Marcus") and a one-line way of behaving; vary
+  clarity, expertise, patience and tone (calm, warm, curt, angry, anxious); give each a couple of concrete behaviours
+  and a voice. Customers write in English unless the user asks for another language.
 - services: one brief per outside service in agent-playground.yaml: what it does and its reply format; per task,
   service_facts say what is true in that task.
 - simulator, judge: a cheap model with a price. They (and the fake services) call the playground's own endpoint:
@@ -94,9 +95,10 @@ order"). One to five goals.
 Run check_plan and fix every problem. Then show the plan in one short message, as tables, with no paragraphs:
 | Goal | What it means |               one row per goal
 | Task | What the customer wants | Goal |   one row per task, a few words each
-| Customer | How they behave |          one row per persona
+| Customer | How they behave |          one row per persona, by its name ("Priya"), never an id
 then one line: "<core> core + <fresh> new pairs a round · stops at <target>% pass, <max> rounds or $<budget> · <model>",
-${inWindow() ? 'then "The Plan tab in the panel shows it too.", ' : ""}then one question: start the first run? Spend nothing until they say yes.
+${inWindow() ? 'then "The Plan tab in the panel shows it too.", ' : ""}then ask with AskUserQuestion: "Start the first run" (with its budget) or "Change the plan". Spend nothing until they
+say yes.
 
 ## 7. First run
 check_key (not signed in: ${askToRun("apl login")}, which walks them through; a key missing:
@@ -133,8 +135,8 @@ export const planningGuide = ({ playground, goal, configExists, signedIn = false
     `You are setting up the Agent Playground playground "${playground}" for the agent in this repo: the agent will be tested on Runta`,
     'against simulated users, and you will fix what fails. Pass playground: "' + playground + '" to every agent-playground tool.',
     ...firstReply(signedIn),
-    "Work in this order. At the end of each step show the user a short summary: tables and one-line bullets, never",
-    "paragraphs.",
+    "Work in this order. At the end of each step show the user a short summary.",
+    MESSAGE_STYLE,
     ...(inWindow() ? [WINDOW_NOTE] : []),
     "If .agent-playground/audit.md exists (the zero-signup audit), read it first: its goals and outside hosts are a head start.",
     ...(goal ? ["", `The user's goal, in their words: ${goal}`] : []),
