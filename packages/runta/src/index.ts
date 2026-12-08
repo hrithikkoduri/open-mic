@@ -13,3 +13,4 @@ export * from "./process-logs.ts";
 export * from "./before-pair.ts";
 export * from "./playground-computer.ts";
 export * from "./progress-link.ts";
+export * from "./carry-conversation.ts";
