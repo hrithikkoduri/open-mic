@@ -14,7 +14,7 @@ import { bad, bold, ok, optional, table, tilde } from "./style.ts";
 
 const PROVIDERS = ["openai", "anthropic"];
 const commands: Record<string, string> = {
-  setup: "plug Agent Playground into Claude Code: our MCP server and the skill (run again after an upgrade)",
+  setup: "add Agent Playground to Claude Code (run again after an upgrade)",
   login: "save your Runta token on this computer (hidden input)",
   "key set <provider>": `store an LLM key as a Runta secret (hidden input); provider: ${PROVIDERS.join(" | ")}`,
   status: "check you're signed in and which LLM keys are stored (never shows values)",
@@ -127,7 +127,7 @@ async function setup() {
     process.exitCode = 1;
     return;
   }
-  console.log(ok("Added the agent-playground MCP server to Claude Code (all your repos)"));
+  console.log(ok("Added Agent Playground to Claude Code (available in every folder you open Claude Code in)"));
 
   const dir = `${homedir()}/.claude/skills/agent-playground`;
   mkdirSync(dir, { recursive: true });
