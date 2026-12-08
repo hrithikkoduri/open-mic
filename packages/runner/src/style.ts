@@ -10,6 +10,12 @@ export const green = paint(32);
 export const red = paint(31);
 export const yellow = paint(33);
 
+export const cyan = paint(36);
+/** A link or a command to copy: cyan, underlined when colour is on. */
+export const link = (s: string) => (on ? `\x1b[4;36m${s}\x1b[0m` : s);
+/** The "AGENT PLAYGROUND" badge: black on cyan. */
+export const badge = (s: string) => (on ? `\x1b[1;30;46m ${s} \x1b[0m` : `[${s}]`);
+
 export const ok = (s: string) => `${green("✓")} ${s}`;
 export const bad = (s: string) => `${red("✗")} ${s}`;
 export const optional = (s: string) => `${dim("○")} ${dim(s)}`;
@@ -23,4 +29,48 @@ export function table(rows: Array<[string, string, string?]>): string {
   const w0 = Math.max(...rows.map((r) => visible(r[0])));
   const w1 = Math.max(...rows.map((r) => visible(r[1])));
   return rows.map(([a, b, c]) => `  ${a}${" ".repeat(w0 - visible(a))}   ${b}${c ? " ".repeat(w1 - visible(b)) + "   " + dim(c) : ""}`).join("\n");
+}
+
+/** A screen's title line: the badge, then the title. */
+export const title = (s: string) => `\n  ${badge("AGENT PLAYGROUND")}  ${bold(s)}\n`;
+
+/** Numbered steps: the number in cyan, the label lined up, then the detail; more detail lines go under the detail. */
+export function steps(rows: Array<[string, string, ...string[]]>): string {
+  const marks = ["①", "②", "③", "④", "⑤"];
+  const w = Math.max(...rows.map((r) => r[0].length));
+  return rows
+    .map(([label, detail, ...more], i) => [`  ${cyan(marks[i])} ${bold(label)}${" ".repeat(w - label.length)}   ${detail}`, ...more.map((m) => `    ${" ".repeat(w)}   ${dim(m)}`)].join("\n"))
+    .join("\n");
+}
+
+/** A short section: a bold heading and dim bullets (a bullet's later lines start with two spaces). */
+export const section = (heading: string, bullets: string[]) =>
+  [
+    `  ${bold(heading)}`,
+    ...bullets.map((b) =>
+      b
+        .split("\n")
+        .map((line, i) => `  ${i ? "  " : dim("•") + " "}${dim(line)}`)
+        .join("\n"),
+    ),
+  ].join("\n");
+
+/** The line that ends a screen: what to do next. */
+export const next = (s: string) => `\n  ${cyan(bold("Next ›"))}  ${s}\n`;
+
+/** Runs work with a spinner on a terminal (a plain line otherwise), then clears it. */
+export async function spin<T>(label: string, work: () => Promise<T>): Promise<T> {
+  if (!on) {
+    console.log(`  ${label}`);
+    return work();
+  }
+  const frames = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏";
+  let i = 0;
+  const timer = setInterval(() => process.stdout.write(`\r  ${cyan(frames[i++ % frames.length])} ${dim(label)}`), 80);
+  try {
+    return await work();
+  } finally {
+    clearInterval(timer);
+    process.stdout.write("\r\x1b[2K");
+  }
 }
