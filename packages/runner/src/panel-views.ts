@@ -1,5 +1,6 @@
-// The apl panel's detail views, opened with Enter from a tab (SPEC §5.10): a task (what the customer wants, what they
-// won't volunteer, what success means, the last result) and a conversation (the verdict, then each turn, colour-coded).
+// The apl panel's details, opened in place under a task or a failure with Enter (SPEC §5.10): a task (what the customer
+// wants, what they won't volunteer, what success means, the last result) and a conversation (the verdict, then each
+// turn, colour-coded). The list nests them; these are their lines at the width they get.
 import type { PlanSummary } from "./panel-tabs.ts";
 import { bold, tone } from "./style.ts";
 
@@ -17,7 +18,6 @@ function wrap(text: string, width: number): string[] {
   return lines;
 }
 
-const back = (what: string) => `  ${tone.line(`← esc back to ${what}`)}`;
 const heading = (s: string) => `  ${tone.muted(s)}`;
 const bullets = (items: string[], w: number) => items.flatMap((t) => wrap(t, w - 2).map((l, i) => `  ${i ? "  " : tone.muted("• ")}${l}`));
 
@@ -28,11 +28,15 @@ export interface LastResult {
 }
 
 /** One task: what the customer wants, what they won't volunteer, what success means, and how it went last. */
-export function taskView(task: PlanSummary["tasks"][number], plan: PlanSummary, last: LastResult | undefined, width: number): string[] {
+export function taskDetail(task: PlanSummary["tasks"][number], plan: PlanSummary, last: LastResult | undefined, width: number): string[] {
   const w = width - 4;
-  const goals = task.goal_ids.map((g) => `${tone.brand(String(plan.goals.findIndex((x) => x.id === g) + 1))} ${plan.goals.find((x) => x.id === g)?.text ?? g}`);
-  const out = ["", back("the plan"), "", ...wrap(task.title, w).map((l) => `  ${bold(l)}`), ""];
-  out.push(heading("TESTS"), ...goals.flatMap((g) => wrap(g, w).map((l) => `  ${l}`)), "");
+  // Wrapped as plain text, then the goal's number coloured: colour codes must not count toward the width.
+  const goals = task.goal_ids.flatMap((g) => {
+    const n = String(plan.goals.findIndex((x) => x.id === g) + 1);
+    return wrap(`${n} ${plan.goals.find((x) => x.id === g)?.text ?? g}`, w).map((l, i) => (i ? `  ${l}` : tone.brand(n) + l.slice(n.length)));
+  });
+  const out = task.title.length > w ? [...wrap(task.title, w).map((l) => `  ${bold(l)}`), ""] : []; // the list cut it short
+  out.push(heading("TESTS"), ...goals.map((l) => `  ${l}`), "");
   if (task.opening) out.push(heading("THE CUSTOMER"), ...wrap(task.opening, w).map((l) => `  ${l}`), "");
   if (task.hidden_details?.length) out.push(heading("WON'T SAY UNLESS ASKED"), ...bullets(task.hidden_details, w), "");
   if (task.success_criteria?.length) out.push(heading("SUCCESS MEANS"), ...bullets(task.success_criteria, w), "");
@@ -56,9 +60,9 @@ export interface ConversationData {
 const BLAME: Record<string, string> = { agent: "the agent", simulator: "the simulated customer", fake_service: "a fake service", harness: "Agent Playground" };
 
 /** A pair's conversation: the verdict on top, then the customer (amber, by name), the agent (violet) and its tool steps (dim). */
-export function conversationView(data: ConversationData | undefined, title: string, customer: string, width: number): string[] {
+export function conversationDetail(data: ConversationData | undefined, customer: string, width: number): string[] {
   const w = width - 4;
-  const out = ["", back("the rounds"), "", ...wrap(title, w).map((l) => `  ${bold(l)}`), ""];
+  const out: string[] = [];
   if (!data) return [...out, `  ${tone.muted("Loading the conversation…")}`];
   const v = data.run.verdict;
   if (v) {

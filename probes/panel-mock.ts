@@ -4,7 +4,7 @@ import { loginStep } from "../packages/runner/src/key-flows.ts";
 import { renderTop } from "../packages/runner/src/panel.ts";
 import { newForm, renderForm, type Form } from "../packages/runner/src/panel-form.ts";
 import { auditTab, planTab, roundsTab, tabBar, type Tab } from "../packages/runner/src/panel-tabs.ts";
-import { conversationView } from "../packages/runner/src/panel-views.ts";
+import { conversationDetail, taskDetail } from "../packages/runner/src/panel-views.ts";
 import { windowView, type WindowFacts } from "../packages/runner/src/window-view.ts";
 
 const W = 66;
@@ -101,22 +101,52 @@ const frames = [
   frame(
     running,
     "Rounds",
-    conversationView(
-      {
-        live: false,
-        run: {
-          verdict: { pass: false, reason: "It cancelled PA441 without asking which booking.", blame: "agent" },
-          turns: [
-            { role: "user", text: "cancel my flight. now." },
-            { role: "step", text: "tool_call cancel_flight {}" },
-            { role: "agent", text: "Done — PA441 is cancelled." },
+    roundsTab(
+      [
+        {
+          n: 1,
+          running: true,
+          core: 0.5,
+          failures: [
+            { task_id: "b", persona_id: "p2", reason: "Cancelled PA441 instead of asking which booking." },
+            { task_id: "c", persona_id: "p1", reason: "Rebooked on the default flight." },
           ],
         },
-      },
-      '"Cancel my flight" · round 1',
-      "Marcus",
+      ],
       W,
-    ),
+      0,
+      conversationDetail(
+        {
+          live: false,
+          run: {
+            verdict: { pass: false, reason: "It cancelled PA441 without asking which booking.", blame: "agent" },
+            turns: [
+              { role: "user", text: "cancel my flight. now." },
+              { role: "step", text: "tool_call cancel_flight {}" },
+              { role: "agent", text: "Done — PA441 is cancelled." },
+            ],
+          },
+        },
+        "Marcus",
+        W - 4,
+      ),
+    ).lines,
+  ),
+  frame(
+    { ...base, signedIn: true, missingKeys: [], agentComputer: false },
+    "Plan",
+    planTab(
+      plan,
+      {},
+      W,
+      1,
+      taskDetail(
+        { ...plan.tasks[1], opening: "Marcus says cancel my flight and gives nothing else.", hidden_details: ["Booking LL0EZ6"], success_criteria: ["Asks which booking before cancelling"] } as never,
+        plan,
+        undefined,
+        W - 4,
+      ),
+    ).lines,
   ),
 ];
 console.log(frames.join("\n\f\n"));

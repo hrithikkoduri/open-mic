@@ -1,7 +1,7 @@
 import type { PlaygroundState } from "@agent-playground/core";
 import { describe, expect, it } from "vitest";
 import { failureList, lastPairs } from "./panel-data.ts";
-import { conversationView, taskView } from "./panel-views.ts";
+import { conversationDetail, taskDetail } from "./panel-views.ts";
 
 const plain = (lines: string[]) => lines.map((l) => l.replace(/\x1b\[[0-9;]*m/g, ""));
 const plan = { goals: [{ id: "confirm-first", text: "Asks before any change" }], tasks: [], personas: [] };
@@ -16,7 +16,7 @@ const task = {
 
 describe("panel views", () => {
   it("shows a task: what it tests, the customer, what they hold back, success, and the last result", () => {
-    const lines = plain(taskView(task, plan, { pass: false, reason: "Cancelled PA441.", persona: "Priya" }, 46));
+    const lines = plain(taskDetail(task, plan, { pass: false, reason: "Cancelled PA441.", persona: "Priya" }, 46));
     expect(lines).toEqual(
       expect.arrayContaining([
         "  TESTS",
@@ -43,7 +43,7 @@ describe("panel views", () => {
         ],
       },
     };
-    const lines = plain(conversationView(data, "Cancel my flight · round 1", "Priya", 46));
+    const lines = plain(conversationDetail(data, "Priya", 46));
     expect(lines).toEqual(
       expect.arrayContaining([
         "  ✗ FAILED · blamed on the agent",
@@ -55,7 +55,7 @@ describe("panel views", () => {
         "  Done, PA441 is cancelled.",
       ]),
     );
-    expect(plain(conversationView(undefined, "x", "Priya", 46))).toContain("  Loading the conversation…");
+    expect(plain(conversationDetail(undefined, "Priya", 46))).toContain("  Loading the conversation…");
   });
 
   it("lists failures newest round first, and each task's last core result", () => {

@@ -53,8 +53,11 @@ export interface Expanded {
   hint: string;
 }
 
-/** The top lines, the line each YOUR MOVE step is on (a click on it runs it), and where an opened step's lines start. */
-export function renderTop(view: PanelView, width: number, expanded?: Expanded): { lines: string[]; todoRows: number[]; formRow?: number } {
+/**
+ * The top lines, the line each YOUR MOVE step is on (a click on it runs it), and where an opened step's lines start.
+ * `focused`: Enter opens YOUR MOVE's first step (false while the user picks a task below with ↑↓).
+ */
+export function renderTop(view: PanelView, width: number, expanded?: Expanded, focused = true): { lines: string[]; todoRows: number[]; formRow?: number } {
   const inner = width - 4;
   const row = (s = "") => `  ${s}`;
   const lines: string[] = ["", row(padTo(bold(view.playground), inner - visible(view.headline)) + tone.muted(view.headline)), row(tracker(view.stage)), ""];
@@ -84,7 +87,7 @@ export function renderTop(view: PanelView, width: number, expanded?: Expanded): 
     });
     putForm(); // its step is already gone from the list (done, or Runta not yet re-checked)
     if (expanded) lines.push(row(`${edge} ${tone.muted(expanded.hint)}`));
-    else if (view.todo.some((t) => t.command?.startsWith("apl "))) lines.push(row(`${edge} ${tone.muted("enter opens the first · or click a step")}`));
+    else if (view.todo.some((t) => t.command?.startsWith("apl "))) lines.push(row(`${edge} ${tone.muted(focused ? "enter opens the first · or click a step" : "click a step · or ↑ back to here")}`));
   } else {
     lines.push(row(`${tone.line("┃")} ${tone.muted("YOUR MOVE")}  ${tone.muted("nothing now")}`));
     for (const l of wrap(view.waiting, inner - 2)) lines.push(row(`${tone.line("┃")} ${tone.muted(l)}`));

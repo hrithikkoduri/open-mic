@@ -375,7 +375,9 @@ on the right: click it and press Enter", never "your own terminal", and keeps it
 
 Now shows only what matters now: a step tracker (Audit, Plan, Keys, Agent computer, Rounds, PR), the user's move
 as a card (amber when it's theirs, with the command; grey while Claude Code works), and at most a progress bar and one
-number. `?` opens details (where Claude Code runs, the link, the last round's failures), `l` opens the link, Enter
+number. Below it, the Audit, Plan and Rounds views: ↑↓ picks a task or a failure and Enter opens its details in place, under
+its line (the task's customer, what they hold back, what success means; a failure's conversation), Enter or Esc folds
+them, and ↑ past the first item goes back to YOUR MOVE. `l` opens the link. On YOUR MOVE, Enter
 (or a click) opens the move in place, under its line, while Claude Code's pane stays as it is: signing in or a key
 shows what it's for, where to make it and how it's kept, takes the key hidden, checks it with its provider (the same
 checks as `apl login` and `apl keys`, in `key-flows.ts`), saves it, and closes (`panel-form.ts`). `c` moves Claude Code to the

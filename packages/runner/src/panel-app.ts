@@ -1,19 +1,21 @@
 // `apl panel`: the live panel in the apl window's right pane (SPEC §5.10). On top, always: YOUR MOVE (everything that is
 // the user's to do now). Below: the view (Audit, Plan, Rounds), which follows the run on its own: the audit when it is
-// written, the plan when it is, the rounds when they start. Keys: tab or 1–3 views, ↑↓ pick or scroll, → or enter open,
-// esc back, enter opens YOUR MOVE's first step in place (signing in, a key: panel-form.ts), c moves Claude Code to the playground computer, l opens the link.
-// The mouse works too: click a tab, a task, a failure, a step of YOUR MOVE or "back"; the wheel scrolls.
+// written, the plan when it is, the rounds when they start. Keys: tab or 1–3 views; ↑↓ pick a task or failure; enter
+// opens it in place, under its line (enter or esc folds it); enter on YOUR MOVE opens its first step in place (signing
+// in, a key: panel-form.ts); c moves Claude Code to the playground computer; l opens the link. The mouse works too:
+// click a tab, a task, a failure or a step of YOUR MOVE; the wheel and page up/down scroll.
 import { appendFileSync } from "node:fs";
 import { join } from "node:path";
 import { configDir } from "@agent-playground/runta";
 import { keySteps, loginStep } from "./key-flows.ts";
 import { openInBrowser } from "./onboarding.ts";
 import { renderTop } from "./panel.ts";
+import { mouseOf, splitKeys } from "./panel-keys.ts";
 import { newForm, renderForm, submit, typeInto, type Form } from "./panel-form.ts";
 import { failureList, lastPairs, roundSummaries } from "./panel-data.ts";
 import { tmuxOk, watchPlayground } from "./panel-facts.ts";
-import { auditTab, planTab, roundsTab, tabBar, TABS, type Listing, type Tab } from "./panel-tabs.ts";
-import { conversationView, taskView, type ConversationData } from "./panel-views.ts";
+import { auditTab, detailWidth, planTab, roundsTab, tabBar, TABS, type Listing, type Tab } from "./panel-tabs.ts";
+import { conversationDetail, taskDetail, type ConversationData } from "./panel-views.ts";
 import { dim, tilde, tone } from "./style.ts";
 import { windowView } from "./window-view.ts";
 
@@ -29,29 +31,33 @@ const note = (err: unknown) => {
 const MOUSE_ON = "\x1b[?1000h\x1b[?1006h";
 const MOUSE_OFF = "\x1b[?1000l\x1b[?1006l";
 
-type Open = { kind: "task"; id: string } | { kind: "pair"; round: number; task: string; persona: string };
 /** What a click on a screen row does. */
-type RowAction = { kind: "todo"; i: number } | { kind: "tabs" } | { kind: "item"; i: number } | { kind: "back" } | { kind: "page" };
+type RowAction = { kind: "todo"; i: number } | { kind: "tabs" } | { kind: "item"; i: number } | { kind: "page" };
 
 export async function panelApp(repo: string) {
   process.on("uncaughtException", note);
   process.on("unhandledRejection", note);
   const w = watchPlayground(repo);
   let form: Form | undefined; // a YOUR MOVE step opened in place
+  // Where Enter goes: YOUR MOVE's first step, or the task or failure picked with ↑↓ (↑ past the first comes back up).
+  let focus: "move" | "view" = "move";
   let tab: Tab = "Audit";
   let followed: Tab | undefined; // the view the run last moved to on its own
   let scroll = 0;
   const selected: Record<"Plan" | "Rounds", number> = { Plan: 0, Rounds: 0 };
-  let open: Open | undefined;
+  let expanded = false; // the picked task or failure shows its details under it
+  let reveal = false; // bring the picked item (and its details) into view on the next draw
+  let room = 20;
   let conversation: ConversationData | undefined;
   let rowActions: Array<RowAction | undefined> = [];
   let tabRanges: ReturnType<typeof tabBar>["ranges"] = [];
 
   const rounds = () => w.facts.remote?.state.rounds ?? [];
+  const hasMove = () => windowView(w.facts).todo.some((t) => t.command?.startsWith("apl "));
   const personaName = (id: string) => w.plan?.personas.find((p) => p.id === id)?.name ?? id;
   const switchTo = (t: Tab) => {
     tab = t;
-    open = undefined;
+    expanded = false;
     scroll = 0;
   };
   /** The view follows the run: it moves on its own when something new appears, and the user can switch any time after. */
@@ -63,39 +69,53 @@ export async function panelApp(repo: string) {
     }
   };
 
+  const pickedFailure = () => failureList(rounds())[selected.Rounds];
   const loadConversation = async () => {
-    if (open?.kind !== "pair" || !w.progress) return;
-    const q = new URLSearchParams({ t: w.progress.token, round: String(open.round), task: open.task, persona: open.persona });
+    const f = pickedFailure();
+    if (!expanded || tab !== "Rounds" || !f || !w.progress) return;
+    const q = new URLSearchParams({ t: w.progress.token, round: String(f.round), task: f.task_id, persona: f.persona_id });
     const res = await fetch(`${w.progress.base}/api/pair?${q}`);
-    if (res.ok) conversation = (await res.json()) as ConversationData;
+    if (res.ok && f === pickedFailure()) conversation = (await res.json()) as ConversationData;
     draw();
   };
-  const openItem = (i: number) => {
-    if (tab === "Plan" && w.plan?.tasks[i]) {
-      selected.Plan = i;
-      open = { kind: "task", id: w.plan.tasks[i].id };
-    } else if (tab === "Rounds" && failureList(rounds())[i]) {
-      selected.Rounds = i;
-      const f = failureList(rounds())[i];
-      open = { kind: "pair", round: f.round, task: f.task_id, persona: f.persona_id };
+  /** Picks a task or failure; the details stay open on the new pick when they were open. */
+  const pick = (list: "Plan" | "Rounds", i: number) => {
+    if (selected[list] === i) return;
+    selected[list] = i;
+    reveal = true;
+    if (list === "Rounds" && expanded) {
       conversation = undefined;
       void loadConversation();
     }
-    scroll = 0;
+  };
+  /** Enter or a click on an item: opens its details under it, or folds them when they're already open there. */
+  const toggleItem = (i: number) => {
+    const list = tab === "Plan" || tab === "Rounds" ? tab : undefined;
+    if (!list) return;
+    focus = "view";
+    const same = selected[list] === i;
+    pick(list, i);
+    expanded = same ? !expanded : true;
+    reveal = true;
+    if (list === "Rounds" && expanded) {
+      conversation = undefined;
+      void loadConversation();
+    }
   };
 
+  const taskDetails = (width: number) => {
+    const task = w.plan?.tasks[selected.Plan];
+    if (!task || !w.plan) return undefined;
+    const last = lastPairs(rounds()).get(task.id);
+    return taskDetail(task, w.plan, last && { pass: Boolean(last.pass), reason: last.reason, persona: personaName(last.persona_id) }, detailWidth(width));
+  };
   const viewLines = (width: number): Listing => {
-    const o = open;
-    if (o?.kind === "task") {
-      const task = w.plan?.tasks.find((t) => t.id === o.id);
-      const last = lastPairs(rounds()).get(o.id);
-      return { lines: task && w.plan ? taskView(task, w.plan, last && { pass: Boolean(last.pass), reason: last.reason, persona: personaName(last.persona_id) }, width) : [], items: [] };
-    }
-    if (o?.kind === "pair")
-      return { lines: conversationView(conversation, `${w.plan?.tasks.find((t) => t.id === o.task)?.title ?? o.task} · round ${o.round}`, personaName(o.persona), width), items: [] };
     if (tab === "Audit") return { lines: auditTab(w.audit, width), items: [] };
-    if (tab === "Plan") return planTab(w.plan, Object.fromEntries([...lastPairs(rounds())].map(([id, x]) => [id, x.pass])), width, selected.Plan);
-    return roundsTab(roundSummaries(rounds()), width, selected.Rounds);
+    const picked = (t: "Plan" | "Rounds") => (focus === "view" || !hasMove() ? selected[t] : -1); // no cursor while Enter goes to YOUR MOVE
+    const open = expanded && picked(tab) >= 0;
+    if (tab === "Plan") return planTab(w.plan, Object.fromEntries([...lastPairs(rounds())].map(([id, x]) => [id, x.pass])), width, picked("Plan"), open ? taskDetails(width) : undefined);
+    const f = pickedFailure();
+    return roundsTab(roundSummaries(rounds()), width, picked("Rounds"), open && f ? conversationDetail(conversation, personaName(f.persona_id), detailWidth(width)) : undefined);
   };
 
   const draw = () => {
@@ -114,17 +134,21 @@ export async function panelApp(repo: string) {
     if (form?.closesAt && Date.now() > form.closesAt) form = undefined;
     const more = view.todo.some((t) => t.command?.startsWith("apl ") && t.command !== form?.command);
     const opened = form && { command: form.command, ...renderForm(form, width - 10, Date.now(), more) };
-    const top = renderTop(view, width, opened);
+    const top = renderTop(view, width, opened, focus === "move");
     const bar = tabBar(tab, width);
     tabRanges = bar.ranges;
     const listing = viewLines(width);
-    const room = Math.max(4, rows - top.lines.length - bar.lines.length - 1);
+    room = Math.max(4, rows - top.lines.length - bar.lines.length - 1);
 
-    const list = !open && (tab === "Plan" || tab === "Rounds") ? tab : undefined;
-    if (list && listing.items.length) {
-      const line = listing.items[Math.min(selected[list], listing.items.length - 1)];
+    const list = tab === "Plan" || tab === "Rounds" ? tab : undefined;
+    if (list && listing.items.length && reveal) {
+      // The picked item in view, with as much of its details as fit; the wheel is free to scroll after.
+      const at = Math.min(selected[list], listing.items.length - 1);
+      const line = listing.items[at];
+      const end = expanded ? (listing.items[at + 1] ?? listing.lines.length) : line + 1;
       if (line < scroll + 1) scroll = Math.max(0, line - 2);
-      if (line >= scroll + room - 1) scroll = line - room + 3;
+      else if (end > scroll + room - 1) scroll = Math.min(line - 1, end - room + 1);
+      reveal = false;
     }
     scroll = Math.max(0, Math.min(scroll, listing.lines.length - room));
     const shown = listing.lines.slice(scroll, scroll + room);
@@ -137,11 +161,19 @@ export async function panelApp(repo: string) {
     shown.forEach((_, r) => {
       const at = scroll + r;
       const item = listing.items.indexOf(at);
-      rowActions.push(item >= 0 ? { kind: "item", i: item } : open && at === 1 ? { kind: "back" } : undefined);
+      rowActions.push(item >= 0 ? { kind: "item", i: item } : undefined);
     });
 
     const below = listing.lines.length > room ? tone.line(`   ${scroll + room < listing.lines.length ? "↓ more" : "↑ top"}`) : "";
-    const hints = open ? "esc back · ↑↓ scroll · click back" : list && listing.items.length ? "↑↓ pick · → open · tab views · click to open" : "tab views · ↑↓ scroll · click a tab";
+    const picking = list && listing.items.length;
+    const hints =
+      picking && focus === "move" && hasMove()
+        ? `↓ pick a ${list === "Plan" ? "task" : "failure"} · tab views · click to open`
+        : picking && expanded
+          ? "enter or esc folds it · ↑↓ next · wheel or pgup/pgdn scrolls"
+          : picking
+            ? "↑↓ pick · enter opens it here · tab views"
+            : "tab views · ↑↓ scroll · click a tab";
     process.stdout.write(`\x1b[H\x1b[2J${[...top.lines, ...bar.lines, ...shown].join("\n")}\n  ${dim(hints)}${below}`);
   };
 
@@ -195,8 +227,10 @@ export async function panelApp(repo: string) {
   /** Runs one step of YOUR MOVE: signing in or a key opens in place; the hand-off moves Claude Code. */
   const doTodo = (i: number) => {
     const t = windowView(w.facts).todo[i];
-    if (t?.command?.startsWith("apl ")) openForm(t.command);
-    else if (t?.command === "press c") handOff();
+    if (t?.command?.startsWith("apl ")) {
+      focus = "move";
+      openForm(t.command);
+    } else if (t?.command === "press c") handOff();
   };
 
   /** While a step is open, every key goes to it: the key being pasted may hold any character. */
@@ -212,24 +246,32 @@ export async function panelApp(repo: string) {
   const onKey = (k: string) => {
     if (form) return onFormKey(form, k);
     const view = windowView(w.facts);
-    const list = !open && (tab === "Plan" || tab === "Rounds") ? tab : undefined;
+    const list = tab === "Plan" || tab === "Rounds" ? tab : undefined;
     const count = tab === "Plan" ? (w.plan?.tasks.length ?? 0) : failureList(rounds()).length;
     if (k === "\t" || k === "\x1b[Z") switchTo(TABS[(TABS.indexOf(tab) + (k === "\t" ? 1 : TABS.length - 1)) % TABS.length]);
     else if (/^[1-3]$/.test(k)) switchTo(TABS[Number(k) - 1]);
-    else if (open && (k === "\x1b" || k === "\x1b[D" || k === "\x7f" || k === "q")) {
-      open = undefined;
-      conversation = undefined;
+    else if (expanded && (k === "\x1b" || k === "\x1b[D" || k === "\x7f" || k === "q")) {
+      expanded = false;
+      reveal = true;
     } else if (k === "\x1b[B" || k === "j") {
-      if (list && count) selected[list] = Math.min(count - 1, selected[list] + 1);
+      if (list && count && focus === "move" && hasMove()) {
+        focus = "view"; // the first ↓ goes into the list
+        reveal = true;
+      } else if (list && count) pick(list, Math.min(count - 1, selected[list] + 1));
       else scroll++;
     } else if (k === "\x1b[A" || k === "k") {
-      if (list && count) selected[list] = Math.max(0, selected[list] - 1);
+      if (list && count && selected[list] === 0 && focus === "view" && hasMove()) {
+        focus = "move";
+        expanded = false;
+      } else if (list && count) pick(list, Math.max(0, selected[list] - 1));
       else scroll = Math.max(0, scroll - 1);
-    } else if (k === "\x1b[C" && list) openItem(selected[list]);
+    } else if (k === "\x1b[5~") scroll = Math.max(0, scroll - (room - 2));
+    else if (k === "\x1b[6~") scroll += room - 2;
+    else if (k === "\x1b[C" && list && count && !expanded) toggleItem(selected[list]);
     else if (k === "\r" || k === "\n") {
       const first = view.todo.findIndex((t) => t.command?.startsWith("apl "));
-      if (first >= 0) doTodo(first);
-      else if (list) openItem(selected[list]);
+      if (first >= 0 && (focus === "move" || !list || !count)) doTodo(first);
+      else if (list && count) toggleItem(selected[list]);
     } else if (k === "c" && view.todo.some((t) => t.command === "press c")) handOff();
     else if (k === "l" && w.facts.link) openInBrowser(w.facts.link);
     else if (k === "\u0003") {
@@ -249,11 +291,7 @@ export async function panelApp(repo: string) {
         if (hit) switchTo(hit.tab);
       } else if (action?.kind === "todo") doTodo(action.i);
       else if (action?.kind === "page" && form?.steps[form.at]?.page) form.opened = openInBrowser(form.steps[form.at].page!);
-      else if (action?.kind === "item") openItem(action.i);
-      else if (action?.kind === "back") {
-        open = undefined;
-        conversation = undefined;
-      }
+      else if (action?.kind === "item") toggleItem(action.i);
     }
     draw();
   };
@@ -263,13 +301,17 @@ export async function panelApp(repo: string) {
   process.stdin.setEncoding("utf8");
   process.stdout.write(`\x1b[?25l${MOUSE_ON}`);
   process.stdin.on("data", (data: string) => {
-    const mouse = [...data.matchAll(/\x1b\[<(\d+);(\d+);(\d+)M/g)];
-    if (mouse.length) return mouse.forEach((m) => onMouse(Number(m[1]), Number(m[2]), Number(m[3])));
-    if (/\x1b\[<\d+;\d+;\d+m/.test(data)) return; // a button release
-    onKey(data);
+    const keys = splitKeys(data);
+    const typed = keys.filter((k) => !k.startsWith("\x1b[<")).join("");
+    if (form && !form.closesAt && typed) onFormKey(form, typed); // a pasted key arrives whole
+    for (const k of keys) {
+      const m = mouseOf(k);
+      if (m) onMouse(m.button, m.x, m.y);
+      else if (!k.startsWith("\x1b[<") && !(form && !form.closesAt)) onKey(k);
+    }
   });
   process.stdout.on("resize", draw);
-  setInterval(() => (open?.kind === "pair" && conversation?.live ? loadConversation() : undefined), 3000); // a running pair, live
+  setInterval(() => (expanded && tab === "Rounds" && conversation?.live ? loadConversation() : undefined), 3000); // a running pair, live
   setInterval(draw, 1000);
   draw();
 }

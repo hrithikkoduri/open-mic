@@ -57,9 +57,13 @@ export interface Listing {
 
 /** The cursor: a violet bar before the selected row. */
 const cursor = (on: boolean) => (on ? tone.brand("▌") : " ");
+/** An item's details, opened in place under it: a violet rule down their left edge, then a blank line. */
+const nested = (detail: string[]) => [...detail.map((l) => `  ${tone.brand("│")} ${l}`), ""];
+/** The width the details under an item get. */
+export const detailWidth = (width: number) => width - 4;
 
 /** Goals, the tasks by name with their result in the last round (✓ passed, ✗ failed, · not run), and the customers. */
-export function planTab(plan: PlanSummary | undefined, lastResults: Record<string, boolean | undefined>, width: number, selected = -1): Listing {
+export function planTab(plan: PlanSummary | undefined, lastResults: Record<string, boolean | undefined>, width: number, selected = -1, detail?: string[]): Listing {
   if (!plan) return { lines: ["", `  ${tone.muted("No plan yet. Claude Code writes it after")}`, `  ${tone.muted("reading your agent.")}`], items: [] };
   const w = width - 4;
   const lines: string[] = ["", `  ${tone.muted("GOALS")}`];
@@ -75,6 +79,7 @@ export function planTab(plan: PlanSummary | undefined, lastResults: Record<strin
     const title = t.title.length > room ? `${t.title.slice(0, room - 1)}…` : t.title;
     items.push(lines.length);
     lines.push(` ${cursor(i === selected)}${mark} ${i === selected ? bold(title) : title}${" ".repeat(Math.max(1, w - 2 - title.length - visible(goals)))}${goals}`);
+    if (i === selected && detail) lines.push(...nested(detail));
   });
   lines.push("", `  ${tone.muted(`CUSTOMERS · ${plan.personas.length}`)}`);
   for (const p of plan.personas) lines.push(`  ${tone.yours("●")} ${bold(p.name)}${p.voice ? tone.muted(` · ${p.voice.slice(0, Math.max(0, w - p.name.length - 6))}`) : ""}`);
@@ -98,7 +103,7 @@ export interface RoundSummary {
 const pct = (r?: number) => (r === undefined ? "–" : `${Math.round(r * 100)}%`);
 
 /** Each round, newest first: its pass rates, then its failures, each one selectable. */
-export function roundsTab(rounds: RoundSummary[], width: number, selected = -1): Listing {
+export function roundsTab(rounds: RoundSummary[], width: number, selected = -1, detail?: string[]): Listing {
   if (!rounds.length) return { lines: ["", `  ${tone.muted("No rounds yet. They start after the hand-off")}`, `  ${tone.muted("to the playground computer.")}`], items: [] };
   const w = width - 4;
   const lines: string[] = [""];
@@ -109,9 +114,10 @@ export function roundsTab(rounds: RoundSummary[], width: number, selected = -1):
       const on = items.length === selected;
       items.push(lines.length);
       wrap(f.reason, w - 3, "   ").forEach((l, i) => lines.push(` ${cursor(on)}${i ? "  " : tone.fail("✗ ")}${on ? bold(l.trimStart()) : l.trimStart()}`));
+      if (on && detail) lines.push(...nested(detail));
     }
     lines.push("");
   }
-  if (items.length) lines.push(`  ${tone.line("↑↓ pick a failure · enter opens the conversation")}`);
+  if (items.length) lines.push(`  ${tone.line("↑↓ pick a failure · enter shows the conversation under it")}`);
   return { lines, items };
 }
