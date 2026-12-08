@@ -33,7 +33,9 @@ apl setup            # adds Agent Playground to Claude Code as a plugin, then ch
 
 (Until it's on npm, each version is a package file on the repo's GitHub releases.)
 
-Then open Claude Code in your agent's repo and say:
+Then run `apl` in your agent's repo. It opens the Agent Playground window: your Claude Code on the left and, on the
+right, a panel that always shows which step you're on and your next move (it needs tmux, and offers to install it).
+Or open Claude Code in your agent's repo yourself. Either way, say:
 
 - **"audit my agent in agent playground"**: secrets, outside hosts and token waste, no account needed
 - **"test my agent in agent playground"**: tests it against simulated users on Runta and opens a PR with the fixes.

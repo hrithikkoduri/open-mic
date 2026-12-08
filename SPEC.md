@@ -303,7 +303,7 @@ The design gets a mock for approval before it's built.
 
 ### 5.6.1 Planning from the agent's own data
 
-Claude Code writes tasks from what the agent can actually see (the guide `start_playground` returns, \`packages/mcp/src/planning-guide.ts\`). An agent's data lives in its own code (demo data: read it), an outside service (the fake service's facts), or its own database (the task's \`prepare\` command loads it). A task must never ask for something that is already true. Found in M4: the airline agent's data already had LL0EZ6 in seat 23A, so "change LL0EZ6 to 23A" could not pass.
+Claude Code writes tasks from what the agent can actually see (the guide `start_playground` returns, `packages/mcp/src/planning-guide.ts`). An agent's data lives in its own code (demo data: read it), an outside service (the fake service's facts), or its own database (the task's `prepare` command loads it). A task must never ask for something that is already true. Found in M4: the airline agent's data already had LL0EZ6 in seat 23A, so "change LL0EZ6 to 23A" could not pass.
 
 ### 5.7 Audit (no signup)
 
@@ -360,6 +360,21 @@ Names are lowercase words joined by single hyphens, up to 30 characters (`wrong-
 name back into repo and playground: Runta computers have no labels, and `apl list` reads everything from names.
 `<hash>` is six hex characters of the repo's first commit, the same on every computer. Every MCP tool takes
 `playground`, defaulting to the repo's only one; with several, the tool says which names exist.
+
+### 5.10 The apl window
+
+`apl`, run in the agent's repo, opens one terminal window: the user's own Claude Code on the left, the Agent Playground
+panel on the right, and a header with the ◆ Agent Playground mark, the playground, and where Claude Code is running.
+It is tmux on its own server (`tmux -L apl`, no user config), so the user's tmux is untouched; running `apl` again
+reopens it, and `apl` offers to install tmux with Homebrew when it's missing.
+
+The panel shows only what matters now: a step tracker (Audit, Plan, Keys, Agent computer, Rounds, PR), the user's move
+as a card (amber when it's theirs, with the command; grey while Claude Code works), and at most a progress bar and one
+number. `?` opens details (where Claude Code runs, the link, the last round's failures), `l` opens the link, Enter
+runs the move's `apl` command in the panel, zoomed to the whole window for its screen, and `c` moves Claude Code to the
+playground computer (`apl connect --in-window` in the left pane, the inner tmux bar hidden). The panel works its view
+out from facts (`window-view.ts`, pure and tested): the repo's files every second, Runta every 15 to 30 seconds, and,
+once the playground computer exists, the live state its progress page serves, every 3 seconds.
 
 ## 6. Data model (`packages/core`)
 
