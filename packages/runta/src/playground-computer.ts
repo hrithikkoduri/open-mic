@@ -12,7 +12,7 @@ import { playgroundBranch, type PlaygroundRef } from "@agent-playground/core";
 import { installNodeCommand } from "./agent-computer.ts";
 import { CLAUDE_LAUNCH, claudeLaunchScript, currentConversation, projectsDirName, tmuxConf } from "./carry-conversation.ts";
 import { loadRuntaToken } from "./credentials.ts";
-import { computerName, type Account } from "./playground.ts";
+import { agentComputerName, computerName, findAgentComputer, keyStatus, PINNED_FILE, providersFor, readAgentConfig, type Account } from "./playground.ts";
 import { newProgressToken, PROGRESS_FILE, PROGRESS_PORT, progressUrl } from "./progress-link.ts";
 import { repoFiles } from "./repo-archive.ts";
 import { mustSh, sh, startUnit, waitUntil, type RuntimeLike } from "./shell.ts";
@@ -106,10 +106,25 @@ export async function setupPlaygroundComputer(
     await rt.updateIdleSuspendAfterSecs(null);
     await rt.egress.setPolicy({ mode: "denylist", allowedHosts: [], deniedHosts: [] });
   });
-  await step("swap in the Runta token for api.runta.com", async () => {
+  // The playground Claude runs commands without asking (Everything mode), so the Runta token it gets is good only
+  // for this playground's agent computer: Runta's gateway adds it to requests for that computer's paths and to
+  // nothing else (tested 2026-12-08: 200 there; 401 for another computer, the computer list and secrets).
+  const agent = await step("find this playground's agent computer and its LLM keys", async () => {
+    const found = await findAgentComputer(acct, pg);
+    if (!found) throw new Error(`playground ${pg.name} has no agent computer yet: run setup_agent_computer first`);
+    const keys = await keyStatus(acct, providersFor(readAgentConfig(repoDir)));
+    const secret_ids = Object.fromEntries(Object.entries(keys).filter((e): e is [string, string] => Boolean(e[1])));
+    return { name: agentComputerName(pg), id: found.id, secret_ids };
+  });
+  await step("give it the Runta token for its agent computer only", async () => {
     const secret = await acct.runta.secrets.set(RUNTA_TOKEN_SECRET, loadRuntaToken());
     await acct.rest.patchRuntime(rt.id, {
-      secret_configuration: [{ secret_id: secret.id, egress_rules: [{ host_pattern: "api.runta.com", action: "header", name: "Authorization", value_template: "Bearer ${secret}" }] }],
+      secret_configuration: [
+        {
+          secret_id: secret.id,
+          egress_rules: [{ host_pattern: "api.runta.com", path_pattern: `/v2/runtimes/${agent.id}*`, action: "header", name: "Authorization", value_template: "Bearer ${secret}" }],
+        },
+      ],
     });
   });
   await step("install Node", () => mustSh(rt, installNodeCommand, 300, "installing Node"));
@@ -166,9 +181,11 @@ export async function setupPlaygroundComputer(
       "setting the git identity",
     );
   });
-  await step("check our tools reach Runta from here", async () => {
-    const status = await sh(rt, `. /etc/profile.d/agent-playground.sh && cd ${repoPath} && apl status`, 60);
-    if (status.code !== 0 || !status.out.includes("signed in")) throw new Error(`apl status on the playground computer failed: ${(status.err || status.out).slice(-500)}`);
+  await step("check the token reaches the agent computer and nothing else", async () => {
+    await putFile(rt, PINNED_FILE, JSON.stringify(agent) + "\n");
+    const code = (path: string) => `$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer stub' https://api.runta.com${path})`;
+    // Rule changes take a few seconds to apply (FRICTION #3).
+    await waitUntil(rt, `test "${code(`/v2/runtimes/${agent.id}`)}" = 200 && test "${code("/v2/runtimes")}" = 401`, 30);
   });
   const progressPage = await step("start the progress page", async () => {
     // The token is made once, so the link stays the same across setups.
