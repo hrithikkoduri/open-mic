@@ -48,6 +48,9 @@ function fakeLink() {
     cutOff: async () => {
       cut.push("cut");
     },
+    reopen: async () => {
+      cut.push("reopen");
+    },
     setTokenSaving: async (on) => {
       saving.push(on);
     },
@@ -98,6 +101,15 @@ describe("runRound", () => {
     expect(s.budget.warned).toBe(true);
     expect(s.rounds[0].pairs.filter((p: { status: string }) => p.status === "done")).toHaveLength(3); // 0.75 + 0.75 + 0.75 crosses 1.6
     expect(s.rounds[0].pairs.filter((p: { status: string }) => p.status === "skipped")).toHaveLength(2);
+  });
+
+  it("opens the LLM hosts again when the user raised the budget after a cut-off", async () => {
+    const r = repo();
+    const { link, cut } = fakeLink();
+    await runRound({ playground: r, round: 1, plan: plan(1.6), prices: PRICES, link });
+    await runRound({ playground: r, round: 2, plan: plan(20), prices: PRICES, link });
+    expect(cut).toEqual(["cut", "reopen"]);
+    expect(state(r).rounds[1].status).toBe("done");
   });
 
   it("the token-saving check replays the last round's agent requests off then on, runs the core pairs with saving on, then turns it off", async () => {

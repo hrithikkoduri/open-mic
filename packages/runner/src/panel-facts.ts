@@ -111,9 +111,10 @@ export function watchPlayground(repo: string): Watch {
     if (!w.progress || !w.pg()) return;
     const res = await fetch(`${w.progress.base}/api/state?t=${encodeURIComponent(w.progress.token)}`);
     if (!res.ok) return;
-    const data = (await res.json()) as { state: PlaygroundState; stop?: unknown; pairs_per_round: { core: number; fresh: number }; stop_rules: { max_rounds: number } } & PlanSummary;
+    const data = (await res.json()) as { state: PlaygroundState; stop?: { reason: string; detail: string }; pairs_per_round: { core: number; fresh: number } } & PlanSummary;
     w.plan = { goals: data.goals, tasks: data.tasks, personas: data.personas }; // the plan as it is on the playground computer, where the rounds change it
-    f.remote = { state: data.state, maxRounds: data.stop_rules.max_rounds, pairsPerRound: data.pairs_per_round.core + data.pairs_per_round.fresh, stopped: Boolean(data.stop) };
+    const over = data.stop?.reason === "target_met" || data.stop?.reason === "max_rounds";
+    f.remote = { state: data.state, pairsPerRound: data.pairs_per_round.core + data.pairs_per_round.fresh, stopped: over, asking: data.stop && !over ? data.stop.detail : undefined };
   };
   const every = (ms: number, job: () => Promise<void> | void) => {
     const run = () => Promise.resolve(job()).catch(() => undefined); // keep the last facts on a failed check

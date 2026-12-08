@@ -64,11 +64,11 @@ function overview() {
   const of = r ? " · round " + r.n : "";
   return [
     h("div", { class: "stats" },
-      card(h("div", { class: "stat" }, h("b", {}, s.rounds.length + " / " + data.stop_rules.max_rounds), h("span", {}, "rounds"))),
+      card(h("div", { class: "stat" }, h("b", {}, String(s.rounds.filter((x) => !x.token_saving).length)), h("span", {}, "rounds · until " + pct(data.stop_rules.target_pass_rate) + " pass"))),
       card(h("div", { class: "stat" }, h("b", {}, r ? pct(r.core_pass_rate) : "–"), h("span", {}, "core pass rate" + of + " · target " + pct(data.stop_rules.target_pass_rate)))),
       card(h("div", { class: "stat" }, h("b", {}, r ? pct(r.fresh_pass_rate) : "–"), h("span", {}, "fresh pass rate" + of))),
       card(h("div", { class: "stat" }, h("b", {}, usd(spent) + " of " + usd(limit)), h("span", {}, "budget"), h("div", { class: "bar" }, h("i", { style: "width:" + Math.min(100, (100 * spent) / limit) + "%" }))))),
-    data.stop ? card(h("b", {}, "The rounds are over: "), data.stop.detail) : undefined,
+    data.stop ? card(h("b", {}, data.stop.reason === "target_met" || data.stop.reason === "max_rounds" ? "The rounds are over: " : "Paused for your answer in Claude Code: "), data.stop.detail) : undefined,
     card(h("h2", {}, "Goals"), h("ul", {}, data.goals.map((g) => h("li", {}, g.text)))),
     card(h("h2", {}, "Each round"), data.pairs_per_round.core + " core pairs (the same every round) and " + data.pairs_per_round.fresh + " fresh pairs (new each round), from " + data.tasks.length + " tasks × " + data.personas.length + " personas."),
     s.rounds.length ? roundsTable() : card("No rounds yet."),

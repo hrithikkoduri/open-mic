@@ -16,11 +16,19 @@ export interface WindowFacts {
   agentComputer?: boolean;
   playgroundComputer?: boolean;
   /** The playground's state as the playground computer reports it (its progress page's /api/state). */
-  remote?: { state: PlaygroundState; maxRounds: number; pairsPerRound: number; stopped: boolean };
+  remote?: {
+    state: PlaygroundState;
+    pairsPerRound: number;
+    /** The rounds are over (the target met, or the user's cap). */
+    stopped: boolean;
+    /** The rounds paused on a question for the user (the budget, no progress): what Claude Code is asking about. */
+    asking?: string;
+  };
   where: PanelView["where"];
   link?: string;
 }
 
+const spend = (f: WindowFacts) => `$${f.remote!.state.budget.spent_usd.toFixed(2)} of $${f.remote!.state.budget.limit_usd.toFixed(0)}`;
 const pct = (r?: number) => (r === undefined ? "–" : `${Math.round(r * 100)}%`);
 
 /**
@@ -34,6 +42,7 @@ function todos(f: WindowFacts): Todo[] {
   if (f.missingKeys?.length) out.push({ text: `Add the key for ${f.missingKeys.join(", ")}`, command: "apl keys" });
   else if (f.signedIn === false)
     out.push(f.configWritten ? { text: "Add the key for your agent's LLM", command: "apl keys" } : { text: "Add the key for your agent's LLM, once Claude Code finds which" });
+  if (f.remote?.asking) out.push({ text: `Answer Claude Code: ${f.remote.asking}. Keep going or stop?` });
   if (f.playgroundComputer && f.where === "your laptop" && !(f.remote?.stopped || f.remote?.state.status === "done"))
     out.push({ text: "Move Claude Code to the playground computer (this conversation comes with it)", command: "press c" });
   return out;
@@ -80,7 +89,7 @@ export function windowView(f: WindowFacts): PanelView {
       ...base,
       metric,
       stage: "Rounds",
-      headline: `round ${last.n} of ${f.remote?.maxRounds ?? "?"}`,
+      headline: `round ${last.n} · ${spend(f)}`,
       waiting: `Claude Code runs round ${last.n}.`,
       progress: { label: "Pairs", done, total: last.pairs.length || (f.remote?.pairsPerRound ?? 0) },
     };
@@ -89,7 +98,7 @@ export function windowView(f: WindowFacts): PanelView {
     ...base,
     metric,
     stage: "Rounds",
-    headline: last ? `round ${last.n} of ${f.remote?.maxRounds ?? "?"}` : "ready to start",
+    headline: last ? `round ${last.n} · ${spend(f)}` : "ready to start",
     waiting: last ? `Claude Code is fixing what round ${last.n} found.` : "Claude Code starts the first round.",
   };
 }

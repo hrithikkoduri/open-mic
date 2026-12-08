@@ -55,7 +55,7 @@ describe("progress page server", () => {
       playground: "wrong-booking",
       branch: "agent-playground/wrong-booking",
       tasks: [{ id: "t1", hidden_details: ["Confirmation LL0EZ6"], success_criteria: ["Changes LL0EZ6 only"] }],
-      stop_rules: { target_pass_rate: 0.9, max_rounds: 4, budget_usd: 2 },
+      stop_rules: { target_pass_rate: 0.9, budget_usd: 2 },
       state: { status: "ready", rounds: [] },
     });
   });

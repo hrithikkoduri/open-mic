@@ -24,7 +24,8 @@ async function call<T>(rt: RuntimeLike, op: string, body?: object): Promise<T> {
 /** PATCH /v2/runtimes/{id}: Runta's token saving isn't in the SDK. */
 type PatchRuntime = (id: string, body: object) => Promise<unknown>;
 
-export function harnessLink(rt: RuntimeLike, config: AgentConfig, patchRuntime?: PatchRuntime) {
+/** hosts: the LLM hosts the agent computer may reach (its network lock), for reopening after a budget cut-off. */
+export function harnessLink(rt: RuntimeLike, config: AgentConfig, patchRuntime?: PatchRuntime, hosts?: string[]) {
   return {
     /** Send the agent's saved LLM requests again, as they were (the token-saving check's measurement). */
     replay: async (ids: string[]) => (await call<{ results: ReplayedCall[] }>(rt, "replay", { ids })).results,
@@ -38,6 +39,12 @@ export function harnessLink(rt: RuntimeLike, config: AgentConfig, patchRuntime?:
     /** Budget spent: the agent computer may reach nothing, its LLM hosts included (SPEC §5.5). */
     cutOff: async () => {
       await rt.egress.setPolicy({ mode: "allowlist", allowedHosts: [], deniedHosts: [] });
+    },
+    /** The budget was raised after a cut-off: the network lock as setup left it (its key rules never changed). */
+    reopen: async () => {
+      if (!hosts?.length) throw new Error("this link doesn't know the agent computer's LLM hosts");
+      await rt.egress.setPolicy({ mode: "allowlist", allowedHosts: hosts, deniedHosts: [] });
+      await new Promise((r) => setTimeout(r, 6000)); // rule changes take a few seconds to apply (FRICTION #3)
     },
     clock: async () => Number((await rt.exec(["date", "+%s%3N"])).stdoutText.trim()),
     start: async (taskId: string) => (await call<{ conversation_id: string }>(rt, "start", { task_id: taskId })).conversation_id,

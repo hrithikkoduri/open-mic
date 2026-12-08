@@ -8,6 +8,8 @@ import { summarizeReplay } from "./token-saving.ts";
 export interface RoundLink extends AgentComputerLink {
   /** Cuts the agent computer off from its LLM hosts (budget spent). */
   cutOff(): Promise<void>;
+  /** Lets it reach its LLM hosts again: the user raised the budget after a cut-off. */
+  reopen(): Promise<void>;
   /** Runta's token saving on or off for the agent computer. */
   setTokenSaving(on: boolean): Promise<void>;
   /** Send saved agent LLM requests again, as they were. */
@@ -30,6 +32,7 @@ export interface RoundOptions extends RunPairOptions {
 
 export async function runRound({ playground, round, plan, prices, link, pid = process.pid, max_pairs, token_saving, ...pairOptions }: RoundOptions) {
   const state = readState(playground, plan);
+  const wasCutOff = state.status === "over_budget"; // the last round hit the budget; the user has raised it since
   if (state.status === "running" && runnerAlive(state.runner_pid) && state.runner_pid !== pid) throw new Error(`round ${state.rounds.at(-1)?.n} is still running (process ${state.runner_pid})`);
   if (state.rounds.some((r) => r.n === round && r.commit)) throw new Error(`round ${round} is already committed; start round ${round + 1}`);
 
@@ -49,6 +52,7 @@ export async function runRound({ playground, round, plan, prices, link, pid = pr
   state.runner_pid = pid;
   writeState(playground, state);
   const current = () => state.rounds.find((r) => r.n === round)!;
+  if (wasCutOff && state.budget.spent_usd < state.budget.limit_usd) await link.reopen();
 
   const stopForBudget = async () => {
     await link.cutOff();

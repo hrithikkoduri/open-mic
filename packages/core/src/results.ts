@@ -94,6 +94,8 @@ export const PlaygroundState = z.object({
   rounds: z.array(Round),
   /** The background runner's process id while a round runs. */
   runner_pid: z.number().int().optional(),
+  /** The last finished round when the user said to keep going after two rounds without progress (SPEC §5.4). */
+  keep_going_from: z.number().int().optional(),
 });
 
 export type Pair = z.infer<typeof Pair>;

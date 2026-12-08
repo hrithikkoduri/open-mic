@@ -37,7 +37,7 @@ describe("rounds_guide", () => {
       branch: "agent-playground/wrong-booking",
       goals: ["Never changes the wrong booking"],
       tasks: ["t1: Seat change", "t2: Meal change"],
-      stop_rules: { target: "core and fresh pass rates both at least 80%", max_rounds: 3, budget_usd: 4, spent_usd: 0 },
+      stop_rules: { target: "core and fresh pass rates both at least 80%", rounds: "at most 3 (the user's cap)", budget_usd: 4, spent_usd: 0 },
       rounds_so_far: [],
     });
     expect(g.pairs_per_round.fresh).toBe(1);

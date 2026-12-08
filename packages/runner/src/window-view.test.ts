@@ -12,7 +12,7 @@ const state = (rounds: PlaygroundState["rounds"], status: PlaygroundState["statu
   budget: { limit_usd: 10, spent_usd: 2.1, warned: false },
   rounds,
 });
-const remote = (s: PlaygroundState, stopped = false) => ({ state: s, maxRounds: 4, pairsPerRound: 4, stopped });
+const remote = (s: PlaygroundState, stopped = false) => ({ state: s, pairsPerRound: 4, stopped });
 const commands = (f: WindowFacts) => windowView(f).todo.map((t) => t.command ?? t.text);
 
 describe("windowView", () => {
@@ -43,8 +43,16 @@ describe("windowView", () => {
     const r1 = round(1, "done", [pair(true), pair(false, "done", "Cancelled PA441.")], 0.42);
     const r2 = round(2, "running", [pair(true), pair(true), pair(undefined, "running"), pair(undefined, "queued")], 0.7);
     const v = windowView(facts({ ...ready, where: "the playground computer", remote: remote(state([r1, r2])) }));
-    expect(v).toMatchObject({ stage: "Rounds", headline: "round 2 of 4", todo: [], progress: { done: 2, total: 4 }, metric: { value: "42% → 70%", up: true } });
+    expect(v).toMatchObject({ stage: "Rounds", headline: "round 2 · $2.10 of $10", todo: [], progress: { done: 2, total: 4 }, metric: { value: "42% → 70%", up: true } });
     expect(windowView(facts({ ...ready, where: "the playground computer", remote: remote(state([r1])) })).waiting).toBe("Claude Code is fixing what round 1 found.");
+  });
+
+  it("puts Claude Code's question under YOUR MOVE when the rounds pause on the budget or no progress", () => {
+    const r = round(3, "done", [], 0.6);
+    const paused = { ...remote(state([r])), asking: "$1.00 of the $10.00 budget is left, and a round costs about $3.00" };
+    expect(windowView(facts({ ...ready, where: "the playground computer", remote: paused })).todo).toEqual([
+      { text: "Answer Claude Code: $1.00 of the $10.00 budget is left, and a round costs about $3.00. Keep going or stop?" },
+    ]);
   });
 
   it("moves to the PR when the rounds stop", () => {

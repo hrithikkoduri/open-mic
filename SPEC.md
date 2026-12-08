@@ -263,7 +263,7 @@ After the round: put Runta's usage events on pairs and price them; have the judg
 | Rule | Plan field | Default | Enforced how |
 |---|---|---|---|
 | Target met: the latest round's core and fresh pass rates both reach it | `target_pass_rate` | 0.9 | round_status says the rounds are over; Claude Code writes the report |
-| Rounds used | `max_rounds` | 4 | start_round refuses round `max_rounds + 1` |
+| Rounds used | `max_rounds` | none: rounds go on until the target | only when the user asks for a cap; before the budget runs out, or after two rounds without a better core pass rate, Claude Code asks the user (keep going: more budget, or `keep_going`) instead of starting a round |
 | Budget spent | `budget_usd` | (required) | the runner cuts the agent computer off; start_round refuses |
 
 **Talk first, then run on its own.** Claude Code on the playground computer calls `rounds_guide` first. Before any
@@ -281,7 +281,7 @@ carries on.
   - Each event goes to a pair exactly by `provider_request_id` when known, otherwise by when the call started. Events that fit no pair are listed in the report, never dropped. The fake service's own calls are reported on their own line.
   - `prices.ts` prices each request on its own (some models charge more for long prompts). Every built-in price names its source page and the date it was read. A project can add prices in `.agent-playground/prices.yaml`; the runner won't start with an unpriced model.
 - **Simulated user and judge tokens:** their calls go through the agent computer's harness (`apl-harness llm`), so the user's key stays in Runta; our proxy counts them and they are kept apart from the agent's by provider request id.
-- **Token-saving check** (plan field `token_saving_check`, default on; shown at plan approval, the user can skip it). After the rounds stop on the target or max rounds:
+- **Token-saving check** (plan field `token_saving_check`, default on; shown at plan approval, the user can skip it). After the rounds are over (the target met, the user's cap, or the user stopping after no progress), with budget left:
   1. The counting proxy keeps each successful LLM request it forwards (`/var/log/agent-playground-llm-requests.jsonl`, on the agent computer only; the key in it is "stub").
   2. The last round's agent requests (each pair records its agent call ids) are sent again **exactly as sent**, only as a plain reply instead of a stream: once with Runta's token saving off, once on. Same requests, so the difference is the saving. No output cap: with `max_output_tokens: 16`, gpt-5.2 stopped before writing and OpenAI reported 0 input tokens for a 540-token request. A reply counting 0 input tokens is a failed replay, never a measurement.
   3. The core pairs run once with token saving on, for whether the agent still passes.

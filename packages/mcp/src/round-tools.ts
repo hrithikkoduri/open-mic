@@ -8,9 +8,10 @@ import { fileURLToPath } from "node:url";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { playgroundBranch, reportFile, STATE_IGNORE, stateDir } from "@agent-playground/core";
 import { account, buildHarnessBundle, PINNED_FILE, readPlan, setupForPlayground, setupPlaygroundComputer } from "@agent-playground/runta";
-import { readPairRun, readState, refuseRound, reportData, runnerAlive, tokenSavingDue, whyStop, writeState } from "@agent-playground/runner";
+import { readPairRun, readState, refuseRound, reportData, runnerAlive, whyStop, writeState } from "@agent-playground/runner";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, text } from "./args.ts";
+import { nextAfterStop } from "./stop-next.ts";
 const failSafe =
   <A>(run: (args: A) => Promise<ReturnType<typeof text>>) =>
   async (args: A) => {
@@ -66,9 +67,10 @@ export function registerRoundTools(server: McpServer) {
         round: z.number().int().positive(),
         max_pairs: z.number().int().positive().optional().describe("Run at most this many pairs, core first"),
         token_saving: z.boolean().optional().describe("Run the token-saving check (core pairs, Runta's token saving on)"),
+        keep_going: z.boolean().optional().describe("The user said to keep going after two rounds without progress (only after asking them)"),
       },
     },
-    failSafe(async ({ round, max_pairs, token_saving, ...args }) => {
+    failSafe(async ({ round, max_pairs, token_saving, keep_going, ...args }) => {
       if (!roundsAllowedHere())
         return text(
           {
@@ -81,8 +83,13 @@ export function registerRoundTools(server: McpServer) {
       const pg = playgroundOf(args);
       const plan = readPlan(pg);
       const state = readState(pg, plan);
-      const refused = refuseRound(state, plan, round, token_saving);
-      if (refused) return text({ ok: false, error: refused, next: token_saving ? "Call round_status to see what is due" : "Stop the rounds: write_report, then tell the user" }, true);
+      const refused = refuseRound(state, plan, round, token_saving, keep_going);
+      const stop = whyStop(state, plan);
+      if (refused) return text({ ok: false, error: refused, next: token_saving || !stop ? "Call round_status to see what is due" : nextAfterStop(stop, state, plan) }, true);
+      if (keep_going && stop?.reason === "no_progress") {
+        state.keep_going_from = Math.max(...state.rounds.filter((r) => r.status === "done" && !r.token_saving).map((r) => r.n));
+        writeState(pg, state);
+      }
       if (state.status === "running" && runnerAlive(state.runner_pid)) return text({ ok: false, error: `round ${state.rounds.at(-1)?.n} is still running`, next: "Wait with round_status" }, true);
       if (state.rounds.some((r) => r.n === round && r.commit)) return text({ ok: false, error: `round ${round} is already committed`, next: `Start round ${round + 1}` }, true);
       mkdirSync(stateDir(pg), { recursive: true });
@@ -153,14 +160,7 @@ export function registerRoundTools(server: McpServer) {
         budget: now.s.budget,
         round: now.r,
         ...(stop && { stop }),
-        next:
-          now.r.status === "running"
-            ? "Call round_status again"
-            : stop && tokenSavingDue(now.s, plan)
-              ? `The rounds are over (${stop.detail}). Make no untested fixes. Run the token-saving check: start_round with round ${Math.max(...now.s.rounds.map((x) => x.n)) + 1} and token_saving: true, then round_status.`
-              : stop
-                ? `The rounds are over (${stop.detail}). Start no more rounds and make no untested fixes: write_report, write AGENT_PLAYGROUND_REPORT.md from it, commit it, and tell the user the result.`
-                : "Read failures with get_result, fix them, then commit_round",
+        next: now.r.status === "running" ? "Call round_status again" : stop ? nextAfterStop(stop, now.s, plan) : "Read failures with get_result, fix them, then commit_round",
       });
     }),
   );

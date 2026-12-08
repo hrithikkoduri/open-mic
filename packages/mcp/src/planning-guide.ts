@@ -85,8 +85,9 @@ order"). One to five goals.
   \`llm\` names one from agent-playground.yaml (OpenAI or OpenAI-compatible); unset, it is the agent's first such
   endpoint, else OpenAI. Pick a model that endpoint has: gpt-5.4-mini on OpenAI, openai/gpt-5.4-mini on OpenRouter, a
   small model the endpoint lists elsewhere. seed: any integer.
-- stop rules: target_pass_rate (default 0.9: core and fresh pass rates both at least this), max_rounds (default 4),
-  budget_usd (what the user agreed). The rounds stop at the first one hit.
+- stop rules: target_pass_rate (default 0.9: core and fresh pass rates both at least this) and budget_usd (what the
+  user agreed). There is no fixed number of rounds: they go on until the target is met, and you ask the user before the
+  budget runs out or after two rounds without progress. Set max_rounds only if the user asks for a cap.
 - token_saving_check (default true): after the rounds, the agent's LLM requests from the last round are sent again with
   Runta's token saving off and on, and the core pairs run once with it on; the report shows the saving and whether the
   agent still passes. It costs about one round of core pairs; the user can skip it.
@@ -97,7 +98,9 @@ any question (the user decides from them):
 | Goal | What it means |               one row per goal, a few words
 | Task | What the customer wants | Goal |   one row per task, a few words each
 | Customer | How they behave |          one row per persona, by its name ("Priya"), never an id
-then one line: "<core> core + <fresh> new pairs a round · stops at <target>% pass, <max> rounds or $<budget> · <model>".
+then one line: "<core> core + <fresh> new pairs a round · rounds until <target>% pass · about $<per round> a round, so the
+$<budget> budget covers about <n> rounds · <model>" (a round's cost: the pairs times a pair's turns and tokens at the
+simulator, judge and agent prices, rough until the first run_pair measures it).
 ${inWindow() ? 'Then "The Plan view in the panel shows it too." ' : ""}Then call check_key. If they aren't signed in or a key is
 missing, say in one line what is still theirs to do (${inWindow() ? "it is under YOUR MOVE in the panel" : "the commands"}), and ask
 with AskUserQuestion: "Start once I've signed in and added the key" or "Change the plan". Otherwise ask: "Start the
@@ -107,7 +110,8 @@ still missing, check_key again and say what is missing.
 ## 7. First run
 check_key (not signed in: ${askToRun("apl login")}, which walks them through; a key missing:
 ${askToRun("cd <repo> && apl keys")}; never take a key in chat) → setup_agent_computer → try_pair with two or three scripted lines to prove the adapter works →
-run_pair on one core pair. Show the transcript and the verdict.
+run_pair on one core pair. Show the transcript and the verdict, and what it measured: "this pair cost $X, so a round
+costs about $Y and the $<budget> budget covers about N rounds".
 
 ## 8. Move to the playground computer
 setup_playground_computer, then tell the user, in one line: run \`apl connect ${pg}\` in your terminal. Rounds run only

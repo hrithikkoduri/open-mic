@@ -4,7 +4,8 @@ import { MESSAGE_STYLE } from "./window-note.ts";
 import { playgroundBranch, samplePairs, type PlaygroundRef } from "@agent-playground/core";
 import { existsSync, readFileSync } from "node:fs";
 import { GITHUB_FILE, localProgressLink, readPlan, type PlaygroundGithub } from "@agent-playground/runta";
-import { readState, tokenSavingDue, whyStop } from "@agent-playground/runner";
+import { readState, roundCost, whyStop } from "@agent-playground/runner";
+import { nextAfterStop } from "./stop-next.ts";
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -46,9 +47,12 @@ export function roundsGuide(pg: PlaygroundRef) {
     pairs_per_round: { core: core.length, fresh: fresh.length, note: "core pairs are the same every round; fresh pairs are new each round" },
     stop_rules: {
       target: `core and fresh pass rates both at least ${pct(plan.target_pass_rate)}`,
-      max_rounds: plan.max_rounds,
+      rounds: plan.max_rounds
+        ? `at most ${plan.max_rounds} (the user's cap)`
+        : "no fixed number: rounds go on until the target is met; you ask the user before the budget runs out, and after two rounds without progress",
       budget_usd: plan.budget_usd,
       spent_usd: state.budget.spent_usd,
+      ...(roundCost(state) !== undefined && { round_usd: Math.round(roundCost(state)! * 100) / 100 }),
     },
     token_saving_check: plan.token_saving_check
       ? `after the rounds: the agent's LLM requests from the last round are sent again with Runta's token saving off and on (same requests, so the difference is the saving), then the ${core.length} core pairs run with it on to check the agent still passes. Costs about one round of core pairs; the user can skip it`
@@ -70,7 +74,7 @@ export function roundsGuide(pg: PlaygroundRef) {
         "The user has just connected. Talk first, in one short message:",
         "- what this playground checks (the goals), in plain words;",
         "- the numbers: tasks, personas, and pairs per round (core and fresh);",
-        "- the stop rules: the target pass rate, max rounds, and the budget;",
+        "- how long it runs: rounds go on until the target pass rate is met, with no fixed number; what a round likely costs (the pairs per round times the cost of the run_pair from the laptop, if you know it) and so about how many rounds the budget covers; and that you'll ask before the budget runs out, or if two rounds in a row bring no progress;",
         "- the token-saving check after the rounds, if the plan has it, and that they can skip it;",
         "- the progress page link, if there is one;",
         "- that it ends with a PR (where it goes), if there is a GitHub repo.",
@@ -83,17 +87,13 @@ export function roundsGuide(pg: PlaygroundRef) {
     "2. For each failed pair, get_result and read the whole run. Fix by blame: agent → the agent's code or prompts; simulator or fake_service → the plan (persona, task, brief); harness → tell the user, it is our bug.",
     "3. Run the agent's own tests if it has them.",
     "4. commit_round n with one line on what you fixed. It syncs the agent computer, so round n+1 tests the fixes.",
-    "5. Back to 1 with n+1, until round_status says the rounds are over (target met, max rounds, or budget spent).",
+    "5. Back to 1 with n+1. When round_status reports a stop, do what its next says: the target met ends the rounds; the budget running low or two rounds without progress are questions for the user (AskUserQuestion, with the cost), never yours to answer.",
     "6. If round_status says the token-saving check is due, run it: start_round with the next round number and token_saving: true, then round_status until done. Make no fixes for it.",
     "7. Then write_report, write AGENT_PLAYGROUND_REPORT.md from it in plain words (with the token-saving check: the replay's input tokens and cost off vs on, per task, and whether the core pass rate held with saving on), commit it.",
     prSteps(pg, github, link?.playground === pg.name ? link.url : undefined),
     "9. Tell the user the result in a few lines, with the PR link.",
-    "Stop and ask the user only when a fix needs a decision that is theirs (a product rule the plan doesn't settle), or a failure you can't fix keeps coming back.",
+    "Otherwise ask the user only when a fix needs a decision that is theirs (a product rule the plan doesn't settle).",
   ].join("\n");
-  const over = !stop
-    ? ""
-    : tokenSavingDue(state, plan)
-      ? `The rounds are over: ${stop.detail}. Run the token-saving check (step 6), then the report.\n\n`
-      : `The rounds are over: ${stop.detail}. Write the report if it isn't written yet, and tell the user.\n\n`;
+  const over = stop ? `${nextAfterStop(stop, state, plan)}\n\n` : "";
   return { ...brief, guide: `${over}${talkFirst}\n\n${loop}` };
 }

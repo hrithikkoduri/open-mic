@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { resolvePlayground } from "@agent-playground/core";
+import { hostOf, resolvePlayground } from "@agent-playground/core";
 import { keySecretName } from "@agent-playground/core";
 import { account, credentialsPath, endpointsFor, findAgentComputer, pinnedAgentComputer, harnessLink, keyStatus, readAgentConfig, readPlan, readPrices, saveRuntaToken } from "@agent-playground/runta";
 import { claudeCodeProblem, claudeInstalled, installPlugin } from "./claude-setup.ts";
@@ -135,7 +135,12 @@ async function runner() {
     round: Number(values.round),
     plan: readPlan(pg),
     prices: readPrices(values.repo),
-    link: harnessLink(rt, readAgentConfig(values.repo), acct.rest.patchRuntime),
+    link: harnessLink(
+      rt,
+      readAgentConfig(values.repo),
+      acct.rest.patchRuntime,
+      endpointsFor(readAgentConfig(values.repo), pg).map((e) => hostOf(e)),
+    ),
     ...(values["max-pairs"] && { max_pairs: Number(values["max-pairs"]) }),
     ...(values["token-saving"] && { token_saving: true }),
   });

@@ -61,7 +61,6 @@ const running: WindowFacts = {
   where: "the playground computer",
   link: "https://8080-01a25c7e.runta.dev/?t=x",
   remote: {
-    maxRounds: 4,
     pairsPerRound: 7,
     stopped: false,
     state: {

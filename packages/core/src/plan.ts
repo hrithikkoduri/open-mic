@@ -68,12 +68,13 @@ export const Plan = z.strictObject({
   tasks: z.array(Task).min(1),
   seed: z.number().int(),
   fresh_per_round: z.number().int().min(0).default(3),
-  /** Stop rules (SPEC §5.4): rounds end when a round's core and fresh pass rates both reach the target, after
-   * max_rounds rounds, or when the budget is spent, whichever comes first. */
+  /** Stop rules (SPEC §5.4): rounds go on until a round's core and fresh pass rates both reach the target. Before the
+   * budget runs out, or after two rounds without progress, Claude Code asks the user instead of going on. */
   target_pass_rate: z.number().min(0).max(1).default(0.9),
   /** After the rounds, run the core pairs once more with Runta's token saving on and report the saving (SPEC §5.5). */
   token_saving_check: z.boolean().default(true),
-  max_rounds: z.number().int().positive().default(4),
+  /** A cap on rounds, only when the user asks for one; unset, the budget is the limit. */
+  max_rounds: z.number().int().positive().optional(),
   budget_usd: z.number().positive(),
   /** The agent-playground.yaml LLM endpoint the simulated user, judge and fake services call (OpenAI or OpenAI-compatible).
    * Unset: the agent's first OpenAI or OpenAI-compatible endpoint, else OpenAI. */
