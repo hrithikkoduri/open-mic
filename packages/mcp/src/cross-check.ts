@@ -50,8 +50,8 @@ export function crossCheck(plan: Plan, config: AgentConfig, prices: PriceTable =
     }
   }
 
-  if (plan.tasks.length < 15 || plan.tasks.length > 30) warnings.push(`${plan.tasks.length} tasks; 15–30 give a stable score`);
-  if (plan.personas.length < 3 || plan.personas.length > 6) warnings.push(`${plan.personas.length} personas; 3–6 cover different kinds of users`);
+  if (plan.tasks.length < 8 || plan.tasks.length > 12) warnings.push(`${plan.tasks.length} tasks; 8–12 (two or three per goal) keep a round to about ten minutes with a steady score`);
+  if (plan.personas.length < 3 || plan.personas.length > 5) warnings.push(`${plan.personas.length} personas; 3–5 cover different kinds of users`);
   for (const t of plan.tasks) if (t.hidden_details.length === 0) warnings.push(`task "${t.id}" has no hidden details, so it can't test whether the agent asks for what it needs`);
 
   return {

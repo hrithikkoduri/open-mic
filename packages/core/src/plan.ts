@@ -67,7 +67,7 @@ export const Plan = z.strictObject({
   services: z.array(ServiceBrief).default([]),
   tasks: z.array(Task).min(1),
   seed: z.number().int(),
-  fresh_per_round: z.number().int().min(0).default(5),
+  fresh_per_round: z.number().int().min(0).default(3),
   /** Stop rules (SPEC §5.4): rounds end when a round's core and fresh pass rates both reach the target, after
    * max_rounds rounds, or when the budget is spent, whichever comes first. */
   target_pass_rate: z.number().min(0).max(1).default(0.9),

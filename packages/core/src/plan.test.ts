@@ -33,7 +33,7 @@ const plan = {
 describe("Plan", () => {
   it("accepts a valid plan and fills defaults", () => {
     const parsed = Plan.parse(plan);
-    expect(parsed.fresh_per_round).toBe(5);
+    expect(parsed.fresh_per_round).toBe(3);
     expect(parsed.max_rounds).toBe(4);
     expect(parsed.personas[0].behaviours).toEqual([]);
     expect(parsed.personas[0].tone).toBe("calm");

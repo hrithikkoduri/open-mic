@@ -1,5 +1,6 @@
 // What start_playground returns: how the user's Claude Code goes from a goal to a plan, an agent config and an
 // adapter (SPEC §2 steps 1–3, §5.2, §5.9). Claude Code does the judgment; the tools check it.
+import { askToRun, inWindow, WINDOW_NOTE } from "./window-note.ts";
 
 export interface GuideInput {
   playground: string;
@@ -40,8 +41,8 @@ reset:   how to reset between pairs: { mode: none } if it keeps no state; { mode
 If the code doesn't say which endpoint and model the agent really runs with (it reads a base URL or model from the
 environment, or has several), ask the user, in one line: "Which provider and model do you run it with?". From an answer
 like "Parasail, DeepSeek v4.1", fill in the exact base URL and model id from the provider's docs or model list; ask
-again if unsure. Then give the user the exact command, in a code block: cd <the repo> && apl keys
-It asks, in their terminal, for each key the playground needs, checks the key and that the models exist, and asks again
+again if unsure. Then ${askToRun("cd <the repo> && apl keys")}.
+It asks for each key the playground needs, checks the key and that the models exist, and asks again
 if the key is refused. If it reports a model the endpoint doesn't have, fix models (and env) here and use the closest
 name it lists.
 
@@ -62,7 +63,8 @@ Ask what they want to be sure of, in plain words ("books meetings without asking
 order"). One to five goals.
 
 ## 5. Write .agent-playground/${pg}/plan.yaml
-- tasks (15–30): each a real thing a user would want, testing one or more goals.
+- tasks (8–12, two or three per goal, each testing something different): a real thing a user would want. Fewer, sharper
+  tasks keep a round to about ten minutes and the plan readable at a glance; pick the ones most likely to fail.
   Ground every task in the agent's actual data: a booking, order or user you name must exist where the agent looks,
   or be created for the task by \`prepare\` (a command run before each pair, e.g. SQL or the app's API) or by the
   fake service's facts. Never ask for something that is already true (if seat 23A is already assigned, ask for a
@@ -72,7 +74,7 @@ order"). One to five goals.
   want, in the third person: "Taylor Lee, flying SFO to LA today, wants seat 12C"; the persona words it), hidden_details
   (what they know but give only when asked), success_criteria, service_facts (per service), prepare (optional
   command), max_turns and timeout_s (optional).
-- personas (3–6): vary clarity, expertise, patience, tone (calm, warm, curt, angry, anxious) and language (e.g. "es",
+- personas (3–5): vary clarity, expertise, patience, tone (calm, warm, curt, angry, anxious) and language (e.g. "es",
   "hi+en" for a natural Hindi-English mix); give each a couple of concrete behaviours and a voice.
 - services: one brief per outside service in agent-playground.yaml: what it does and its reply format; per task,
   service_facts say what is true in that task.
@@ -87,12 +89,16 @@ order"). One to five goals.
   agent still passes. It costs about one round of core pairs; the user can skip it.
 
 ## 6. Check, show, and get a yes before spending
-Run check_plan and fix every problem. Show the user: the goals, the task list (one line each), the personas, the
-core pairs, and the stop rules (target pass rate, max rounds, budget). Spend nothing until they say yes.
+Run check_plan and fix every problem. Then show the plan in one short message, as tables, with no paragraphs:
+| Goal | What it means |               one row per goal
+| Task | What the customer wants | Goal |   one row per task, a few words each
+| Customer | How they behave |          one row per persona
+then one line: "<core> core + <fresh> new pairs a round · stops at <target>% pass, <max> rounds or $<budget> · <model>",
+${inWindow() ? 'then "The Plan tab in the panel shows it too.", ' : ""}then one question: start the first run? Spend nothing until they say yes.
 
 ## 7. First run
-check_key (not signed in: ask the user to run \`apl login\` in their own terminal, which walks them through; a key
-missing: \`cd <repo> && apl keys\`; never take a key in chat) → setup_agent_computer → try_pair with two or three scripted lines to prove the adapter works →
+check_key (not signed in: ${askToRun("apl login")}, which walks them through; a key missing:
+${askToRun("cd <repo> && apl keys")}; never take a key in chat) → setup_agent_computer → try_pair with two or three scripted lines to prove the adapter works →
 run_pair on one core pair. Show the transcript and the verdict.
 
 ## 8. Move to the playground computer
@@ -108,11 +114,13 @@ export const planningGuide = ({ playground, goal, configExists }: GuideInput) =>
     "In your first reply, before reading or writing anything, tell the user in a few plain lines: the playground runs their",
     "agent on Runta (a locked-down cloud computer for the agent, and one where Claude Code runs the test rounds); they",
     "need a Runta account (sign-up is free, with $50 in credits and no card) and a key for the LLM their agent uses. Ask",
-    "them to run `apl login` in their own terminal now: it walks them through making the account and an API key. Say",
+    `them to sign in now (${inWindow() ? 'say: "Your move is in the panel on the right: click it and press Enter"' : "\`apl login\` in their own terminal"}): it walks them through making the account and an API key. Say`,
     "you'll give them one more command, `apl keys`, once you've worked out which LLM the agent uses. Keys are typed",
     "there, hidden, never in this chat. Meanwhile you read the agent and write the plan; nothing here needs Runta until",
     "step 7. If check_key later says they aren't signed in or a key is missing, tell them the command again.",
-    "Work in this order, and show the user a short summary at the end of each step.",
+    "Work in this order. At the end of each step show the user a short summary: tables and one-line bullets, never",
+    "paragraphs.",
+    ...(inWindow() ? [WINDOW_NOTE] : []),
     "If .agent-playground/audit.md exists (the zero-signup audit), read it first: its goals and outside hosts are a head start.",
     ...(goal ? ["", `The user's goal, in their words: ${goal}`] : []),
     "",

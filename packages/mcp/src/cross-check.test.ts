@@ -67,8 +67,8 @@ describe("crossCheck", () => {
 
   it("warns about too few tasks and personas, and tasks with nothing to ask for", () => {
     const r = crossCheck(Plan.parse({ ...base, tasks: [{ ...base.tasks[0], hidden_details: [] }] }), config);
-    expect(r.warnings).toContain("1 tasks; 15–30 give a stable score");
-    expect(r.warnings).toContain("1 personas; 3–6 cover different kinds of users");
+    expect(r.warnings).toContain("1 tasks; 8–12 (two or three per goal) keep a round to about ten minutes with a steady score");
+    expect(r.warnings).toContain("1 personas; 3–5 cover different kinds of users");
     expect(r.warnings).toContain('task "where" has no hidden details, so it can\'t test whether the agent asks for what it needs');
   });
 
