@@ -1,4 +1,5 @@
 // The laptop side of the playground: what the MCP tools do with the user's Runta account.
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
@@ -35,17 +36,34 @@ export function readPrices(repoDir: string): PriceTable {
   return priceTable(existsSync(file) ? (parse(readFileSync(file, "utf8")) as Record<string, unknown>) : {});
 }
 
-/** One agent computer per agent repo, found again by name, so no local state is needed. */
-export function agentComputerName(repoDir: string) {
-  const full = resolve(repoDir);
-  const slug =
-    basename(full)
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "")
-      .slice(0, 30) || "agent";
-  return `apl-agent-${slug}-${createHash("sha256").update(full).digest("hex").slice(0, 6)}`;
+/**
+ * What identifies a repo on any computer: its first commit (the same on the laptop and the playground computer),
+ * or its folder path when it isn't a git repo.
+ */
+export function repoIdentity(repoDir: string): string {
+  try {
+    return execFileSync("git", ["rev-list", "--max-parents=0", "HEAD"], { cwd: repoDir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })
+      .trim()
+      .split("\n")[0];
+  } catch {
+    return resolve(repoDir);
+  }
 }
+
+const slugOf = (repoDir: string) =>
+  basename(resolve(repoDir))
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 30) || "agent";
+
+/** A Runta computer name for this repo and role, found again by name, so no local state is needed. */
+export function computerName(role: "agent" | "playground", repoDir: string) {
+  return `apl-${role}-${slugOf(repoDir)}-${createHash("sha256").update(repoIdentity(repoDir)).digest("hex").slice(0, 6)}`;
+}
+
+/** One agent computer per agent repo. */
+export const agentComputerName = (repoDir: string) => computerName("agent", repoDir);
 
 /** States worth reusing. Right after a delete, Runta still lists the computer as "deleting" for a while. */
 const USABLE = ["running", "suspended", "paused", "creating"];
