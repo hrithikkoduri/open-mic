@@ -8,6 +8,7 @@
   "dependencies": {
     "@agent-playground/core": "*",
     "@agent-playground/runta": "*",
+    "@inquirer/search": "4.4.1",
     "@runta/runta-sdk": "^0.2.0"
   },
   "exports": {
