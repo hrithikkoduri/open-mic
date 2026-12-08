@@ -23,7 +23,8 @@ describe("windowView", () => {
   it("asks for the sign-in, then the keys, each with the command", () => {
     expect(windowView(facts({ playground: "wrong-booking", signedIn: false })).move).toMatchObject({ yours: true, command: "apl login" });
     expect(windowView(facts({ playground: "wrong-booking", signedIn: true })).move.yours).toBe(false);
-    expect(windowView(facts({ ...ready, missingKeys: ["parasail"], agentComputer: false, playgroundComputer: false }))).toMatchObject({
+    // as soon as agent-playground.yaml exists, while the plan is still being written
+    expect(windowView(facts({ ...ready, planWritten: false, missingKeys: ["parasail"], agentComputer: false, playgroundComputer: false }))).toMatchObject({
       stage: "Keys",
       move: { yours: true, command: "apl keys", text: expect.stringContaining("parasail") },
     });

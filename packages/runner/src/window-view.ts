@@ -44,15 +44,16 @@ export function windowView(f: WindowFacts): PanelView {
       headline: "reading your agent",
       move: { yours: true, text: "Sign in to Runta. It walks you through a free account ($50 in credits) and an API key.", command: "apl login" },
     };
-  if (!f.planWritten || !f.configWritten)
-    return { ...base, stage: "Plan", headline: "reading your agent", move: { yours: false, text: "Nothing. Claude Code is reading your agent and writing the plan." } };
-  if (f.missingKeys?.length)
+  // The key can be added as soon as agent-playground.yaml names the agent's LLM, while Claude Code still writes the plan.
+  if (f.configWritten && f.missingKeys?.length)
     return {
       ...base,
       stage: "Keys",
       headline: `${f.missingKeys.length} key${f.missingKeys.length === 1 ? "" : "s"} needed`,
       move: { yours: true, text: `Add the key for ${f.missingKeys.join(", ")}. It's checked, model included, before it's saved.`, command: "apl keys" },
     };
+  if (!f.planWritten || !f.configWritten)
+    return { ...base, stage: "Plan", headline: "reading your agent", move: { yours: false, text: "Nothing. Claude Code is reading your agent and writing the plan." } };
   if (!f.playgroundComputer)
     return {
       ...base,
