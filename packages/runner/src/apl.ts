@@ -81,7 +81,13 @@ async function status() {
 /** The installed package: dist/apl.mjs's parent, which is also the Claude Code plugin. */
 const packageRoot = () => fileURLToPath(new URL("../", import.meta.url));
 /** This install's version, from its package.json. */
-const version = (): string => (JSON.parse(readFileSync(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8")) as { version: string }).version;
+const version = (): string => {
+  try {
+    return (JSON.parse(readFileSync(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8")) as { version: string }).version;
+  } catch {
+    return "(version unknown)"; // a copy without package.json: never a reason to fail
+  }
+};
 
 /** Adds Agent Playground to Claude Code as a plugin (the MCP server and the skill), then checks Claude Code has it. Safe to run again after an upgrade. */
 async function setup() {
