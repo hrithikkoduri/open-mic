@@ -37,7 +37,9 @@ Then open Claude Code in your agent's repo and say:
 
 - **"audit my agent in agent playground"**: secrets, outside hosts and token waste, no account needed
 - **"test my agent in agent playground"**: tests it against simulated users on Runta and opens a PR with the fixes.
-  First run `apl login` (your Runta token, typed hidden) and `apl key set openai` (stored as a Runta secret, never on your disk).
+  It asks you to run `apl login` (it walks you through a free Runta account and an API key), and later `apl keys` in the
+  repo: it asks for the key your agent's LLM needs (OpenAI, Anthropic, or any OpenAI-compatible API such as OpenRouter
+  or Parasail), checks it and the model, and stores it as a Runta secret, never on your disk.
 
 `apl status` shows whether Claude Code has Agent Playground, whether you're signed in to Runta, and which keys are stored (never their values).
 

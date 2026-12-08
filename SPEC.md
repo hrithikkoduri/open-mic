@@ -60,7 +60,7 @@ the MCP instructions both tell Claude Code to call `start_playground` when it he
 |---|---|---|---|
 | 1. Audit (no signup) | Their Claude Code, laptop | `claude mcp add agent-playground …`, then "audit my agent" | `audit.md`: outside services the agent calls, secrets it reads, tools it exposes, model and rough cost per task, risks |
 | 2. Goals → plan | Same chat | States goals in plain words | Claude Code names a playground for the goal and drafts `.agent-playground/<name>/plan.yaml`: 15–30 tasks, 3–6 personas, success criteria, service briefs, and an adapter. The user reads it once and approves |
-| 3. Agent computer up | Same chat + their terminal | Signs up to Runta; runs `apl login` and `apl key set openai` in their own terminal (keys never go into chat); sets a budget | The agent computer boots with their repo; `try_pair` shows a first conversation |
+| 3. Agent computer up | Same chat + their terminal | Signs up to Runta; runs `apl login`, then `apl keys` in the repo, in their own terminal (keys never go into chat); sets a budget | The agent computer boots with their repo; `try_pair` shows a first conversation |
 | 4. Go to the cloud | Same chat + terminal | Says "move this to the cloud". Then runs `apl connect` and closes the laptop | The playground computer is created with the repo, our MCP and this conversation. `apl connect` opens Claude Code there, on the same conversation |
 | 5. Rounds | Runta | Opens the progress page link whenever they like | Task × persona grid filling in, scores per round, tokens per task, budget used, every transcript |
 | 6. PR | GitHub | Reviews the PR | One commit per round, a final report, and the plan committed as a reusable test suite |
@@ -165,7 +165,7 @@ that tool names the playground and returns the guide for the journey (`packages/
 | `scan_repo` | no | Facts for the audit: LLM SDKs and models, env vars read, hosts named in the code, declared tools, entry points |
 | `check_plan` | no | Validates `plan.yaml` and `agent-playground.yaml`. Lists the core pairs for the seed, and services with no brief |
 | `setup_agent_computer` | yes | Creates or reuses the agent computer, uploads the repo, runs setup, starts processes, locks the network, sets stub env and key swaps, starts the harness and fake service. Safe to run twice |
-| `check_key` | yes | Says whether the provider key secret exists. Keys are set with `apl key set` in the user's terminal, never through chat |
+| `check_key` | yes | Says which LLM endpoints need keys (the agent's, plus OpenAI for the playground's own models when needed) and whether each is stored. Keys are set with `apl keys` in the user's terminal, never through chat |
 | `try_pair` | yes | Runs one conversation now (scripted lines, or the simulated user from M4) and returns the transcript, fake-service calls and tokens |
 | `move_to_cloud` | yes | Creates the playground computer (or uses Fennec's), installs Claude Code and our MCP, uploads the repo working copy and the conversation, stores the Runta token as a Runta secret swapped in for `api.runta.com` (never inside), and starts the runner and progress page there |
 | `start_round` | yes | Starts round N (core plus fresh pairs) in the runner and returns at once |
@@ -176,6 +176,16 @@ that tool names the playground and returns the guide for the journey (`packages/
 | `shutdown_computers` | yes | Deletes the agent computer (and the playground computer when asked) |
 
 Claude Code opens the PR itself with `gh` and the user's own git credentials.
+
+**LLM endpoints.** `agent-playground.yaml`'s `llm` lists each endpoint the agent calls: `name`, `kind` (`openai`,
+`anthropic` or `openai-compatible`, which covers OpenRouter, Parasail, vLLM and the like), `base_url`, `key_env`,
+`models`; plain settings the agent reads (a base URL or model variable) go in `env`. Claude Code works these out from
+the code and asks the user what the code can't tell ("Parasail, DeepSeek v4.1"), then gives them `apl keys`. On the
+agent computer each endpoint's host is the only one allowed for it, its key is "stub", and Runta's gateway swaps the
+real key in (`Authorization: Bearer` for OpenAI and compatible APIs, `x-api-key` for Anthropic). The simulated user,
+judge and fake services call the playground's own endpoint: the plan's `llm`, else the agent's first OpenAI or
+OpenAI-compatible endpoint (Chat Completions for compatible ones, with a strict JSON schema, or plain JSON mode where a
+provider refuses one), else OpenAI, so only an Anthropic-only agent needs a second key.
 
 ### 5.2 Agent config and adapter (in the user's repo)
 
@@ -367,7 +377,7 @@ name back into repo and playground: Runta computers have no labels, and `apl lis
 
 ## 7. Credentials
 
-- No key is ever pasted into chat. `apl login` (Runta token) and `apl key set` (provider key) read from the terminal with hidden input.
+- No key is ever pasted into chat. `apl login` (Runta API key) and `apl keys` (the LLM endpoints' keys) read from the terminal with hidden input, check each key with its provider before saving, and say how it is kept.
 - Provider keys become Runta secrets. The agent computer gets `stub` values plus gateway swaps, never Runta's `environment` secrets, which put the **real** value in the VM (FRICTION #12, #18).
 - **Runta token on the laptop:** a file only the user can read (`~/.config/agent-playground/credentials.json`, mode 600). It can't be a Runta secret there: Runta secrets are write-only, and reading anything from Runta needs the token first.
 - **Runta token on the playground computer:** never inside it. `setup_playground_computer` stores it as the Runta secret `agent-playground-runta`, and the playground computer gets a secret rule for `api.runta.com`: it sends "stub", Runta's gateway puts in the real token. Tested 2026-12-07: without the rule, "stub" got 401; with it, 200; the computer held no token.

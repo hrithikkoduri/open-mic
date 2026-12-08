@@ -62,8 +62,12 @@ What failures look like, and what to do:
   (e.g. `curl -sf http://127.0.0.1:8000/health`). A docker compose stack works: `docker compose up` with a ready check
   on the app.
 - Listen and connect on `127.0.0.1`, not `::1`: Runta computers have no IPv6.
-- `llm:` lists every provider host the agent calls. Its key is "stub" inside the agent computer; never put a real key
-  anywhere. Keys are set by the user with `apl key set <provider>` in their own terminal, never in chat.
+- `llm:` one entry per LLM endpoint the agent calls: `name`, `kind` (openai | anthropic | openai-compatible), `base_url`
+  (required for openai-compatible), `key_env` (the env var it reads the key from: "stub" inside the agent computer),
+  `models` (exact ids). Plain settings such as a base URL or model variable go in `env:`. If the code doesn't say which
+  endpoint and model the agent really uses, ask the user ("Parasail, DeepSeek v4.1") and fill in the exact base URL and
+  model id. Never put a real key anywhere: the user runs `apl keys` in the repo, in their own terminal, which checks
+  each key and model; never in chat.
 - `services:` every outside service, pointing its base-URL env var at `http://127.0.0.1:7071/<name>`.
 - `reset:` `none` if conversations share no state; `command` to clear a database between pairs; `checkpoint` to
   restore a snapshot of the whole agent computer (16 s per pair).
