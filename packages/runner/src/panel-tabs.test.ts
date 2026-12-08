@@ -23,9 +23,9 @@ describe("panel tabs", () => {
       "  • Secrets: none found.",
       "",
       "  1. Cancelling without asking:",
-      "     cancel_flight takes no",
-      "     arguments and cancels whatever",
-      "     flight is in context.",
+      "     cancel_flight takes no arguments",
+      "     and cancels whatever flight is in",
+      "     context.",
     ]);
   });
 

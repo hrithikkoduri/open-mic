@@ -1,5 +1,6 @@
 // The apl panel's tabs beyond Now (SPEC §5.10): Audit (audit.md, readable), Plan (goals, tasks with their last result,
 // simulated customers) and Rounds (each round's pass rates and failures). Pure renderers, like panel.ts.
+import { renderMarkdown } from "./panel-markdown.ts";
 import { bold, tone } from "./style.ts";
 
 export const TABS = ["Audit", "Plan", "Rounds"] as const;
@@ -36,26 +37,10 @@ function wrap(text: string, width: number, indent = ""): string[] {
   return lines.map((l, i) => (i ? indent + l : l));
 }
 
-/** Inline markdown: **bold** in bold, `code` and file:line in the link colour. */
-const inline = (s: string) => s.replace(/\*\*([^*]+)\*\*/g, (_, t) => bold(t)).replace(/`([^`]+)`/g, (_, t) => tone.link(t));
-
-/** audit.md, readable in the panel: headings, bullets and numbered items wrapped to the width. */
+/** audit.md, readable in the panel (panel-markdown.ts). */
 export function auditTab(markdown: string | undefined, width: number): string[] {
   if (!markdown) return ["", `  ${tone.muted("No audit yet. In Claude Code, say")}`, `  ${tone.muted('"audit my agent in agent playground".')}`];
-  const w = width - 4;
-  const out: string[] = [""];
-  for (const raw of markdown.split("\n")) {
-    const line = raw.trimEnd();
-    if (!line.trim()) {
-      if (out.at(-1) !== "") out.push("");
-    } else if (/^#{1,3}\s/.test(line)) out.push(`  ${tone.brand(bold(line.replace(/^#+\s*/, "")))}`);
-    else if (/^\s*[-*]\s/.test(line)) wrap(line.replace(/^\s*[-*]\s/, ""), w - 2, "  ").forEach((l, i) => out.push(`  ${i ? "" : tone.muted("• ")}${inline(l)}`));
-    else if (/^\s*\d+\.\s/.test(line)) {
-      const [, n, rest] = /^\s*(\d+)\.\s(.*)$/.exec(line)!;
-      wrap(rest, w - 3, "   ").forEach((l, i) => out.push(`  ${i ? "" : tone.muted(`${n}. `)}${inline(l)}`));
-    } else wrap(line, w).forEach((l) => out.push(`  ${inline(l)}`));
-  }
-  return out;
+  return renderMarkdown(markdown, width);
 }
 
 export interface PlanSummary {
