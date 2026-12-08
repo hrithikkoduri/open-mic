@@ -2,7 +2,7 @@
 // numbers to show the user and how to run the rounds on its own once they say yes.
 import { playgroundBranch, samplePairs, type PlaygroundRef } from "@agent-playground/core";
 import { localProgressLink, readPlan } from "@agent-playground/runta";
-import { readState, whyStop } from "@agent-playground/runner";
+import { readState, tokenSavingDue, whyStop } from "@agent-playground/runner";
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -27,7 +27,18 @@ export function roundsGuide(pg: PlaygroundRef) {
       budget_usd: plan.budget_usd,
       spent_usd: state.budget.spent_usd,
     },
-    rounds_so_far: state.rounds.map((r) => ({ n: r.n, status: r.status, commit: r.commit, core_pass_rate: r.core_pass_rate, fresh_pass_rate: r.fresh_pass_rate, usd: r.usd })),
+    token_saving_check: plan.token_saving_check
+      ? `after the rounds: the ${core.length} core pairs once more on the final code with Runta's token saving on, compared with the last round (about the cost of those ${core.length} pairs; the user can skip it)`
+      : "off (token_saving_check: false)",
+    rounds_so_far: state.rounds.map((r) => ({
+      n: r.n,
+      status: r.status,
+      commit: r.commit,
+      core_pass_rate: r.core_pass_rate,
+      fresh_pass_rate: r.fresh_pass_rate,
+      usd: r.usd,
+      ...(r.token_saving && { token_saving_check: true }),
+    })),
     ...(stop && { stop }),
   };
   const talkFirst = started
@@ -37,8 +48,9 @@ export function roundsGuide(pg: PlaygroundRef) {
         "- what this playground checks (the goals), in plain words;",
         "- the numbers: tasks, personas, and pairs per round (core and fresh);",
         "- the stop rules: the target pass rate, max rounds, and the budget;",
+        "- the token-saving check after the rounds, if the plan has it, and that they can skip it;",
         "- the progress page link, if there is one.",
-        'Then ask one question: "Start the rounds, or change something first?" If they ask for changes, edit the plan, run check_plan, show what changed, and ask again.',
+        'Then ask one question: "Start the rounds, or change something first?" If they ask for changes, edit the plan, run check_plan, show what changed, and ask again. To skip the token-saving check, set token_saving_check: false in the plan.',
       ].join("\n");
   const loop = [
     "Once they say yes, run on your own; don't ask again between rounds:",
@@ -47,8 +59,14 @@ export function roundsGuide(pg: PlaygroundRef) {
     "3. Run the agent's own tests if it has them.",
     "4. commit_round n with one line on what you fixed. It syncs the agent computer, so round n+1 tests the fixes.",
     "5. Back to 1 with n+1, until round_status says the rounds are over (target met, max rounds, or budget spent).",
-    "6. Then write_report, write AGENT_PLAYGROUND_REPORT.md from it in plain words, commit it, and tell the user the result in a few lines.",
+    "6. If round_status says the token-saving check is due, run it: start_round with the next round number and token_saving: true, then round_status until done. Make no fixes for it.",
+    "7. Then write_report, write AGENT_PLAYGROUND_REPORT.md from it in plain words (with the token-saving numbers: agent input tokens and cost off vs on, and whether the pass rate held), commit it, and tell the user the result in a few lines.",
     "Stop and ask the user only when a fix needs a decision that is theirs (a product rule the plan doesn't settle), or a failure you can't fix keeps coming back.",
   ].join("\n");
-  return { ...brief, guide: `${stop ? `The rounds are over: ${stop.detail}. Write the report if it isn't written yet, and tell the user.\n\n` : ""}${talkFirst}\n\n${loop}` };
+  const over = !stop
+    ? ""
+    : tokenSavingDue(state, plan)
+      ? `The rounds are over: ${stop.detail}. Run the token-saving check (step 6), then the report.\n\n`
+      : `The rounds are over: ${stop.detail}. Write the report if it isn't written yet, and tell the user.\n\n`;
+  return { ...brief, guide: `${over}${talkFirst}\n\n${loop}` };
 }

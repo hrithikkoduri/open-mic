@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { playgroundBranch, reportFile, STATE_IGNORE, stateDir } from "@agent-playground/core";
 import { account, buildHarnessBundle, readPlan, setupForPlayground, setupPlaygroundComputer } from "@agent-playground/runta";
-import { readPairRun, readState, refuseRound, reportData, runnerAlive, whyStop, writeState } from "@agent-playground/runner";
+import { readPairRun, readState, refuseRound, reportData, runnerAlive, tokenSavingDue, whyStop, writeState } from "@agent-playground/runner";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, text } from "./args.ts";
 const failSafe =
@@ -57,25 +57,45 @@ export function registerRoundTools(server: McpServer) {
     {
       title: "Start a round",
       description:
-        "Starts round N in the background: the round's core pairs (the same every round) and fresh pairs (new each round), one at a time, with the simulated user and judge, the budget enforced before each pair. Returns at once; follow it with round_status. Use max_pairs for a small round while trying things out.",
-      inputSchema: { ...playgroundArgs, round: z.number().int().positive(), max_pairs: z.number().int().positive().optional().describe("Run at most this many pairs, core first") },
+        "Starts round N in the background: the round's core pairs (the same every round) and fresh pairs (new each round), one at a time, with the simulated user and judge, the budget enforced before each pair. Returns at once; follow it with round_status. Use max_pairs for a small round while trying things out. With token_saving: true it runs the token-saving check instead: the core pairs once more on the final code, with Runta's token saving on (only after round_status says the rounds are over and the check is due).",
+      inputSchema: {
+        ...playgroundArgs,
+        round: z.number().int().positive(),
+        max_pairs: z.number().int().positive().optional().describe("Run at most this many pairs, core first"),
+        token_saving: z.boolean().optional().describe("Run the token-saving check (core pairs, Runta's token saving on)"),
+      },
     },
-    failSafe(async ({ round, max_pairs, ...args }) => {
+    failSafe(async ({ round, max_pairs, token_saving, ...args }) => {
       const pg = playgroundOf(args);
       const plan = readPlan(pg);
       const state = readState(pg, plan);
-      const refused = refuseRound(state, plan, round);
-      if (refused) return text({ ok: false, error: refused, next: "Stop the rounds: write_report, then tell the user" }, true);
+      const refused = refuseRound(state, plan, round, token_saving);
+      if (refused) return text({ ok: false, error: refused, next: token_saving ? "Call round_status to see what is due" : "Stop the rounds: write_report, then tell the user" }, true);
       if (state.status === "running" && runnerAlive(state.runner_pid)) return text({ ok: false, error: `round ${state.rounds.at(-1)?.n} is still running`, next: "Wait with round_status" }, true);
       if (state.rounds.some((r) => r.n === round && r.commit)) return text({ ok: false, error: `round ${round} is already committed`, next: `Start round ${round + 1}` }, true);
       mkdirSync(stateDir(pg), { recursive: true });
       const logFile = join(stateDir(pg), `runner-round-${round}.log`);
       const out = openSync(logFile, "w");
-      const child = spawn(process.execPath, [aplPath(), "runner", "--repo", pg.repo, "--playground", pg.name, "--round", String(round), ...(max_pairs ? ["--max-pairs", String(max_pairs)] : [])], {
-        detached: true,
-        stdio: ["ignore", out, out],
-        env: process.env,
-      });
+      const child = spawn(
+        process.execPath,
+        [
+          aplPath(),
+          "runner",
+          "--repo",
+          pg.repo,
+          "--playground",
+          pg.name,
+          "--round",
+          String(round),
+          ...(max_pairs ? ["--max-pairs", String(max_pairs)] : []),
+          ...(token_saving ? ["--token-saving"] : []),
+        ],
+        {
+          detached: true,
+          stdio: ["ignore", out, out],
+          env: process.env,
+        },
+      );
       child.unref();
       await new Promise((r) => setTimeout(r, 3000));
       if (!runnerAlive(child.pid)) {
@@ -124,9 +144,11 @@ export function registerRoundTools(server: McpServer) {
         next:
           now.r.status === "running"
             ? "Call round_status again"
-            : stop
-              ? `The rounds are over (${stop.detail}). Start no more rounds and make no untested fixes: write_report, write AGENT_PLAYGROUND_REPORT.md from it, commit it, and tell the user the result.`
-              : "Read failures with get_result, fix them, then commit_round",
+            : stop && tokenSavingDue(now.s, plan)
+              ? `The rounds are over (${stop.detail}). Make no untested fixes. Run the token-saving check: start_round with round ${Math.max(...now.s.rounds.map((x) => x.n)) + 1} and token_saving: true, then round_status.`
+              : stop
+                ? `The rounds are over (${stop.detail}). Start no more rounds and make no untested fixes: write_report, write AGENT_PLAYGROUND_REPORT.md from it, commit it, and tell the user the result.`
+                : "Read failures with get_result, fix them, then commit_round",
       });
     }),
   );

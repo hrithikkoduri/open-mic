@@ -77,7 +77,7 @@ function overview() {
 function roundsTable() {
   return card(h("h2", {}, "Rounds"), h("table", {}, h("tr", {}, ["Round", "Status", "Passed", "Core", "Fresh", "Cost", "Commit"].map((x) => h("th", {}, x))),
     [...data.state.rounds].reverse().map((r) => h("tr", { class: "click", on: () => { tab = "Rounds"; open = r.n; render(); } },
-      h("td", {}, r.n), h("td", {}, r.status), h("td", {}, r.pairs.filter((p) => p.pass).length + " / " + r.pairs.length),
+      h("td", {}, r.n), h("td", {}, r.token_saving ? "token-saving check · " + r.status : r.status), h("td", {}, r.pairs.filter((p) => p.pass).length + " / " + r.pairs.length),
       h("td", {}, pct(r.core_pass_rate)), h("td", {}, pct(r.fresh_pass_rate)), h("td", {}, usd(r.usd)), h("td", { class: "muted" }, r.commit || "")))));
 }
 function plan() {
@@ -95,7 +95,7 @@ function rounds() {
   const r = data.state.rounds.find((x) => x.n === open) || data.state.rounds.at(-1);
   if (!r) return [card("No rounds yet.")];
   return [
-    h("div", { class: "picker" }, data.state.rounds.map((x) => h("button", { class: x.n === r.n ? "on" : "", on: () => { open = x.n; pairView = undefined; render(); } }, "Round " + x.n))),
+    h("div", { class: "picker" }, data.state.rounds.map((x) => h("button", { class: x.n === r.n ? "on" : "", on: () => { open = x.n; pairView = undefined; render(); } }, x.token_saving ? "Token-saving check" : "Round " + x.n))),
     pairView ? conversation() : undefined,
     card(h("table", {}, h("tr", {}, ["Task", "Persona", "Kind", "Verdict", "Blame", "Reason", "Cost"].map((x) => h("th", {}, x))),
       r.pairs.map((p) => h("tr", { class: "click", on: () => showPair(r.n, p) },
