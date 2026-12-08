@@ -1,6 +1,13 @@
 // Read a secret from the terminal without echoing it. When stdin isn't a terminal (a pipe), read one line.
 import { createInterface } from "node:readline";
 
+/** Terminals wrap pasted text in "bracketed paste" markers (ESC[200~ … ESC[201~); keep only the text. */
+export const cleanPasted = (value: string) =>
+  value
+    .replace(/\x1b\[20[01]~/g, "")
+    .replace(/[\x00-\x1f\x7f]/g, "")
+    .trim();
+
 export function readHidden(prompt: string): Promise<string> {
   const input = process.stdin;
   if (!input.isTTY) {
@@ -8,7 +15,7 @@ export function readHidden(prompt: string): Promise<string> {
       const rl = createInterface({ input });
       rl.once("line", (line) => {
         rl.close();
-        resolve(line.trim());
+        resolve(cleanPasted(line));
       });
     });
   }
@@ -22,7 +29,7 @@ export function readHidden(prompt: string): Promise<string> {
       for (const ch of chunk) {
         if (ch === "\r" || ch === "\n") {
           done();
-          return resolve(value.trim());
+          return resolve(cleanPasted(value));
         }
         if (ch === "\u0003") {
           done();

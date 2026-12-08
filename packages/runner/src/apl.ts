@@ -22,10 +22,24 @@ async function login() {
   console.log(ok(`Signed in to Runta · ${runtimes.length} computer${runtimes.length === 1 ? "" : "s"} in your account`));
 }
 
+/** Ask the provider whether the key works before storing it (one cheap, free call: list models). */
+async function testKey(provider: string, key: string): Promise<string | undefined> {
+  const res =
+    provider === "openai"
+      ? await fetch("https://api.openai.com/v1/models", { headers: { authorization: `Bearer ${key}` } })
+      : await fetch("https://api.anthropic.com/v1/models", { headers: { "x-api-key": key, "anthropic-version": "2023-06-01" } });
+  if (res.ok) return undefined;
+  const body = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
+  return `${provider} rejected this key (${res.status}): ${body.error?.message ?? res.statusText}`;
+}
+
 async function keySet(provider: string | undefined) {
   if (!provider || !PROVIDERS.includes(provider)) throw new Error(`usage: apl key set <${PROVIDERS.join("|")}>`);
   const value = await readHidden(`${provider} API key (not shown): `);
   if (!value) throw new Error("no key entered");
+  const problem = await testKey(provider, value);
+  if (problem) throw new Error(`${problem}. Nothing was saved.`);
+  console.log(ok(`${provider} accepted the key`));
   const secret = await account().runta.secrets.set(keySecretName(provider), value);
   console.log(ok(`Saved as Runta secret "${secret.displayName}"`));
   console.log("  It never goes inside the agent computer; Runta's gateway swaps it in.");
