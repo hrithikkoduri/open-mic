@@ -376,7 +376,9 @@ on the right: click it and press Enter", never "your own terminal", and keeps it
 Now shows only what matters now: a step tracker (Audit, Plan, Keys, Agent computer, Rounds, PR), the user's move
 as a card (amber when it's theirs, with the command; grey while Claude Code works), and at most a progress bar and one
 number. `?` opens details (where Claude Code runs, the link, the last round's failures), `l` opens the link, Enter
-runs the move's `apl` command in the panel, zoomed to the whole window for its screen, and `c` moves Claude Code to the
+(or a click) opens the move in place, under its line, while Claude Code's pane stays as it is: signing in or a key
+shows what it's for, where to make it and how it's kept, takes the key hidden, checks it with its provider (the same
+checks as `apl login` and `apl keys`, in `key-flows.ts`), saves it, and closes (`panel-form.ts`). `c` moves Claude Code to the
 playground computer (`apl connect --in-window` in the left pane, the inner tmux bar hidden). The panel works its view
 out from facts (`window-view.ts`, pure and tested): the repo's files every second, Runta every 15 to 30 seconds, and,
 once the playground computer exists, the live state its progress page serves, every 3 seconds.

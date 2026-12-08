@@ -1,6 +1,8 @@
 // The apl panel's states, drawn by the real renderers at a realistic width, for looking at without a live run:
 // FORCE_COLOR=1 npx tsx probes/panel-mock.ts > frames.ansi   (frames separated by form feeds)
+import { loginStep } from "../packages/runner/src/key-flows.ts";
 import { renderTop } from "../packages/runner/src/panel.ts";
+import { newForm, renderForm, type Form } from "../packages/runner/src/panel-form.ts";
 import { auditTab, planTab, roundsTab, tabBar, type Tab } from "../packages/runner/src/panel-tabs.ts";
 import { conversationView } from "../packages/runner/src/panel-views.ts";
 import { windowView, type WindowFacts } from "../packages/runner/src/window-view.ts";
@@ -26,9 +28,29 @@ const audit =
   "# Agent audit\n\n- **Secrets:** none found.\n- **Outside hosts:** 0 besides OpenAI.\n- **Token waste:** 0 of 10 tools return a kind Runta trims.\n\n## Risks\n1. `cancel_flight` cancels with no confirmation (`tools.py:342`).\n2. Users can get the wrong booking (`demo_data.py:85`).";
 const base: WindowFacts = { playground: "safe-changes", auditDone: true, planWritten: true, configWritten: true, where: "your laptop" };
 
-function frame(facts: WindowFacts, tab: Tab, body: string[]): string {
-  return [...renderTop(windowView(facts), W).lines, ...tabBar(tab, W).lines, ...body].join("\n");
+function frame(facts: WindowFacts, tab: Tab, body: string[], form?: Form, width = W): string {
+  const view = windowView(facts);
+  const opened = form && { command: form.command, ...renderForm(form, width - 10, 0, view.todo.length > 1) };
+  return [...renderTop(view, width, opened).lines, ...tabBar(tab, width).lines, ...body].join("\n");
 }
+const keyStep = {
+  ...loginStep(),
+  title: "api.parasail.io API key",
+  input: "api.parasail.io API key",
+  about: "Your agent calls api.parasail.io with it (it reads the key from PARASAIL_API_KEY). The simulated users, the judge and the fake services use it too.",
+  page: "https://platform.parasail.io/keys",
+  steps: [
+    { label: "Create a key", detail: "platform.parasail.io/keys", link: "https://platform.parasail.io/keys" },
+    { label: "Paste it below", detail: "It stays hidden. api.parasail.io checks it and that deepseek-v4.1 is there, then it's saved to Runta." },
+  ],
+  kept: [
+    "Not on this computer: it goes from here to api.parasail.io (to check it) and to Runta over HTTPS, and is never written to disk.",
+    "In your Runta account as a secret, which Runta never shows again (only a short redacted preview).",
+    "Never inside your agent's computer: the agent sees a placeholder, and Runta's gateway adds the real key to requests to api.parasail.io.",
+    "To revoke it, delete it at https://platform.parasail.io/keys.",
+  ],
+};
+const signedOut = { ...base, signedIn: false, missingKeys: ["parasail"] };
 
 const running: WindowFacts = {
   ...base,
@@ -63,7 +85,15 @@ const running: WindowFacts = {
   },
 };
 
+const typing = { ...newForm("apl keys", [keyStep]), value: "x".repeat(28), error: "api.parasail.io refused the key (401 Unauthorized). Copy the whole key from platform.parasail.io/keys." };
+const finished = { ...newForm("apl login", [loginStep()]), at: 1, done: ["Signed in to Runta · 0 computers in your account"], closesAt: 1 };
+const formFrames = [
+  frame(signedOut, "Plan", planTab(plan, {}, 84, 0).lines, newForm("apl login", [loginStep()]), 84),
+  frame({ ...signedOut, signedIn: true }, "Plan", planTab(plan, {}, 84, 0).lines, typing, 84),
+  frame({ ...signedOut, signedIn: true }, "Plan", planTab(plan, {}, 84, 0).lines, finished, 84),
+];
 const frames = [
+  ...formFrames,
   frame({ ...base, planWritten: false, configWritten: false, playground: undefined }, "Audit", auditTab(audit, W)),
   frame({ ...base, signedIn: false }, "Plan", planTab(plan, {}, W, 1).lines),
   frame({ ...base, signedIn: true, missingKeys: ["openai"] }, "Plan", planTab(plan, {}, W, 0).lines),
