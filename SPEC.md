@@ -50,8 +50,9 @@ real services, with real keys, while watching the bill. Clean test prompts
 pass. The failures come from real people: vague asks, changed minds, pushback,
 and questions the agent forgets to ask.
 
-**What they want to say:** "Make sure it books meetings without stopping to
-ask twice, and cut its token use", and come back to a PR.
+**What they want to say:** "Test my agent in agent playground: make sure it books meetings without stopping to
+ask twice, and cut its token use", and come back to a PR. The words "agent playground" are the cue: the skill and
+the MCP instructions both tell Claude Code to call `start_playground` when it hears them. No slash command.
 
 ## 2. The journey
 
@@ -151,8 +152,8 @@ port) need the user's yes.
 ### 5.1 MCP server (`packages/mcp`)
 
 Installed with one command: `claude mcp add agent-playground -- npx agent-playground-mcp`.
-It ships an `instructions` text and a prompt (`/mcp__agent-playground__start`)
-that walks Claude Code through the journey.
+It ships an `instructions` text that sends Claude Code to `start_playground` when the user says "agent playground";
+that tool names the playground and returns the guide for the journey (`packages/mcp/src/planning-guide.ts`).
 
 | Tool | Needs Runta | What it does |
 |---|---|---|
@@ -266,7 +267,7 @@ The design gets a mock for approval before it's built.
 
 ### 5.6.1 Planning from the agent's own data
 
-Claude Code writes tasks from what the agent can actually see (the `start` prompt, \`packages/mcp/src/planning-guide.ts\`). An agent's data lives in its own code (demo data: read it), an outside service (the fake service's facts), or its own database (the task's \`prepare\` command loads it). A task must never ask for something that is already true. Found in M4: the airline agent's data already had LL0EZ6 in seat 23A, so "change LL0EZ6 to 23A" could not pass.
+Claude Code writes tasks from what the agent can actually see (the guide `start_playground` returns, \`packages/mcp/src/planning-guide.ts\`). An agent's data lives in its own code (demo data: read it), an outside service (the fake service's facts), or its own database (the task's \`prepare\` command loads it). A task must never ask for something that is already true. Found in M4: the airline agent's data already had LL0EZ6 in seat 23A, so "change LL0EZ6 to 23A" could not pass.
 
 ### 5.7 Audit (no signup)
 

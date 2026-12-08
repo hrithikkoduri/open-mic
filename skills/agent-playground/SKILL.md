@@ -1,14 +1,16 @@
 ---
 name: agent-playground
-description: Test, debug and fix an AI agent with Agent Playground (the agent-playground MCP on Runta). Use when writing agent-playground.yaml, an adapter, or a playground plan (.agent-playground/<playground>/plan.yaml); when setup_agent_computer, try_pair or run_pair fails; when reading a pair's verdict to decide what to fix; or when running test-and-fix rounds.
+description: Test, debug and fix an AI agent with Agent Playground (the agent-playground MCP on Runta). Use whenever the user says "agent playground" (for example "test my agent in agent playground: it must never change the wrong booking"); start with the start_playground tool. Also use when writing agent-playground.yaml, an adapter, or a playground plan (.agent-playground/<playground>/plan.yaml); when setup_agent_computer, try_pair or run_pair fails; when reading a pair's verdict to decide what to fix; or when running test-and-fix rounds.
 ---
 
 # Agent Playground
 
 The user's agent runs on its own locked-down Runta computer (the **agent computer**). A **simulated user** (a
 cheap LLM playing a persona) talks to it through an **adapter**; a **judge** grades each conversation. You read the
-agent, write the config, adapter and plan, run pairs, read what failed, fix it, and run again. Start with the
-`start` prompt (`/mcp__agent-playground__start`); this skill covers what tends to go wrong.
+agent, write the config, adapter and plan, run pairs, read what failed, fix it, and run again. When the user says
+"agent playground", call `start_playground` with a short name for the goal (like `wrong-booking`) and follow the guide
+it returns. A repo can have several playgrounds, one per goal; pass `playground` to the tools when it has more than
+one. This skill covers what tends to go wrong.
 
 ## The loop: every failure comes back to you, so fix and rerun
 
