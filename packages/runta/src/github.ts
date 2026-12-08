@@ -45,7 +45,15 @@ export async function runtaGithubRepo({ rest }: Account, repo: GithubRepo): Prom
     const q = new URLSearchParams({ page_size: "100", ...(page && { page_token: page }) });
     const { data } = await rest.api<{ data: { repositories: RuntaGithubRepo[]; next_page_token?: string | null } }>("GET", `/v2/github/repositories?${q}`);
     const found = data.repositories.find((r) => r.owner.toLowerCase() === repo.owner.toLowerCase() && r.name.toLowerCase() === repo.name.toLowerCase());
-    if (found) return found;
+    // The list can outlive the access: after the user uninstalled Runta's GitHub app it still listed the repo, while
+    // reading the repo's branches returned 404 (2026-12-08). Only a repo Runta can read counts as connected.
+    if (found)
+      return (await rest.api("GET", `/v2/github/repositories/${found.id}/branches`).then(
+        () => true,
+        () => false,
+      ))
+        ? found
+        : undefined;
     page = data.next_page_token;
   } while (page);
   return undefined;
