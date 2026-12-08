@@ -38,25 +38,30 @@ function sshKey(env: NodeJS.ProcessEnv): string {
 }
 
 /** tmux -A: attach to the playground's session if it is there, or start it with Claude Code in it. */
-function open(entry: PlaygroundEntry) {
+function open(entry: PlaygroundEntry, inWindow = false) {
   const env = { ...process.env, RUNTA_TOKEN: loadRuntaToken() };
   const key = sshKey(env);
   console.log(ok(`Opening Claude Code for ${bold(entry.playground)} (${entry.repo_slug}). First time there: type /login to sign in.`));
   console.log(dim("  Leave it running: Ctrl-b then d. Come back: apl connect."));
-  const r = spawnSync("runta", ["ssh", entry.runtime_id, "--identity", key, "--", "-t", `bash -lc 'tmux new-session -A -s ${TMUX_SESSION} ${CLAUDE_LAUNCH}'`], { env, stdio: "inherit" });
+  const r = spawnSync(
+    "runta",
+    ["ssh", entry.runtime_id, "--identity", key, "--", "-t", `bash -lc 'tmux new-session -A -s ${TMUX_SESSION} ${CLAUDE_LAUNCH} \\; set status ${inWindow ? "off" : "on"}'`],
+    { env, stdio: "inherit" },
+  );
   process.exitCode = r.status ?? 1;
 }
 
-export async function connect(name: string | undefined) {
+/** inWindow: opened in the apl window's left pane, whose header already says where Claude Code is, so the playground computer's own tmux bar is hidden. */
+export async function connect(name: string | undefined, inWindow = false) {
   const entries = await listPlaygroundEntries(account());
   if (!entries.length) throw new Error(NONE);
   const here = hereHash();
   let matches = name ? entries.filter((e) => e.playground === name) : entries;
   if (name && !matches.length) throw new Error(`no playground named ${name}. apl list shows them all`);
   if (name && matches.length > 1 && matches.some((e) => e.repo_hash === here)) matches = matches.filter((e) => e.repo_hash === here);
-  if (matches.length === 1) return open(matches[0]);
+  if (matches.length === 1) return open(matches[0], inWindow);
   if (!interactive()) throw new Error(`${matches.length} playgrounds match: run apl connect <name> (apl list shows them)`);
-  open(await pickPlayground(matches, here, "Connect to which playground?"));
+  open(await pickPlayground(matches, here, "Connect to which playground?"), inWindow);
 }
 
 export async function list() {

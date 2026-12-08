@@ -1,4 +1,5 @@
 // apl: the user's terminal entry point (SPEC §5.4, §7). Secrets are typed here, hidden, never in chat.
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -10,7 +11,9 @@ import { claudeCodeProblem, claudeInstalled, installPlugin } from "./claude-setu
 import { connect, list } from "./connect.ts";
 import { keysCommand } from "./keys-command.ts";
 import { askForKey, RUNTA_DASHBOARD, runtaScreen } from "./onboarding.ts";
+import { panelApp } from "./panel-app.ts";
 import { runRound } from "./round.ts";
+import { openWindow } from "./window.ts";
 import { bad, bold, link as linkText, next, ok, optional, spin, table, tilde } from "./style.ts";
 
 const commands: Record<string, string> = {
@@ -23,9 +26,15 @@ const commands: Record<string, string> = {
   "link [playground]": "print a playground's progress page link (it holds the secret token)",
 };
 // Run by Agent Playground itself, never by you, so they stay out of the help:
+//   apl panel --repo <dir>   the live panel in the window's right pane
 //   apl runner --repo <dir> --playground <name> --round <n> [--max-pairs <k>] [--token-saving]   one round (start_round launches it)
 //   apl progress-page --repo <dir> --playground <name> [--port <n>]   the progress page (setup runs it on the playground computer)
-const usage = ["usage: apl <command>", "", ...Object.entries(commands).map(([c, d]) => `  ${c.padEnd(22)} ${d}`)].join("\n");
+const usage = [
+  "usage: apl            in your agent's repo: the Agent Playground window (Claude Code beside a live panel)",
+  "       apl <command>",
+  "",
+  ...Object.entries(commands).map(([c, d]) => `  ${c.padEnd(22)} ${d}`),
+].join("\n");
 
 async function login() {
   console.log(runtaScreen(tilde(credentialsPath())));
@@ -158,18 +167,29 @@ async function progressPage() {
   console.log(`progress page for ${values.playground} on port ${server.port}`);
 }
 
-const [command, sub, arg] = process.argv.slice(2);
+/** The repo apl runs in (git's top folder), or undefined outside one. */
+function gitRoot(): string | undefined {
+  try {
+    return execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  } catch {
+    return undefined;
+  }
+}
+
+const [command, sub] = process.argv.slice(2);
 try {
   if (command === "login") await login();
   else if (command === "status") await status();
   else if (command === "setup") await setup();
   else if (command === "runner") await runner();
-  else if (command === "connect") await connect(sub);
+  else if (command === "connect") await connect(sub?.startsWith("--") ? undefined : sub, process.argv.includes("--in-window"));
   else if (command === "list") await list();
   else if (command === "link") await link(sub);
   else if (command === "progress-page") await progressPage();
   else if (command === "keys") await keysCommand(process.argv.slice(3));
-  else if (!command) console.log(usage);
+  else if (command === "panel") await panelApp(parseArgs({ args: process.argv.slice(3), options: { repo: { type: "string" } } }).values.repo ?? process.cwd());
+  else if (!command && gitRoot() && process.stdout.isTTY) await openWindow(gitRoot()!);
+  else if (!command || command === "help") console.log(command ? usage : `${usage}\n\n  Run ${bold("apl")} in your agent's repo to open the Agent Playground window.`);
   else {
     console.error(`apl ${command}: not built yet\n\n${usage}`);
     process.exitCode = 1;
