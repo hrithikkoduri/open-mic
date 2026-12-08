@@ -1,12 +1,10 @@
 // apl: the user's terminal entry point (SPEC §5.4, §7). Secrets are typed here, hidden, never in chat.
-import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, realpathSync } from "node:fs";
-import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { resolvePlayground } from "@agent-playground/core";
 import { account, credentialsPath, findAgentComputer, harnessLink, keySecretName, keyStatus, readAgentConfig, readPlan, readPrices, saveRuntaToken } from "@agent-playground/runta";
 import { Runta } from "@runta/runta-sdk";
+import { claudeCodeProblem, claudeInstalled, installPlugin } from "./claude-setup.ts";
 import { connect, list } from "./connect.ts";
 import { readHidden } from "./hidden-input.ts";
 import { runRound } from "./round.ts";
@@ -59,7 +57,17 @@ async function keySet(provider: string | undefined) {
 }
 
 async function status() {
-  const acct = account(); // throws "run apl login" when there's no token
+  const problem = await claudeCodeProblem(packageRoot());
+  const claudeRow: [string, string, string] = problem ? ["Claude Code", bad("not ready"), `${problem}: run apl setup`] : ["Claude Code", ok("ready"), "Agent Playground plugin on, tools answer"];
+  let acct;
+  try {
+    acct = account();
+  } catch {
+    console.log(`\n  ${bold("Agent Playground")}\n`);
+    console.log(table([claudeRow, ["Runta", bad("not signed in"), "run: apl login"]]));
+    console.log("");
+    return;
+  }
   const runtimes = await acct.runta.runtimes.list(); // fails on a bad or revoked token
   const keys = await keyStatus(acct, PROVIDERS);
   const tokenFrom = process.env.RUNTA_TOKEN ? "from RUNTA_TOKEN" : tilde(credentialsPath());
@@ -73,6 +81,7 @@ async function status() {
   console.log(`\n  ${bold("Agent Playground")}\n`);
   console.log(
     table([
+      claudeRow,
       ["Runta", ok("signed in"), `${runtimes.length} computer${runtimes.length === 1 ? "" : "s"} · token ${tokenFrom}`],
       keyRow("openai", "OpenAI key", true),
       keyRow("anthropic", "Anthropic key", false),
@@ -81,60 +90,28 @@ async function status() {
   console.log("");
 }
 
-/**
- * This node by a name that survives upgrades: `node` on PATH when it is this same program (Homebrew's
- * /opt/homebrew/bin/node, not /opt/homebrew/Cellar/node/<version>/bin/node, which an upgrade deletes).
- */
-function stableNode(): string {
-  try {
-    const onPath = execFileSync("sh", ["-c", "command -v node"], { encoding: "utf8" }).trim();
-    if (onPath && realpathSync(onPath) === realpathSync(process.execPath)) return onPath;
-  } catch {
-    // no node on PATH: fall back to this one
-  }
-  return process.execPath;
-}
+/** The installed package: dist/apl.mjs's parent, which is also the Claude Code plugin. */
+const packageRoot = () => fileURLToPath(new URL("../", import.meta.url));
 
-/**
- * Plugs Agent Playground into Claude Code: our MCP server (user scope, so every repo sees it) and the skill.
- * The MCP command is absolute (this node, this install's apl-mcp.mjs) because the Claude desktop app may not
- * have your shell's PATH. Safe to run again: after an upgrade it points the MCP at the new files.
- */
+/** Adds Agent Playground to Claude Code as a plugin (the MCP server and the skill), then checks Claude Code has it. Safe to run again after an upgrade. */
 async function setup() {
-  const mcp = fileURLToPath(new URL("./apl-mcp.mjs", import.meta.url));
-  const skill = fileURLToPath(new URL("../skills/agent-playground/SKILL.md", import.meta.url));
-  for (const f of [mcp, skill]) if (!existsSync(f)) throw new Error(`${f} is missing: apl setup runs from an installed or built apl (npm run build)`);
-
-  const add = ["mcp", "add", "-s", "user", "agent-playground", "--", stableNode(), mcp];
-  try {
-    execFileSync("claude", ["--version"], { stdio: "ignore" });
-  } catch {
+  if (!claudeInstalled()) {
     console.log(bad("Agent Playground runs inside Claude Code, and it isn't installed here (no claude command)."));
     console.log(`  Install it from ${bold("https://claude.com/claude-code")}, then run ${bold("apl setup")} again.\n`);
     process.exitCode = 1;
     return;
   }
-  try {
-    execFileSync("claude", ["mcp", "remove", "-s", "user", "agent-playground"], { stdio: "ignore" });
-  } catch {
-    // not added yet
-  }
-  try {
-    execFileSync("claude", add, { stdio: ["ignore", "ignore", "pipe"] });
-  } catch (err) {
-    console.log(bad(`Claude Code couldn't add the MCP server: ${String((err as { stderr?: Buffer }).stderr ?? err).trim()}`));
-    console.log(`  Add it yourself:\n  claude ${add.map((a) => (a.includes(" ") ? JSON.stringify(a) : a)).join(" ")}\n`);
+  installPlugin(packageRoot());
+  const problem = await claudeCodeProblem(packageRoot());
+  if (problem) {
+    console.log(bad(`Installed, but the check failed: ${problem}.`));
+    console.log(`  Run ${bold("apl setup")} again; if it fails the same way, that line is the error to report.\n`);
     process.exitCode = 1;
     return;
   }
-  console.log(ok("Added Agent Playground to Claude Code (available in every folder you open Claude Code in)"));
-
-  const dir = `${homedir()}/.claude/skills/agent-playground`;
-  mkdirSync(dir, { recursive: true });
-  copyFileSync(skill, `${dir}/SKILL.md`);
-  console.log(ok(`Installed the Agent Playground skill to ${tilde(dir)}/SKILL.md`));
-  console.log(`\n  Open Claude Code in your agent's repo and say ${bold('"audit my agent in agent playground"')} (no account needed)`);
-  console.log(`  or ${bold('"test my agent in agent playground"')} (needs ${bold("apl login")} first).\n`);
+  console.log(ok("Added Agent Playground to Claude Code, and checked it: the plugin is on and its tools answer"));
+  console.log(`\n  Start a new Claude Code session in your agent's repo (terminal or desktop app) and say`);
+  console.log(`  ${bold('"audit my agent in agent playground"')} (no account needed) or ${bold('"test my agent in agent playground"')}.\n`);
 }
 
 /** One round in this process; start_round launches it in the background and round_status reads its progress. */
