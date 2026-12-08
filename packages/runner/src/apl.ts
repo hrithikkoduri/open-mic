@@ -1,4 +1,8 @@
 // apl: the user's terminal entry point (SPEC §5.4, §7). Secrets are typed here, hidden, never in chat.
+import { execFileSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, realpathSync } from "node:fs";
+import { homedir } from "node:os";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { resolvePlayground } from "@agent-playground/core";
 import { account, credentialsPath, findAgentComputer, harnessLink, keySecretName, keyStatus, readAgentConfig, readPlan, readPrices, saveRuntaToken } from "@agent-playground/runta";
@@ -77,20 +81,30 @@ async function status() {
 }
 
 /**
+ * This node by a name that survives upgrades: `node` on PATH when it is this same program (Homebrew's
+ * /opt/homebrew/bin/node, not /opt/homebrew/Cellar/node/<version>/bin/node, which an upgrade deletes).
+ */
+function stableNode(): string {
+  try {
+    const onPath = execFileSync("sh", ["-c", "command -v node"], { encoding: "utf8" }).trim();
+    if (onPath && realpathSync(onPath) === realpathSync(process.execPath)) return onPath;
+  } catch {
+    // no node on PATH: fall back to this one
+  }
+  return process.execPath;
+}
+
+/**
  * Plugs Agent Playground into Claude Code: our MCP server (user scope, so every repo sees it) and the skill.
  * The MCP command is absolute (this node, this install's apl-mcp.mjs) because the Claude desktop app may not
  * have your shell's PATH. Safe to run again: after an upgrade it points the MCP at the new files.
  */
 async function setup() {
-  const { copyFileSync, mkdirSync, existsSync } = await import("node:fs");
-  const { homedir } = await import("node:os");
-  const { execFileSync } = await import("node:child_process");
-  const { fileURLToPath } = await import("node:url");
   const mcp = fileURLToPath(new URL("./apl-mcp.mjs", import.meta.url));
   const skill = fileURLToPath(new URL("../skills/agent-playground/SKILL.md", import.meta.url));
   for (const f of [mcp, skill]) if (!existsSync(f)) throw new Error(`${f} is missing: apl setup runs from an installed or built apl (npm run build)`);
 
-  const add = ["mcp", "add", "-s", "user", "agent-playground", "--", process.execPath, mcp];
+  const add = ["mcp", "add", "-s", "user", "agent-playground", "--", stableNode(), mcp];
   try {
     execFileSync("claude", ["mcp", "remove", "-s", "user", "agent-playground"], { stdio: "ignore" });
   } catch {
