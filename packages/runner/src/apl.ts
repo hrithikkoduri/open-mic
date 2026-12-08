@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { resolvePlayground } from "@agent-playground/core";
 import { keySecretName } from "@agent-playground/core";
-import { account, credentialsPath, endpointsFor, findAgentComputer, harnessLink, keyStatus, readAgentConfig, readPlan, readPrices, saveRuntaToken } from "@agent-playground/runta";
+import { account, credentialsPath, endpointsFor, findAgentComputer, pinnedAgentComputer, harnessLink, keyStatus, readAgentConfig, readPlan, readPrices, saveRuntaToken } from "@agent-playground/runta";
 import { Runta } from "@runta/runta-sdk";
 import { claudeCodeProblem, claudeInstalled, installPlugin } from "./claude-setup.ts";
 import { connect, list } from "./connect.ts";
@@ -56,8 +56,12 @@ async function status() {
     console.log("");
     return;
   }
-  const runtimes = await acct.runta.runtimes.list(); // fails on a bad or revoked token
   const tokenFrom = process.env.RUNTA_TOKEN ? "from RUNTA_TOKEN" : tilde(credentialsPath());
+  // On the playground computer the Runta key reaches only its agent computer, so there is no computer list to read.
+  const pinned = pinnedAgentComputer();
+  const runtaRow: [string, string, string] = pinned
+    ? ["Runta", ok("playground computer"), `this computer's key reaches only ${pinned.name}`]
+    : await acct.runta.runtimes.list().then((rs): [string, string, string] => ["Runta", ok("signed in"), `${rs.length} computer${rs.length === 1 ? "" : "s"} · token ${tokenFrom}`]); // fails on a bad or revoked token
   let keyRows: Array<[string, string, string]> = [["LLM keys", optional("—"), "run apl status in your agent's repo to see them"]];
   if (existsSync("agent-playground.yaml")) {
     let pg;
@@ -74,7 +78,7 @@ async function status() {
     keyRows = endpoints.map((e) => [`${e.name} key`, keys[e.name] ? ok("stored") : bad("missing"), keys[e.name] ? `Runta secret ${keySecretName(e.name)}` : "run: apl keys"]);
   }
   console.log(`\n  ${bold(`Agent Playground ${version()}`)}\n`);
-  console.log(table([claudeRow, ["Runta", ok("signed in"), `${runtimes.length} computer${runtimes.length === 1 ? "" : "s"} · token ${tokenFrom}`], ...keyRows]));
+  console.log(table([claudeRow, runtaRow, ...keyRows]));
   console.log("");
 }
 
