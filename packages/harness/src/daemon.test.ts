@@ -45,7 +45,7 @@ describe("apl-harness command", () => {
     writeFileSync(join(repo, "agent-playground.yaml"), `adapter: node ${echo}\nllm:\n  - { provider: openai, host: api.openai.com, env: OPENAI_API_KEY }\n`);
     const sock = `/tmp/apl-cli-${process.pid}.sock`;
     const cli = fileURLToPath(new URL("./cli.ts", import.meta.url));
-    const server = execFile("npx", ["tsx", cli, "serve", "--repo", repo, "--socket", sock, "--fake-port", "0"]);
+    const server = execFile("npx", ["tsx", cli, "serve", "--repo", repo, "--playground", "pg", "--socket", sock, "--fake-port", "0"]);
     try {
       const run = promisify(execFile);
       let health = "";

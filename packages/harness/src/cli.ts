@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // apl-harness: run on the agent computer through Runta exec.
-//   apl-harness serve --repo <dir> [--socket <path>] [--fake-port 7071]   start the harness and fake service
+//   apl-harness serve --repo <dir> --playground <name> [--socket <path>] [--fake-port 7071]   start the harness and fake service
 //   apl-harness <health|start|send|stop> ['<json>']     one request; prints the JSON reply
 //   apl-harness llm-proxy --config <file>               the token-counting proxy for the agent's LLM hosts
 import { parseArgs } from "node:util";
@@ -12,14 +12,20 @@ import { serve } from "./serve.ts";
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
-  options: { repo: { type: "string" }, socket: { type: "string", default: DEFAULT_SOCKET }, "fake-port": { type: "string", default: "7071" }, config: { type: "string" } },
+  options: {
+    repo: { type: "string" },
+    playground: { type: "string" },
+    socket: { type: "string", default: DEFAULT_SOCKET },
+    "fake-port": { type: "string", default: "7071" },
+    config: { type: "string" },
+  },
 });
 const [op, json] = positionals;
 const socketPath = values.socket!;
 
 if (op === "serve") {
-  if (!values.repo) throw new Error("serve needs --repo <dir>");
-  const harness = await serve({ repoDir: values.repo, socketPath, fakePort: Number(values["fake-port"]) });
+  if (!values.repo || !values.playground) throw new Error("serve needs --repo <dir> --playground <name>");
+  const harness = await serve({ repoDir: values.repo, playground: values.playground, socketPath, fakePort: Number(values["fake-port"]) });
   console.log(`harness listening on ${socketPath}; fake service on 127.0.0.1:${values["fake-port"]}`);
   for (const signal of ["SIGTERM", "SIGINT"] as const) process.on(signal, () => void harness.close().then(() => process.exit(0)));
 } else if (op === "llm-proxy") {
@@ -35,6 +41,6 @@ if (op === "serve") {
   console.log(JSON.stringify(response));
   process.exitCode = response.ok ? 0 : 1;
 } else {
-  console.error("usage: apl-harness serve --repo <dir> [--socket <path>] | apl-harness <health|start|send|stop> ['<json>']");
+  console.error("usage: apl-harness serve --repo <dir> --playground <name> [--socket <path>] | apl-harness <health|start|send|stop> ['<json>']");
   process.exitCode = 2;
 }
