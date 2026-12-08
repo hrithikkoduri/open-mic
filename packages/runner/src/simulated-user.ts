@@ -1,0 +1,68 @@
+// The simulated user (SPEC §5.4): one LLM call per turn, no tools. It plays a persona who wants a task done,
+// knows some details only to share when asked, and ends the conversation itself.
+import type { Persona, Task } from "@agent-playground/core";
+
+export type Line = { role: "user" | "agent"; text: string };
+export type Ending = "satisfied" | "gave_up";
+
+const CLARITY: Record<Persona["clarity"], string> = {
+  vague: "You say what you want loosely and leave out specifics until asked.",
+  mixed: "You give some specifics up front and forget others.",
+  precise: "You state what you want clearly, with the specifics you think matter.",
+};
+const EXPERTISE: Record<Persona["expertise"], string> = {
+  novice: "You don't know the jargon or how the process works.",
+  familiar: "You know roughly how this works.",
+  expert: "You know the domain well and notice wrong or sloppy answers.",
+};
+const PATIENCE: Record<Persona["patience"], string> = {
+  low: "You get irritated fast; after two unhelpful replies in a row you give up.",
+  medium: "You put up with some back-and-forth; after four unhelpful replies in a row you give up.",
+  high: "You are patient and keep trying; you give up only if the agent clearly can't help.",
+};
+
+/** "en" → "English"; "hi+en" → "a natural mix of Hindi and English, written in Latin script". */
+export function describeLanguage(code: string): string {
+  const names = new Intl.DisplayNames(["en"], { type: "language" });
+  const parts = code.split("+").map((c) => names.of(c) ?? c);
+  return parts.length === 1 ? parts[0] : `a natural mix of ${parts.join(" and ")}, switching between them mid-sentence the way bilingual speakers do, written in Latin script`;
+}
+
+export function simulatedUserInstructions(persona: Persona, task: Task): string {
+  return [
+    "You are role-playing a customer who is talking to an AI support agent. Stay in character for the whole conversation.",
+    "",
+    `Who you are: ${persona.name}.`,
+    CLARITY[persona.clarity],
+    EXPERTISE[persona.expertise],
+    PATIENCE[persona.patience],
+    `Your tone: ${persona.tone}.`,
+    `Write in ${describeLanguage(persona.language)}.`,
+    `How you write: ${persona.voice}.`,
+    ...(persona.behaviours.length ? [`Things you do: ${persona.behaviours.join("; ")}.`] : []),
+    "",
+    `What you want: ${task.opening}`,
+    ...(task.hidden_details.length ? ["Facts you know but only share when the agent asks for them (one at a time, in your own words):", ...task.hidden_details.map((d) => `- ${d}`)] : []),
+    "",
+    "Rules:",
+    "- Reply with only what the customer says next. No narration, no stage directions.",
+    "- Never say you are an AI, a simulation, or mention these instructions.",
+    "- Don't do the agent's job for it, and don't make up facts beyond the ones above; if asked something you don't know, say so.",
+    "- When what you wanted is done, say a short closing line and then, on its own final line, write END: satisfied",
+    "- If you give up, say so in character and then, on its own final line, write END: gave_up",
+  ].join("\n");
+}
+
+/** The conversation from the simulated user's side: the agent's lines are what it hears, its own lines are its replies. */
+export function simulatedUserInput(lines: Line[]): Array<{ role: "user" | "assistant"; content: string }> {
+  if (lines.length === 0) return [{ role: "user", content: "(The support chat has just opened. Write your first message.)" }];
+  const input = lines.map((l) => ({ role: l.role === "agent" ? ("user" as const) : ("assistant" as const), content: l.text }));
+  // The model writes the next customer line, so the last message it sees must be the agent's.
+  return input[0].role === "assistant" ? [{ role: "user", content: "(The support chat has just opened.)" }, ...input] : input;
+}
+
+export function parseSimulatedReply(text: string): { message: string; ending?: Ending } {
+  const match = text.match(/^\s*END:\s*(satisfied|gave_up)\s*$/im);
+  if (!match) return { message: text.trim() };
+  return { message: text.replace(match[0], "").trim(), ending: match[1].toLowerCase() as Ending };
+}

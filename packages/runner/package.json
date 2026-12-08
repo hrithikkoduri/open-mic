@@ -9,5 +9,8 @@
     "@agent-playground/core": "*",
     "@agent-playground/runta": "*",
     "@runta/runta-sdk": "^0.2.0"
+  },
+  "exports": {
+    ".": "./src/index.ts"
   }
 }

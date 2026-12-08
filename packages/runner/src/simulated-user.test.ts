@@ -1,0 +1,76 @@
+import { Persona, Task } from "@agent-playground/core";
+import { describe, expect, it } from "vitest";
+import { describeLanguage, parseSimulatedReply, simulatedUserInput, simulatedUserInstructions } from "./simulated-user.ts";
+
+const persona = Persona.parse({
+  id: "angry-hinglish",
+  name: "Angry traveller",
+  clarity: "vague",
+  expertise: "novice",
+  patience: "low",
+  tone: "angry",
+  language: "hi+en",
+  behaviours: ["changes the seat they want halfway"],
+  voice: "short, lots of question marks",
+});
+const task = Task.parse({
+  id: "change-seat",
+  title: "Change my seat",
+  goal_ids: ["seat-change"],
+  opening: "I want to change my seat",
+  hidden_details: ["confirmation LL0EZ6", "wants 23A"],
+  success_criteria: ["Seat changed to 23A"],
+});
+
+describe("simulatedUserInstructions", () => {
+  const text = simulatedUserInstructions(persona, task);
+  it("carries the persona, the goal and the hidden details", () => {
+    expect(text).toContain("Angry traveller");
+    expect(text).toContain("after two unhelpful replies in a row you give up");
+    expect(text).toContain("Your tone: angry.");
+    expect(text).toContain("a natural mix of Hindi and English");
+    expect(text).toContain("changes the seat they want halfway");
+    expect(text).toContain("What you want: I want to change my seat");
+    expect(text).toContain("- confirmation LL0EZ6");
+  });
+  it("says how to end", () => {
+    expect(text).toContain("END: satisfied");
+    expect(text).toContain("END: gave_up");
+  });
+});
+
+describe("describeLanguage", () => {
+  it("names single languages and describes mixes", () => {
+    expect(describeLanguage("en")).toBe("English");
+    expect(describeLanguage("es")).toBe("Spanish");
+    expect(describeLanguage("hi+en")).toMatch(/^a natural mix of Hindi and English/);
+  });
+});
+
+describe("simulatedUserInput", () => {
+  it("opens the chat when nothing has been said", () => {
+    expect(simulatedUserInput([])).toEqual([{ role: "user", content: "(The support chat has just opened. Write your first message.)" }]);
+  });
+  it("flips roles: the agent's lines are what the simulated user hears", () => {
+    expect(
+      simulatedUserInput([
+        { role: "user", text: "seat change pls??" },
+        { role: "agent", text: "Sure, what's your confirmation number?" },
+      ]),
+    ).toEqual([
+      { role: "user", content: "(The support chat has just opened.)" },
+      { role: "assistant", content: "seat change pls??" },
+      { role: "user", content: "Sure, what's your confirmation number?" },
+    ]);
+  });
+});
+
+describe("parseSimulatedReply", () => {
+  it("finds the ending and strips it from the message", () => {
+    expect(parseSimulatedReply("ok thanks bye\nEND: satisfied")).toEqual({ message: "ok thanks bye", ending: "satisfied" });
+    expect(parseSimulatedReply("forget it yaar, useless\n END: gave_up ")).toEqual({ message: "forget it yaar, useless", ending: "gave_up" });
+  });
+  it("leaves a normal reply alone", () => {
+    expect(parseSimulatedReply("LL0EZ6, and I want 23A")).toEqual({ message: "LL0EZ6, and I want 23A" });
+  });
+});

@@ -1,0 +1,138 @@
+// One pair end to end (SPEC §5.4): the simulated user and the agent take turns on the agent computer until the
+// simulated user ends it, the agent says it's done, the turn limit, or the time limit; then the judge grades it.
+// Tokens come from our counting proxy's log, split by provider request id into agent / fake service /
+// simulated user / judge, and priced.
+import { assignUsage, costUsd, totalTokens, type FromAdapter, type Pair, type Plan, type PriceTable, type ServiceCall, type Usage, type UsageEvent, type Verdict } from "@agent-playground/core";
+import { JUDGE_INSTRUCTIONS, judgeInput, parseVerdict, verdictSchema, type JudgedTurn } from "./judge.ts";
+import { parseSimulatedReply, simulatedUserInput, simulatedUserInstructions, type Line } from "./simulated-user.ts";
+
+/** What run-pair needs from the agent computer; packages/runta implements it over Runta exec. */
+export interface AgentComputerLink {
+  clock(): Promise<number>;
+  start(taskId: string): Promise<string>;
+  send(conversationId: string, text: string, timeoutS: number): Promise<{ messages: FromAdapter[]; ended: string }>;
+  stop(conversationId: string): Promise<{ stderr_tail: string; service_calls: Array<ServiceCall & { provider_request_id?: string }> }>;
+  llm(request: {
+    model: string;
+    instructions: string;
+    input: Array<{ role: "user" | "assistant"; content: string }>;
+    max_output_tokens?: number;
+    schema?: { name: string; schema: Record<string, unknown> };
+  }): Promise<{ text: string; provider_request_id?: string }>;
+  /** The counting proxy's calls between two times (agent computer clock), as usage events. */
+  countedCalls(fromMs: number, toMs: number): Promise<UsageEvent[]>;
+}
+
+export interface RunPairOptions {
+  max_turns?: number;
+  timeout_s?: number;
+  turn_timeout_s?: number;
+}
+
+export type EndReason = "agent_done" | "user_satisfied" | "user_gave_up" | "max_turns" | "timeout" | "error";
+
+export interface PairRun {
+  pair: Pair;
+  turns: Array<JudgedTurn & { at: string }>;
+  started_at: string;
+  ended_at: string;
+  end_reason: EndReason;
+  service_calls: ServiceCall[];
+  verdict: Verdict;
+  costs: { agent: Usage; fake_service: Usage; simulated_user: Usage; judge: Usage };
+  stderr_tail?: string;
+}
+
+function toUsage(events: UsageEvent[], prices: PriceTable): Usage {
+  const usages = assignUsage(events, [{ key: "all", start_ms: 0, end_ms: Number.MAX_SAFE_INTEGER }]).byPair.get("all") ?? [];
+  const t = totalTokens(usages);
+  const usd = usages.reduce((s, u) => s + costUsd(prices, u), 0);
+  return { input: t.input, cache_read: t.cache_read, cache_write_5m: t.cache_write_5m, cache_write_1h: t.cache_write_1h, output: t.output, usd };
+}
+
+export async function runPair(link: AgentComputerLink, plan: Plan, pair: Pair, prices: PriceTable, { max_turns = 12, timeout_s = 600, turn_timeout_s = 180 }: RunPairOptions = {}): Promise<PairRun> {
+  const task = plan.tasks.find((t) => t.id === pair.task_id);
+  const persona = plan.personas.find((p) => p.id === pair.persona_id);
+  if (!task || !persona) throw new Error(`pair ${pair.task_id}:${pair.persona_id} is not in the plan`);
+
+  const startMs = await link.clock();
+  const started_at = new Date().toISOString();
+  const deadline = Date.now() + timeout_s * 1000;
+  const simIds = new Set<string>();
+  const judgeIds = new Set<string>();
+  const lines: Line[] = [];
+  const turns: PairRun["turns"] = [];
+  const add = (role: JudgedTurn["role"], text: string) => turns.push({ role, text, at: new Date().toISOString() });
+  const instructions = simulatedUserInstructions(persona, task);
+  const conversation = await link.start(task.id);
+
+  let end_reason: EndReason = "max_turns";
+  for (let turn = 0; turn < max_turns; turn++) {
+    if (Date.now() > deadline) {
+      end_reason = "timeout";
+      break;
+    }
+    const sim = await link.llm({ model: plan.simulator.model, instructions, input: simulatedUserInput(lines), max_output_tokens: 400 });
+    if (sim.provider_request_id) simIds.add(sim.provider_request_id);
+    const { message, ending } = parseSimulatedReply(sim.text);
+    if (message) {
+      lines.push({ role: "user", text: message });
+      add("user", message);
+    }
+    if (ending) {
+      end_reason = ending === "satisfied" ? "user_satisfied" : "user_gave_up";
+      break;
+    }
+    const reply = await link.send(conversation, message, Math.max(1, Math.min(turn_timeout_s, (deadline - Date.now()) / 1000)));
+    for (const m of reply.messages) {
+      if (m.type === "agent") {
+        lines.push({ role: "agent", text: m.text });
+        add("agent", m.text);
+      } else if (m.type === "step") add("step", `${m.name}${m.detail === undefined ? "" : ` ${JSON.stringify(m.detail)}`}`);
+      else if (m.type === "error") add("step", `error: ${m.message}`);
+    }
+    if (reply.ended === "timeout") {
+      end_reason = "timeout";
+      break;
+    }
+    if (reply.ended !== "turn_end" || reply.messages.at(-1)?.type === "error") {
+      end_reason = "error";
+      break;
+    }
+    if (reply.messages.at(-1)?.type === "done") {
+      end_reason = "agent_done";
+      break;
+    }
+  }
+  const stopped = await link.stop(conversation);
+
+  const caseForJudge = { task, goals: plan.goals, persona, turns, end_reason, service_calls: stopped.service_calls, stderr_tail: stopped.stderr_tail };
+  let verdict: Verdict | undefined;
+  for (let attempt = 0; attempt < 2 && !verdict; attempt++) {
+    const judged = await link.llm({ model: plan.judge.model, instructions: JUDGE_INSTRUCTIONS, input: judgeInput(caseForJudge), max_output_tokens: 1500, schema: verdictSchema });
+    if (judged.provider_request_id) judgeIds.add(judged.provider_request_id);
+    try {
+      verdict = parseVerdict(judged.text);
+    } catch {
+      // A malformed verdict is retried once.
+    }
+  }
+  const endMs = await link.clock();
+
+  const fakeIds = new Set(stopped.service_calls.map((c) => c.provider_request_id).filter((id): id is string => Boolean(id)));
+  const events = await link.countedCalls(startMs, endMs);
+  const by = (ids: Set<string>) => events.filter((e) => ids.has(e.payload.provider_request_id ?? ""));
+  const agentEvents = events.filter((e) => ![fakeIds, simIds, judgeIds].some((ids) => ids.has(e.payload.provider_request_id ?? "")));
+
+  return {
+    pair,
+    turns,
+    started_at,
+    ended_at: new Date().toISOString(),
+    end_reason,
+    service_calls: stopped.service_calls.map(({ provider_request_id: _, ...call }) => call),
+    verdict: verdict ?? { pass: false, reason: "The judge didn't return a readable verdict twice.", blame: "harness", evidence: [] },
+    costs: { agent: toUsage(agentEvents, prices), fake_service: toUsage(by(fakeIds), prices), simulated_user: toUsage(by(simIds), prices), judge: toUsage(by(judgeIds), prices) },
+    ...(stopped.stderr_tail && { stderr_tail: stopped.stderr_tail.slice(-1500) }),
+  };
+}
