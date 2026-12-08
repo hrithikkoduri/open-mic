@@ -62,7 +62,8 @@ export function simulatedUserInput(lines: Line[]): Array<{ role: "user" | "assis
 }
 
 export function parseSimulatedReply(text: string): { message: string; ending?: Ending } {
-  const match = text.match(/^\s*END:\s*(satisfied|gave_up)\s*$/im);
+  // Usually on its own last line, but models also put it at the end of the sentence ("theek hai. END: satisfied").
+  const match = text.match(/\bEND:\s*(satisfied|gave_up)\b[\s.!]*$/i);
   if (!match) return { message: text.trim() };
   return { message: text.replace(match[0], "").trim(), ending: match[1].toLowerCase() as Ending };
 }

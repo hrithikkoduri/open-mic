@@ -70,6 +70,9 @@ describe("parseSimulatedReply", () => {
     expect(parseSimulatedReply("ok thanks bye\nEND: satisfied")).toEqual({ message: "ok thanks bye", ending: "satisfied" });
     expect(parseSimulatedReply("forget it yaar, useless\n END: gave_up ")).toEqual({ message: "forget it yaar, useless", ending: "gave_up" });
   });
+  it("finds the ending at the end of a sentence too", () => {
+    expect(parseSimulatedReply("theek hai. END: satisfied")).toEqual({ message: "theek hai.", ending: "satisfied" });
+  });
   it("leaves a normal reply alone", () => {
     expect(parseSimulatedReply("LL0EZ6, and I want 23A")).toEqual({ message: "LL0EZ6, and I want 23A" });
   });

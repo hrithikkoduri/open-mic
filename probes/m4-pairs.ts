@@ -1,7 +1,9 @@
 // M4 check: through the real MCP tools, run the airline agent's change-seat task with each of its three personas.
-// Prints each transcript, the judge's verdict, and the tokens and cost by who made the calls. Keeps the agent computer.
+// Prints each transcript, the judge's verdict, and the tokens and cost by who made the calls; saves each full run to
+// probes/out/m4-<persona>.json. Keeps the agent computer.
 // Run: npx tsx probes/m4-pairs.ts [repo] [persona ids…]
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
 const repo = process.argv[2] ?? `${process.env.HOME}/dev/airline-agent`;
@@ -22,7 +24,10 @@ try {
   const personas = process.argv.slice(3).length ? process.argv.slice(3) : ["calm-traveller", "angry-hinglish", "anxious-first-timer"];
   for (const persona of personas) {
     console.log(`\n═══ change-seat × ${persona} ═══`);
-    const run = JSON.parse(await call("run_pair", { repo, task_id: "change-seat", persona_id: persona }));
+    const raw = await call("run_pair", { repo, task_id: "change-seat", persona_id: persona });
+    const run = JSON.parse(raw);
+    mkdirSync(new URL("./out/", import.meta.url), { recursive: true });
+    writeFileSync(new URL(`./out/m4-${persona}.json`, import.meta.url), raw);
     for (const t of run.turns) console.log(`${t.role === "user" ? "USER " : t.role === "agent" ? "AGENT" : "  step"} ${t.text.replace(/\s+/g, " ").slice(0, 220)}`);
     console.log(`ended: ${run.end_reason}`);
     console.log(`VERDICT ${run.verdict.pass ? "PASS" : "FAIL"}${run.verdict.blame ? ` (blame: ${run.verdict.blame})` : ""}: ${run.verdict.reason}`);
