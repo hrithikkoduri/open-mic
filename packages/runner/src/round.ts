@@ -1,14 +1,17 @@
 // One round (SPEC §5.4): the round's core and fresh pairs, one at a time, with the budget enforced before each pair.
 // Writes state.json after every pair, so round_status and the progress page see progress as it happens.
 import { samplePairs, type Plan, type PlaygroundRef, type PriceTable } from "@agent-playground/core";
-import { runPair, type AgentComputerLink, type RunPairOptions } from "./run-pair.ts";
-import { passRate, readState, runnerAlive, summarize, totalUsd, writeLiveTurns, writePairRun, writeState } from "./state.ts";
+import { runPair, type AgentComputerLink, type ReplayedCall, type RunPairOptions } from "./run-pair.ts";
+import { passRate, readPairRun, readState, runnerAlive, summarize, totalUsd, writeLiveTurns, writePairRun, writeState } from "./state.ts";
+import { summarizeReplay } from "./token-saving.ts";
 
 export interface RoundLink extends AgentComputerLink {
   /** Cuts the agent computer off from its LLM hosts (budget spent). */
   cutOff(): Promise<void>;
   /** Runta's token saving on or off for the agent computer. */
   setTokenSaving(on: boolean): Promise<void>;
+  /** Send saved agent LLM requests again, with short replies. */
+  replay(ids: string[]): Promise<ReplayedCall[]>;
 }
 
 export interface RoundOptions extends RunPairOptions {
@@ -57,8 +60,32 @@ export async function runRound({ playground, round, plan, prices, link, pid = pr
     writeState(playground, state);
   };
 
-  if (token_saving) await link.setTokenSaving(true);
   try {
+    if (token_saving) {
+      // The measurement: the last round's own agent requests, saving off then on. Then the core pairs with saving
+      // on, for whether the agent still passes.
+      const last = state.rounds
+        .filter((r) => !r.token_saving && r.status === "done")
+        .sort((a, b) => a.n - b.n)
+        .at(-1);
+      const taskOf = new Map<string, string>();
+      for (const p of last?.pairs.filter((x) => x.kind === "core" && x.status === "done") ?? []) {
+        try {
+          for (const id of readPairRun(playground, last!.n, p.task_id, p.persona_id).agent_call_ids ?? []) taskOf.set(id, p.task_id);
+        } catch {
+          // its result file is gone; the replay just has fewer calls
+        }
+      }
+      await link.setTokenSaving(false);
+      const off = await link.replay([...taskOf.keys()]);
+      await link.setTokenSaving(true);
+      const on = await link.replay([...taskOf.keys()]);
+      const replay = summarizeReplay(off, on, taskOf, prices);
+      current().replay = replay;
+      current().usd += replay.usd;
+      state.budget.spent_usd += replay.usd;
+      writeState(playground, state);
+    }
     for (const summary of current().pairs) {
       if (state.budget.spent_usd >= state.budget.limit_usd) return stopForBudget().then(() => state);
       summary.status = "running";

@@ -51,6 +51,15 @@ function fakeLink() {
     setTokenSaving: async (on) => {
       saving.push(on);
     },
+    // Token saving trims the replayed input from 1,000 to 800 tokens.
+    replay: async (ids) =>
+      ids.map((id) => ({
+        id,
+        status: 200,
+        model: "gpt-5.4-mini",
+        api: "openai_responses",
+        usage: { input_tokens: saving.at(-1) ? 800 : 1000, output_tokens: 16, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
+      })),
   };
   return { link, cut, saving };
 }
@@ -91,15 +100,17 @@ describe("runRound", () => {
     expect(s.rounds[0].pairs.filter((p: { status: string }) => p.status === "skipped")).toHaveLength(2);
   });
 
-  it("the token-saving check runs only the core pairs, with token saving on, and turns it off after", async () => {
+  it("the token-saving check replays the last round's agent requests off then on, runs the core pairs with saving on, then turns it off", async () => {
     const r = repo();
     const { link, saving } = fakeLink();
-    await runRound({ playground: r, round: 2, plan: plan(), prices: PRICES, link, token_saving: true });
-    const round = state(r).rounds[0];
+    await runRound({ playground: r, round: 1, plan: plan(20), prices: PRICES, link });
+    await runRound({ playground: r, round: 2, plan: plan(20), prices: PRICES, link, token_saving: true });
+    const round = state(r).rounds[1];
     expect(round).toMatchObject({ n: 2, token_saving: true, status: "done" });
     expect(round.pairs.map((p: { kind: string }) => p.kind)).toEqual(["core", "core", "core"]);
-    expect(round.pairs[0].agent_input_tokens).toBe(1_000_000);
-    expect(saving).toEqual([true, false]);
+    expect(round.replay).toMatchObject({ calls: 3, failed: 0, input_tokens: { off: 3000, on: 2400 } });
+    expect(round.replay.input_usd.on / round.replay.input_usd.off).toBeCloseTo(0.8, 6);
+    expect(saving).toEqual([false, true, false]);
   });
 
   it("refuses a round that is already committed", async () => {
