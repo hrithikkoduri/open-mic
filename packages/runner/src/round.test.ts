@@ -26,6 +26,7 @@ const plan = (budget = 5) =>
 function fakeLink() {
   let n = 0;
   const cut: string[] = [];
+  const saving: boolean[] = [];
   const link: RoundLink = {
     beforePair: async () => [],
     clock: async () => 1000,
@@ -47,8 +48,11 @@ function fakeLink() {
     cutOff: async () => {
       cut.push("cut");
     },
+    setTokenSaving: async (on) => {
+      saving.push(on);
+    },
   };
-  return { link, cut };
+  return { link, cut, saving };
 }
 
 const repo = () => ({ repo: mkdtempSync(join(tmpdir(), "apl-round-")), name: "wrong-booking" });
@@ -85,6 +89,17 @@ describe("runRound", () => {
     expect(s.budget.warned).toBe(true);
     expect(s.rounds[0].pairs.filter((p: { status: string }) => p.status === "done")).toHaveLength(3); // 0.75 + 0.75 + 0.75 crosses 1.6
     expect(s.rounds[0].pairs.filter((p: { status: string }) => p.status === "skipped")).toHaveLength(2);
+  });
+
+  it("the token-saving check runs only the core pairs, with token saving on, and turns it off after", async () => {
+    const r = repo();
+    const { link, saving } = fakeLink();
+    await runRound({ playground: r, round: 2, plan: plan(), prices: PRICES, link, token_saving: true });
+    const round = state(r).rounds[0];
+    expect(round).toMatchObject({ n: 2, token_saving: true, status: "done" });
+    expect(round.pairs.map((p: { kind: string }) => p.kind)).toEqual(["core", "core", "core"]);
+    expect(round.pairs[0].agent_input_tokens).toBe(1_000_000);
+    expect(saving).toEqual([true, false]);
   });
 
   it("refuses a round that is already committed", async () => {

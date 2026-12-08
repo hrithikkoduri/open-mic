@@ -7,6 +7,8 @@ import { passRate, readState, runnerAlive, summarize, totalUsd, writeLiveTurns, 
 export interface RoundLink extends AgentComputerLink {
   /** Cuts the agent computer off from its LLM hosts (budget spent). */
   cutOff(): Promise<void>;
+  /** Runta's token saving on or off for the agent computer. */
+  setTokenSaving(on: boolean): Promise<void>;
 }
 
 export interface RoundOptions extends RunPairOptions {
@@ -19,9 +21,11 @@ export interface RoundOptions extends RunPairOptions {
   pid?: number;
   /** Run at most this many pairs (core first): small rounds for trying things out. */
   max_pairs?: number;
+  /** The token-saving check: the core pairs only, with Runta's token saving on (SPEC §5.5). */
+  token_saving?: boolean;
 }
 
-export async function runRound({ playground, round, plan, prices, link, pid = process.pid, max_pairs, ...pairOptions }: RoundOptions) {
+export async function runRound({ playground, round, plan, prices, link, pid = process.pid, max_pairs, token_saving, ...pairOptions }: RoundOptions) {
   const state = readState(playground, plan);
   if (state.status === "running" && runnerAlive(state.runner_pid) && state.runner_pid !== pid) throw new Error(`round ${state.rounds.at(-1)?.n} is still running (process ${state.runner_pid})`);
   if (state.rounds.some((r) => r.n === round && r.commit)) throw new Error(`round ${round} is already committed; start round ${round + 1}`);
@@ -31,7 +35,10 @@ export async function runRound({ playground, round, plan, prices, link, pid = pr
     n: round,
     status: "running" as const,
     started_at: new Date().toISOString(),
-    pairs: [...core, ...fresh].slice(0, max_pairs ?? Number.MAX_SAFE_INTEGER).map((p) => ({ task_id: p.task_id, persona_id: p.persona_id, kind: p.kind, status: "queued" as const })),
+    ...(token_saving && { token_saving: true }),
+    pairs: [...core, ...(token_saving ? [] : fresh)]
+      .slice(0, max_pairs ?? Number.MAX_SAFE_INTEGER)
+      .map((p) => ({ task_id: p.task_id, persona_id: p.persona_id, kind: p.kind, status: "queued" as const })),
     usd: 0,
   };
   state.rounds = [...state.rounds.filter((r) => r.n !== round), entry].sort((a, b) => a.n - b.n);
@@ -50,25 +57,30 @@ export async function runRound({ playground, round, plan, prices, link, pid = pr
     writeState(playground, state);
   };
 
-  for (const summary of current().pairs) {
-    if (state.budget.spent_usd >= state.budget.limit_usd) return stopForBudget().then(() => state);
-    summary.status = "running";
-    writeState(playground, state);
-    try {
-      const run = await runPair(link, plan, { task_id: summary.task_id, persona_id: summary.persona_id, kind: summary.kind }, prices, {
-        ...pairOptions,
-        onTurns: (turns) => writeLiveTurns(playground, round, summary.task_id, summary.persona_id, turns),
-      });
-      writePairRun(playground, round, run);
-      Object.assign(summary, summarize(run));
-      const usd = totalUsd(run);
-      state.budget.spent_usd += usd;
-      current().usd += usd;
-    } catch (err) {
-      Object.assign(summary, { status: "error", error: (err as Error).message.slice(0, 2000) });
+  if (token_saving) await link.setTokenSaving(true);
+  try {
+    for (const summary of current().pairs) {
+      if (state.budget.spent_usd >= state.budget.limit_usd) return stopForBudget().then(() => state);
+      summary.status = "running";
+      writeState(playground, state);
+      try {
+        const run = await runPair(link, plan, { task_id: summary.task_id, persona_id: summary.persona_id, kind: summary.kind }, prices, {
+          ...pairOptions,
+          onTurns: (turns) => writeLiveTurns(playground, round, summary.task_id, summary.persona_id, turns),
+        });
+        writePairRun(playground, round, run);
+        Object.assign(summary, summarize(run));
+        const usd = totalUsd(run);
+        state.budget.spent_usd += usd;
+        current().usd += usd;
+      } catch (err) {
+        Object.assign(summary, { status: "error", error: (err as Error).message.slice(0, 2000) });
+      }
+      if (!state.budget.warned && state.budget.spent_usd >= 0.8 * state.budget.limit_usd) state.budget.warned = true;
+      writeState(playground, state);
     }
-    if (!state.budget.warned && state.budget.spent_usd >= 0.8 * state.budget.limit_usd) state.budget.warned = true;
-    writeState(playground, state);
+  } finally {
+    if (token_saving) await link.setTokenSaving(false);
   }
   if (state.budget.spent_usd >= state.budget.limit_usd) return stopForBudget().then(() => state);
 

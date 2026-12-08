@@ -16,7 +16,7 @@ const commands: Record<string, string> = {
   list: "your playgrounds: status, rounds, pass rates, budget; type to search, Enter to connect",
   "connect [playground]": "open Claude Code on a playground's playground computer (picks if there are several)",
   "key set <provider>": `store an LLM key as a Runta secret (hidden input); provider: ${PROVIDERS.join(" | ")}`,
-  "runner --repo <dir> --playground <name> --round <n> [--max-pairs <k>]": "run one round (start_round launches it for you)",
+  "runner --repo <dir> --playground <name> --round <n> [--max-pairs <k>] [--token-saving]": "run one round (start_round launches it for you)",
   "link [playground]": "print a playground's progress page link (it holds the secret token)",
   "progress-page --repo <dir> --playground <name>": "serve the progress page (setup starts it on the playground computer)",
 };
@@ -92,7 +92,10 @@ async function installSkill() {
 
 /** One round in this process; start_round launches it in the background and round_status reads its progress. */
 async function runner() {
-  const { values } = parseArgs({ args: process.argv.slice(3), options: { repo: { type: "string" }, playground: { type: "string" }, round: { type: "string" }, "max-pairs": { type: "string" } } });
+  const { values } = parseArgs({
+    args: process.argv.slice(3),
+    options: { repo: { type: "string" }, playground: { type: "string" }, round: { type: "string" }, "max-pairs": { type: "string" }, "token-saving": { type: "boolean" } },
+  });
   if (!values.repo || !values.playground || !values.round) throw new Error("usage: apl runner --repo <dir> --playground <name> --round <n> [--max-pairs <k>]");
   const pg = resolvePlayground(values.repo, values.playground);
   const acct = account();
@@ -103,8 +106,9 @@ async function runner() {
     round: Number(values.round),
     plan: readPlan(pg),
     prices: readPrices(values.repo),
-    link: harnessLink(rt, readAgentConfig(values.repo)),
+    link: harnessLink(rt, readAgentConfig(values.repo), acct.rest.patchRuntime),
     ...(values["max-pairs"] && { max_pairs: Number(values["max-pairs"]) }),
+    ...(values["token-saving"] && { token_saving: true }),
   });
   const r = state.rounds.find((x) => x.n === Number(values.round))!;
   console.log(`round ${r.n} ${r.status}: core ${r.core_pass_rate ?? "-"}, fresh ${r.fresh_pass_rate ?? "-"}, $${r.usd.toFixed(4)}`);

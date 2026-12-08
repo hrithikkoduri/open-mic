@@ -1,8 +1,8 @@
 import type { PlaygroundState } from "@agent-playground/core";
 import { describe, expect, it } from "vitest";
-import { refuseRound, whyStop } from "./stop-rules.ts";
+import { refuseRound, tokenSavingDue, whyStop } from "./stop-rules.ts";
 
-const plan = { target_pass_rate: 0.9, max_rounds: 3, budget_usd: 5 };
+const plan = { target_pass_rate: 0.9, max_rounds: 3, budget_usd: 5, token_saving_check: true };
 const at = "2026-12-08T06:00:00.000Z";
 const state = (rounds: Array<[number, number | undefined, number | undefined]>, spent = 1, status: PlaygroundState["status"] = "fixing"): PlaygroundState => ({
   playground_id: "wrong-booking",
@@ -59,5 +59,30 @@ describe("refuseRound", () => {
     expect(refuseRound(state([]), plan, 3)).toBeUndefined();
     expect(refuseRound(state([]), plan, 4)).toMatch("past the plan's max_rounds (3)");
     expect(refuseRound(state([], 5), plan, 1)).toMatch("budget is spent");
+  });
+});
+
+describe("the token-saving check", () => {
+  const done = (n: number, extra = {}) => ({ n, status: "done" as const, started_at: at, pairs: [], usd: 0, core_pass_rate: 1, fresh_pass_rate: 1, ...extra });
+  const withRounds = (rounds: PlaygroundState["rounds"], spent = 1): PlaygroundState => ({ ...state([], spent), rounds });
+
+  it("is due once the rounds stop on the target or max rounds, not over budget, and only once", () => {
+    expect(tokenSavingDue(state([[1, 0.5, 0.5]]), plan)).toBe(false);
+    expect(tokenSavingDue(withRounds([done(1)]), plan)).toBe(true);
+    expect(tokenSavingDue(withRounds([done(1)], 5), plan)).toBe(false);
+    expect(tokenSavingDue(withRounds([done(1)]), { ...plan, token_saving_check: false })).toBe(false);
+    expect(tokenSavingDue(withRounds([done(1), done(2, { token_saving: true })]), plan)).toBe(false);
+  });
+
+  it("doesn't count as a round for the stop rules", () => {
+    const s = withRounds([done(1, { core_pass_rate: 0.5, fresh_pass_rate: 0.5 }), done(2, { token_saving: true })]);
+    expect(whyStop(s, plan)).toBeUndefined();
+  });
+
+  it("starts as the next round number, past max_rounds if need be, and only when due", () => {
+    const s = withRounds([done(1), done(2, { core_pass_rate: 0.5 }), done(3)]);
+    expect(refuseRound(s, plan, 4, true)).toBeUndefined();
+    expect(refuseRound(s, plan, 5, true)).toMatch("is round 4");
+    expect(refuseRound(state([[1, 0.5, 0.5]]), plan, 2, true)).toMatch("after the rounds stop");
   });
 });
