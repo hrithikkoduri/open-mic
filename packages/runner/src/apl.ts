@@ -12,7 +12,7 @@ const PROVIDERS = ["openai", "anthropic"];
 const commands: Record<string, string> = {
   login: "save your Runta token on this computer (hidden input)",
   status: "check you're signed in and which LLM keys are stored (never shows values)",
-  "install-skill": "add the Agent Playground skill to your Claude Code (~/.claude/skills/agent-playground)",
+  setup: "plug Agent Playground into Claude Code: our MCP server and the skill (run again after an upgrade)",
   list: "your playgrounds: status, rounds, pass rates, budget; type to search, Enter to connect",
   "connect [playground]": "open Claude Code on a playground's playground computer (picks if there are several)",
   "key set <provider>": `store an LLM key as a Runta secret (hidden input); provider: ${PROVIDERS.join(" | ")}`,
@@ -76,18 +76,41 @@ async function status() {
   console.log("");
 }
 
-/** Copies skills/agent-playground/SKILL.md (shipped next to dist/) into the user's Claude Code skills folder. */
-async function installSkill() {
+/**
+ * Plugs Agent Playground into Claude Code: our MCP server (user scope, so every repo sees it) and the skill.
+ * The MCP command is absolute (this node, this install's apl-mcp.mjs) because the Claude desktop app may not
+ * have your shell's PATH. Safe to run again: after an upgrade it points the MCP at the new files.
+ */
+async function setup() {
   const { copyFileSync, mkdirSync, existsSync } = await import("node:fs");
   const { homedir } = await import("node:os");
+  const { execFileSync } = await import("node:child_process");
   const { fileURLToPath } = await import("node:url");
-  const source = fileURLToPath(new URL("../skills/agent-playground/SKILL.md", import.meta.url));
-  if (!existsSync(source)) throw new Error(`skill file not found at ${source}`);
+  const mcp = fileURLToPath(new URL("./apl-mcp.mjs", import.meta.url));
+  const skill = fileURLToPath(new URL("../skills/agent-playground/SKILL.md", import.meta.url));
+  for (const f of [mcp, skill]) if (!existsSync(f)) throw new Error(`${f} is missing: apl setup runs from an installed or built apl (npm run build)`);
+
+  const add = ["mcp", "add", "-s", "user", "agent-playground", "--", process.execPath, mcp];
+  try {
+    execFileSync("claude", ["mcp", "remove", "-s", "user", "agent-playground"], { stdio: "ignore" });
+  } catch {
+    // not added yet
+  }
+  try {
+    execFileSync("claude", add, { stdio: "ignore" });
+    console.log(ok("Added the agent-playground MCP server to Claude Code (all your repos)"));
+  } catch {
+    console.log(bad("Couldn't run the claude command. Install Claude Code, then run apl setup again, or add the MCP yourself:"));
+    console.log(`  claude ${add.map((a) => (a.includes(" ") ? JSON.stringify(a) : a)).join(" ")}`);
+    process.exitCode = 1;
+  }
+
   const dir = `${homedir()}/.claude/skills/agent-playground`;
   mkdirSync(dir, { recursive: true });
-  copyFileSync(source, `${dir}/SKILL.md`);
+  copyFileSync(skill, `${dir}/SKILL.md`);
   console.log(ok(`Installed the Agent Playground skill to ${tilde(dir)}/SKILL.md`));
-  console.log("  Claude Code loads it in new sessions.");
+  console.log(`\n  Open Claude Code in your agent's repo and say ${bold('"audit my agent in agent playground"')} (no account needed)`);
+  console.log(`  or ${bold('"test my agent in agent playground"')} (needs ${bold("apl login")} first).\n`);
 }
 
 /** One round in this process; start_round launches it in the background and round_status reads its progress. */
@@ -138,7 +161,7 @@ const [command, sub, arg] = process.argv.slice(2);
 try {
   if (command === "login") await login();
   else if (command === "status") await status();
-  else if (command === "install-skill") await installSkill();
+  else if (command === "setup") await setup();
   else if (command === "runner") await runner();
   else if (command === "connect") await connect(sub);
   else if (command === "list") await list();

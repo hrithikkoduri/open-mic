@@ -150,9 +150,8 @@ export async function setupPlaygroundComputer(
         `mkdir -p ${TOOLS_DIR} && tar -xzf /tmp/apl-tools.tgz -C ${TOOLS_DIR} && rm /tmp/apl-tools.tgz`,
         `printf '#!/bin/sh\\nexec node ${TOOLS_DIR}/dist/apl.mjs "$@"\\n' > /usr/local/bin/apl && chmod +x /usr/local/bin/apl`,
         `printf 'export RUNTA_TOKEN=stub\\nexport APL_HARNESS_BUNDLE=${TOOLS_DIR}/dist/apl-harness.mjs\\nexport PATH=/root/.local/bin:$PATH\\n' > /etc/profile.d/agent-playground.sh`,
-        "claude mcp remove -s user agent-playground >/dev/null 2>&1 || true",
-        `claude mcp add -s user agent-playground -e RUNTA_TOKEN=stub -e APL_HARNESS_BUNDLE=${TOOLS_DIR}/dist/apl-harness.mjs -- node ${TOOLS_DIR}/dist/apl-mcp.mjs`,
-        "RUNTA_TOKEN=stub apl install-skill",
+        // The MCP gets RUNTA_TOKEN=stub from the profile above: Claude Code starts in a login shell (start-claude.sh).
+        ". /etc/profile.d/agent-playground.sh && apl setup",
       ].join(" && "),
       120,
       "installing our tools",
