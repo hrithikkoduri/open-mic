@@ -3,6 +3,7 @@ import { parseArgs } from "node:util";
 import { resolvePlayground } from "@agent-playground/core";
 import { account, credentialsPath, findAgentComputer, harnessLink, keySecretName, keyStatus, readAgentConfig, readPlan, readPrices, saveRuntaToken } from "@agent-playground/runta";
 import { Runta } from "@runta/runta-sdk";
+import { connect, list } from "./connect.ts";
 import { readHidden } from "./hidden-input.ts";
 import { runRound } from "./round.ts";
 import { bad, bold, ok, optional, table, tilde } from "./style.ts";
@@ -12,7 +13,8 @@ const commands: Record<string, string> = {
   login: "save your Runta token on this computer (hidden input)",
   status: "check you're signed in and which LLM keys are stored (never shows values)",
   "install-skill": "add the Agent Playground skill to your Claude Code (~/.claude/skills/agent-playground)",
-  "connect [playground]": "open Claude Code on a playground's playground computer (run in the repo)",
+  list: "your playgrounds: status, rounds, pass rates, budget; type to search, Enter to connect",
+  "connect [playground]": "open Claude Code on a playground's playground computer (picks if there are several)",
   "key set <provider>": `store an LLM key as a Runta secret (hidden input); provider: ${PROVIDERS.join(" | ")}`,
   "runner --repo <dir> --playground <name> --round <n> [--max-pairs <k>]": "run one round (start_round launches it for you)",
   "link [playground]": "print a playground's progress page link (it holds the secret token)",
@@ -88,40 +90,6 @@ async function installSkill() {
   console.log("  Claude Code loads it in new sessions.");
 }
 
-/**
- * Opens Claude Code on the playground computer, in the agent's repo there. The first time, it makes an SSH key
- * just for Agent Playground (~/.config/agent-playground/ssh_ed25519) and registers it with the user's Runta
- * account; their own ~/.ssh keys are never used.
- */
-async function connect(playground: string | undefined) {
-  const { execFileSync, spawnSync } = await import("node:child_process");
-  const { existsSync, readFileSync } = await import("node:fs");
-  const { CLAUDE_LAUNCH, configDir, computerName, loadRuntaToken, playgroundRepoPath, TMUX_SESSION } = await import("@agent-playground/runta");
-  const pg = resolvePlayground(process.cwd(), playground);
-  const repo = pg.repo;
-  const name = computerName("playground", pg);
-  const rt = (await account().runta.runtimes.list(["running", "suspended", "paused"])).find((r) => r.name === name);
-  if (!rt) throw new Error(`no playground computer for playground ${pg.name} (${name}): ask Claude Code to run setup_playground_computer first`);
-  const env = { ...process.env, RUNTA_TOKEN: loadRuntaToken() };
-  const key = `${configDir()}/ssh_ed25519`;
-  if (!existsSync(key)) {
-    execFileSync("ssh-keygen", ["-t", "ed25519", "-N", "", "-C", "agent-playground", "-f", key], { stdio: "ignore" });
-    console.log(ok(`Made an SSH key just for Agent Playground: ${tilde(key)}`));
-  }
-  const publicKey = readFileSync(`${key}.pub`, "utf8").trim().split(/\s+/).slice(0, 2).join(" ");
-  const registered = execFileSync("runta", ["ssh", "key", "ls"], { env, encoding: "utf8" });
-  if (!registered.includes(publicKey.split(" ")[1])) {
-    execFileSync("runta", ["ssh", "key", "add", "agent-playground", `${key}.pub`], { env, stdio: "ignore" });
-    console.log(ok("Registered it with your Runta account (runta ssh key ls shows it)"));
-  }
-  console.log(ok(`Opening Claude Code on ${name}, in ${playgroundRepoPath(repo)}. First time there: type /login to sign in.`));
-  console.log("  To leave it running: Ctrl-b then d. To come back: apl connect.");
-  // -A: attach to the playground's tmux session if it is there, or start it with Claude Code in it.
-  const tmux = `tmux new-session -A -s ${TMUX_SESSION} -c ${playgroundRepoPath(repo)} ${CLAUDE_LAUNCH}`;
-  const r = spawnSync("runta", ["ssh", rt.id, "--identity", key, "--", "-t", `bash -lc '${tmux}'`], { env, stdio: "inherit" });
-  process.exitCode = r.status ?? 1;
-}
-
 /** One round in this process; start_round launches it in the background and round_status reads its progress. */
 async function runner() {
   const { values } = parseArgs({ args: process.argv.slice(3), options: { repo: { type: "string" }, playground: { type: "string" }, round: { type: "string" }, "max-pairs": { type: "string" } } });
@@ -169,6 +137,7 @@ try {
   else if (command === "install-skill") await installSkill();
   else if (command === "runner") await runner();
   else if (command === "connect") await connect(sub);
+  else if (command === "list") await list();
   else if (command === "link") await link(sub);
   else if (command === "progress-page") await progressPage();
   else if (command === "key" && sub === "set") await keySet(arg);
