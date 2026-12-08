@@ -9,6 +9,7 @@ const KINDS: Array<[string, RegExp]> = [
   // A boundary before "sk-": CSS like "mask-image-..." in a build file contains "sk-" (found 2026-12-08).
   ["Anthropic API key", /(?<![A-Za-z0-9_-])sk-ant-[A-Za-z0-9_-]{20,}/g],
   ["OpenAI API key", /(?<![A-Za-z0-9_-])sk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9_-]{20,}/g],
+  ["Runta token", /\brt_[A-Za-z0-9]{6,12}_[A-Za-z0-9]{24,}\b/g],
   ["GitHub token", /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{30,}\b|\bgithub_pat_[A-Za-z0-9_]{40,}/g],
   ["AWS access key id", /\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/g],
   ["Google API key", /\bAIza[0-9A-Za-z_-]{35}\b/g],

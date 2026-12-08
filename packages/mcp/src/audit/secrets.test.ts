@@ -10,16 +10,18 @@ const fake = (prefix: string, n: number) => prefix + "a1B2c3D4e5".repeat(Math.ce
 const OPENAI = fake("sk-proj-", 40);
 const ANTHROPIC = fake("sk-ant-api03-", 40);
 const GITHUB = fake("ghp_", 36);
+const RUNTA = `rt_${fake("", 8)}_${fake("", 32)}`;
 
 const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd, encoding: "utf8" });
 
 describe("findSecrets", () => {
   it("finds each kind once, the most specific kind first, and skips placeholders", () => {
-    const found = findSecrets(`OPENAI_API_KEY="${OPENAI}"\nkey = "${ANTHROPIC}"\ntoken=${GITHUB}\nOPENAI_API_KEY=sk-your-key-here-xxxxxxxxxxxxxxxx`);
+    const found = findSecrets(`OPENAI_API_KEY="${OPENAI}"\nkey = "${ANTHROPIC}"\ntoken=${GITHUB}\nOPENAI_API_KEY=sk-your-key-here-xxxxxxxxxxxxxxxx\nRUNTA_TOKEN=${RUNTA}`);
     expect(found.map((f) => [f.kind, f.line])).toEqual([
       ["OpenAI API key", 1],
       ["Anthropic API key", 2],
       ["GitHub token", 3],
+      ["Runta token", 5],
     ]);
   });
 
