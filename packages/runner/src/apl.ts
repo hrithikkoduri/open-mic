@@ -14,17 +14,18 @@ import { bad, bold, ok, optional, table, tilde } from "./style.ts";
 
 const PROVIDERS = ["openai", "anthropic"];
 const commands: Record<string, string> = {
-  login: "save your Runta token on this computer (hidden input)",
-  status: "check you're signed in and which LLM keys are stored (never shows values)",
   setup: "plug Agent Playground into Claude Code: our MCP server and the skill (run again after an upgrade)",
+  login: "save your Runta token on this computer (hidden input)",
+  "key set <provider>": `store an LLM key as a Runta secret (hidden input); provider: ${PROVIDERS.join(" | ")}`,
+  status: "check you're signed in and which LLM keys are stored (never shows values)",
   list: "your playgrounds: status, rounds, pass rates, budget; type to search, Enter to connect",
   "connect [playground]": "open Claude Code on a playground's playground computer (picks if there are several)",
-  "key set <provider>": `store an LLM key as a Runta secret (hidden input); provider: ${PROVIDERS.join(" | ")}`,
-  "runner --repo <dir> --playground <name> --round <n> [--max-pairs <k>] [--token-saving]": "run one round (start_round launches it for you)",
   "link [playground]": "print a playground's progress page link (it holds the secret token)",
-  "progress-page --repo <dir> --playground <name>": "serve the progress page (setup starts it on the playground computer)",
 };
-const usage = ["usage: apl <command>", "", ...Object.entries(commands).map(([c, d]) => `  ${c.padEnd(48)} ${d}`)].join("\n");
+// Run by Agent Playground itself, never by you, so they stay out of the help:
+//   apl runner --repo <dir> --playground <name> --round <n> [--max-pairs <k>] [--token-saving]   one round (start_round launches it)
+//   apl progress-page --repo <dir> --playground <name> [--port <n>]   the progress page (setup runs it on the playground computer)
+const usage = ["usage: apl <command>", "", ...Object.entries(commands).map(([c, d]) => `  ${c.padEnd(22)} ${d}`)].join("\n");
 
 async function login() {
   const token = await readHidden("Runta token (from the Runta dashboard; not shown): ");
