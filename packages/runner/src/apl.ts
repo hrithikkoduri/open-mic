@@ -30,7 +30,7 @@ async function testKey(provider: string, key: string): Promise<string | undefine
       : await fetch("https://api.anthropic.com/v1/models", { headers: { "x-api-key": key, "anthropic-version": "2023-06-01" } });
   if (res.ok) return undefined;
   const body = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
-  return `${provider} rejected this key (${res.status}): ${body.error?.message ?? res.statusText}`;
+  return `${provider} rejected this key (${res.status}): ${(body.error?.message ?? res.statusText).replace(/\.+$/, "")}`;
 }
 
 async function keySet(provider: string | undefined) {
