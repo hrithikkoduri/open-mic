@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "agent-playground": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/dist/apl-mcp.mjs"]
+    }
+  }
+}
