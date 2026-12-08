@@ -26,5 +26,22 @@ export function runtaRest({ token, endpoint = "https://api.runta.com", fetch: fe
     return api<T>("PATCH", `/v2/runtimes/${id}?expected_revision=${data.revision}`, body);
   }
 
-  return { api, patchRuntime };
+  /**
+   * Every event matching the filters, across pages. The documented page size is `page_size` (max 100);
+   * an unknown `limit` is silently ignored and leaves the default of 50 per page.
+   */
+  async function listEvents<E = Record<string, unknown>>(filters: { runtime_id?: string; kind?: string } = {}, maxPages = 50): Promise<E[]> {
+    const events: E[] = [];
+    let token: string | null | undefined;
+    for (let page = 0; page < maxPages; page++) {
+      const q = new URLSearchParams({ page_size: "100", ...filters, ...(token ? { page_token: token } : {}) });
+      const res = await api<{ data: { events: E[]; next_page_token?: string | null } }>("GET", `/v2/events?${q}`);
+      events.push(...res.data.events);
+      token = res.data.next_page_token;
+      if (!token) break;
+    }
+    return events;
+  }
+
+  return { api, patchRuntime, listEvents };
 }

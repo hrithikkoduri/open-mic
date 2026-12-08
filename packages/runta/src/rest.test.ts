@@ -36,4 +36,15 @@ describe("runtaRest", () => {
     expect(calls.map((c) => `${c.init.method} ${c.url}`)).toEqual(["GET https://x.test/v2/runtimes/r1", "PATCH https://x.test/v2/runtimes/r1?expected_revision=7"]);
     expect(JSON.parse(calls[1].init.body as string)).toEqual({ egress_policy: { mode: "allowlist" } });
   });
+
+  it("lists events across pages with the documented page_size and filters", async () => {
+    const { fn, calls } = fakeFetch([
+      { status: 200, body: { data: { events: [{ id: "e1" }, { id: "e2" }], next_page_token: "p2" } } },
+      { status: 200, body: { data: { events: [{ id: "e3" }], next_page_token: null } } },
+    ]);
+    const { listEvents } = runtaRest({ token: "t", endpoint: "https://x.test", fetch: fn });
+    expect((await listEvents({ runtime_id: "rt1", kind: "llm_usage" })).map((e) => e.id)).toEqual(["e1", "e2", "e3"]);
+    expect(calls[0].url).toBe("https://x.test/v2/events?page_size=100&runtime_id=rt1&kind=llm_usage");
+    expect(calls[1].url).toContain("page_token=p2");
+  });
 });

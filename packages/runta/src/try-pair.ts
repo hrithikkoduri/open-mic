@@ -95,8 +95,7 @@ export async function tryPair(acct: Account, repoDir: string, { task_id, lines, 
   let events: UsageEvent[] = [];
   for (let waited = 0, stable = 0; waited < usage_wait_s && stable < 2; waited += 5) {
     await new Promise((r) => setTimeout(r, 5000));
-    const raw = (await acct.rest.api<{ data: { events: Array<{ kind: string }> } }>("GET", `/v2/events?runtime_id=${rt.id}&limit=200`)).data.events;
-    const next = raw.filter((e) => e.kind === "llm_usage").map((e) => UsageEvent.parse(e));
+    const next = (await acct.rest.listEvents({ runtime_id: rt.id, kind: "llm_usage" })).map((e) => UsageEvent.parse(e));
     const inWindow = next.filter((e) => (e.payload.timing?.started_at_unix_ms ?? e.occurred_at_unix_millis) >= start - 500 && e.occurred_at_unix_millis <= end + 15_000);
     stable = inWindow.length === events.length && inWindow.length > 0 ? stable + 1 : 0;
     events = inWindow;
