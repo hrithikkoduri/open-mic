@@ -51,7 +51,7 @@ server.registerTool(
   {
     title: "Audit the agent (no account needed)",
     description:
-      "The zero-signup audit: scans the repo and its git history for leaked keys (masked), reads the agent's LLM SDKs, models, tools, entry points, environment variables and the outside hosts it calls (risky egress), and, from a trace or log of the agent's LLM requests, estimates the tool-output tokens Runta's token saving could trim. Needs no Runta account and no network. Returns the facts and the guide for writing .agent-playground/audit.md.",
+      "The zero-signup audit: scans the repo and its git history for leaked keys (masked), reads the agent's LLM SDKs, models, tools, entry points, environment variables and the outside hosts it calls (risky egress), which tools return output Runta's token saving trims (read from their code), and, from a trace or log of the agent's LLM requests if there is one, estimates how many tokens that is. Needs no Runta account and no network. Returns the facts and the guide for writing .agent-playground/audit.md.",
     inputSchema: {
       ...repoArg,
       trace_path: z.string().optional().describe("A file with the agent's LLM requests: JSON or JSON Lines (OpenAI Responses, Chat Completions or Anthropic Messages), or a log with them"),
