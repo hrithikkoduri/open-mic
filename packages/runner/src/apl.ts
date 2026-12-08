@@ -6,9 +6,9 @@ import { parseArgs } from "node:util";
 import { resolvePlayground } from "@agent-playground/core";
 import { keySecretName } from "@agent-playground/core";
 import { account, credentialsPath, endpointsFor, findAgentComputer, pinnedAgentComputer, harnessLink, keyStatus, readAgentConfig, readPlan, readPrices, saveRuntaToken } from "@agent-playground/runta";
-import { Runta } from "@runta/runta-sdk";
 import { claudeCodeProblem, claudeInstalled, installPlugin } from "./claude-setup.ts";
 import { connect, list } from "./connect.ts";
+import { checkRuntaToken } from "./key-flows.ts";
 import { keysCommand } from "./keys-command.ts";
 import { askForKey, RUNTA_DASHBOARD, runtaScreen } from "./onboarding.ts";
 import { panelApp } from "./panel-app.ts";
@@ -40,13 +40,9 @@ async function login() {
   console.log(runtaScreen(tilde(credentialsPath())));
   let computers = 0;
   const token = await askForKey("Runta API key", RUNTA_DASHBOARD, "Checking with Runta…", async (value) => {
-    if (!value.startsWith("rt")) return "That doesn't look like a Runta API key (they start with rt).";
-    try {
-      computers = (await new Runta({ token: value }).runtimes.list()).length;
-      return undefined;
-    } catch (err) {
-      return `Runta didn't accept that key (${(err as Error).message}). Copy all of it from Settings → Runta API Keys.`;
-    }
+    const r = await checkRuntaToken(value);
+    computers = r.computers;
+    return r.refused;
   });
   saveRuntaToken(token);
   console.log(`  ${ok(`Signed in to Runta · ${computers} computer${computers === 1 ? "" : "s"} in your account`)}`);

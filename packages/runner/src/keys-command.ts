@@ -5,9 +5,10 @@
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { keySecretName, playgroundEndpoint, resolvePlayground, type PlaygroundRef } from "@agent-playground/core";
-import { account, endpointsFor, keyStatus, readAgentConfig, readPlan } from "@agent-playground/runta";
+import { keySecretName } from "@agent-playground/core";
+import { account } from "@agent-playground/runta";
 import { checkEndpoint, endpointLabel, keyPageOf } from "./endpoint-check.ts";
+import { keyTargets } from "./key-flows.ts";
 import { askForKey, keyScreen } from "./onboarding.ts";
 import { bold, next, ok, spin, table, tilde, warn } from "./style.ts";
 
@@ -16,31 +17,14 @@ export async function keysCommand(args: string[]) {
   const repo = resolve(values.repo ?? process.cwd());
   if (!existsSync(join(repo, "agent-playground.yaml")))
     throw new Error(`there's no agent-playground.yaml in ${tilde(repo)}. Run apl keys in your agent's repo, once Claude Code has written that file (it tells you when).`);
-  let acct;
   try {
-    acct = account();
+    account();
   } catch {
     throw new Error(`sign in to Runta first: run ${bold("apl login")}. Your keys are stored in your Runta account.`);
   }
-  const config = readAgentConfig(repo);
-  let pg: PlaygroundRef | undefined;
-  let named: string | undefined;
-  try {
-    pg = resolvePlayground(repo, values.playground);
-    named = readPlan(pg).llm;
-  } catch {
-    // no playground or plan yet: the default endpoint for the playground's own models
-  }
-  const endpoints = endpointsFor(config, pg);
-  const own = playgroundEndpoint(config, named).name;
+  const { acct, endpoints, stored, use } = await spin("Checking your stored keys…", () => keyTargets(repo, values.playground));
   const replace = positionals[0];
   if (replace && !endpoints.some((e) => e.name === replace)) throw new Error(`no LLM endpoint "${replace}" here; this playground needs: ${endpoints.map((e) => e.name).join(", ")}`);
-  const stored = await spin("Checking your stored keys…", () =>
-    keyStatus(
-      acct,
-      endpoints.map((e) => e.name),
-    ),
-  );
   const todo = endpoints.filter((e) => (replace ? e.name === replace : !stored[e.name]));
 
   if (!todo.length) {
@@ -54,7 +38,7 @@ export async function keysCommand(args: string[]) {
   for (const e of todo) {
     const label = endpointLabel(e);
     const page = keyPageOf(e);
-    console.log(keyScreen(e, { agent: config.llm.some((x) => x.name === e.name), playground: e.name === own }, page));
+    console.log(keyScreen(e, use(e), page));
     let problems: string[] = [];
     const key = await askForKey(`${label} API key`, page, `Checking with ${label}…`, async (value) => {
       const check = await checkEndpoint(e, value);

@@ -63,17 +63,23 @@ export function steps(rows: Array<[string, string, ...string[]]>): string {
     .join("\n");
 }
 
-/** A short section: a bold heading and dim bullets (a bullet's later lines start with two spaces). */
+/** Plain text in lines of at most `width` characters, broken at spaces. */
+export function wrapPlain(text: string, width: number): string[] {
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    if (line && line.length + 1 + word.length > width) {
+      lines.push(line);
+      line = word;
+    } else line = line ? `${line} ${word}` : word;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+/** A short section: a bold heading and dim bullets, each wrapped to fit a terminal. */
 export const section = (heading: string, bullets: string[]) =>
-  [
-    `  ${bold(heading)}`,
-    ...bullets.map((b) =>
-      b
-        .split("\n")
-        .map((line, i) => `  ${i ? "  " : dim("•") + " "}${dim(line)}`)
-        .join("\n"),
-    ),
-  ].join("\n");
+  [`  ${bold(heading)}`, ...bullets.flatMap((b) => wrapPlain(b, 86).map((line, i) => `  ${i ? "  " : dim("•") + " "}${dim(line)}`))].join("\n");
 
 /** The line that ends a screen: what to do next. */
 export const next = (s: string) => `\n  ${cyan(bold("Next ›"))}  ${s}\n`;

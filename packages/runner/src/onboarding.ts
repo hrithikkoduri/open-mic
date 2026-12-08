@@ -5,15 +5,21 @@ import { spawn } from "node:child_process";
 import { readHidden } from "./hidden-input.ts";
 import { hostOf, type LlmEndpoint } from "@agent-playground/core";
 import { endpointLabel } from "./endpoint-check.ts";
-import { bad, bold, cyan, dim, link, section, spin, steps, title } from "./style.ts";
+import { bad, bold, cyan, dim, link, section, spin, steps, title, wrapPlain } from "./style.ts";
 
 /** Runta's sign-up and sign-in page (runta.com and its docs link here; new accounts get $50 in credits, no card). */
 export const RUNTA_DASHBOARD = "https://dashboard.runta.com/login";
+/** What Runta is for, and how the Runta key is kept: said by apl login and by the panel's sign-in step. */
+export const RUNTA_ABOUT = "Agent Playground runs your agent on Runta: one locked-down cloud computer for your agent, and one where Claude Code runs the test rounds.";
+export const runtaKept = (credentialsFile: string) => [
+  `Saved only on this computer, in ${credentialsFile}, readable by your user account alone.`,
+  "Sent only to Runta, never to Claude or into a chat.",
+];
+
 export function runtaScreen(credentialsFile: string): string {
   return [
     title("Sign in to Runta"),
-    "  Agent Playground runs your agent on Runta: one locked-down cloud computer for your agent,",
-    "  and one where Claude Code runs the test rounds.",
+    ...wrapPlain(RUNTA_ABOUT, 90).map((l) => `  ${l}`),
     "",
     steps([
       ["Sign up or sign in", link(RUNTA_DASHBOARD), "New accounts get $50 in free credits. No card needed."],
@@ -21,7 +27,7 @@ export function runtaScreen(credentialsFile: string): string {
       ["Paste it below", "It starts with rt, and stays hidden as you paste."],
     ]),
     "",
-    section("How it's kept", [`Saved only on this computer, in ${credentialsFile},\nreadable by your user account alone.`, "Sent only to Runta, never to Claude or into a chat."]),
+    section("How it's kept", runtaKept(credentialsFile)),
     "",
   ].join("\n");
 }
@@ -32,16 +38,29 @@ export interface KeyUse {
   playground: boolean;
 }
 
+/** Who calls the endpoint with the key, in a sentence or two. */
+export function keyWho(e: LlmEndpoint, use: KeyUse): string {
+  if (!use.agent) return "Your agent doesn't call OpenAI, but the simulated users, the judge and the fake services do.";
+  return `Your agent calls ${hostOf(e)} with it (it reads the key from ${e.key_env}).${use.playground ? " The simulated users, the judge and the fake services use it too." : ""}`;
+}
+
+/** How an LLM key is kept: said by apl keys and by the panel's key step. Each line is something the code or Runta guarantees. */
+export function keyKept(e: LlmEndpoint, page: string | undefined): string[] {
+  const label = endpointLabel(e);
+  return [
+    `Not on this computer: it goes from here to ${label} (to check it) and to Runta over HTTPS, and is never written to disk.`,
+    "In your Runta account as a secret, which Runta never shows again (only a short redacted preview).",
+    `Never inside your agent's computer: the agent sees a placeholder, and Runta's gateway adds the real key to requests to ${hostOf(e)}.`,
+    `To revoke it, delete it ${page ? `at ${page}` : `in your ${label} account`}.`,
+  ];
+}
+
 export function keyScreen(e: LlmEndpoint, use: KeyUse, page: string | undefined): string {
   const label = endpointLabel(e);
-  const host = hostOf(e);
-  const who = use.agent
-    ? [`  Your agent calls ${host} with it (it reads the key from ${e.key_env}).`, ...(use.playground ? ["  The simulated users, the judge and the fake services use it too."] : [])]
-    : [`  Your agent doesn't call OpenAI, but the simulated users, the judge and the fake services do.`];
   const models = e.models.length ? `${label} checks the key and that ${e.models.join(", ")} ${e.models.length === 1 ? "exists" : "exist"} there,` : `${label} checks the key,`;
   return [
     title(`Store your ${label} API key`),
-    ...who,
+    ...wrapPlain(keyWho(e, use), 90).map((l) => `  ${l}`),
     "",
     steps([
       ["Create a key", page ? link(page) : `in your ${label} account`],
@@ -49,12 +68,7 @@ export function keyScreen(e: LlmEndpoint, use: KeyUse, page: string | undefined)
       ["Checked, then saved", models, "then it goes to your Runta account."],
     ]),
     "",
-    section("How it's kept", [
-      `Not on this computer: it goes from this prompt to ${label} (to check it) and to Runta,\nover HTTPS, and is never written to disk here.`,
-      "In your Runta account, as a secret. Runta never shows it again, not even to you:\nonly a short redacted preview.",
-      `Never inside the computer your agent runs on. The agent sees a placeholder; Runta's\ngateway puts the real key into requests to ${host} on their way out.`,
-      `To revoke it, delete it ${page ? `at ${page}` : `in your ${label} account`}.`,
-    ]),
+    section("How it's kept", keyKept(e, page)),
     "",
   ].join("\n");
 }
