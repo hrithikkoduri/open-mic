@@ -39,14 +39,18 @@ const shellQuote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 /**
  * The script tmux runs: the first time, Claude Code resumes the laptop conversation (or starts fresh) with the first
  * prompt; after that, it continues the latest conversation in the repo, so quitting and reconnecting loses nothing.
+ * Everything mode (--dangerously-skip-permissions): the user approves the plan once and the rounds run without
+ * stopping to ask. Safe because this computer holds no keys and its Runta token only reaches its own agent computer.
+ * Claude Code allows the mode as root only with IS_SANDBOX=1.
  */
 export function claudeLaunchScript({ playground, repoPath, conversationId }: { playground: string; repoPath: string; conversationId?: string }) {
-  const first = ["claude", ...(conversationId ? ["--resume", conversationId] : []), shellQuote(firstPrompt(playground, repoPath))].join(" ");
+  const first = ["claude", "--dangerously-skip-permissions", ...(conversationId ? ["--resume", conversationId] : []), shellQuote(firstPrompt(playground, repoPath))].join(" ");
   return [
     "#!/bin/bash -l",
     "# Written by setup_playground_computer; tmux runs it when the user connects (apl connect).",
     `cd ${shellQuote(repoPath)}`,
-    `if [ -e ${CLAUDE_STARTED} ]; then exec claude --continue; fi`,
+    "export IS_SANDBOX=1",
+    `if [ -e ${CLAUDE_STARTED} ]; then exec claude --dangerously-skip-permissions --continue; fi`,
     `touch ${CLAUDE_STARTED}`,
     `exec ${first}`,
     "",

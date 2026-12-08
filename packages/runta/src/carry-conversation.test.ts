@@ -24,11 +24,12 @@ describe("claudeLaunchScript", () => {
     const script = claudeLaunchScript({ playground: "wrong-booking", repoPath: "/work/airline-agent-m5", conversationId: "abc-123" });
     expect(script.startsWith("#!/bin/bash -l\n")).toBe(true);
     expect(script).toContain("cd '/work/airline-agent-m5'");
-    expect(script).toContain("then exec claude --continue; fi");
-    expect(script).toMatch(/exec claude --resume abc-123 'agent playground: .*playground wrong-booking.*Call rounds_guide and follow it\.'/);
+    expect(script).toContain("export IS_SANDBOX=1");
+    expect(script).toContain("then exec claude --dangerously-skip-permissions --continue; fi");
+    expect(script).toMatch(/exec claude --dangerously-skip-permissions --resume abc-123 'agent playground: .*playground wrong-booking.*Call rounds_guide and follow it\.'/);
   });
 
   it("starts a fresh conversation when none was carried over", () => {
-    expect(claudeLaunchScript({ playground: "p", repoPath: "/work/r" })).toMatch(/exec claude 'agent playground:/);
+    expect(claudeLaunchScript({ playground: "p", repoPath: "/work/r" })).toMatch(/exec claude --dangerously-skip-permissions 'agent playground:/);
   });
 });
