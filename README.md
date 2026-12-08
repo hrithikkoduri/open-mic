@@ -44,7 +44,8 @@ Then open Claude Code in your agent's repo and say:
 ## Develop
 
 ```bash
-npm install          # also builds dist/
+npm install
+npm run build        # dist/: the apl command, the MCP server and the harness, as single files
 npm run typecheck
 npm test
 npm run mcp          # the MCP server from source, on stdio

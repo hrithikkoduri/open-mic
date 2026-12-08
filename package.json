@@ -1,6 +1,6 @@
 {
   "name": "agent-playground",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Test your AI agent against simulated users on Runta; fix what fails; open a PR.",
   "private": true,
   "type": "module",
@@ -27,7 +27,7 @@
     "apl": "tsx packages/runner/src/apl.ts",
     "progress-page": "npm run dev -w @agent-playground/progress-page",
     "build": "node scripts/build.mjs",
-    "prepare": "node scripts/build.mjs"
+    "prepack": "node scripts/build.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
