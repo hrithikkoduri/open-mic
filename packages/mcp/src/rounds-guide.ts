@@ -9,7 +9,8 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 /**
  * The PR step, with plain git and gh (SPEC §5.8). Runta's GitHub app opens it (its token is swapped in for
- * "runta-secret-stub"), so the PR says it is Agent Playground's: the title, the first line, the label and the branch.
+ * "runta-secret-stub") and Runta gets the credit: the body opens with "Tested and fixed on Runta" and the PR carries
+ * the tested-on-runta label, which also counts how many PRs the product produced. The title just says what changed.
  */
 export function prSteps(pg: PlaygroundRef, github: PlaygroundGithub | undefined, progressLink?: string): string {
   if (!github) return "8. There is no GitHub repo connected for this playground, so no PR: tell the user the branch and the report are on the playground computer.";
@@ -18,9 +19,9 @@ export function prSteps(pg: PlaygroundRef, github: PlaygroundGithub | undefined,
   return [
     `8. Open the PR on ${repo}, into ${github.base_branch}:`,
     `   - git push -u origin ${branch}`,
-    `   - gh label create agent-playground -R ${repo} --color 5319E7 --description "Opened by Agent Playground" 2>/dev/null || true`,
-    `   - write the body to a file: first line "Opened by Agent Playground: ${pg.name}, tested against simulated users on Runta.", then the report${progressLink ? `, then "Progress page: ${progressLink}"` : ""}`,
-    `   - gh pr create -R ${repo} --base ${github.base_branch} --head ${branch} --label agent-playground --title "Agent Playground: ${pg.name}: <what changed, in a few words>" --body-file <that file>`,
+    `   - gh label create tested-on-runta -R ${repo} --color 5319E7 --description "Tested and fixed against simulated users on Runta" 2>/dev/null || true`,
+    `   - write the body to a file: first line "Tested and fixed on [Runta](https://runta.com) against simulated users.", then the report${progressLink ? `, then "Every conversation and verdict: ${progressLink}"` : ""}`,
+    `   - gh pr create -R ${repo} --base ${github.base_branch} --head ${branch} --label tested-on-runta --title "<what changed, in a few plain words>" --body-file <that file>`,
     `   If a PR from ${branch} is already open (gh pr list -R ${repo} --head ${branch}), push and update its body with gh pr edit instead. Give the user the PR link.`,
   ].join("\n");
 }

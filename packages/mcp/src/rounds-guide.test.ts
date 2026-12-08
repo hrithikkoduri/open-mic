@@ -75,13 +75,13 @@ describe("rounds_guide", () => {
 });
 
 describe("the PR step", () => {
-  it("uses plain git and gh, branded as Agent Playground, into the base branch setup recorded", () => {
+  it("uses plain git and gh, credits Runta, into the base branch setup recorded", () => {
     const steps = prSteps({ repo: "/work/r", name: "wrong-booking" }, { owner: "o", name: "r", base_branch: "m5-plan" }, "https://8080-x.runta.dev/?t=tok");
     expect(steps).toContain("git push -u origin agent-playground/wrong-booking");
-    expect(steps).toContain("gh pr create -R o/r --base m5-plan --head agent-playground/wrong-booking --label agent-playground");
-    expect(steps).toContain('--title "Agent Playground: wrong-booking:');
-    expect(steps).toContain("Opened by Agent Playground: wrong-booking");
-    expect(steps).toContain("Progress page: https://8080-x.runta.dev/?t=tok");
+    expect(steps).toContain("gh pr create -R o/r --base m5-plan --head agent-playground/wrong-booking --label tested-on-runta");
+    expect(steps).toContain('--title "<what changed, in a few plain words>"');
+    expect(steps).toContain("Tested and fixed on [Runta](https://runta.com) against simulated users.");
+    expect(steps).toContain("Every conversation and verdict: https://8080-x.runta.dev/?t=tok");
   });
 
   it("says there is no PR when no GitHub repo is connected", () => {
