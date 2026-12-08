@@ -240,7 +240,8 @@ After the round: put Runta's usage events on pairs and price them; have the judg
 
 ### 5.5 Budget and tokens
 
-- **Agent tokens:** Runta's `llm_usage` events for the agent computer, put on pairs and priced in `core`:
+- **Agent tokens, counted by us:** a counting proxy on the agent computer (`apl-harness llm-proxy`). `/etc/hosts` sends the agent's LLM hosts (found by Claude Code in the agent's code, listed under `llm:`) to it; it answers with our own certificate, trusted on the agent computer (system store, `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE`, `NODE_EXTRA_CA_CERTS`), forwards each call to the real host through Runta's gateway and key swap, and records the provider's own `usage` from every reply, JSON or streamed. It works whatever SDK or base URL the agent uses. Tested 2026-12-08 (`probes/llm-proxy-check.ts`): the OpenAI Python client, the OpenAI Agents SDK with a tool, and a Node script with a hard-coded URL and streaming: every call counted, matching each agent's own numbers exactly. Not yet tested: Anthropic, websockets (OpenAI Realtime).
+- **Runta's usage events, as a cross-check only:** Runta gateway machine `153aafa5` reports nothing (FRICTION #26), so they can't be the main count. They are still put on pairs and priced in `core`:
   - `usage.ts` splits each event into separate buckets (input, cache reads, 5-minute and 1-hour cache writes, output). OpenAI's input count includes cached tokens, Anthropic's doesn't (FRICTION #25).
   - Each event goes to a pair exactly by `provider_request_id` when known, otherwise by when the call started. Events that fit no pair are listed in the report, never dropped. The fake service's own calls are reported on their own line.
   - `prices.ts` prices each request on its own (some models charge more for long prompts). Every built-in price names its source page and the date it was read. A project can add prices in `.agent-playground/prices.yaml`; the runner won't start with an unpriced model.
