@@ -25,6 +25,8 @@ export interface AgentComputerDeps {
 export interface SetupOptions {
   name: string;
   repoDir: string;
+  /** The playground this computer serves: the harness reads its plan for the fake service. */
+  playground: string;
   config: AgentConfig;
   /** The bundled apl-harness (npm run build:harness). */
   harnessBundle: string;
@@ -58,7 +60,7 @@ tar -xzf /tmp/node.tgz -C /opt && rm /tmp/node.tgz
 ln -sf /opt/node-${NODE_VERSION}-linux-$a/bin/node /usr/local/bin/node
 node -v`;
 
-export async function setupAgentComputer(deps: AgentComputerDeps, { name, repoDir, config, harnessBundle }: SetupOptions): Promise<SetupResult> {
+export async function setupAgentComputer(deps: AgentComputerDeps, { name, repoDir, playground, config, harnessBundle }: SetupOptions): Promise<SetupResult> {
   const steps: SetupResult["steps"] = [];
   const step = async <T>(label: string, run: () => Promise<T>): Promise<T> => {
     const start = Date.now();
@@ -104,7 +106,7 @@ export async function setupAgentComputer(deps: AgentComputerDeps, { name, repoDi
     });
   }
   await step("start the harness and fake service", async () => {
-    await startUnit(rt, "apl-harness", `node ${HARNESS_PATH} serve --repo ${REPO_DIR} --socket ${HARNESS_SOCKET}`, { env: { PATH: env.PATH, HOME: "/root", ...TRUST_ENV } });
+    await startUnit(rt, "apl-harness", `node ${HARNESS_PATH} serve --repo ${REPO_DIR} --playground ${playground} --socket ${HARNESS_SOCKET}`, { env: { PATH: env.PATH, HOME: "/root", ...TRUST_ENV } });
     await waitUntil(rt, `node ${HARNESS_PATH} health --socket ${HARNESS_SOCKET}`, 60, "apl-harness");
   });
   await step("lock the network", async () => {

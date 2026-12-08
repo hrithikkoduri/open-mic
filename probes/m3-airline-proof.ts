@@ -1,6 +1,7 @@
 // M3 proof: drive the real MCP server over stdio, as Claude Code does, against the airline agent.
 // check_key → setup_agent_computer → try_pair (3 turns), then check the network from inside. Keeps the computer.
 // Run: npx tsx probes/m3-airline-proof.ts [repo]
+import { resolvePlayground } from "@agent-playground/core";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { account, checkLocked, findAgentComputer } from "@agent-playground/runta";
@@ -31,7 +32,7 @@ try {
     runta_cross_check: pair.runta_cross_check,
     unplaced: pair.unplaced,
   });
-  const rt = await findAgentComputer(account(), repo);
+  const rt = await findAgentComputer(account(), resolvePlayground(repo));
   log("network from inside the agent computer", await checkLocked(rt!, "api.openai.com"));
 } finally {
   await client.close();

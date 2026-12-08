@@ -1,10 +1,9 @@
 // The laptop side of the playground: what the MCP tools do with the user's Runta account.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { existsSync } from "node:fs";
-import { AgentConfig, Plan, priceTable, type PriceTable } from "@agent-playground/core";
+import { AgentConfig, Plan, planFile, pricesFile, priceTable, type PlaygroundRef, type PriceTable } from "@agent-playground/core";
 import { Runta } from "@runta/runta-sdk";
 import { parse } from "yaml";
 import { loadRuntaToken } from "./credentials.ts";
@@ -26,13 +25,13 @@ export function readAgentConfig(repoDir: string): AgentConfig {
   return AgentConfig.parse(parse(readFileSync(join(repoDir, "agent-playground.yaml"), "utf8")));
 }
 
-export function readPlan(repoDir: string): Plan {
-  return Plan.parse(parse(readFileSync(join(repoDir, ".agent-playground", "plan.yaml"), "utf8")));
+export function readPlan(pg: PlaygroundRef): Plan {
+  return Plan.parse(parse(readFileSync(planFile(pg), "utf8")));
 }
 
-/** Built-in prices plus the repo's own (.agent-playground/prices.yaml). */
+/** Built-in prices plus the repo's own (.agent-playground/prices.yaml, shared by its playgrounds). */
 export function readPrices(repoDir: string): PriceTable {
-  const file = join(repoDir, ".agent-playground", "prices.yaml");
+  const file = pricesFile(repoDir);
   return priceTable(existsSync(file) ? (parse(readFileSync(file, "utf8")) as Record<string, unknown>) : {});
 }
 
@@ -57,19 +56,38 @@ const slugOf = (repoDir: string) =>
     .replace(/^-|-$/g, "")
     .slice(0, 30) || "agent";
 
-/** A Runta computer name for this repo and role, found again by name, so no local state is needed. */
-export function computerName(role: "agent" | "playground", repoDir: string) {
-  return `apl-${role}-${slugOf(repoDir)}-${createHash("sha256").update(repoIdentity(repoDir)).digest("hex").slice(0, 6)}`;
+/** Six hex characters that tell this repo apart from another with the same folder name. */
+export const repoHash = (repoDir: string) => createHash("sha256").update(repoIdentity(repoDir)).digest("hex").slice(0, 6);
+
+/**
+ * A Runta computer name for a playground and role, found again by name, so no local state is needed:
+ * apl-<role>-<repo folder>-<repo hash>--<playground>. Slugs never hold "--", so the name splits back unambiguously.
+ */
+export function computerName(role: "agent" | "playground", pg: PlaygroundRef) {
+  return `apl-${role}-${slugOf(pg.repo)}-${repoHash(pg.repo)}--${pg.name}`;
 }
 
-/** One agent computer per agent repo. */
-export const agentComputerName = (repoDir: string) => computerName("agent", repoDir);
+export interface ComputerNameParts {
+  role: "agent" | "playground";
+  repo_slug: string;
+  repo_hash: string;
+  playground: string;
+}
+
+/** computerName's parts back from a Runta computer name, or undefined for any other computer. */
+export function parseComputerName(name: string): ComputerNameParts | undefined {
+  const m = /^apl-(agent|playground)-([a-z0-9-]+)-([0-9a-f]{6})--([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(name);
+  return m ? { role: m[1] as ComputerNameParts["role"], repo_slug: m[2], repo_hash: m[3], playground: m[4] } : undefined;
+}
+
+/** One agent computer per playground. */
+export const agentComputerName = (pg: PlaygroundRef) => computerName("agent", pg);
 
 /** States worth reusing. Right after a delete, Runta still lists the computer as "deleting" for a while. */
 const USABLE = ["running", "suspended", "paused", "creating"];
 
-export async function findAgentComputer({ runta }: Account, repoDir: string): Promise<RuntimeLike | undefined> {
-  const name = agentComputerName(repoDir);
+export async function findAgentComputer({ runta }: Account, pg: PlaygroundRef): Promise<RuntimeLike | undefined> {
+  const name = agentComputerName(pg);
   return (await runta.runtimes.list(USABLE)).find((r) => r.name === name) as unknown as RuntimeLike | undefined;
 }
 
@@ -82,25 +100,25 @@ export async function keyStatus({ runta }: Account, providers: string[]): Promis
 /** The providers whose keys a repo needs: its LLMs, plus OpenAI for the fake service (SPEC §5.3). */
 export const providersFor = (config: AgentConfig) => [...new Set([...config.llm.map((l) => l.provider), "openai"])];
 
-export async function setupForRepo(acct: Account, repoDir: string, harnessBundle: string, log?: (step: string) => void): Promise<SetupResult> {
-  const config = readAgentConfig(repoDir);
+export async function setupForPlayground(acct: Account, pg: PlaygroundRef, harnessBundle: string, log?: (step: string) => void): Promise<SetupResult> {
+  const config = readAgentConfig(pg.repo);
   const keys = await keyStatus(acct, providersFor(config));
   const secretIds = Object.fromEntries(Object.entries(keys).filter((e): e is [string, string] => Boolean(e[1])));
-  const name = agentComputerName(repoDir);
+  const name = agentComputerName(pg);
   return setupAgentComputer(
     {
-      findOrCreate: async () => (await findAgentComputer(acct, repoDir)) ?? ((await acct.runta.runtimes.create(name, { vcpus: 2, memoryMib: 4096, timeoutMs: 600_000 })) as unknown as RuntimeLike),
+      findOrCreate: async () => (await findAgentComputer(acct, pg)) ?? ((await acct.runta.runtimes.create(name, { vcpus: 2, memoryMib: 4096, timeoutMs: 600_000 })) as unknown as RuntimeLike),
       patchRuntime: (id, body) => acct.rest.patchRuntime(id, body),
       secretIds,
       log,
     },
-    { name, repoDir, config, harnessBundle },
+    { name, repoDir: pg.repo, playground: pg.name, config, harnessBundle },
   );
 }
 
-/** Deletes the repo's agent computer. Returns its id, or undefined if there was none. */
-export async function shutdownAgentComputer(acct: Account, repoDir: string): Promise<string | undefined> {
-  const rt = await findAgentComputer(acct, repoDir);
+/** Deletes the playground's agent computer. Returns its id, or undefined if there was none. */
+export async function shutdownAgentComputer(acct: Account, pg: PlaygroundRef): Promise<string | undefined> {
+  const rt = await findAgentComputer(acct, pg);
   if (!rt) return undefined;
   await rt.delete();
   return rt.id;

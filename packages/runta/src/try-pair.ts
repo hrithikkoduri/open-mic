@@ -1,13 +1,10 @@
 // try_pair (SPEC §5.1): one conversation on the agent computer with scripted user lines, then its tokens and
 // cost from our counting proxy's log (SPEC §5.5), with Runta's usage events as a cross-check. The simulated
 // user replaces the scripted lines in M4.
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { assignUsage, costUsd, priceTable, totalTokens, UsageEvent, type FromAdapter, type NormalizedUsage, type ServiceCall, type Tokens } from "@agent-playground/core";
-import { parse } from "yaml";
+import { assignUsage, costUsd, totalTokens, UsageEvent, type FromAdapter, type NormalizedUsage, type PlaygroundRef, type ServiceCall, type Tokens } from "@agent-playground/core";
 import { PROXY_LOG, proxyLogToEvents } from "./counting-proxy.ts";
 import { beforePair, type BeforePairNote } from "./before-pair.ts";
-import { findAgentComputer, readAgentConfig, readPlan, type Account } from "./playground.ts";
+import { findAgentComputer, readAgentConfig, readPlan, readPrices, type Account } from "./playground.ts";
 import { processLogs } from "./process-logs.ts";
 import type { RuntimeLike } from "./shell.ts";
 import { HARNESS_PATH, HARNESS_SOCKET } from "./agent-computer.ts";
@@ -68,7 +65,7 @@ function toTurns(messages: FromAdapter[]): TranscriptTurn[] {
   });
 }
 
-function priceLine(usages: NormalizedUsage[], prices: ReturnType<typeof priceTable>, unplaced: TryPairResult["unplaced"]): TokenLine {
+function priceLine(usages: NormalizedUsage[], prices: ReturnType<typeof readPrices>, unplaced: TryPairResult["unplaced"]): TokenLine {
   let usd = 0;
   for (const u of usages) {
     try {
@@ -80,17 +77,17 @@ function priceLine(usages: NormalizedUsage[], prices: ReturnType<typeof priceTab
   return { tokens: totalTokens(usages), usd, calls: usages.length };
 }
 
-export async function tryPair(acct: Account, repoDir: string, { task_id, lines, timeout_s = 120, usage_wait_s = 30 }: TryPairOptions): Promise<TryPairResult> {
-  const rt = await findAgentComputer(acct, repoDir);
-  if (!rt) throw new Error("no agent computer for this repo: run setup_agent_computer first");
+export async function tryPair(acct: Account, pg: PlaygroundRef, { task_id, lines, timeout_s = 120, usage_wait_s = 30 }: TryPairOptions): Promise<TryPairResult> {
+  const rt = await findAgentComputer(acct, pg);
+  if (!rt) throw new Error(`no agent computer for playground ${pg.name}: run setup_agent_computer first`);
 
   let task: { id: string; prepare?: string } = { id: task_id };
   try {
-    task = readPlan(repoDir).tasks.find((t) => t.id === task_id) ?? task;
+    task = readPlan(pg).tasks.find((t) => t.id === task_id) ?? task;
   } catch {
     // try_pair works before a plan exists too.
   }
-  const before_pair = await beforePair(rt, readAgentConfig(repoDir), task);
+  const before_pair = await beforePair(rt, readAgentConfig(pg.repo), task);
   const start = await clock(rt);
   const { conversation_id } = (await harness(rt, "start", { task_id })) as { conversation_id: string };
   const transcript: TranscriptTurn[] = [];
@@ -123,8 +120,7 @@ export async function tryPair(acct: Account, repoDir: string, { task_id, lines, 
     events = inWindow;
   }
 
-  const pricesFile = join(repoDir, ".agent-playground", "prices.yaml");
-  const prices = priceTable(existsSync(pricesFile) ? (parse(readFileSync(pricesFile, "utf8")) as Record<string, unknown>) : {});
+  const prices = readPrices(pg.repo);
   const unplaced: TryPairResult["unplaced"] = [];
   const everything = [{ key: "all", start_ms: 0, end_ms: Number.MAX_SAFE_INTEGER }];
   const fake = assignUsage(counted.filter(isFake), everything);

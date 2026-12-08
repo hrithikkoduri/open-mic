@@ -28,9 +28,9 @@ services:
   - { name: orders, env: { ORDERS_API_URL: "http://127.0.0.1:7071/orders" } }
 `;
 writeFileSync(join(repo, "agent-playground.yaml"), configYaml);
-mkdirSync(join(repo, ".agent-playground"));
+mkdirSync(join(repo, ".agent-playground", "find-order"), { recursive: true });
 writeFileSync(
-  join(repo, ".agent-playground", "plan.yaml"),
+  join(repo, ".agent-playground", "find-order", "plan.yaml"),
   `version: 1
 goals: [{ id: find-order, text: Finds an order }]
 personas: [{ id: rushed, name: Rushed, clarity: vague, expertise: novice, patience: low, voice: short }]
@@ -61,7 +61,7 @@ try {
       secretIds: { openai: secret.id },
       log: (s) => log(s),
     },
-    { name, repoDir: repo, config: AgentConfig.parse(parse(configYaml)), harnessBundle: new URL("../dist/apl-harness.mjs", import.meta.url).pathname },
+    { name, repoDir: repo, playground: "find-order", config: AgentConfig.parse(parse(configYaml)), harnessBundle: new URL("../dist/apl-harness.mjs", import.meta.url).pathname },
   );
   log("setup steps (seconds)", result.steps.map((s) => `${s.step}: ${s.seconds}`).join(" | "));
 
