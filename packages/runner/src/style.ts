@@ -1,20 +1,39 @@
-// Terminal styling for apl: colour only on a real terminal, and never when NO_COLOR is set.
+// Terminal styling for apl: colour only on a real terminal (or with FORCE_COLOR), and never when NO_COLOR is set.
 import { homedir } from "node:os";
 
-const on = Boolean(process.stdout.isTTY) && !process.env.NO_COLOR;
-const paint = (code: number) => (s: string) => (on ? `\x1b[${code}m${s}\x1b[0m` : s);
+const on = (Boolean(process.stdout.isTTY) || Boolean(process.env.FORCE_COLOR)) && !process.env.NO_COLOR;
+/** Each style closes only itself (22 bold/dim, 39 colour), so styles nest: bold text inside the header bar keeps its background. */
+const paint = (code: number, close: number) => (s: string) => (on ? `\x1b[${code}m${s}\x1b[${close}m` : s);
 
-export const bold = paint(1);
-export const dim = paint(2);
-export const green = paint(32);
-export const red = paint(31);
-export const yellow = paint(33);
+export const bold = paint(1, 22);
+export const dim = paint(2, 22);
+export const green = paint(32, 39);
+export const red = paint(31, 39);
+export const yellow = paint(33, 39);
 
-export const cyan = paint(36);
+export const cyan = paint(36, 39);
+
+/**
+ * The apl window's palette, in the 256-colour set (macOS Terminal has no 24-bit colour). Text stays the terminal's own
+ * colour; only accents are coloured, so light and dark terminals both read well.
+ */
+const c256 = (n: number) => (s: string) => (on ? `\x1b[38;5;${n}m${s}\x1b[39m` : s);
+const bg256 = (n: number) => (s: string) => (on ? `\x1b[48;5;${n}m${s}\x1b[49m` : s);
+export const tone = {
+  brand: c256(141), // violet: the Agent Playground mark, steps done
+  yours: c256(215), // amber: the user's move
+  pass: c256(114),
+  fail: c256(203),
+  link: c256(117),
+  muted: c256(245),
+  line: c256(240), // borders and rules
+  headerBg: bg256(236),
+};
+export const isColour = on;
 /** A link or a command to copy: cyan, underlined when colour is on. */
-export const link = (s: string) => (on ? `\x1b[4;36m${s}\x1b[0m` : s);
+export const link = (s: string) => (on ? `\x1b[4;36m${s}\x1b[24;39m` : s);
 /** The "AGENT PLAYGROUND" badge: black on cyan. */
-export const badge = (s: string) => (on ? `\x1b[1;30;46m ${s} \x1b[0m` : `[${s}]`);
+export const badge = (s: string) => (on ? `\x1b[1;30;46m ${s} \x1b[22;39;49m` : `[${s}]`);
 
 export const ok = (s: string) => `${green("✓")} ${s}`;
 export const bad = (s: string) => `${red("✗")} ${s}`;
