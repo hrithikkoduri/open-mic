@@ -1,6 +1,7 @@
 // The runner's line to the agent computer: each call runs `apl-harness <op>` there through Runta exec.
 // Big requests (an LLM call carrying a whole conversation) go in on stdin.
 import type { AgentConfig, FromAdapter, ServiceCall, Task, UsageEvent } from "@agent-playground/core";
+import type { ReplayResult as ReplayedCall } from "@agent-playground/harness";
 import { beforePair } from "./before-pair.ts";
 import { HARNESS_PATH, HARNESS_SOCKET } from "./agent-computer.ts";
 import { PROXY_LOG, proxyLogToEvents } from "./counting-proxy.ts";
@@ -25,6 +26,8 @@ type PatchRuntime = (id: string, body: object) => Promise<unknown>;
 
 export function harnessLink(rt: RuntimeLike, config: AgentConfig, patchRuntime?: PatchRuntime) {
   return {
+    /** Send the agent's saved LLM requests again, with short replies (the token-saving check's measurement). */
+    replay: async (ids: string[]) => (await call<{ results: ReplayedCall[] }>(rt, "replay", { ids })).results,
     /** Runta's token saving on or off for the agent computer (the token-saving check). */
     setTokenSaving: async (on: boolean) => {
       if (!patchRuntime) throw new Error("this link can't change token saving");

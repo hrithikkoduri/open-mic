@@ -40,6 +40,16 @@ export interface AgentComputerLink {
   countedCalls(fromMs: number, toMs: number): Promise<UsageEvent[]>;
 }
 
+/** One replayed request: the provider's counts for the same request sent again (harness replay.ts). */
+export interface ReplayedCall {
+  id: string;
+  status: number;
+  model?: string;
+  api?: string;
+  usage?: { input_tokens: number; output_tokens: number; cache_read_input_tokens: number; cache_creation_input_tokens: number };
+  note?: string;
+}
+
 export interface RunPairOptions {
   max_turns?: number;
   timeout_s?: number;
@@ -64,6 +74,8 @@ export interface PairRun {
   before_pair: Array<{ what: string; service?: string; detail: string }>;
   /** The agent's own server/worker log lines from this pair (e.g. a traceback), when there were any. */
   process_log?: string;
+  /** Provider request ids of the agent's LLM calls in this pair: what the token-saving check replays. */
+  agent_call_ids?: string[];
 }
 
 function toUsage(events: UsageEvent[], prices: PriceTable): Usage {
@@ -169,5 +181,6 @@ export async function runPair(
     costs: { agent: toUsage(agentEvents, prices), fake_service: toUsage(by(fakeIds), prices), simulated_user: toUsage(by(simIds), prices), judge: toUsage(by(judgeIds), prices) },
     ...(stopped.stderr_tail && { stderr_tail: stopped.stderr_tail.slice(-1500) }),
     ...(process_log && { process_log }),
+    agent_call_ids: agentEvents.flatMap((e) => (e.payload.provider_request_id ? [e.payload.provider_request_id] : [])),
   };
 }

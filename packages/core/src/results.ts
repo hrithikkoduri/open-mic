@@ -52,6 +52,21 @@ export const PairSummary = z.object({
   error: z.string().optional(),
 });
 
+/** The token-saving check's measurement: the last round's agent requests sent again, saving off vs on. */
+export const ReplaySummary = z.object({
+  /** Requests that got counts both times. */
+  calls: z.number().int().min(0),
+  /** Requests that couldn't be replayed or counted (not saved, an error reply). */
+  failed: z.number().int().min(0),
+  input_tokens: z.object({ off: z.number().min(0), on: z.number().min(0) }),
+  /** The same input tokens at the model's uncached input rate, so prompt caching can't skew the comparison. */
+  input_usd: z.object({ off: z.number().min(0), on: z.number().min(0) }),
+  /** What the replay itself cost (both passes), added to the budget. */
+  usd: z.number().min(0),
+  by_task: z.array(z.object({ task_id: z.string(), calls: z.number().int(), off_tokens: z.number(), on_tokens: z.number() })),
+});
+export type ReplaySummary = z.infer<typeof ReplaySummary>;
+
 export const Round = z.object({
   n: z.number().int().positive(),
   status: z.enum(["running", "done", "stopped", "over_budget"]),
@@ -65,6 +80,8 @@ export const Round = z.object({
   usd: z.number().min(0).default(0),
   /** The token-saving check: the core pairs once more, on the final code, with Runta's token saving on (SPEC §5.5). */
   token_saving: z.boolean().optional(),
+  /** The token-saving check's replay, once it ran. */
+  replay: ReplaySummary.optional(),
 });
 
 export const PlaygroundState = z.object({
