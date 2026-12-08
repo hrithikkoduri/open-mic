@@ -1,10 +1,14 @@
-// The `start` prompt (/mcp__agent-playground__start): how the user's Claude Code goes from a goal to a plan,
-// an agent config and an adapter (SPEC §2 steps 1–3, §5.2). Claude Code does the judgment; the tools check it.
+// What start_playground returns: how the user's Claude Code goes from a goal to a plan, an agent config and an
+// adapter (SPEC §2 steps 1–3, §5.2, §5.9). Claude Code does the judgment; the tools check it.
 
-export const PLANNING_GUIDE = `You are setting up Agent Playground for the agent in this repo: its own AI agent will be tested on Runta
-against simulated users, and you will fix what fails. Work in this order, and show the user a short summary at the end
-of each step.
+export interface GuideInput {
+  playground: string;
+  goal?: string;
+  /** agent-playground.yaml is already written (another playground of this repo did it): reuse it. */
+  configExists: boolean;
+}
 
+const READ_AND_CONFIG = `## 1. Read the agent (no changes yet)
 ## 1. Read the agent (no changes yet)
 Find out, from the code itself:
 - How it runs: one process, a server (and which port and health route), server + worker + database, or docker compose.
@@ -30,13 +34,17 @@ JSON Lines on stdin/stdout, one process per conversation:
 - out: {"type":"agent","text":"..."} for each reply, {"type":"step","name":"tool_call","detail":{...}} for each tool
        call or result you can see, then {"type":"waiting"} when its turn is over, {"type":"done"} if it finished the
        task, or {"type":"error","message":"..."} on failure.
-Drive the agent the way its own UI or server does (same agents, same state between turns). Don't change the agent.
+Drive the agent the way its own UI or server does (same agents, same state between turns). Don't change the agent.`;
 
-## 4. Agree the goals with the user
+const REUSE_CONFIG = `## 1–3. The agent is already set up
+agent-playground.yaml and the adapter exist (another playground of this repo wrote them) and are shared by every
+playground. Read them and the agent's code enough to plan; change them only if this goal needs something they lack.`;
+
+const PLAN_AND_RUN = (pg: string) => `## 4. Agree the goals with the user
 Ask what they want to be sure of, in plain words ("books meetings without asking twice", "never refunds the wrong
 order"). One to five goals.
 
-## 5. Write .agent-playground/<playground>/plan.yaml
+## 5. Write .agent-playground/${pg}/plan.yaml
 - tasks (15–30): each a real thing a user would want, testing one or more goals.
   Ground every task in the agent's actual data: a booking, order or user you name must exist where the agent looks,
   or be created for the task by \`prepare\` (a command run before each pair, e.g. SQL or the app's API) or by the
@@ -60,4 +68,20 @@ core pairs, and the budget. Spend nothing until they say yes.
 ## 7. First run
 check_key (if a key is missing, ask the user to run \`apl key set <provider>\` in their own terminal; never take a
 key in chat) → setup_agent_computer → try_pair with two or three scripted lines to prove the adapter works →
-run_pair on one core pair. Show the transcript and the verdict.`;
+run_pair on one core pair. Show the transcript and the verdict.
+
+## 8. Move to the playground computer
+setup_playground_computer, then tell the user, in one line: run \`apl connect ${pg}\` in your terminal. Claude Code
+on the playground computer carries this conversation on and runs the rounds.`;
+
+export const planningGuide = ({ playground, goal, configExists }: GuideInput) =>
+  [
+    `You are setting up the Agent Playground playground "${playground}" for the agent in this repo: the agent will be tested on Runta`,
+    'against simulated users, and you will fix what fails. Pass playground: "' + playground + '" to every agent-playground tool.',
+    "Work in this order, and show the user a short summary at the end of each step.",
+    ...(goal ? ["", `The user's goal, in their words: ${goal}`] : []),
+    "",
+    configExists ? REUSE_CONFIG : READ_AND_CONFIG,
+    "",
+    PLAN_AND_RUN(playground),
+  ].join("\n");

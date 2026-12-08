@@ -3,21 +3,21 @@
 // deterministic work and enforce the invariants (SPEC §3, §5.1).
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod";
 import { playgroundArgs, playgroundOf, text } from "./args.ts";
 import { checkPlan } from "./check-plan.ts";
 import { registerAgentComputerTools } from "./agent-computer-tools.ts";
-import { PLANNING_GUIDE } from "./planning-guide.ts";
+import { registerPlaygroundTools } from "./playground-tools.ts";
 import { registerRoundTools } from "./round-tools.ts";
 
 const server = new McpServer(
   { name: "agent-playground", version: "0.0.1" },
   {
     instructions: [
-      "Agent Playground tests the user's agent against simulated users on Runta.",
+      "Agent Playground tests the user's agent against simulated users on Runta, then you fix what fails, round after round.",
+      'When the user says "agent playground" (for example "test my agent in agent playground: it must never change the wrong booking"), call start_playground first and follow the guide it returns.',
+      "A repo can have several playgrounds, one per goal; pass playground to the tools when there is more than one.",
       "The agent runs on a separate, locked-down Runta computer (the agent computer); its LLM key never goes inside it.",
       "Never ask for or accept API keys or tokens in chat: the user runs `apl login` and `apl key set <provider>` in their own terminal.",
-      "Start with the `start` prompt (/mcp__agent-playground__start): it walks through reading the agent, writing agent-playground.yaml, the adapter and the plan, grounded in the agent's own data.",
       "Order: check_plan → check_key → setup_agent_computer → try_pair (scripted lines) → run_pair (one pair with the simulated user and judge).",
       "Rounds: start_round → round_status until done → get_result for failures → fix (agent-blamed failures in the agent's code, the others in the plan) → commit_round → next round. write_report at the end. shutdown_computers deletes the agent computer.",
     ].join(" "),
@@ -42,19 +42,8 @@ server.registerTool(
   },
 );
 
+registerPlaygroundTools(server);
 registerAgentComputerTools(server);
 registerRoundTools(server);
-
-server.registerPrompt(
-  "start",
-  {
-    title: "Set up Agent Playground for this agent",
-    description: "Read the agent, write agent-playground.yaml, the adapter and the plan, check it, and run a first pair",
-    argsSchema: { goal: z.string().optional().describe("What the user wants to be sure of, in plain words") },
-  },
-  ({ goal }) => ({
-    messages: [{ role: "user", content: { type: "text", text: `${PLANNING_GUIDE}${goal ? `\n\nThe user's goal: ${goal}` : ""}` } }],
-  }),
-);
 
 await server.connect(new StdioServerTransport());
