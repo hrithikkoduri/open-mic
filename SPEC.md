@@ -243,6 +243,21 @@ For each pair:
 
 After the round: put Runta's usage events on pairs and price them; have the judge grade each pair; write `state.json`.
 
+**Stop rules** (in the plan; `packages/runner/src/stop-rules.ts`). The rounds end at the first of:
+
+| Rule | Plan field | Default | Enforced how |
+|---|---|---|---|
+| Target met: the latest round's core and fresh pass rates both reach it | `target_pass_rate` | 0.9 | round_status says the rounds are over; Claude Code writes the report |
+| Rounds used | `max_rounds` | 4 | start_round refuses round `max_rounds + 1` |
+| Budget spent | `budget_usd` | (required) | the runner cuts the agent computer off; start_round refuses |
+
+**Talk first, then run on its own.** Claude Code on the playground computer calls `rounds_guide` first. Before any
+round it shows the user the goals, the numbers (tasks, personas, core and fresh pairs per round), the stop rules and
+the progress page link, and asks once: "Start the rounds, or change something first?" After the yes it loops without
+asking: start_round → round_status → get_result for each failure → fix by blame → commit_round → next round, until a
+stop rule; then write_report and `AGENT_PLAYGROUND_REPORT.md`. Once rounds have run, it reports where things stand and
+carries on.
+
 ### 5.5 Budget and tokens
 
 - **Agent tokens, counted by us:** a counting proxy on the agent computer (`apl-harness llm-proxy`). `/etc/hosts` sends the agent's LLM hosts (found by Claude Code in the agent's code, listed under `llm:`) to it; it answers with our own certificate, trusted on the agent computer (system store, `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE`, `NODE_EXTRA_CA_CERTS`), forwards each call to the real host through Runta's gateway and key swap, and records the provider's own `usage` from every reply, JSON or streamed. It works whatever SDK or base URL the agent uses. Tested 2026-12-08 (`probes/llm-proxy-check.ts`): the OpenAI Python client, the OpenAI Agents SDK with a tool, and a Node script with a hard-coded URL and streaming: every call counted, matching each agent's own numbers exactly. Not yet tested: Anthropic, websockets (OpenAI Realtime).
@@ -303,7 +318,7 @@ name back into repo and playground: Runta computers have no labels, and `apl lis
 `ServiceBrief { name, about, reply_format, pinned_replies[] }`
 `Task { id, title, goal_ids[], opening, hidden_details[], success_criteria[], service_facts { <service>: text }, prepare?, max_turns?, timeout_s? }`
 `AgentConfig { setup[], start[], adapter, llm[], services[], sandbox, reset: none | command{run} | checkpoint }`
-`Plan { version, goals[], personas[], services[], tasks[], seed, fresh_per_round, max_rounds, budget_usd, simulator { model }, judge { model }, fake_service? { model } }`
+`Plan { version, goals[], personas[], services[], tasks[], seed, fresh_per_round, target_pass_rate, max_rounds, budget_usd, simulator { model }, judge { model }, fake_service? { model } }`
 `Pair { task_id, persona_id, kind: core|fresh }`
 `Turn { role: user|agent|step, text, at }`
 `Verdict { pass, reason, blame: agent|simulator|fake_service|harness, evidence[] }`
