@@ -151,7 +151,10 @@ port) need the user's yes.
 
 ### 5.1 MCP server (`packages/mcp`)
 
-Installed with one command: `claude mcp add agent-playground -- npx agent-playground-mcp`.
+Installed with the `apl` package (`npm install -g`, from a GitHub release's package file until it is on npm), then
+`apl setup`, which adds this server to Claude Code at user scope (every repo) and installs the skill. The server is one
+bundled file, `dist/apl-mcp.mjs`, run by node by its stable name (`/opt/homebrew/bin/node`, not Homebrew's versioned
+path, which an upgrade deletes). The playground computer runs the same `apl setup`.
 It ships an `instructions` text that sends Claude Code to `start_playground` when the user says "agent playground";
 that tool names the playground and returns the guide for the journey (`packages/mcp/src/planning-guide.ts`).
 
