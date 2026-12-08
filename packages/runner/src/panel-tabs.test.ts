@@ -32,7 +32,7 @@ describe("panel tabs", () => {
   it("lists goals, tasks with their last result and goals, and the customers", () => {
     const plan = {
       goals: [
-        { id: "confirm-first", text: "Asks before any change" },
+        { id: "confirm-first", text: "Asks before any change: never cancels until the customer says yes" },
         { id: "right-booking", text: "Changes only the customer's own booking. Never a default or demo one." },
       ],
       tasks: [
@@ -44,7 +44,7 @@ describe("panel tabs", () => {
     };
     const listing = planTab(plan, { "cancel-confirmed": true, "cancel-vague": false }, 46, 1);
     const lines = plain(listing.lines);
-    expect(lines).toContain("  1  Asks before any change");
+    expect(lines).toContain("  1  Asks before any change"); // up to the colon
     expect(lines.join(" ")).toContain("Changes only the customer's own");
     expect(lines.join(" ")).not.toContain("Never a default"); // the first sentence only
     expect(lines).toContain("  ✓ Cancel after confirming                1");

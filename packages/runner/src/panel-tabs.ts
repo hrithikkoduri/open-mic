@@ -78,8 +78,8 @@ export function planTab(plan: PlanSummary | undefined, lastResults: Record<strin
   if (!plan) return { lines: ["", `  ${tone.muted("No plan yet. Claude Code writes it after")}`, `  ${tone.muted("reading your agent.")}`], items: [] };
   const w = width - 4;
   const lines: string[] = ["", `  ${tone.muted("GOALS")}`];
-  // Each goal's first sentence: the panel names the goals, the plan holds their full text.
-  plan.goals.forEach((g, i) => wrap(g.text.split(/(?<=\.)\s/)[0], w - 3, "   ").forEach((l, j) => lines.push(`  ${j ? "" : tone.brand(`${i + 1}  `)}${l}`)));
+  // Each goal's name: its text up to the first full stop or colon. The panel names the goals; the plan holds their full text.
+  plan.goals.forEach((g, i) => wrap(g.text.split(/(?<=\.)\s|:\s/)[0], w - 3, "   ").forEach((l, j) => lines.push(`  ${j ? "" : tone.brand(`${i + 1}  `)}${l}`)));
   lines.push("", `  ${tone.muted(`TASKS · ${plan.tasks.length}`)}${tone.line("   ↑↓ enter")}`);
   const items: number[] = [];
   plan.tasks.forEach((t, i) => {
