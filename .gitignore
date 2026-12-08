@@ -5,3 +5,4 @@ dist/
 !.env.example
 .agent-playground/state/
 probes/out/
+*.tgz
