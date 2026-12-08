@@ -2,6 +2,7 @@
 import { account, credentialsPath, keySecretName, keyStatus, saveRuntaToken } from "@agent-playground/runta";
 import { Runta } from "@runta/runta-sdk";
 import { readHidden } from "./hidden-input.ts";
+import { bad, bold, ok, optional, table, tilde } from "./style.ts";
 
 const PROVIDERS = ["openai", "anthropic"];
 const commands: Record<string, string> = {
@@ -18,7 +19,7 @@ async function login() {
   if (!token) throw new Error("no token entered");
   const runtimes = await new Runta({ token }).runtimes.list(); // fails on a bad token
   saveRuntaToken(token);
-  console.log(`Signed in. Your account has ${runtimes.length} Runta computer(s).`);
+  console.log(ok(`Signed in to Runta · ${runtimes.length} computer${runtimes.length === 1 ? "" : "s"} in your account`));
 }
 
 async function keySet(provider: string | undefined) {
@@ -26,16 +27,31 @@ async function keySet(provider: string | undefined) {
   const value = await readHidden(`${provider} API key (not shown): `);
   if (!value) throw new Error("no key entered");
   const secret = await account().runta.secrets.set(keySecretName(provider), value);
-  console.log(`Saved as Runta secret "${secret.displayName}". It never goes inside the agent computer; Runta's gateway swaps it in.`);
+  console.log(ok(`Saved as Runta secret "${secret.displayName}"`));
+  console.log("  It never goes inside the agent computer; Runta's gateway swaps it in.");
 }
 
 async function status() {
   const acct = account(); // throws "run apl login" when there's no token
   const runtimes = await acct.runta.runtimes.list(); // fails on a bad or revoked token
-  console.log(`Runta: signed in (${process.env.RUNTA_TOKEN ? "token from RUNTA_TOKEN" : `token in ${credentialsPath()}`}); ${runtimes.length} computer(s) in your account`);
-  for (const [provider, id] of Object.entries(await keyStatus(acct, PROVIDERS))) {
-    console.log(`${provider} key: ${id ? `stored (Runta secret "${keySecretName(provider)}")` : `missing; run \`apl key set ${provider}\``}`);
-  }
+  const keys = await keyStatus(acct, PROVIDERS);
+  const tokenFrom = process.env.RUNTA_TOKEN ? "from RUNTA_TOKEN" : tilde(credentialsPath());
+  // OpenAI is always needed (fake service, simulated user, judge); Anthropic only for agents that use it.
+  const keyRow = (provider: string, label: string, required: boolean): [string, string, string] =>
+    keys[provider]
+      ? [label, ok("stored"), `Runta secret ${keySecretName(provider)}`]
+      : required
+        ? [label, bad("missing"), `run: apl key set ${provider}`]
+        : [label, optional("not set"), `only if your agent uses it: apl key set ${provider}`];
+  console.log(`\n  ${bold("Agent Playground")}\n`);
+  console.log(
+    table([
+      ["Runta", ok("signed in"), `${runtimes.length} computer${runtimes.length === 1 ? "" : "s"} · token ${tokenFrom}`],
+      keyRow("openai", "OpenAI key", true),
+      keyRow("anthropic", "Anthropic key", false),
+    ]),
+  );
+  console.log("");
 }
 
 const [command, sub, arg] = process.argv.slice(2);
@@ -49,6 +65,6 @@ try {
     process.exitCode = 1;
   }
 } catch (err) {
-  console.error(`apl: ${(err as Error).message}`);
+  console.error(bad(`apl: ${(err as Error).message}`));
   process.exitCode = 1;
 }
