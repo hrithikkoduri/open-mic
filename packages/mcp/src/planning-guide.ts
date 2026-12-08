@@ -84,6 +84,7 @@ export const planningGuide = ({ playground, goal, configExists }: GuideInput) =>
     `You are setting up the Agent Playground playground "${playground}" for the agent in this repo: the agent will be tested on Runta`,
     'against simulated users, and you will fix what fails. Pass playground: "' + playground + '" to every agent-playground tool.',
     "Work in this order, and show the user a short summary at the end of each step.",
+    "If .agent-playground/audit.md exists (the zero-signup audit), read it first: its goals and outside hosts are a head start.",
     ...(goal ? ["", `The user's goal, in their words: ${goal}`] : []),
     "",
     configExists ? REUSE_CONFIG : READ_AND_CONFIG,

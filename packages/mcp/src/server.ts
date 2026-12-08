@@ -3,7 +3,9 @@
 // deterministic work and enforce the invariants (SPEC §3, §5.1).
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { playgroundArgs, playgroundOf, text } from "./args.ts";
+import { z } from "zod";
+import { playgroundArgs, playgroundOf, repoArg, text } from "./args.ts";
+import { scanRepo } from "./audit/scan-repo.ts";
 import { checkPlan } from "./check-plan.ts";
 import { registerAgentComputerTools } from "./agent-computer-tools.ts";
 import { registerPlaygroundTools } from "./playground-tools.ts";
@@ -16,6 +18,7 @@ const server = new McpServer(
       "Agent Playground tests the user's agent against simulated users on Runta, then you fix what fails, round after round.",
       'When the user says "agent playground" (for example "test my agent in agent playground: it must never change the wrong booking"), call start_playground first and follow the guide it returns.',
       "A repo can have several playgrounds, one per goal; pass playground to the tools when there is more than one.",
+      'When the user asks to audit their agent (for example "audit my agent in agent playground"), call scan_repo and follow its guide: it needs no Runta account. If they have a trace or a log of the agent\'s LLM requests, pass its path as trace_path (save a pasted one to a file first).',
       "The agent runs on a separate, locked-down Runta computer (the agent computer); its LLM key never goes inside it.",
       "Never ask for or accept API keys or tokens in chat: the user runs `apl login` and `apl key set <provider>` in their own terminal.",
       "Order: check_plan → check_key → setup_agent_computer → try_pair (scripted lines) → run_pair (one pair with the simulated user and judge).",
@@ -37,6 +40,26 @@ server.registerTool(
     try {
       const result = await checkPlan(playgroundOf(args));
       return text(result, !result.ok);
+    } catch (err) {
+      return text({ ok: false, error: (err as Error).message }, true);
+    }
+  },
+);
+
+server.registerTool(
+  "scan_repo",
+  {
+    title: "Audit the agent (no account needed)",
+    description:
+      "The zero-signup audit: scans the repo and its git history for leaked keys (masked), reads the agent's LLM SDKs, models, tools, entry points, environment variables and the outside hosts it calls (risky egress), and, from a trace or log of the agent's LLM requests, estimates the tool-output tokens Runta's token saving could trim. Needs no Runta account and no network. Returns the facts and the guide for writing .agent-playground/audit.md.",
+    inputSchema: {
+      ...repoArg,
+      trace_path: z.string().optional().describe("A file with the agent's LLM requests: JSON or JSON Lines (OpenAI Responses, Chat Completions or Anthropic Messages), or a log with them"),
+    },
+  },
+  async ({ repo, trace_path }) => {
+    try {
+      return text(scanRepo(repo ?? process.cwd(), trace_path));
     } catch (err) {
       return text({ ok: false, error: (err as Error).message }, true);
     }
