@@ -181,6 +181,7 @@ start:                                       # long-running processes, started b
   - { name: server, run: "uvicorn main:app --port 8000", ready: "curl -sf localhost:8000/health" }
 adapter: python .agent-playground/adapter.py # speaks the protocol below
 sandbox: { mode: none }                      # none | local | runta | external (see 5.2.1)
+reset: { mode: none }                        # none | command (run: "...") | checkpoint (see 5.4)
 llm:
   - provider: openai                         # openai | anthropic
     host: api.openai.com
@@ -212,7 +213,9 @@ services:                                    # every outside service the agent c
 | `runta` | A small Runta adapter for the agent's sandbox, so each sandbox is its own locked-down Runta computer | Fully; its tokens and network are counted on its own computer |
 | `external` | The provider's host is allowlisted and its key swapped at the gateway | Partly: what runs inside the outside sandbox is out of view. The report says so |
 
-**Unsupported:** an agent whose whole LLM loop runs inside an outside provider's sandbox.
+Most agents run their LLM loop in their own process. An agent built to run inside a hosted sandbox (E2B, Modal) can run on the agent computer instead, which is a sandbox itself (`local`).
+
+**Unsupported:** an agent whose LLM loop runs on someone else's servers that we can't run ourselves (a fully hosted agent product).
 
 ### 5.3 Harness and fake service (`packages/harness`, on the agent computer)
 
@@ -230,6 +233,7 @@ services:                                    # every outside service the agent c
 
 For each pair:
 
+0. **Reset and prepare.** Reset the agent computer as `reset` says: nothing; a command (e.g. clear its database); or restore the checkpoint saved after setup into a fresh computer (51 s to save once, 16 s per restore; running processes survive; the network lock is re-applied after each restore, FRICTION #27). Then run the task's `prepare` command, if any, to load the data the task needs.
 1. **Start** a conversation on the agent computer, with the task's service facts active.
 2. **Open.** The simulated user writes the opening message from the task's opening ask, the persona, and the hidden details (things it knows but the agent has to ask for).
 3. **Loop.** The agent replies until waiting or done; the simulated user answers, or ends with `END: satisfied` or `END: gave_up`. Stops at `max_turns` (default 12) or the timeout (default 10 min).
@@ -260,6 +264,10 @@ A static page that reads `state.json`, served by the runner on the primary compu
 
 The design gets a mock for approval before it's built.
 
+### 5.6.1 Planning from the agent's own data
+
+Claude Code writes tasks from what the agent can actually see (the `start` prompt, \`packages/mcp/src/planning-guide.ts\`). An agent's data lives in its own code (demo data: read it), an outside service (the fake service's facts), or its own database (the task's \`prepare\` command loads it). A task must never ask for something that is already true. Found in M4: the airline agent's data already had LL0EZ6 in seat 23A, so "change LL0EZ6 to 23A" could not pass.
+
 ### 5.7 Audit (no signup)
 
 `scan_repo` gathers the facts and Claude Code writes `.agent-playground/audit.md`. It runs locally with no Runta account and ends with what the playground would check.
@@ -273,7 +281,8 @@ The PR body and `AGENT_PLAYGROUND_REPORT.md` give the score per round (core and 
 
 `Persona { id, name, clarity, expertise, patience, tone, language, behaviours[], voice }`
 `ServiceBrief { name, about, reply_format, pinned_replies[] }`
-`Task { id, title, goal_ids[], opening, hidden_details[], success_criteria[], service_facts { <service>: text }, max_turns?, timeout_s? }`
+`Task { id, title, goal_ids[], opening, hidden_details[], success_criteria[], service_facts { <service>: text }, prepare?, max_turns?, timeout_s? }`
+`AgentConfig { setup[], start[], adapter, llm[], services[], sandbox, reset: none | command{run} | checkpoint }`
 `Plan { version, goals[], personas[], services[], tasks[], seed, fresh_per_round, max_rounds, budget_usd, simulator { model }, judge { model }, fake_service? { model } }`
 `Pair { task_id, persona_id, kind: core|fresh }`
 `Turn { role: user|agent|step, text, at }`
