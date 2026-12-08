@@ -368,7 +368,12 @@ panel on the right, and a header with the ◆ Agent Playground mark, the playgro
 It is tmux on its own server (`tmux -L apl`, no user config), so the user's tmux is untouched; running `apl` again
 reopens it, and `apl` offers to install tmux with Homebrew when it's missing.
 
-The panel shows only what matters now: a step tracker (Audit, Plan, Keys, Agent computer, Rounds, PR), the user's move
+The panel has four tabs (Tab or 1–4): **Now** (below), **Audit** (audit.md, readable), **Plan** (goals, tasks with their
+last result, simulated customers) and **Rounds** (each round's pass rates and failures). `apl` starts Claude Code with
+`APL_WINDOW=1`, so the Agent Playground tools tell it the panel runs `apl` commands: it says "Your move is in the panel
+on the right: click it and press Enter", never "your own terminal", and keeps its messages short (the plan as tables).
+
+Now shows only what matters now: a step tracker (Audit, Plan, Keys, Agent computer, Rounds, PR), the user's move
 as a card (amber when it's theirs, with the command; grey while Claude Code works), and at most a progress bar and one
 number. `?` opens details (where Claude Code runs, the link, the last round's failures), `l` opens the link, Enter
 runs the move's `apl` command in the panel, zoomed to the whole window for its screen, and `c` moves Claude Code to the
