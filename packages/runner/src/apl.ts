@@ -107,18 +107,27 @@ async function setup() {
 
   const add = ["mcp", "add", "-s", "user", "agent-playground", "--", stableNode(), mcp];
   try {
+    execFileSync("claude", ["--version"], { stdio: "ignore" });
+  } catch {
+    console.log(bad("Agent Playground runs inside Claude Code, and it isn't installed here (no claude command)."));
+    console.log(`  Install it from ${bold("https://claude.com/claude-code")}, then run ${bold("apl setup")} again.\n`);
+    process.exitCode = 1;
+    return;
+  }
+  try {
     execFileSync("claude", ["mcp", "remove", "-s", "user", "agent-playground"], { stdio: "ignore" });
   } catch {
     // not added yet
   }
   try {
-    execFileSync("claude", add, { stdio: "ignore" });
-    console.log(ok("Added the agent-playground MCP server to Claude Code (all your repos)"));
-  } catch {
-    console.log(bad("Couldn't run the claude command. Install Claude Code, then run apl setup again, or add the MCP yourself:"));
-    console.log(`  claude ${add.map((a) => (a.includes(" ") ? JSON.stringify(a) : a)).join(" ")}`);
+    execFileSync("claude", add, { stdio: ["ignore", "ignore", "pipe"] });
+  } catch (err) {
+    console.log(bad(`Claude Code couldn't add the MCP server: ${String((err as { stderr?: Buffer }).stderr ?? err).trim()}`));
+    console.log(`  Add it yourself:\n  claude ${add.map((a) => (a.includes(" ") ? JSON.stringify(a) : a)).join(" ")}\n`);
     process.exitCode = 1;
+    return;
   }
+  console.log(ok("Added the agent-playground MCP server to Claude Code (all your repos)"));
 
   const dir = `${homedir()}/.claude/skills/agent-playground`;
   mkdirSync(dir, { recursive: true });
