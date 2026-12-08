@@ -46,6 +46,8 @@ export const PairSummary = z.object({
   /** All costs of this pair: agent, simulated user, judge, fake service. */
   usd: z.number().min(0).optional(),
   agent_usd: z.number().min(0).optional(),
+  /** The agent's input tokens in this pair (uncached, cached and cache writes), from our proxy: what token saving cuts. */
+  agent_input_tokens: z.number().int().min(0).optional(),
   /** Set when the pair couldn't run (e.g. the agent's service wouldn't come back). */
   error: z.string().optional(),
 });
@@ -61,6 +63,8 @@ export const Round = z.object({
   core_pass_rate: z.number().min(0).max(1).optional(),
   fresh_pass_rate: z.number().min(0).max(1).optional(),
   usd: z.number().min(0).default(0),
+  /** The token-saving check: the core pairs once more, on the final code, with Runta's token saving on (SPEC §5.5). */
+  token_saving: z.boolean().optional(),
 });
 
 export const PlaygroundState = z.object({

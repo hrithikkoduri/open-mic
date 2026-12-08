@@ -57,6 +57,7 @@ export function summarize(run: PairRun): PairSummary {
     reason: run.verdict.reason,
     usd: totalUsd(run),
     agent_usd: run.costs.agent.usd,
+    agent_input_tokens: run.costs.agent.input + run.costs.agent.cache_read + run.costs.agent.cache_write_5m + run.costs.agent.cache_write_1h,
   };
 }
 
