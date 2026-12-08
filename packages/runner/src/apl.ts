@@ -1,21 +1,22 @@
 // apl: the user's terminal entry point (SPEC §5.4, §7). Secrets are typed here, hidden, never in chat.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { resolvePlayground } from "@agent-playground/core";
-import { account, credentialsPath, findAgentComputer, harnessLink, keySecretName, keyStatus, readAgentConfig, readPlan, readPrices, saveRuntaToken } from "@agent-playground/runta";
+import { keySecretName } from "@agent-playground/core";
+import { account, credentialsPath, endpointsFor, findAgentComputer, harnessLink, keyStatus, readAgentConfig, readPlan, readPrices, saveRuntaToken } from "@agent-playground/runta";
 import { Runta } from "@runta/runta-sdk";
 import { claudeCodeProblem, claudeInstalled, installPlugin } from "./claude-setup.ts";
 import { connect, list } from "./connect.ts";
-import { askForKey, KEY_PAGES, keyScreen, providerName, RUNTA_DASHBOARD, runtaScreen } from "./onboarding.ts";
+import { keysCommand } from "./keys-command.ts";
+import { askForKey, RUNTA_DASHBOARD, runtaScreen } from "./onboarding.ts";
 import { runRound } from "./round.ts";
 import { bad, bold, link as linkText, next, ok, optional, spin, table, tilde } from "./style.ts";
 
-const PROVIDERS = ["openai", "anthropic"];
 const commands: Record<string, string> = {
   setup: "add Agent Playground to Claude Code (run again after an upgrade)",
   login: "sign in to Runta: walks you through making an account and an API key (hidden input)",
-  "key set <provider>": `store an LLM key as a Runta secret (hidden input); provider: ${PROVIDERS.join(" | ")}`,
+  "keys [name]": "in your agent's repo: store the LLM keys it needs, checked first (hidden input); a name replaces that one",
   status: "check you're signed in and which LLM keys are stored (never shows values)",
   list: "your playgrounds: status, rounds, pass rates, budget; type to search, Enter to connect",
   "connect [playground]": "open Claude Code on a playground's playground computer (picks if there are several)",
@@ -40,39 +41,7 @@ async function login() {
   });
   saveRuntaToken(token);
   console.log(`  ${ok(`Signed in to Runta · ${computers} computer${computers === 1 ? "" : "s"} in your account`)}`);
-  const keys = await spin("Checking your stored keys…", () => keyStatus(account(), ["openai"]));
-  console.log(keys.openai ? next("Your OpenAI key is already stored. Go back to Claude Code and say you're signed in.") : next(linkText("apl key set openai")));
-}
-
-/** Ask the provider whether the key works before storing it (one cheap, free call: list models). */
-async function testKey(provider: string, key: string): Promise<string | undefined> {
-  const res =
-    provider === "openai"
-      ? await fetch("https://api.openai.com/v1/models", { headers: { authorization: `Bearer ${key}` } })
-      : await fetch("https://api.anthropic.com/v1/models", { headers: { "x-api-key": key, "anthropic-version": "2023-06-01" } });
-  if (res.ok) return undefined;
-  const body = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
-  return `${provider === "openai" ? "OpenAI" : "Anthropic"} rejected this key (${res.status}): ${(body.error?.message ?? res.statusText).replace(/\.+$/, "")}`;
-}
-
-async function keySet(provider: string | undefined) {
-  if (!provider || !PROVIDERS.includes(provider)) throw new Error(`usage: apl key set <${PROVIDERS.join("|")}>`);
-  let acct;
-  try {
-    acct = account();
-  } catch {
-    throw new Error(`sign in to Runta first: run ${bold("apl login")}. Your key is stored in your Runta account.`);
-  }
-  const name = providerName(provider);
-  console.log(keyScreen(provider));
-  const value = await askForKey(`${name} API key`, KEY_PAGES[provider], `Checking with ${name}…`, async (v) => {
-    const problem = await testKey(provider, v);
-    return problem ? `${problem}.` : undefined;
-  });
-  console.log(`  ${ok(`${name} accepted the key`)}`);
-  const secret = await spin("Saving to your Runta account…", () => acct.runta.secrets.set(keySecretName(provider), value));
-  console.log(`  ${ok(`Saved in your Runta account as the secret "${secret.displayName}"`)}`);
-  console.log(next("Go back to Claude Code and say the key is stored."));
+  console.log(next(`Go back to Claude Code and say you're signed in. It tells you when to run ${linkText("apl keys")} for your agent's LLM keys.`));
 }
 
 async function status() {
@@ -88,24 +57,24 @@ async function status() {
     return;
   }
   const runtimes = await acct.runta.runtimes.list(); // fails on a bad or revoked token
-  const keys = await keyStatus(acct, PROVIDERS);
   const tokenFrom = process.env.RUNTA_TOKEN ? "from RUNTA_TOKEN" : tilde(credentialsPath());
-  // OpenAI is always needed (fake service, simulated user, judge); Anthropic only for agents that use it.
-  const keyRow = (provider: string, label: string, required: boolean): [string, string, string] =>
-    keys[provider]
-      ? [label, ok("stored"), `Runta secret ${keySecretName(provider)}`]
-      : required
-        ? [label, bad("missing"), `run: apl key set ${provider}`]
-        : [label, optional("not set"), `only if your agent uses it: apl key set ${provider}`];
+  let keyRows: Array<[string, string, string]> = [["LLM keys", optional("—"), "run apl status in your agent's repo to see them"]];
+  if (existsSync("agent-playground.yaml")) {
+    let pg;
+    try {
+      pg = resolvePlayground(process.cwd());
+    } catch {
+      pg = undefined;
+    }
+    const endpoints = endpointsFor(readAgentConfig(process.cwd()), pg);
+    const keys = await keyStatus(
+      acct,
+      endpoints.map((e) => e.name),
+    );
+    keyRows = endpoints.map((e) => [`${e.name} key`, keys[e.name] ? ok("stored") : bad("missing"), keys[e.name] ? `Runta secret ${keySecretName(e.name)}` : "run: apl keys"]);
+  }
   console.log(`\n  ${bold(`Agent Playground ${version()}`)}\n`);
-  console.log(
-    table([
-      claudeRow,
-      ["Runta", ok("signed in"), `${runtimes.length} computer${runtimes.length === 1 ? "" : "s"} · token ${tokenFrom}`],
-      keyRow("openai", "OpenAI key", true),
-      keyRow("anthropic", "Anthropic key", false),
-    ]),
-  );
+  console.log(table([claudeRow, ["Runta", ok("signed in"), `${runtimes.length} computer${runtimes.length === 1 ? "" : "s"} · token ${tokenFrom}`], ...keyRows]));
   console.log("");
 }
 
@@ -189,7 +158,7 @@ try {
   else if (command === "list") await list();
   else if (command === "link") await link(sub);
   else if (command === "progress-page") await progressPage();
-  else if (command === "key" && sub === "set") await keySet(arg);
+  else if (command === "keys") await keysCommand(process.argv.slice(3));
   else if (!command) console.log(usage);
   else {
     console.error(`apl ${command}: not built yet\n\n${usage}`);

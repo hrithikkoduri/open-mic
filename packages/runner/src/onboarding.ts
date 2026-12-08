@@ -1,20 +1,14 @@
-// What `apl login` and `apl key set` tell a first-time user, step by step (SPEC §7): what the key is for, where to make
+// What `apl login` and `apl keys` tell a first-time user, step by step (SPEC §7): what the key is for, where to make
 // it, how it is kept, and a way to open the page. The key is pasted hidden and checked with its provider before
 // anything is saved. Every "how it's kept" line is something the code here or Runta's SDK guarantees.
 import { spawn } from "node:child_process";
 import { readHidden } from "./hidden-input.ts";
+import { hostOf, type LlmEndpoint } from "@agent-playground/core";
+import { endpointLabel } from "./endpoint-check.ts";
 import { bad, bold, cyan, dim, link, section, spin, steps, title } from "./style.ts";
 
 /** Runta's sign-up and sign-in page (runta.com and its docs link here; new accounts get $50 in credits, no card). */
 export const RUNTA_DASHBOARD = "https://dashboard.runta.com/login";
-export const KEY_PAGES: Record<string, string> = {
-  openai: "https://platform.openai.com/api-keys",
-  anthropic: "https://platform.claude.com/settings/keys",
-};
-const PROVIDER_NAME: Record<string, string> = { openai: "OpenAI", anthropic: "Anthropic" };
-const PROVIDER_HOST: Record<string, string> = { openai: "api.openai.com", anthropic: "api.anthropic.com" };
-export const providerName = (provider: string) => PROVIDER_NAME[provider] ?? provider;
-
 export function runtaScreen(credentialsFile: string): string {
   return [
     title("Sign in to Runta"),
@@ -32,27 +26,34 @@ export function runtaScreen(credentialsFile: string): string {
   ].join("\n");
 }
 
-export function keyScreen(provider: string): string {
-  const name = providerName(provider);
-  const why =
-    provider === "openai"
-      ? ["  The simulated users, the judge and the fake services use it, and so does your agent if", "  it calls OpenAI."]
-      : ["  Only needed if your agent calls Anthropic: your agent uses it on its computer."];
+/** Who uses an endpoint's key: the agent, the playground's own models (simulated users, judge, fake services), or both. */
+export interface KeyUse {
+  agent: boolean;
+  playground: boolean;
+}
+
+export function keyScreen(e: LlmEndpoint, use: KeyUse, page: string | undefined): string {
+  const label = endpointLabel(e);
+  const host = hostOf(e);
+  const who = use.agent
+    ? [`  Your agent calls ${host} with it (it reads the key from ${e.key_env}).`, ...(use.playground ? ["  The simulated users, the judge and the fake services use it too."] : [])]
+    : [`  Your agent doesn't call OpenAI, but the simulated users, the judge and the fake services do.`];
+  const models = e.models.length ? `${label} checks the key and that ${e.models.join(", ")} ${e.models.length === 1 ? "exists" : "exist"} there,` : `${label} checks the key,`;
   return [
-    title(`Store your ${name} API key`),
-    ...why,
+    title(`Store your ${label} API key`),
+    ...who,
     "",
     steps([
-      ["Create a key", link(KEY_PAGES[provider])],
+      ["Create a key", page ? link(page) : `in your ${label} account`],
       ["Paste it below", "It stays hidden as you paste."],
-      ["Checked, then saved", `${name} checks it, then it goes to your Runta account.`],
+      ["Checked, then saved", models, "then it goes to your Runta account."],
     ]),
     "",
     section("How it's kept", [
-      `Not on this computer: it goes from this prompt to ${name} (to check it) and to Runta,\nover HTTPS, and is never written to disk here.`,
+      `Not on this computer: it goes from this prompt to ${label} (to check it) and to Runta,\nover HTTPS, and is never written to disk here.`,
       "In your Runta account, as a secret. Runta never shows it again, not even to you:\nonly a short redacted preview.",
-      `Never inside the computer your agent runs on. The agent sees a placeholder; Runta's\ngateway puts the real key into requests to ${PROVIDER_HOST[provider]} on their way out.`,
-      `To revoke it, delete it at ${KEY_PAGES[provider]}.`,
+      `Never inside the computer your agent runs on. The agent sees a placeholder; Runta's\ngateway puts the real key into requests to ${host} on their way out.`,
+      `To revoke it, delete it ${page ? `at ${page}` : `in your ${label} account`}.`,
     ]),
     "",
   ].join("\n");
@@ -72,12 +73,12 @@ export function openInBrowser(url: string): boolean {
  * Asks for a key, hidden. Enter on its own opens the page where the key is made; a key the check refuses is asked for
  * again (three tries), saying why. Returns the accepted key, or throws.
  */
-export async function askForKey(label: string, page: string, checking: string, check: (value: string) => Promise<string | undefined>): Promise<string> {
+export async function askForKey(label: string, page: string | undefined, checking: string, check: (value: string) => Promise<string | undefined>): Promise<string> {
   let opened = false;
   for (let tries = 0; tries < 3;) {
-    const value = await readHidden(`  ${cyan("›")} ${bold(label)}${dim(opened ? "" : "  (Enter opens the page)")}: `);
+    const value = await readHidden(`  ${cyan("›")} ${bold(label)}${dim(opened || !page ? "" : "  (Enter opens the page)")}: `);
     if (!value) {
-      if (opened) throw new Error("no key entered: run the command again when you have it");
+      if (opened || !page) throw new Error("no key entered: run the command again when you have it");
       opened = true;
       console.log(dim(openInBrowser(page) ? `  Opened ${page} in your browser. Create the key, then paste it here.` : `  Open ${page}, create the key, then paste it here.`));
       continue;

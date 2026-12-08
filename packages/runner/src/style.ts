@@ -18,6 +18,7 @@ export const badge = (s: string) => (on ? `\x1b[1;30;46m ${s} \x1b[0m` : `[${s}]
 
 export const ok = (s: string) => `${green("✓")} ${s}`;
 export const bad = (s: string) => `${red("✗")} ${s}`;
+export const warn = (s: string) => `${yellow("!")} ${s}`;
 export const optional = (s: string) => `${dim("○")} ${dim(s)}`;
 
 /** A home-relative path, so lines stay short. */
