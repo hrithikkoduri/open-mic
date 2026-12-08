@@ -1,0 +1,75 @@
+---
+name: agent-playground
+description: Test, debug and fix an AI agent with Agent Playground (the agent-playground MCP on Runta). Use when writing agent-playground.yaml, an adapter, or .agent-playground/plan.yaml; when setup_agent_computer, try_pair or run_pair fails; when reading a pair's verdict to decide what to fix; or when running test-and-fix rounds.
+---
+
+# Agent Playground
+
+The user's agent runs on its own locked-down Runta computer (the **agent computer**). A **simulated user** (a
+cheap LLM playing a persona) talks to it through an **adapter**; a **judge** grades each conversation. You read the
+agent, write the config, adapter and plan, run pairs, read what failed, fix it, and run again. Start with the
+`start` prompt (`/mcp__agent-playground__start`); this skill covers what tends to go wrong.
+
+## The loop: every failure comes back to you, so fix and rerun
+
+1. `check_plan` until it reports no problems. Read its warnings too.
+2. `setup_agent_computer`. It is safe to run again after any fix.
+3. `try_pair` with two or three scripted lines: proves the adapter before any simulated user spends money.
+4. `run_pair` on one core pair, then more.
+5. On any failure, read the whole result, fix the cause, and go back to 2 (or 1 if you changed the plan).
+
+What failures look like, and what to do:
+
+| You see | It means | Do |
+|---|---|---|
+| `{ ok: false, stage: "setup", failed_step, error }` | A setup step failed; `error` has the command's output | Fix agent-playground.yaml (wrong path, missing dependency) or the agent; rerun setup |
+| `failed_step: "start: <name>"` with `not ready after 120 s` and log lines | The agent's own service never passed its ready check | Read the log lines: wrong command, wrong port, missing env var, crash on boot |
+| `before_pair: [{ what: "restarted", service, detail }]` | A service had crashed and was restarted for you; `detail` has its log from before | Treat it as a real bug in the agent unless the log says otherwise |
+| `process_log` with a traceback, and `step error: …` in the transcript | The agent crashed inside its own code during the conversation | Fix the agent's code. The traceback names the file and line |
+| `ended: "error"`, no traceback | The adapter itself failed (bad JSON line, never sent `waiting`) | Fix the adapter; prove it with try_pair |
+| Service call `answered_by: "no_brief"`, status 501 | The agent called an outside service with no brief in the plan | Add a brief (and per-task facts) to the plan |
+| Verdict `blame: "agent"` | The agent's behaviour failed the task | Fix the agent's code or prompts |
+| Verdict `blame: "simulator"` or `"fake_service"` | The test, not the agent, went wrong | Fix the persona, the task or the brief in the plan; don't touch the agent |
+| `runta_cross_check: { calls: 0, note }` | Runta didn't record usage on that computer's gateway | Nothing; our own count is the one that matters |
+
+## Writing the plan (.agent-playground/plan.yaml)
+
+- **Exact fields only.** Unknown fields are errors. Task: `id, title, goal_ids, opening, hidden_details,
+  success_criteria, service_facts, prepare, max_turns, timeout_s`.
+- **`opening` is third person**: who the user is and what they want ("Taylor Lee, flying SFO to LA today, wants seat
+  12C"). The persona words it.
+- **Ground every task in the agent's real data.** Read where its data lives (demo data in code, an outside service,
+  its own database). Name only bookings, orders or users that exist there, or create them with `prepare` (SQL, the
+  app's API) or the fake service's `service_facts`. Never ask for something already true: if 23A is already the
+  seat, ask for a different one.
+- **`hidden_details`** are what the user knows but gives only when asked. That is how you test whether the agent asks.
+- **Success criteria must be checkable from the transcript and the tool steps** (e.g. "update_seat is called with
+  confirmation LL0EZ6 and seat 12C"), not from the agent's internal state.
+- **Personas (3–6)** differ in clarity, expertise, patience, tone and language ("hi+en", "es"), with one or two
+  concrete behaviours each ("gives the confirmation number with one wrong letter first").
+- Agents are not deterministic. One pass or fail proves little; core pairs repeat every round for that reason.
+
+## Writing agent-playground.yaml
+
+- `start:` every long-running process, in order, each with a `ready` command that exits 0 only when it truly serves
+  (e.g. `curl -sf http://127.0.0.1:8000/health`). A docker compose stack works: `docker compose up` with a ready check
+  on the app.
+- Listen and connect on `127.0.0.1`, not `::1`: Runta computers have no IPv6.
+- `llm:` lists every provider host the agent calls. Its key is "stub" inside the agent computer; never put a real key
+  anywhere. Keys are set by the user with `apl key set <provider>` in their own terminal, never in chat.
+- `services:` every outside service, pointing its base-URL env var at `http://127.0.0.1:7071/<name>`.
+- `reset:` `none` if conversations share no state; `command` to clear a database between pairs; `checkpoint` to
+  restore a snapshot of the whole agent computer (16 s per pair).
+- If check_plan warns that dependencies aren't pinned, tell the user: the agent computer installs the newest
+  versions, which can break an agent that works on their machine.
+
+## Writing the adapter (.agent-playground/adapter.<ext>)
+
+- JSON Lines: read `{"type":"user","text"}`; write `{"type":"agent","text"}`, `{"type":"step","name","detail"}`,
+  then exactly one of `{"type":"waiting"}`, `{"type":"done"}`, `{"type":"error","message"}` per turn.
+- Drive the agent the way its own UI or server does, so you test the real path (its HTTP endpoint, with its own
+  conversation state). Calling internals directly can hide real bugs: the airline agent's server crashed on every
+  handoff, and only an adapter going through the server found it.
+- Emit a `step` for every tool call and result you can see: the judge grades actions from them.
+- Never let the adapter die mid-turn: catch errors and write `{"type":"error","message"}` with the real cause.
+- Don't change the agent to make the adapter easier.
