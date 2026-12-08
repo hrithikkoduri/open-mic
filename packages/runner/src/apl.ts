@@ -1,4 +1,5 @@
 // apl: the user's terminal entry point (SPEC §5.4, §7). Secrets are typed here, hidden, never in chat.
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { resolvePlayground } from "@agent-playground/core";
@@ -63,7 +64,7 @@ async function status() {
   try {
     acct = account();
   } catch {
-    console.log(`\n  ${bold("Agent Playground")}\n`);
+    console.log(`\n  ${bold(`Agent Playground ${version()}`)}\n`);
     console.log(table([claudeRow, ["Runta", bad("not signed in"), "run: apl login"]]));
     console.log("");
     return;
@@ -78,7 +79,7 @@ async function status() {
       : required
         ? [label, bad("missing"), `run: apl key set ${provider}`]
         : [label, optional("not set"), `only if your agent uses it: apl key set ${provider}`];
-  console.log(`\n  ${bold("Agent Playground")}\n`);
+  console.log(`\n  ${bold(`Agent Playground ${version()}`)}\n`);
   console.log(
     table([
       claudeRow,
@@ -92,6 +93,8 @@ async function status() {
 
 /** The installed package: dist/apl.mjs's parent, which is also the Claude Code plugin. */
 const packageRoot = () => fileURLToPath(new URL("../", import.meta.url));
+/** This install's version, from its package.json. */
+const version = (): string => (JSON.parse(readFileSync(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8")) as { version: string }).version;
 
 /** Adds Agent Playground to Claude Code as a plugin (the MCP server and the skill), then checks Claude Code has it. Safe to run again after an upgrade. */
 async function setup() {
@@ -109,7 +112,7 @@ async function setup() {
     process.exitCode = 1;
     return;
   }
-  console.log(ok("Added Agent Playground to Claude Code, and checked it: the plugin is on and its tools answer"));
+  console.log(ok(`Added Agent Playground ${version()} to Claude Code, and checked it: the plugin is on and its tools answer`));
   console.log(`\n  Start a new Claude Code session in your agent's repo (terminal or desktop app) and say`);
   console.log(`  ${bold('"audit my agent in agent playground"')} (no account needed) or ${bold('"test my agent in agent playground"')}.\n`);
 }
