@@ -11,6 +11,7 @@ import { basename, join, resolve } from "node:path";
 import { playgroundBranch, type PlaygroundRef } from "@agent-playground/core";
 import { installNodeCommand } from "./agent-computer.ts";
 import { CLAUDE_LAUNCH, claudeLaunchScript, currentConversation, projectsDirName, tmuxConf } from "./carry-conversation.ts";
+import { baseBranch, bindGithubRepo, GITHUB_FILE, githubBranches, githubConnectLink, githubRepoOf, runtaGithubRepo, type PlaygroundGithub } from "./github.ts";
 import { loadRuntaToken } from "./credentials.ts";
 import { agentComputerName, computerName, findAgentComputer, keyStatus, PINNED_FILE, providersFor, readAgentConfig, type Account } from "./playground.ts";
 import { newProgressToken, PROGRESS_FILE, PROGRESS_PORT, progressUrl } from "./progress-link.ts";
@@ -31,6 +32,8 @@ export interface PlaygroundSetup {
   repo_copied: boolean;
   /** The progress page link (it holds the secret token). */
   progress_page: string;
+  /** Where the PR goes, or why there won't be one yet. */
+  github: { repo: string; base_branch: string } | { needs_connecting: string; link: string } | { none: string };
   /** The laptop conversation Claude Code resumes there, when one was found and copied this time. */
   conversation_carried?: string;
   steps: Array<{ step: string; seconds: number }>;
@@ -187,6 +190,23 @@ export async function setupPlaygroundComputer(
     // Rule changes take a few seconds to apply (FRICTION #3).
     await waitUntil(rt, `test "${code(`/v2/runtimes/${agent.id}`)}" = 200 && test "${code("/v2/runtimes")}" = 401`, 30);
   });
+  const github = await step("connect the GitHub repo for the PR", async (): Promise<PlaygroundSetup["github"]> => {
+    const repo = githubRepoOf(repoDir);
+    if (!repo) return { none: "the repo has no GitHub remote: the rounds run, but there is no PR at the end" };
+    const runtaRepo = await runtaGithubRepo(acct, repo);
+    if (!runtaRepo)
+      return {
+        needs_connecting: `${repo.owner}/${repo.name} isn't connected to Runta: the user opens the link in their own browser, picks this repo, then setup_playground_computer runs again`,
+        link: await githubConnectLink(acct, repo),
+      };
+    await bindGithubRepo(acct, rt.id, runtaRepo);
+    const laptopBranch = execFileSync("git", ["branch", "--show-current"], { cwd: repoDir, encoding: "utf8" }).trim() || undefined;
+    const pinned: PlaygroundGithub = { owner: runtaRepo.owner, name: runtaRepo.name, base_branch: baseBranch(laptopBranch, await githubBranches(acct, runtaRepo), runtaRepo.default_branch) };
+    await putFile(rt, GITHUB_FILE, JSON.stringify(pinned) + "\n");
+    const url = `https://github.com/${pinned.owner}/${pinned.name}.git`;
+    await mustSh(rt, `git -C ${repoPath} remote set-url origin ${url} 2>/dev/null || git -C ${repoPath} remote add origin ${url}`);
+    return { repo: `${pinned.owner}/${pinned.name}`, base_branch: pinned.base_branch };
+  });
   const progressPage = await step("start the progress page", async () => {
     // The token is made once, so the link stays the same across setups.
     const saved = await sh(rt, `cat ${PROGRESS_FILE}`);
@@ -219,8 +239,12 @@ export async function setupPlaygroundComputer(
     branch,
     repo_copied: repoCopied,
     progress_page: progressPage,
+    github,
     ...(carried && { conversation_carried: carried }),
     steps,
-    next: `Tell the user, and stop there: run \`apl connect ${pg.name}\` in your terminal. Claude Code opens on the playground computer and carries this conversation on (type /login there the first time). Give them the progress page link too.`,
+    next:
+      "needs_connecting" in github
+        ? `GitHub isn't connected for this repo yet, so there would be no PR at the end. Give the user this link to open in their own browser (a passkey won't work in an embedded browser), pick only this repo, and say when it's done; then run setup_playground_computer again: ${github.link}`
+        : `Tell the user, and stop there: run \`apl connect ${pg.name}\` in your terminal. Claude Code opens on the playground computer and carries this conversation on (type /login there the first time). Give them the progress page link too.`,
   };
 }
