@@ -10,3 +10,5 @@ export * from "./recordings.ts";
 export * from "./reply-writer.ts";
 export * from "./fake-service.ts";
 export * from "./serve.ts";
+export * from "./llm-usage.ts";
+export * from "./llm-proxy.ts";

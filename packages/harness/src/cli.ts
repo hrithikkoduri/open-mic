@@ -2,14 +2,17 @@
 // apl-harness: run on the agent computer through Runta exec.
 //   apl-harness serve --repo <dir> [--socket <path>] [--fake-port 7071]   start the harness and fake service
 //   apl-harness <health|start|send|stop> ['<json>']     one request; prints the JSON reply
+//   apl-harness llm-proxy --config <file>               the token-counting proxy for the agent's LLM hosts
 import { parseArgs } from "node:util";
+import { readFileSync } from "node:fs";
 import { harnessRequest } from "./client.ts";
+import { startLlmProxy, type LlmProxyOptions } from "./llm-proxy.ts";
 import { DEFAULT_SOCKET, type HarnessRequest } from "./requests.ts";
 import { serve } from "./serve.ts";
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
-  options: { repo: { type: "string" }, socket: { type: "string", default: DEFAULT_SOCKET }, "fake-port": { type: "string", default: "7071" } },
+  options: { repo: { type: "string" }, socket: { type: "string", default: DEFAULT_SOCKET }, "fake-port": { type: "string", default: "7071" }, config: { type: "string" } },
 });
 const [op, json] = positionals;
 const socketPath = values.socket!;
@@ -19,6 +22,11 @@ if (op === "serve") {
   const harness = await serve({ repoDir: values.repo, socketPath, fakePort: Number(values["fake-port"]) });
   console.log(`harness listening on ${socketPath}; fake service on 127.0.0.1:${values["fake-port"]}`);
   for (const signal of ["SIGTERM", "SIGINT"] as const) process.on(signal, () => void harness.close().then(() => process.exit(0)));
+} else if (op === "llm-proxy") {
+  if (!values.config) throw new Error("llm-proxy needs --config <file>");
+  const options = JSON.parse(readFileSync(values.config, "utf8")) as LlmProxyOptions;
+  startLlmProxy(options);
+  console.log(`counting proxy for ${Object.keys(options.upstream).join(", ")}; log ${options.logFile}`);
 } else if (op === "health" || op === "start" || op === "send" || op === "stop") {
   const request = { op, ...(json ? JSON.parse(json) : {}) } as HarnessRequest;
   const response = await harnessRequest(socketPath, request);
