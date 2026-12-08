@@ -1,0 +1,78 @@
+// One round (SPEC §5.4): the round's core and fresh pairs, one at a time, with the budget enforced before each pair.
+// Writes state.json after every pair, so round_status and the progress page see progress as it happens.
+import { samplePairs, type Plan, type PriceTable } from "@agent-playground/core";
+import { runPair, type AgentComputerLink, type RunPairOptions } from "./run-pair.ts";
+import { passRate, readState, runnerAlive, summarize, totalUsd, writePairRun, writeState } from "./state.ts";
+
+export interface RoundLink extends AgentComputerLink {
+  /** Cuts the agent computer off from its LLM hosts (budget spent). */
+  cutOff(): Promise<void>;
+}
+
+export interface RoundOptions extends RunPairOptions {
+  repo: string;
+  round: number;
+  plan: Plan;
+  prices: PriceTable;
+  link: RoundLink;
+  /** This process's id, recorded so a second round can't start while this one runs. */
+  pid?: number;
+  /** Run at most this many pairs (core first): small rounds for trying things out. */
+  max_pairs?: number;
+}
+
+export async function runRound({ repo, round, plan, prices, link, pid = process.pid, max_pairs, ...pairOptions }: RoundOptions) {
+  const state = readState(repo, plan);
+  if (state.status === "running" && runnerAlive(state.runner_pid) && state.runner_pid !== pid) throw new Error(`round ${state.rounds.at(-1)?.n} is still running (process ${state.runner_pid})`);
+  if (state.rounds.some((r) => r.n === round && r.commit)) throw new Error(`round ${round} is already committed; start round ${round + 1}`);
+
+  const { core, fresh } = samplePairs(plan, round);
+  const entry = {
+    n: round,
+    status: "running" as const,
+    started_at: new Date().toISOString(),
+    pairs: [...core, ...fresh].slice(0, max_pairs ?? Number.MAX_SAFE_INTEGER).map((p) => ({ task_id: p.task_id, persona_id: p.persona_id, kind: p.kind, status: "queued" as const })),
+    usd: 0,
+  };
+  state.rounds = [...state.rounds.filter((r) => r.n !== round), entry].sort((a, b) => a.n - b.n);
+  state.status = "running";
+  state.runner_pid = pid;
+  writeState(repo, state);
+  const current = () => state.rounds.find((r) => r.n === round)!;
+
+  const stopForBudget = async () => {
+    await link.cutOff();
+    const r = current();
+    for (const p of r.pairs) if (p.status === "queued") Object.assign(p, { status: "skipped", error: "budget spent" });
+    Object.assign(r, { status: "over_budget", ended_at: new Date().toISOString() });
+    state.status = "over_budget";
+    state.runner_pid = undefined;
+    writeState(repo, state);
+  };
+
+  for (const summary of current().pairs) {
+    if (state.budget.spent_usd >= state.budget.limit_usd) return stopForBudget().then(() => state);
+    summary.status = "running";
+    writeState(repo, state);
+    try {
+      const run = await runPair(link, plan, { task_id: summary.task_id, persona_id: summary.persona_id, kind: summary.kind }, prices, pairOptions);
+      writePairRun(repo, round, run);
+      Object.assign(summary, summarize(run));
+      const usd = totalUsd(run);
+      state.budget.spent_usd += usd;
+      current().usd += usd;
+    } catch (err) {
+      Object.assign(summary, { status: "error", error: (err as Error).message.slice(0, 2000) });
+    }
+    if (!state.budget.warned && state.budget.spent_usd >= 0.8 * state.budget.limit_usd) state.budget.warned = true;
+    writeState(repo, state);
+  }
+  if (state.budget.spent_usd >= state.budget.limit_usd) return stopForBudget().then(() => state);
+
+  const r = current();
+  Object.assign(r, { status: "done", ended_at: new Date().toISOString(), core_pass_rate: passRate(r.pairs, "core"), fresh_pass_rate: passRate(r.pairs, "fresh") });
+  state.status = "fixing";
+  state.runner_pid = undefined;
+  writeState(repo, state);
+  return state;
+}

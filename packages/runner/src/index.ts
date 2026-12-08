@@ -1,4 +1,7 @@
-// The runner (SPEC §5.4): simulated user, judge, and running one pair. Rounds come in ROADMAP M6.
+// The runner (SPEC §5.4): simulated user, judge, one pair, a round, the state it keeps, and the report data.
 export * from "./simulated-user.ts";
 export * from "./judge.ts";
 export * from "./run-pair.ts";
+export * from "./state.ts";
+export * from "./round.ts";
+export * from "./report.ts";

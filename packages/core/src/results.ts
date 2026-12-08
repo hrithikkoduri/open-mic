@@ -33,22 +33,31 @@ export const ServiceCall = z.object({
   at: z.iso.datetime(),
 });
 
-export const PairResult = z.object({
-  pair: Pair,
-  status: z.enum(["queued", "running", "judging", "done", "error"]),
-  turns: z.array(Turn),
-  started_at: z.iso.datetime().optional(),
-  ended_at: z.iso.datetime().optional(),
+/** One pair in a round, as the progress page and round_status show it; the full run is in its own file. */
+export const PairSummary = z.object({
+  task_id: z.string(),
+  persona_id: z.string(),
+  kind: z.enum(["core", "fresh"]),
+  status: z.enum(["queued", "running", "done", "error", "skipped"]),
   end_reason: z.enum(["agent_done", "user_satisfied", "user_gave_up", "max_turns", "timeout", "error"]).optional(),
-  usage: Usage.optional(),
-  service_calls: z.array(ServiceCall).default([]),
-  verdict: Verdict.optional(),
+  pass: z.boolean().optional(),
+  blame: z.enum(["agent", "simulator", "fake_service", "harness"]).optional(),
+  reason: z.string().optional(),
+  /** All costs of this pair: agent, simulated user, judge, fake service. */
+  usd: z.number().min(0).optional(),
+  agent_usd: z.number().min(0).optional(),
+  /** Set when the pair couldn't run (e.g. the agent's service wouldn't come back). */
+  error: z.string().optional(),
 });
 
 export const Round = z.object({
   n: z.number().int().positive(),
+  status: z.enum(["running", "done", "stopped", "over_budget"]),
+  started_at: z.iso.datetime(),
+  ended_at: z.iso.datetime().optional(),
+  /** The commit that ended this round (commit_round). */
   commit: z.string().optional(),
-  results: z.array(PairResult),
+  pairs: z.array(PairSummary),
   core_pass_rate: z.number().min(0).max(1).optional(),
   fresh_pass_rate: z.number().min(0).max(1).optional(),
   usd: z.number().min(0).default(0),
@@ -59,9 +68,11 @@ export const PlaygroundState = z.object({
   agent_computer_id: z.string().optional(),
   primary_computer_id: z.string().optional(),
   progress_url: z.string().optional(),
-  status: z.enum(["planning", "ready", "running", "fixing", "over_budget", "done"]),
-  budget: z.object({ limit_usd: z.number().positive(), spent_usd: z.number().min(0) }),
+  status: z.enum(["ready", "running", "fixing", "over_budget", "done"]),
+  budget: z.object({ limit_usd: z.number().positive(), spent_usd: z.number().min(0), warned: z.boolean().default(false) }),
   rounds: z.array(Round),
+  /** The background runner's process id while a round runs. */
+  runner_pid: z.number().int().optional(),
 });
 
 export type Pair = z.infer<typeof Pair>;
@@ -69,6 +80,6 @@ export type Turn = z.infer<typeof Turn>;
 export type Verdict = z.infer<typeof Verdict>;
 export type Usage = z.infer<typeof Usage>;
 export type ServiceCall = z.infer<typeof ServiceCall>;
-export type PairResult = z.infer<typeof PairResult>;
+export type PairSummary = z.infer<typeof PairSummary>;
 export type Round = z.infer<typeof Round>;
 export type PlaygroundState = z.infer<typeof PlaygroundState>;

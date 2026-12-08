@@ -1,0 +1,100 @@
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Plan, PRICES, type UsageEvent } from "@agent-playground/core";
+import { describe, expect, it } from "vitest";
+import { runRound, type RoundLink } from "./round.ts";
+import { pairPath, statePath, writeState } from "./state.ts";
+
+const plan = (budget = 5) =>
+  Plan.parse({
+    version: 1,
+    goals: [{ id: "g", text: "Goal" }],
+    personas: [
+      { id: "p1", name: "P1", clarity: "precise", expertise: "familiar", patience: "high", voice: "plain" },
+      { id: "p2", name: "P2", clarity: "vague", expertise: "novice", patience: "low", voice: "short" },
+    ],
+    tasks: ["t1", "t2", "t3"].map((id) => ({ id, title: id, goal_ids: ["g"], opening: "Wants a thing", hidden_details: ["x"], success_criteria: ["done"] })),
+    seed: 1,
+    fresh_per_round: 2,
+    budget_usd: budget,
+    simulator: { model: "gpt-5.4-mini" },
+    judge: { model: "gpt-5.4-mini" },
+  });
+
+/** Each pair: one agent call of 1M input tokens on gpt-5.4-mini ($0.75), simulated user ends at once, judge passes. */
+function fakeLink() {
+  let n = 0;
+  const cut: string[] = [];
+  const link: RoundLink = {
+    beforePair: async () => [],
+    clock: async () => 1000,
+    start: async () => `c${++n}`,
+    send: async () => ({ messages: [{ type: "agent", text: "done" }, { type: "waiting" }], ended: "turn_end" }),
+    stop: async () => ({ stderr_tail: "", service_calls: [] }),
+    llm: async (req) =>
+      req.schema ? { text: '{"pass":true,"reason":"ok","blame":"none","evidence":[]}', provider_request_id: `j${n}` } : { text: "hi\nEND: satisfied", provider_request_id: `s${n}` },
+    processLogs: async () => "",
+    countedCalls: async (): Promise<UsageEvent[]> => [
+      {
+        id: `a${n}`,
+        runtime_id: "rt",
+        kind: "llm_usage",
+        occurred_at_unix_millis: 1000,
+        payload: { model: "gpt-5.4-mini", provider_request_id: `a${n}`, attributes: { api: "openai_responses" }, usage: { input_tokens: 1_000_000, output_tokens: 0, cache_read_input_tokens: 0 } },
+      },
+    ],
+    cutOff: async () => {
+      cut.push("cut");
+    },
+  };
+  return { link, cut };
+}
+
+const repo = () => mkdtempSync(join(tmpdir(), "apl-round-"));
+const state = (r: string) => JSON.parse(readFileSync(statePath(r), "utf8"));
+
+describe("runRound", () => {
+  it("runs the core and fresh pairs, saves each run, and records pass rates and spend", async () => {
+    const r = repo();
+    const { link } = fakeLink();
+    await runRound({ repo: r, round: 1, plan: plan(), prices: PRICES, link });
+    const s = state(r);
+    expect(s.status).toBe("fixing");
+    expect(s.rounds[0].pairs).toHaveLength(5); // 3 core + 2 fresh
+    expect(s.rounds[0].pairs.every((p: { status: string; pass: boolean }) => p.status === "done" && p.pass)).toBe(true);
+    expect(s.rounds[0]).toMatchObject({ status: "done", core_pass_rate: 1, fresh_pass_rate: 1 });
+    expect(s.budget.spent_usd).toBeCloseTo(3.75, 6);
+    const first = s.rounds[0].pairs[0];
+    expect(JSON.parse(readFileSync(pairPath(r, 1, first.task_id, first.persona_id), "utf8")).verdict.pass).toBe(true);
+  });
+
+  it("runs only max_pairs, core first", async () => {
+    const r = repo();
+    await runRound({ repo: r, round: 1, plan: plan(), prices: PRICES, link: fakeLink().link, max_pairs: 2 });
+    expect(state(r).rounds[0].pairs.map((p: { kind: string }) => p.kind)).toEqual(["core", "core"]);
+  });
+
+  it("warns at 80% and, once the budget is spent, cuts the agent computer off and skips the rest", async () => {
+    const r = repo();
+    const { link, cut } = fakeLink();
+    await runRound({ repo: r, round: 1, plan: plan(1.6), prices: PRICES, link });
+    const s = state(r);
+    expect(cut).toEqual(["cut"]);
+    expect(s.status).toBe("over_budget");
+    expect(s.budget.warned).toBe(true);
+    expect(s.rounds[0].pairs.filter((p: { status: string }) => p.status === "done")).toHaveLength(3); // 0.75 + 0.75 + 0.75 crosses 1.6
+    expect(s.rounds[0].pairs.filter((p: { status: string }) => p.status === "skipped")).toHaveLength(2);
+  });
+
+  it("refuses a round that is already committed", async () => {
+    const r = repo();
+    writeState(r, {
+      playground_id: "x",
+      status: "fixing",
+      budget: { limit_usd: 5, spent_usd: 0, warned: false },
+      rounds: [{ n: 1, status: "done", started_at: new Date().toISOString(), commit: "abc123", pairs: [], usd: 0 }],
+    });
+    await expect(runRound({ repo: r, round: 1, plan: plan(), prices: PRICES, link: fakeLink().link })).rejects.toThrow("already committed");
+  });
+});
