@@ -1,10 +1,29 @@
 // rounds_guide (SPEC §2 step 4, §5.4): the first call of Claude Code on the playground computer. It returns the
 // numbers to show the user and how to run the rounds on its own once they say yes.
 import { playgroundBranch, samplePairs, type PlaygroundRef } from "@agent-playground/core";
-import { localProgressLink, readPlan } from "@agent-playground/runta";
+import { existsSync, readFileSync } from "node:fs";
+import { GITHUB_FILE, localProgressLink, readPlan, type PlaygroundGithub } from "@agent-playground/runta";
 import { readState, tokenSavingDue, whyStop } from "@agent-playground/runner";
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
+
+/**
+ * The PR step, with plain git and gh (SPEC §5.8). Runta's GitHub app opens it (its token is swapped in for
+ * "runta-secret-stub"), so the PR says it is Agent Playground's: the title, the first line, the label and the branch.
+ */
+export function prSteps(pg: PlaygroundRef, github: PlaygroundGithub | undefined, progressLink?: string): string {
+  if (!github) return "8. There is no GitHub repo connected for this playground, so no PR: tell the user the branch and the report are on the playground computer.";
+  const repo = `${github.owner}/${github.name}`;
+  const branch = playgroundBranch(pg.name);
+  return [
+    `8. Open the PR on ${repo}, into ${github.base_branch}:`,
+    `   - git push -u origin ${branch}`,
+    `   - gh label create agent-playground -R ${repo} --color 5319E7 --description "Opened by Agent Playground" 2>/dev/null || true`,
+    `   - write the body to a file: first line "Opened by Agent Playground: ${pg.name}, tested against simulated users on Runta.", then the report${progressLink ? `, then "Progress page: ${progressLink}"` : ""}`,
+    `   - gh pr create -R ${repo} --base ${github.base_branch} --head ${branch} --label agent-playground --title "Agent Playground: ${pg.name}: <what changed, in a few words>" --body-file <that file>`,
+    `   If a PR from ${branch} is already open (gh pr list -R ${repo} --head ${branch}), push and update its body with gh pr edit instead. Give the user the PR link.`,
+  ].join("\n");
+}
 
 export function roundsGuide(pg: PlaygroundRef) {
   const plan = readPlan(pg);
@@ -13,10 +32,12 @@ export function roundsGuide(pg: PlaygroundRef) {
   const stop = whyStop(state, plan);
   const started = state.rounds.length > 0;
   const link = localProgressLink();
+  const github = existsSync(GITHUB_FILE) ? (JSON.parse(readFileSync(GITHUB_FILE, "utf8")) as PlaygroundGithub) : undefined;
   const brief = {
     playground: pg.name,
     ...(link?.playground === pg.name && { progress_page: link.url }),
     branch: playgroundBranch(pg.name),
+    pull_request: github ? `at the end, into ${github.owner}/${github.name} ${github.base_branch}` : "none: no GitHub repo connected",
     goals: plan.goals.map((g) => g.text),
     tasks: plan.tasks.map((t) => `${t.id}: ${t.title}`),
     personas: plan.personas.map((p) => `${p.id}: ${p.name}`),
@@ -49,7 +70,8 @@ export function roundsGuide(pg: PlaygroundRef) {
         "- the numbers: tasks, personas, and pairs per round (core and fresh);",
         "- the stop rules: the target pass rate, max rounds, and the budget;",
         "- the token-saving check after the rounds, if the plan has it, and that they can skip it;",
-        "- the progress page link, if there is one.",
+        "- the progress page link, if there is one;",
+        "- that it ends with a PR (where it goes), if there is a GitHub repo.",
         'Then ask one question: "Start the rounds, or change something first?" If they ask for changes, edit the plan, run check_plan, show what changed, and ask again. To skip the token-saving check, set token_saving_check: false in the plan.',
       ].join("\n");
   const loop = [
@@ -60,7 +82,9 @@ export function roundsGuide(pg: PlaygroundRef) {
     "4. commit_round n with one line on what you fixed. It syncs the agent computer, so round n+1 tests the fixes.",
     "5. Back to 1 with n+1, until round_status says the rounds are over (target met, max rounds, or budget spent).",
     "6. If round_status says the token-saving check is due, run it: start_round with the next round number and token_saving: true, then round_status until done. Make no fixes for it.",
-    "7. Then write_report, write AGENT_PLAYGROUND_REPORT.md from it in plain words (with the token-saving check: the replay's input tokens and cost off vs on, per task, and whether the core pass rate held with saving on), commit it, and tell the user the result in a few lines.",
+    "7. Then write_report, write AGENT_PLAYGROUND_REPORT.md from it in plain words (with the token-saving check: the replay's input tokens and cost off vs on, per task, and whether the core pass rate held with saving on), commit it.",
+    prSteps(pg, github, link?.playground === pg.name ? link.url : undefined),
+    "9. Tell the user the result in a few lines, with the PR link.",
     "Stop and ask the user only when a fix needs a decision that is theirs (a product rule the plan doesn't settle), or a failure you can't fix keeps coming back.",
   ].join("\n");
   const over = !stop

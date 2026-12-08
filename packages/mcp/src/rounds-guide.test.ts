@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { writeState } from "@agent-playground/runner";
 import { describe, expect, it } from "vitest";
-import { roundsGuide } from "./rounds-guide.ts";
+import { prSteps, roundsGuide } from "./rounds-guide.ts";
 
 const PLAN = `version: 1
 goals: [{ id: g, text: Never changes the wrong booking }]
@@ -71,5 +71,20 @@ describe("rounds_guide", () => {
     const g = roundsGuide(pg);
     expect(g.stop?.reason).toBe("target_met");
     expect(g.guide.startsWith("The rounds are over")).toBe(true);
+  });
+});
+
+describe("the PR step", () => {
+  it("uses plain git and gh, branded as Agent Playground, into the base branch setup recorded", () => {
+    const steps = prSteps({ repo: "/work/r", name: "wrong-booking" }, { owner: "o", name: "r", base_branch: "m5-plan" }, "https://8080-x.runta.dev/?t=tok");
+    expect(steps).toContain("git push -u origin agent-playground/wrong-booking");
+    expect(steps).toContain("gh pr create -R o/r --base m5-plan --head agent-playground/wrong-booking --label agent-playground");
+    expect(steps).toContain('--title "Agent Playground: wrong-booking:');
+    expect(steps).toContain("Opened by Agent Playground: wrong-booking");
+    expect(steps).toContain("Progress page: https://8080-x.runta.dev/?t=tok");
+  });
+
+  it("says there is no PR when no GitHub repo is connected", () => {
+    expect(prSteps({ repo: "/work/r", name: "p" }, undefined)).toContain("no PR");
   });
 });
