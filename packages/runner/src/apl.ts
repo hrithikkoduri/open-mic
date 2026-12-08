@@ -15,9 +15,10 @@ const commands: Record<string, string> = {
   "connect [playground]": "open Claude Code on a playground's playground computer (run in the repo)",
   "key set <provider>": `store an LLM key as a Runta secret (hidden input); provider: ${PROVIDERS.join(" | ")}`,
   "runner --repo <dir> --playground <name> --round <n> [--max-pairs <k>]": "run one round (start_round launches it for you)",
-  "progress-page": "serve the progress page behind a secret-token link (M8)",
+  "link [playground]": "print a playground's progress page link (it holds the secret token)",
+  "progress-page --repo <dir> --playground <name>": "serve the progress page (setup starts it on the playground computer)",
 };
-const usage = ["usage: apl <command>", "", ...Object.entries(commands).map(([c, d]) => `  ${c.padEnd(20)} ${d}`)].join("\n");
+const usage = ["usage: apl <command>", "", ...Object.entries(commands).map(([c, d]) => `  ${c.padEnd(48)} ${d}`)].join("\n");
 
 async function login() {
   const token = await readHidden("Runta token (from the Runta dashboard; not shown): ");
@@ -138,6 +139,26 @@ async function runner() {
   console.log(`round ${r.n} ${r.status}: core ${r.core_pass_rate ?? "-"}, fresh ${r.fresh_pass_rate ?? "-"}, $${r.usd.toFixed(4)}`);
 }
 
+/** The progress page link: read on the playground computer itself, or fetched from it when run on the laptop. */
+async function link(playground: string | undefined) {
+  const { localProgressLink, remoteProgressLink } = await import("@agent-playground/runta");
+  const local = localProgressLink();
+  const found = local && (!playground || playground === local.playground) ? local : await remoteProgressLink(account(), resolvePlayground(process.cwd(), playground));
+  console.log(`\n  ${bold(`Progress page · ${found.playground}`)}\n  ${found.url}\n\n  The link holds a secret token: share it only with people who should see this playground.\n`);
+}
+
+/** Serves the progress page until stopped; setup runs it under systemd on the playground computer. */
+async function progressPage() {
+  const { localProgressLink, PROGRESS_PORT } = await import("@agent-playground/runta");
+  const { startProgressServer } = await import("./progress-server.ts");
+  const { values } = parseArgs({ args: process.argv.slice(3), options: { repo: { type: "string" }, playground: { type: "string" }, port: { type: "string" } } });
+  if (!values.repo || !values.playground) throw new Error("usage: apl progress-page --repo <dir> --playground <name> [--port <n>]");
+  const saved = localProgressLink();
+  if (!saved) throw new Error("no progress page token on this computer: run setup_playground_computer");
+  const server = await startProgressServer({ playground: resolvePlayground(values.repo, values.playground), token: saved.token, port: Number(values.port ?? PROGRESS_PORT) });
+  console.log(`progress page for ${values.playground} on port ${server.port}`);
+}
+
 const [command, sub, arg] = process.argv.slice(2);
 try {
   if (command === "login") await login();
@@ -145,6 +166,8 @@ try {
   else if (command === "install-skill") await installSkill();
   else if (command === "runner") await runner();
   else if (command === "connect") await connect(sub);
+  else if (command === "link") await link(sub);
+  else if (command === "progress-page") await progressPage();
   else if (command === "key" && sub === "set") await keySet(arg);
   else if (!command) console.log(usage);
   else {

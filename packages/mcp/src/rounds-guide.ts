@@ -1,7 +1,7 @@
 // rounds_guide (SPEC §2 step 4, §5.4): the first call of Claude Code on the playground computer. It returns the
 // numbers to show the user and how to run the rounds on its own once they say yes.
 import { playgroundBranch, samplePairs, type PlaygroundRef } from "@agent-playground/core";
-import { readPlan } from "@agent-playground/runta";
+import { localProgressLink, readPlan } from "@agent-playground/runta";
 import { readState, whyStop } from "@agent-playground/runner";
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -12,8 +12,10 @@ export function roundsGuide(pg: PlaygroundRef) {
   const { core, fresh } = samplePairs(plan, 1);
   const stop = whyStop(state, plan);
   const started = state.rounds.length > 0;
+  const link = localProgressLink();
   const brief = {
     playground: pg.name,
+    ...(link?.playground === pg.name && { progress_page: link.url }),
     branch: playgroundBranch(pg.name),
     goals: plan.goals.map((g) => g.text),
     tasks: plan.tasks.map((t) => `${t.id}: ${t.title}`),
