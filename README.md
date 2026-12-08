@@ -28,7 +28,7 @@ Needs Node 22+ and [Claude Code](https://claude.com/claude-code).
 ```bash
 gh release download -R hrithikkoduri/agent-playground -p 'agent-playground-*.tgz' -O /tmp/agent-playground.tgz --clobber
 npm install -g /tmp/agent-playground.tgz
-apl setup            # adds our MCP server and the skill to Claude Code
+apl setup            # adds Agent Playground to Claude Code as a plugin, then checks it works
 ```
 
 (Until it's on npm, each version is a package file on the repo's GitHub releases.)
@@ -39,7 +39,7 @@ Then open Claude Code in your agent's repo and say:
 - **"test my agent in agent playground"**: tests it against simulated users on Runta and opens a PR with the fixes.
   First run `apl login` (your Runta token, typed hidden) and `apl key set openai` (stored as a Runta secret, never on your disk).
 
-`apl status` checks you're signed in and which keys are stored; it never prints values.
+`apl status` shows whether Claude Code has Agent Playground, whether you're signed in to Runta, and which keys are stored (never their values).
 
 ## Develop
 
