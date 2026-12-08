@@ -1,14 +1,13 @@
-// Where rounds are kept (SPEC §5.4, §5.6): .agent-playground/state/ in the agent's repo.
+// Where a playground's rounds are kept (SPEC §5.4, §5.6, §5.9): .agent-playground/<name>/state/ in the agent's repo.
 //   state.json                         the playground: budget, rounds, pair summaries (the progress page reads it)
 //   round-<n>/<task>__<persona>.json   one pair's full run: transcript, verdict, costs, the agent's logs
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
-import { PlaygroundState, type PairSummary, type Plan } from "@agent-playground/core";
+import { join } from "node:path";
+import { PlaygroundState, stateDir, type PairSummary, type Plan, type PlaygroundRef } from "@agent-playground/core";
 import type { PairRun } from "./run-pair.ts";
 
-export const stateDir = (repo: string) => join(repo, ".agent-playground", "state");
-export const statePath = (repo: string) => join(stateDir(repo), "state.json");
-export const pairPath = (repo: string, round: number, taskId: string, personaId: string) => join(stateDir(repo), `round-${round}`, `${taskId}__${personaId}.json`);
+export const statePath = (pg: PlaygroundRef) => join(stateDir(pg), "state.json");
+export const pairPath = (pg: PlaygroundRef, round: number, taskId: string, personaId: string) => join(stateDir(pg), `round-${round}`, `${taskId}__${personaId}.json`);
 
 function writeAtomic(path: string, data: unknown) {
   mkdirSync(join(path, ".."), { recursive: true });
@@ -16,20 +15,20 @@ function writeAtomic(path: string, data: unknown) {
   renameSync(`${path}.tmp`, path);
 }
 
-export function readState(repo: string, plan: Pick<Plan, "budget_usd">): PlaygroundState {
-  if (existsSync(statePath(repo))) {
-    const state = PlaygroundState.parse(JSON.parse(readFileSync(statePath(repo), "utf8")));
+export function readState(pg: PlaygroundRef, plan: Pick<Plan, "budget_usd">): PlaygroundState {
+  if (existsSync(statePath(pg))) {
+    const state = PlaygroundState.parse(JSON.parse(readFileSync(statePath(pg), "utf8")));
     state.budget.limit_usd = plan.budget_usd; // the plan is the source of truth for the budget
     return state;
   }
-  return { playground_id: basename(resolve(repo)), status: "ready", budget: { limit_usd: plan.budget_usd, spent_usd: 0, warned: false }, rounds: [] };
+  return { playground_id: pg.name, status: "ready", budget: { limit_usd: plan.budget_usd, spent_usd: 0, warned: false }, rounds: [] };
 }
 
-export const writeState = (repo: string, state: PlaygroundState) => writeAtomic(statePath(repo), state);
-export const writePairRun = (repo: string, round: number, run: PairRun) => writeAtomic(pairPath(repo, round, run.pair.task_id, run.pair.persona_id), run);
+export const writeState = (pg: PlaygroundRef, state: PlaygroundState) => writeAtomic(statePath(pg), state);
+export const writePairRun = (pg: PlaygroundRef, round: number, run: PairRun) => writeAtomic(pairPath(pg, round, run.pair.task_id, run.pair.persona_id), run);
 
-export function readPairRun(repo: string, round: number, taskId: string, personaId: string): PairRun {
-  const path = pairPath(repo, round, taskId, personaId);
+export function readPairRun(pg: PlaygroundRef, round: number, taskId: string, personaId: string): PairRun {
+  const path = pairPath(pg, round, taskId, personaId);
   if (!existsSync(path)) throw new Error(`no result for ${taskId} × ${personaId} in round ${round}`);
   return JSON.parse(readFileSync(path, "utf8")) as PairRun;
 }

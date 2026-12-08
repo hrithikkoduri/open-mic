@@ -3,7 +3,7 @@
 import { readFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { AgentConfig, Plan, priceTable } from "@agent-playground/core";
+import { AgentConfig, Plan, planFile, pricesFile, priceTable, type PlaygroundRef } from "@agent-playground/core";
 import { parse } from "yaml";
 import type { z } from "zod";
 import { crossCheck } from "./cross-check.ts";
@@ -34,13 +34,13 @@ async function validate<T>(file: string, schema: z.ZodType<T>): Promise<{ data?:
   return result.success ? { data: result.data, problems: [] } : { problems: result.error.issues.map((i) => `${file}: ${i.path.join(".") || "(root)"}: ${i.message}`) };
 }
 
-export async function checkPlan(repo: string): Promise<CheckResult> {
-  const plan = await validate(join(repo, ".agent-playground", "plan.yaml"), Plan);
+export async function checkPlan(pg: PlaygroundRef): Promise<CheckResult> {
+  const repo = pg.repo;
+  const plan = await validate(planFile(pg), Plan);
   const config = await validate(join(repo, "agent-playground.yaml"), AgentConfig);
   const result: CheckResult = { ok: false, problems: [...plan.problems, ...config.problems], warnings: [], core_pairs: [], possible_pairs: 0 };
   if (plan.data && config.data) {
-    const pricesFile = join(repo, ".agent-playground", "prices.yaml");
-    const prices = priceTable(existsSync(pricesFile) ? (parse(readFileSync(pricesFile, "utf8")) as Record<string, unknown>) : {});
+    const prices = priceTable(existsSync(pricesFile(repo)) ? (parse(readFileSync(pricesFile(repo), "utf8")) as Record<string, unknown>) : {});
     const cross = crossCheck(plan.data, config.data, prices);
     result.problems.push(...cross.problems);
     result.warnings = cross.warnings;

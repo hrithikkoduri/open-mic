@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Plan, PRICES, type UsageEvent } from "@agent-playground/core";
+import { Plan, PRICES, type PlaygroundRef, type UsageEvent } from "@agent-playground/core";
 import { describe, expect, it } from "vitest";
 import { runRound, type RoundLink } from "./round.ts";
 import { pairPath, statePath, writeState } from "./state.ts";
@@ -51,14 +51,14 @@ function fakeLink() {
   return { link, cut };
 }
 
-const repo = () => mkdtempSync(join(tmpdir(), "apl-round-"));
-const state = (r: string) => JSON.parse(readFileSync(statePath(r), "utf8"));
+const repo = () => ({ repo: mkdtempSync(join(tmpdir(), "apl-round-")), name: "wrong-booking" });
+const state = (r: PlaygroundRef) => JSON.parse(readFileSync(statePath(r), "utf8"));
 
 describe("runRound", () => {
   it("runs the core and fresh pairs, saves each run, and records pass rates and spend", async () => {
     const r = repo();
     const { link } = fakeLink();
-    await runRound({ repo: r, round: 1, plan: plan(), prices: PRICES, link });
+    await runRound({ playground: r, round: 1, plan: plan(), prices: PRICES, link });
     const s = state(r);
     expect(s.status).toBe("fixing");
     expect(s.rounds[0].pairs).toHaveLength(5); // 3 core + 2 fresh
@@ -71,14 +71,14 @@ describe("runRound", () => {
 
   it("runs only max_pairs, core first", async () => {
     const r = repo();
-    await runRound({ repo: r, round: 1, plan: plan(), prices: PRICES, link: fakeLink().link, max_pairs: 2 });
+    await runRound({ playground: r, round: 1, plan: plan(), prices: PRICES, link: fakeLink().link, max_pairs: 2 });
     expect(state(r).rounds[0].pairs.map((p: { kind: string }) => p.kind)).toEqual(["core", "core"]);
   });
 
   it("warns at 80% and, once the budget is spent, cuts the agent computer off and skips the rest", async () => {
     const r = repo();
     const { link, cut } = fakeLink();
-    await runRound({ repo: r, round: 1, plan: plan(1.6), prices: PRICES, link });
+    await runRound({ playground: r, round: 1, plan: plan(1.6), prices: PRICES, link });
     const s = state(r);
     expect(cut).toEqual(["cut"]);
     expect(s.status).toBe("over_budget");
@@ -90,11 +90,11 @@ describe("runRound", () => {
   it("refuses a round that is already committed", async () => {
     const r = repo();
     writeState(r, {
-      playground_id: "x",
+      playground_id: "wrong-booking",
       status: "fixing",
       budget: { limit_usd: 5, spent_usd: 0, warned: false },
       rounds: [{ n: 1, status: "done", started_at: new Date().toISOString(), commit: "abc123", pairs: [], usd: 0 }],
     });
-    await expect(runRound({ repo: r, round: 1, plan: plan(), prices: PRICES, link: fakeLink().link })).rejects.toThrow("already committed");
+    await expect(runRound({ playground: r, round: 1, plan: plan(), prices: PRICES, link: fakeLink().link })).rejects.toThrow("already committed");
   });
 });

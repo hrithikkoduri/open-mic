@@ -36,7 +36,7 @@ Drive the agent the way its own UI or server does (same agents, same state betwe
 Ask what they want to be sure of, in plain words ("books meetings without asking twice", "never refunds the wrong
 order"). One to five goals.
 
-## 5. Write .agent-playground/plan.yaml
+## 5. Write .agent-playground/<playground>/plan.yaml
 - tasks (15–30): each a real thing a user would want, testing one or more goals.
   Ground every task in the agent's actual data: a booking, order or user you name must exist where the agent looks,
   or be created for the task by \`prepare\` (a command run before each pair, e.g. SQL or the app's API) or by the

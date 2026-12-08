@@ -4,6 +4,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
+import { playgroundArgs, playgroundOf, text } from "./args.ts";
 import { checkPlan } from "./check-plan.ts";
 import { registerAgentComputerTools } from "./agent-computer-tools.ts";
 import { PLANNING_GUIDE } from "./planning-guide.ts";
@@ -28,12 +29,16 @@ server.registerTool(
   {
     title: "Check the playground plan",
     description:
-      "Validate .agent-playground/plan.yaml and agent-playground.yaml and cross-check them (ids, goals, service briefs vs configured services, priced models). Returns problems (which block a run), warnings, the core pairs the seed picks, and how many pairs are possible.",
-    inputSchema: { repo: z.string().describe("Absolute path to the user's repo root").optional() },
+      "Validate the playground's plan (.agent-playground/<playground>/plan.yaml) and agent-playground.yaml and cross-check them (ids, goals, service briefs vs configured services, priced models). Returns problems (which block a run), warnings, the core pairs the seed picks, and how many pairs are possible.",
+    inputSchema: playgroundArgs,
   },
-  async ({ repo }) => {
-    const result = await checkPlan(repo ?? process.cwd());
-    return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }], isError: !result.ok };
+  async (args) => {
+    try {
+      const result = await checkPlan(playgroundOf(args));
+      return text(result, !result.ok);
+    } catch (err) {
+      return text({ ok: false, error: (err as Error).message }, true);
+    }
   },
 );
 

@@ -13,15 +13,13 @@ import {
   readAgentConfig,
   readPlan,
   readPrices,
-  setupForRepo,
+  setupForPlayground,
   shutdownAgentComputer,
   tryPair,
 } from "@agent-playground/runta";
 import { runPair } from "@agent-playground/runner";
 import { z } from "zod";
-
-const repoArg = { repo: z.string().describe("Absolute path to the agent's repo root (defaults to the current folder)").optional() };
-const text = (value: unknown, isError = false) => ({ content: [{ type: "text" as const, text: typeof value === "string" ? value : JSON.stringify(value, null, 2) }], isError });
+import { playgroundArgs, playgroundOf, repoArg, text } from "./args.ts";
 const safely =
   <A>(run: (args: A) => Promise<ReturnType<typeof text>>) =>
   async (args: A) => {
@@ -77,13 +75,13 @@ export function registerAgentComputerTools(server: McpServer) {
     {
       title: "Set up the agent computer",
       description:
-        "Creates (or reuses) the agent's agent computer on Runta, uploads the repo, runs its setup and start processes, starts the harness and fake service, and locks the network to the LLM hosts with the real key swapped in at Runta's gateway. Safe to run twice. Takes about a minute plus the agent's own setup.",
-      inputSchema: repoArg,
+        "Creates (or reuses) the playground's agent computer on Runta, uploads the repo, runs its setup and start processes, starts the harness and fake service, and locks the network to the LLM hosts with the real key swapped in at Runta's gateway. Safe to run twice. Takes about a minute plus the agent's own setup.",
+      inputSchema: playgroundArgs,
     },
-    safely(async ({ repo }) => {
-      const dir = repo ?? process.cwd();
-      const result = await setupForRepo(account(), dir, await buildHarnessBundle());
-      return text({ agent_computer: agentComputerName(dir), runtime_id: result.runtime_id, steps_seconds: Object.fromEntries(result.steps.map((s) => [s.step, s.seconds])) });
+    safely(async (args) => {
+      const pg = playgroundOf(args);
+      const result = await setupForPlayground(account(), pg, await buildHarnessBundle());
+      return text({ playground: pg.name, agent_computer: agentComputerName(pg), runtime_id: result.runtime_id, steps_seconds: Object.fromEntries(result.steps.map((s) => [s.step, s.seconds])) });
     }),
   );
 
@@ -94,13 +92,13 @@ export function registerAgentComputerTools(server: McpServer) {
       description:
         "Runs one conversation with the agent on its agent computer, sending the given user lines in order. Returns the transcript, the agent's calls to outside services (answered by the fake service), and the agent's tokens and cost from Runta. Use it to check the adapter and service briefs before running rounds.",
       inputSchema: {
-        ...repoArg,
+        ...playgroundArgs,
         task_id: z.string().describe("A task id from the plan (sets the fake service's facts)"),
         lines: z.array(z.string()).min(1).describe("What the user says, one entry per turn"),
         timeout_s: z.number().positive().max(1800).optional().describe("Per-turn limit for the agent's reply (default 120)"),
       },
     },
-    safely(async ({ repo, task_id, lines, timeout_s }) => text(await tryPair(account(), repo ?? process.cwd(), { task_id, lines, timeout_s }))),
+    safely(async ({ task_id, lines, timeout_s, ...args }) => text(await tryPair(account(), playgroundOf(args), { task_id, lines, timeout_s }))),
   );
 
   server.registerTool(
@@ -110,17 +108,17 @@ export function registerAgentComputerTools(server: McpServer) {
       description:
         "Runs one pair from the plan on the agent computer: the simulated user (playing the persona, wanting the task) talks with the agent until it is satisfied, gives up, the agent says it is done, or a limit is hit; then the judge grades it against the task's success criteria and blames any failure on the agent, the simulated user, the fake service or the harness. Returns the transcript, the verdict, and the tokens and cost of the agent, the fake service, the simulated user and the judge, counted by our proxy.",
       inputSchema: {
-        ...repoArg,
+        ...playgroundArgs,
         task_id: z.string().describe("A task id from the plan"),
         persona_id: z.string().describe("A persona id from the plan"),
         max_turns: z.number().int().positive().max(40).optional().describe("Simulated-user turns before stopping (default 12)"),
       },
     },
-    safely(async ({ repo, task_id, persona_id, max_turns }) => {
-      const dir = repo ?? process.cwd();
-      const rt = await findAgentComputer(account(), dir);
-      if (!rt) return text("no agent computer for this repo: run setup_agent_computer first", true);
-      return text(await runPair(harnessLink(rt, readAgentConfig(dir)), readPlan(dir), { task_id, persona_id, kind: "core" }, readPrices(dir), { max_turns }));
+    safely(async ({ task_id, persona_id, max_turns, ...args }) => {
+      const pg = playgroundOf(args);
+      const rt = await findAgentComputer(account(), pg);
+      if (!rt) return text(`no agent computer for playground ${pg.name}: run setup_agent_computer first`, true);
+      return text(await runPair(harnessLink(rt, readAgentConfig(pg.repo)), readPlan(pg), { task_id, persona_id, kind: "core" }, readPrices(pg.repo), { max_turns }));
     }),
   );
 
@@ -128,14 +126,14 @@ export function registerAgentComputerTools(server: McpServer) {
     "shutdown_computers",
     {
       title: "Shut down the computers",
-      description: "Deletes the agent's agent computer on Runta. Recorded fake-service replies stay in the repo.",
-      inputSchema: repoArg,
+      description: "Deletes the playground's agent computer on Runta. Recorded fake-service replies stay in the repo.",
+      inputSchema: playgroundArgs,
     },
-    safely(async ({ repo }) => {
-      const dir = repo ?? process.cwd();
+    safely(async (args) => {
+      const pg = playgroundOf(args);
       const acct = account();
-      const id = (await findAgentComputer(acct, dir))?.id;
-      return text(id ? `deleted agent computer ${agentComputerName(dir)} (${await shutdownAgentComputer(acct, dir)})` : "no agent computer to delete");
+      const id = (await findAgentComputer(acct, pg))?.id;
+      return text(id ? `deleted agent computer ${agentComputerName(pg)} (${await shutdownAgentComputer(acct, pg)})` : "no agent computer to delete");
     }),
   );
 }
