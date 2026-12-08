@@ -266,6 +266,12 @@ carries on.
   - Each event goes to a pair exactly by `provider_request_id` when known, otherwise by when the call started. Events that fit no pair are listed in the report, never dropped. The fake service's own calls are reported on their own line.
   - `prices.ts` prices each request on its own (some models charge more for long prompts). Every built-in price names its source page and the date it was read. A project can add prices in `.agent-playground/prices.yaml`; the runner won't start with an unpriced model.
 - **Simulated user and judge tokens:** their calls go through the agent computer's harness (`apl-harness llm`), so the user's key stays in Runta; our proxy counts them and they are kept apart from the agent's by provider request id.
+- **Token-saving check** (plan field `token_saving_check`, default on; shown at plan approval, the user can skip it). After the rounds stop on the target or max rounds:
+  1. The counting proxy keeps each successful LLM request it forwards (`/var/log/agent-playground-llm-requests.jsonl`, on the agent computer only; the key in it is "stub").
+  2. The last round's agent requests (each pair records its agent call ids) are sent again **exactly as sent**, only as a plain reply instead of a stream: once with Runta's token saving off, once on. Same requests, so the difference is the saving. No output cap: with `max_output_tokens: 16`, gpt-5.2 stopped before writing and OpenAI reported 0 input tokens for a 540-token request. A reply counting 0 input tokens is a failed replay, never a measurement.
+  3. The core pairs run once with token saving on, for whether the agent still passes.
+  4. The report gives input tokens and their cost at the uncached input rate, off vs on, per task, and the core pass rate off vs on.
+  - Comparing whole conversations was tried first and is wrong: two core pairs read +14.6% with saving on because one conversation ran longer. Tested 2026-12-08 on the airline agent: the replay with saving off counted 5,375 tokens, exactly the round's originals; with saving on, 5,375 (0%: its tool outputs are small); pass rate 50% both ways.
 - **At 80 % of budget:** the progress page shows a warning.
 - **At 100 %:** the runner removes the LLM hosts from the agent computer's allowlist (1–3 s, FRICTION #3) and stops. Claude Code is not affected, because it's on the primary computer. Events arrive within about 10 s (M0 #5), so spending can overshoot by about one pair; the report says so.
 
