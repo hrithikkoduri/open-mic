@@ -20,7 +20,7 @@ function agentRepo(fakePort: number) {
     [
       `adapter: node ${echo}`,
       "llm:",
-      "  - { provider: openai, host: api.openai.com, env: OPENAI_API_KEY }",
+      "  - { name: openai, kind: openai, key_env: OPENAI_API_KEY }",
       "services:",
       `  - { name: orders, env: { ORDERS_API_URL: "http://127.0.0.1:${fakePort}/orders" } }`,
     ].join("\n"),

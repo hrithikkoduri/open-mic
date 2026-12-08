@@ -1,6 +1,7 @@
 // Asks a cheap LLM to write one fake-service reply from a service brief (SPEC §5.3).
 // Runs on the agent computer with a "stub" key; Runta's gateway swaps in the real one.
 import type { ServiceBrief } from "@agent-playground/core";
+import type { LlmCaller } from "./llm-call.ts";
 
 export interface ReplyRequest {
   brief: ServiceBrief;
@@ -42,20 +43,18 @@ const replySchema = {
   },
 };
 
-/** OpenAI Responses API with a strict JSON schema. */
-export function openaiReplyWriter({ model, apiKey = "stub", fetchFn = fetch }: { model: string; apiKey?: string; fetchFn?: typeof fetch }): ReplyWriter {
+/** Writes the reply with the playground's own LLM (llmCaller: OpenAI or OpenAI-compatible), as JSON matching replySchema. */
+export function llmReplyWriter({ model, call }: { model: string; call: LlmCaller }): ReplyWriter {
   return async (request) => {
-    const res = await fetchFn("https://api.openai.com/v1/responses", {
-      method: "POST",
-      headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
-      body: JSON.stringify({ model, input: replyPrompt(request), text: { format: { type: "json_schema", name: "service_reply", strict: true, schema: replySchema } } }),
+    const answer = await call({
+      model,
+      instructions: "Write the fake service's reply to the HTTP request below.",
+      input: [{ role: "user", content: replyPrompt(request) }],
+      max_output_tokens: 4000,
+      schema: { name: "service_reply", schema: replySchema },
     });
-    const providerRequestId = res.headers.get("x-request-id") ?? undefined;
-    if (!res.ok) throw new Error(`reply writer: OpenAI ${res.status}: ${(await res.text()).slice(0, 300)}`);
-    const data = (await res.json()) as { output?: Array<{ type: string; content?: Array<{ type: string; text?: string }> }> };
-    const text = data.output?.flatMap((o) => o.content ?? []).find((c) => c.type === "output_text")?.text;
-    if (!text) throw new Error("reply writer: no text in the model's answer");
-    const parsed = JSON.parse(text) as { status: number; body_json: string };
-    return { status: parsed.status, body: JSON.parse(parsed.body_json), provider_request_id: providerRequestId };
+    if (!answer.text) throw new Error("reply writer: no text in the model's answer");
+    const parsed = JSON.parse(answer.text) as { status: number; body_json: string };
+    return { status: parsed.status, body: JSON.parse(parsed.body_json), provider_request_id: answer.provider_request_id };
   };
 }

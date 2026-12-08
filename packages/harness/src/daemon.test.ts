@@ -11,7 +11,7 @@ import { startHarness, type Harness } from "./daemon.ts";
 const echo = fileURLToPath(new URL("../test-agents/echo.mjs", import.meta.url));
 // macOS limits socket paths to ~104 characters, so keep it short.
 const socketPath = `/tmp/apl-test-${process.pid}.sock`;
-const config = { adapter: `node ${echo}`, llm: [{ provider: "openai" as const, host: "api.openai.com", env: "OPENAI_API_KEY" }], services: [] };
+const config = { adapter: `node ${echo}`, llm: [{ name: "openai", kind: "openai" as const, key_env: "OPENAI_API_KEY", models: [] }], services: [], env: {} };
 let harness: Harness;
 
 beforeAll(async () => {
@@ -42,7 +42,7 @@ describe("harness over its socket", () => {
 describe("apl-harness command", () => {
   it("serves from a repo's agent-playground.yaml and answers one-shot requests", async () => {
     const repo = mkdtempSync(join(tmpdir(), "apl-repo-"));
-    writeFileSync(join(repo, "agent-playground.yaml"), `adapter: node ${echo}\nllm:\n  - { provider: openai, host: api.openai.com, env: OPENAI_API_KEY }\n`);
+    writeFileSync(join(repo, "agent-playground.yaml"), `adapter: node ${echo}\nllm:\n  - { name: openai, kind: openai, key_env: OPENAI_API_KEY }\n`);
     const sock = `/tmp/apl-cli-${process.pid}.sock`;
     const cli = fileURLToPath(new URL("./cli.ts", import.meta.url));
     const server = execFile("npx", ["tsx", cli, "serve", "--repo", repo, "--playground", "pg", "--socket", sock, "--fake-port", "0"]);

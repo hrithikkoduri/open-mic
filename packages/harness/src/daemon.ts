@@ -9,7 +9,7 @@ import { Conversation } from "./conversation.ts";
 import { LLM_REQUESTS_FILE } from "./llm-proxy.ts";
 import { replay } from "./replay.ts";
 import { agentEnv } from "./env.ts";
-import { openaiCaller, type LlmCaller } from "./llm-call.ts";
+import { llmCaller, type LlmCaller } from "./llm-call.ts";
 import type { ActiveTask, FakeService } from "./fake-service.ts";
 import type { z } from "zod";
 import { HarnessRequest, type HarnessResponse } from "./requests.ts";
@@ -18,7 +18,7 @@ export interface HarnessOptions {
   socketPath: string;
   /** The agent's repo on the agent computer; the adapter runs here. */
   repoDir: string;
-  config: Pick<AgentConfig, "adapter" | "llm" | "services">;
+  config: Pick<AgentConfig, "adapter" | "llm" | "services" | "env">;
   baseEnv?: Record<string, string | undefined>;
   /** Answers the agent's outside-service calls; its call log comes back on stop. */
   fakeService?: FakeService;
@@ -42,7 +42,7 @@ export async function startHarness({
   baseEnv = process.env,
   fakeService,
   loadTask,
-  callLlm = openaiCaller(),
+  callLlm = llmCaller({ kind: "openai" }),
   requestsFile = LLM_REQUESTS_FILE,
 }: HarnessOptions): Promise<Harness> {
   const conversations = new Map<string, Conversation>();

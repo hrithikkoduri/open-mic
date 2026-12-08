@@ -1,6 +1,8 @@
 // One LLM call for the runner's simulated user and judge, made on the agent computer so Runta's gateway swaps
-// in the user's key (it never exists outside Runta). OpenAI Responses API, optionally with a strict JSON schema.
+// in the user's key (it never exists outside Runta). OpenAI's Responses API, or Chat Completions for an OpenAI-compatible
+// endpoint, optionally with a strict JSON schema.
 // The provider request id comes back so these tokens are kept apart from the agent's.
+import { baseUrlOf, type LlmEndpoint } from "@agent-playground/core";
 import { z } from "zod";
 
 export const LlmCallRequest = z.object({
@@ -23,9 +25,26 @@ export interface LlmCallResult {
 
 export type LlmCaller = (request: z.infer<typeof LlmCallRequest>) => Promise<LlmCallResult>;
 
-export function openaiCaller({ apiKey = "stub", fetchFn = fetch }: { apiKey?: string; fetchFn?: typeof fetch } = {}): LlmCaller {
+type Usage = NonNullable<LlmCallResult["usage"]>;
+const usageOf = (u?: {
+  input_tokens?: number;
+  output_tokens?: number;
+  prompt_tokens?: number;
+  completion_tokens?: number;
+  input_tokens_details?: { cached_tokens?: number };
+  prompt_tokens_details?: { cached_tokens?: number };
+}): Usage | undefined =>
+  u && {
+    input_tokens: u.input_tokens ?? u.prompt_tokens ?? 0,
+    output_tokens: u.output_tokens ?? u.completion_tokens ?? 0,
+    cache_read_input_tokens: u.input_tokens_details?.cached_tokens ?? u.prompt_tokens_details?.cached_tokens ?? 0,
+    cache_creation_input_tokens: 0,
+  };
+
+/** OpenAI's Responses API, with a strict JSON schema when asked. */
+function responsesCaller(baseUrl: string, apiKey: string, fetchFn: typeof fetch): LlmCaller {
   return async ({ model, instructions, input, max_output_tokens, schema }) => {
-    const res = await fetchFn("https://api.openai.com/v1/responses", {
+    const res = await fetchFn(`${baseUrl}/responses`, {
       method: "POST",
       headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
       body: JSON.stringify({
@@ -38,22 +57,39 @@ export function openaiCaller({ apiKey = "stub", fetchFn = fetch }: { apiKey?: st
     });
     const provider_request_id = res.headers.get("x-request-id") ?? undefined;
     if (!res.ok) throw new Error(`OpenAI ${res.status}: ${(await res.text()).slice(0, 300)}`);
-    const data = (await res.json()) as {
-      model?: string;
-      output?: Array<{ content?: Array<{ type: string; text?: string }> }>;
-      usage?: { input_tokens?: number; output_tokens?: number; input_tokens_details?: { cached_tokens?: number } };
-    };
+    const data = (await res.json()) as { model?: string; output?: Array<{ content?: Array<{ type: string; text?: string }> }>; usage?: Parameters<typeof usageOf>[0] };
     const text = (data.output ?? [])
       .flatMap((o) => o.content ?? [])
       .filter((c) => c.type === "output_text")
       .map((c) => c.text ?? "")
       .join("");
-    const u = data.usage;
-    return {
-      text,
-      model: data.model,
-      provider_request_id,
-      usage: u && { input_tokens: u.input_tokens ?? 0, output_tokens: u.output_tokens ?? 0, cache_read_input_tokens: u.input_tokens_details?.cached_tokens ?? 0, cache_creation_input_tokens: 0 },
-    };
+    return { text, model: data.model, provider_request_id, usage: usageOf(data.usage) };
   };
+}
+
+/**
+ * Chat Completions, which every OpenAI-compatible API speaks (OpenRouter, Parasail, vLLM...). A JSON schema is asked
+ * for strictly; a provider that refuses that (400) is asked once more for plain JSON mode, with the schema in the
+ * instructions, and the answer is still checked by the caller.
+ */
+function chatCaller(baseUrl: string, apiKey: string, fetchFn: typeof fetch): LlmCaller {
+  const post = (body: object) =>
+    fetchFn(`${baseUrl}/chat/completions`, { method: "POST", headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" }, body: JSON.stringify(body) });
+  return async ({ model, instructions, input, max_output_tokens, schema }) => {
+    const base = { model, max_tokens: max_output_tokens, messages: [{ role: "system", content: instructions }, ...input] };
+    let res = await post(schema ? { ...base, response_format: { type: "json_schema", json_schema: { name: schema.name, strict: true, schema: schema.schema } } } : base);
+    if (schema && res.status === 400) {
+      const withSchema = `${instructions}\n\nAnswer with only a JSON object matching this JSON schema:\n${JSON.stringify(schema.schema)}`;
+      res = await post({ ...base, messages: [{ role: "system", content: withSchema }, ...input], response_format: { type: "json_object" } });
+    }
+    if (!res.ok) throw new Error(`${new URL(baseUrl).host} ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    const data = (await res.json()) as { id?: string; model?: string; choices?: Array<{ message?: { content?: string | null } }>; usage?: Parameters<typeof usageOf>[0] };
+    return { text: data.choices?.[0]?.message?.content ?? "", model: data.model, provider_request_id: res.headers.get("x-request-id") ?? data.id, usage: usageOf(data.usage) };
+  };
+}
+
+/** The caller for the playground's own models, at its LLM endpoint (playgroundEndpoint); the key is "stub", swapped in by Runta. */
+export function llmCaller(endpoint: Pick<LlmEndpoint, "kind" | "base_url">, { apiKey = "stub", fetchFn = fetch }: { apiKey?: string; fetchFn?: typeof fetch } = {}): LlmCaller {
+  if (endpoint.kind === "anthropic") throw new Error("the playground's own models need an OpenAI or OpenAI-compatible endpoint");
+  return endpoint.kind === "openai" ? responsesCaller(baseUrlOf(endpoint), apiKey, fetchFn) : chatCaller(baseUrlOf(endpoint), apiKey, fetchFn);
 }

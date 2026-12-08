@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { startFakeService, type FakeService } from "./fake-service.ts";
 import { Recordings, requestId } from "./recordings.ts";
-import { openaiReplyWriter, replyPrompt, type ReplyWriter } from "./reply-writer.ts";
+import { llmCaller } from "./llm-call.ts";
+import { llmReplyWriter, replyPrompt, type ReplyWriter } from "./reply-writer.ts";
 
 const orders = {
   name: "orders",
@@ -97,14 +98,14 @@ describe("reply writer", () => {
     expect(prompt).toContain("GET /orders/123");
   });
 
-  it("calls OpenAI with a stub key and returns status, body and the provider request id", async () => {
+  it("writes the reply with the playground's LLM (a stub key) and returns status, body and the provider request id", async () => {
     const fetchFn = vi.fn<typeof fetch>(
       async () =>
         new Response(JSON.stringify({ output: [{ type: "message", content: [{ type: "output_text", text: JSON.stringify({ status: 200, body_json: '{"id":"123"}' }) }] }] }), {
           headers: { "x-request-id": "req_abc" },
         }),
     );
-    const reply = await openaiReplyWriter({ model: "gpt-5.4-mini", fetchFn })({ brief: orders, method: "GET", path: "/orders/123", body: "" });
+    const reply = await llmReplyWriter({ model: "gpt-5.4-mini", call: llmCaller({ kind: "openai" }, { fetchFn }) })({ brief: orders, method: "GET", path: "/orders/123", body: "" });
     expect(reply).toEqual({ status: 200, body: { id: "123" }, provider_request_id: "req_abc" });
     const [, init] = fetchFn.mock.calls[0];
     expect((init!.headers as Record<string, string>).authorization).toBe("Bearer stub");

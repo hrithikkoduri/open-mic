@@ -44,7 +44,10 @@ describe("Conversation", () => {
   });
 
   it("runs the agent with stub keys and the task id", async () => {
-    const env = agentEnv({ llm: [{ provider: "openai", host: "api.openai.com", env: "OPENAI_API_KEY" }], services: [] }, "book-standup", { PATH: process.env.PATH, OPENAI_API_KEY: "sk-real" });
+    const env = agentEnv({ llm: [{ name: "openai", kind: "openai" as const, key_env: "OPENAI_API_KEY", models: [] }], services: [], env: {} }, "book-standup", {
+      PATH: process.env.PATH,
+      OPENAI_API_KEY: "sk-real",
+    });
     const c = start(env);
     expect((await c.send("env", 5000)).messages[0]).toEqual({ type: "agent", text: "task=book-standup key=stub" });
     await c.stop();
@@ -52,12 +55,16 @@ describe("Conversation", () => {
 });
 
 describe("agentEnv", () => {
-  it("adds fake-service URLs and never passes a real key through", () => {
+  it("adds the plain settings and fake-service URLs, and never passes a real key through", () => {
     const env = agentEnv(
-      { llm: [{ provider: "openai", host: "api.openai.com", env: "OPENAI_API_KEY" }], services: [{ name: "orders", env: { ORDERS_API_URL: "http://127.0.0.1:7071/orders" } }] },
+      {
+        llm: [{ name: "openai", kind: "openai" as const, key_env: "OPENAI_API_KEY", models: [] }],
+        services: [{ name: "orders", env: { ORDERS_API_URL: "http://127.0.0.1:7071/orders" } }],
+        env: { LLM_MODEL: "gpt-5.2" },
+      },
       "t1",
       { HOME: "/root", OPENAI_API_KEY: "sk-real", UNSET: undefined },
     );
-    expect(env).toEqual({ HOME: "/root", OPENAI_API_KEY: "stub", ORDERS_API_URL: "http://127.0.0.1:7071/orders", APL_TASK_ID: "t1" });
+    expect(env).toEqual({ HOME: "/root", OPENAI_API_KEY: "stub", LLM_MODEL: "gpt-5.2", ORDERS_API_URL: "http://127.0.0.1:7071/orders", APL_TASK_ID: "t1" });
   });
 });

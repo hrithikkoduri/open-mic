@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { openaiCaller } from "./llm-call.ts";
+import { llmCaller } from "./llm-call.ts";
 
-describe("openaiCaller", () => {
-  it("sends instructions, input and an optional strict schema; returns text, usage and the request id", async () => {
+describe("llmCaller", () => {
+  it("OpenAI: the Responses API with instructions, input and a strict schema; returns text, usage and the request id", async () => {
     const fetchFn = vi.fn<typeof fetch>(
       async () =>
         new Response(
@@ -16,7 +16,10 @@ describe("openaiCaller", () => {
           },
         ),
     );
-    const r = await openaiCaller({ fetchFn })({
+    const r = await llmCaller(
+      { kind: "openai" },
+      { fetchFn },
+    )({
       model: "gpt-5.4-mini",
       instructions: "grade",
       input: [{ role: "user", content: "transcript" }],
@@ -31,6 +34,53 @@ describe("openaiCaller", () => {
     });
     const body = JSON.parse(fetchFn.mock.calls[0][1]!.body as string);
     expect(body).toMatchObject({ model: "gpt-5.4-mini", instructions: "grade", text: { format: { type: "json_schema", name: "verdict", strict: true } } });
+    expect(fetchFn.mock.calls[0][0]).toBe("https://api.openai.com/v1/responses");
     expect((fetchFn.mock.calls[0][1]!.headers as Record<string, string>).authorization).toBe("Bearer stub");
+  });
+
+  const chatReply = (content: string, headers: Record<string, string> = {}) =>
+    new Response(
+      JSON.stringify({ id: "gen-1", model: "deepseek-v4.1", choices: [{ message: { content } }], usage: { prompt_tokens: 90, completion_tokens: 5, prompt_tokens_details: { cached_tokens: 10 } } }),
+      { headers },
+    );
+  const call = {
+    model: "deepseek-v4.1",
+    instructions: "grade",
+    input: [{ role: "user" as const, content: "transcript" }],
+    max_output_tokens: 500,
+    schema: { name: "verdict", schema: { type: "object" } },
+  };
+
+  it("OpenAI-compatible: Chat Completions at the endpoint's base URL, with the schema as response_format", async () => {
+    const fetchFn = vi.fn<typeof fetch>(async () => chatReply('{"pass":true}'));
+    const r = await llmCaller({ kind: "openai-compatible", base_url: "https://api.parasail.io/v1" }, { fetchFn })(call);
+    expect(r).toEqual({
+      text: '{"pass":true}',
+      model: "deepseek-v4.1",
+      provider_request_id: "gen-1",
+      usage: { input_tokens: 90, output_tokens: 5, cache_read_input_tokens: 10, cache_creation_input_tokens: 0 },
+    });
+    expect(fetchFn.mock.calls[0][0]).toBe("https://api.parasail.io/v1/chat/completions");
+    expect(JSON.parse(fetchFn.mock.calls[0][1]!.body as string)).toMatchObject({
+      model: "deepseek-v4.1",
+      max_tokens: 500,
+      messages: [
+        { role: "system", content: "grade" },
+        { role: "user", content: "transcript" },
+      ],
+      response_format: { type: "json_schema", json_schema: { name: "verdict", strict: true } },
+    });
+  });
+
+  it("OpenAI-compatible: a provider that refuses the schema (400) is asked again for plain JSON, with the schema in the instructions", async () => {
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response("json_schema not supported", { status: 400 }))
+      .mockResolvedValueOnce(chatReply('{"pass":false}', { "x-request-id": "req_2" }));
+    const r = await llmCaller({ kind: "openai-compatible", base_url: "https://api.parasail.io/v1" }, { fetchFn })(call);
+    expect([r.text, r.provider_request_id]).toEqual(['{"pass":false}', "req_2"]);
+    const retry = JSON.parse(fetchFn.mock.calls[1][1]!.body as string);
+    expect(retry.response_format).toEqual({ type: "json_object" });
+    expect(retry.messages[0].content).toContain('Answer with only a JSON object matching this JSON schema:\n{"type":"object"}');
   });
 });
