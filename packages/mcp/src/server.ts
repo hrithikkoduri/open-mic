@@ -25,7 +25,7 @@ const server = new McpServer(
       inWindow()
         ? `Never ask for or accept API keys or tokens in chat. ${WINDOW_NOTE}`
         : "Never ask for or accept API keys or tokens in chat: the user runs `apl login` and, in the repo, `apl keys` in their own terminal.",
-      'When the user opens Agent Playground ("Start Agent Playground", the window\'s first message) or asks how to start, call welcome first. Order: check_plan → check_key → setup_agent_computer → try_pair (scripted lines) → run_pair (one pair with the simulated user and judge).',
+      "When the user opens Agent Playground (\"Start Agent Playground\", the window's first message) or asks how to start, call welcome first. Read only inside the user's repo and its own environment; never search the whole disk or home folder (macOS then asks the user for access to Documents, Photos and more). Order: check_plan → check_key → setup_agent_computer → try_pair (scripted lines) → run_pair (one pair with the simulated user and judge).",
       "On the playground computer, call rounds_guide first: talk to the user, get their yes, then run the rounds on your own.",
       "Rounds: start_round → round_status until done → get_result for failures → fix (agent-blamed failures in the agent's code, the others in the plan) → commit_round → next round. write_report at the end. shutdown_computers deletes the agent computer.",
     ].join(" "),

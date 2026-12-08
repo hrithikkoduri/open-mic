@@ -5,6 +5,7 @@
 // returns, which hosts it really calls) is Claude Code's reading, with file:line for every claim: agents are built in
 // too many ways for a pattern to tell. Claude Code writes .agent-playground/audit.md, ending with the way into Runta.
 import { readFileSync, statSync } from "node:fs";
+import { STAY_IN_REPO } from "../window-note.ts";
 import { outsideHosts, type Hosts } from "./hosts.ts";
 import { scanSecrets, type FoundSecret } from "./secrets.ts";
 import { estimateTokenWaste, type TokenWaste } from "./trace.ts";
@@ -17,6 +18,7 @@ export interface ScanResult {
 }
 
 export const AUDIT_GUIDE = `Write .agent-playground/audit.md for the user, in plain words. Nothing here needed a Runta account.
+${STAY_IN_REPO}
 If a secret outside test files was found, tell the user in chat first, before anything else: which kind and where
 (masked), and to rotate it.
 

@@ -17,6 +17,13 @@ this Claude Code, or this session started before it was. Tell the user exactly t
 (it says whether Claude Code has Agent Playground), then start a new Claude Code session. Don't suggest adding a
 connector: Agent Playground runs on their computer, not as a claude.ai connector.
 
+## Stay inside the repo
+
+Read the repo's files and its own environment (its .venv, node_modules, lock files; `pip show` or `npm ls` run in the
+repo). Never search the whole disk or the home folder (`find /`, `find ~`): macOS then asks the user for access to
+Documents, Photos, Music and network drives, and it takes minutes. If a package's source isn't in the repo's
+environment, go by its documentation or ask the user.
+
 ## The loop: every failure comes back to you, so fix and rerun
 
 1. `check_plan` until it reports no problems. Read its warnings too.

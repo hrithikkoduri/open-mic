@@ -1,6 +1,6 @@
 // What start_playground returns: how the user's Claude Code goes from a goal to a plan, an agent config and an
 // adapter (SPEC §2 steps 1–3, §5.2, §5.9). Claude Code does the judgment; the tools check it.
-import { askToRun, inWindow, MESSAGE_STYLE, WINDOW_NOTE } from "./window-note.ts";
+import { askToRun, inWindow, MESSAGE_STYLE, STAY_IN_REPO, WINDOW_NOTE } from "./window-note.ts";
 
 export interface GuideInput {
   playground: string;
@@ -148,6 +148,7 @@ export const planningGuide = ({ playground, goal, configExists, signedIn = false
     ...firstReply(signedIn),
     "Work in this order. At the end of each step show the user a short summary.",
     MESSAGE_STYLE,
+    STAY_IN_REPO,
     ...(inWindow() ? [WINDOW_NOTE] : []),
     "If .agent-playground/audit.md exists (the zero-signup audit), read it first: its goals and outside hosts are a head start.",
     ...(goal ? ["", `The user's goal, in their words: ${goal}`] : []),

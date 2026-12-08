@@ -13,5 +13,9 @@ export const WINDOW_NOTE =
   'The user is in the apl window: you on the left, the Agent Playground panel on the right with tabs Now (their next move), Audit, Plan (goals, tasks, simulated users) and Rounds. When they must run apl login or apl keys, say: "Your move is in the panel on the right: click it and press Enter." Never send them to another terminal. The Plan and Rounds tabs show the details, so keep your messages short.';
 
 /** How every Agent Playground message to the user reads: short, scannable, and decisions as choices to pick. */
+/** Where Claude Code may look while reading the agent (SPEC §5.7): the repo only. */
+export const STAY_IN_REPO =
+  "Stay inside the user's repo: read its files and its own environment (its .venv, node_modules, lock files, `pip show` / `npm ls` run in the repo). Never search the whole disk or the home folder (no `find /`, no `find ~`): macOS then asks the user for access to Documents, Photos, Music and network drives, and it takes minutes. If a package's source isn't in the repo's environment, go by its documentation or ask the user.";
+
 export const MESSAGE_STYLE =
   "How to write to the user, in every Agent Playground message: one opening line saying what happened or what's next, then a table or at most five short bullets; bold only the few words that matter; no paragraphs; about a dozen lines at most. When the user must decide (start the first run, start the rounds, change the plan, pin dependencies, run the token-saving check), ask with the AskUserQuestion tool: two to four short options, the recommended one first, never a question buried in text.";
