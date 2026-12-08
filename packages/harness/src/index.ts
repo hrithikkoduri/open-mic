@@ -12,3 +12,4 @@ export * from "./fake-service.ts";
 export * from "./serve.ts";
 export * from "./llm-usage.ts";
 export * from "./llm-proxy.ts";
+export * from "./llm-call.ts";

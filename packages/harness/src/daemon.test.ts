@@ -66,3 +66,26 @@ describe("apl-harness command", () => {
     }
   }, 30_000);
 });
+
+describe("harness llm request", () => {
+  it("makes one LLM call for the runner and returns text, usage and request id", async () => {
+    const sock = `/tmp/apl-llm-${process.pid}.sock`;
+    const calls: unknown[] = [];
+    const h = await startHarness({
+      socketPath: sock,
+      repoDir: process.cwd(),
+      config,
+      callLlm: async (req) => {
+        calls.push(req);
+        return { text: "where is my order??", provider_request_id: "req_sim", usage: { input_tokens: 50, output_tokens: 6, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } };
+      },
+    });
+    try {
+      const reply = await harnessRequest(sock, { op: "llm", model: "gpt-5.4-mini", instructions: "You are a customer.", input: [{ role: "user", content: "Start." }] });
+      expect(reply).toMatchObject({ ok: true, result: { text: "where is my order??", provider_request_id: "req_sim" } });
+      expect(calls[0]).toMatchObject({ model: "gpt-5.4-mini", max_output_tokens: 2000 });
+    } finally {
+      await h.close();
+    }
+  });
+});

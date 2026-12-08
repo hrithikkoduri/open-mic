@@ -7,6 +7,7 @@ import { dirname } from "node:path";
 import type { AgentConfig } from "@agent-playground/core";
 import { Conversation } from "./conversation.ts";
 import { agentEnv } from "./env.ts";
+import { openaiCaller, type LlmCaller } from "./llm-call.ts";
 import type { ActiveTask, FakeService } from "./fake-service.ts";
 import type { z } from "zod";
 import { HarnessRequest, type HarnessResponse } from "./requests.ts";
@@ -21,6 +22,8 @@ export interface HarnessOptions {
   fakeService?: FakeService;
   /** The briefs and facts for a task, read fresh from the plan at each start. */
   loadTask?: (taskId: string) => ActiveTask | undefined;
+  /** Makes the runner's simulated-user and judge calls (default: OpenAI with a stub key, swapped by Runta). */
+  callLlm?: LlmCaller;
 }
 
 export interface Harness {
@@ -28,7 +31,7 @@ export interface Harness {
   close(): Promise<void>;
 }
 
-export async function startHarness({ socketPath, repoDir, config, baseEnv = process.env, fakeService, loadTask }: HarnessOptions): Promise<Harness> {
+export async function startHarness({ socketPath, repoDir, config, baseEnv = process.env, fakeService, loadTask, callLlm = openaiCaller() }: HarnessOptions): Promise<Harness> {
   const conversations = new Map<string, Conversation>();
 
   async function handle(raw: string): Promise<HarnessResponse> {
@@ -58,6 +61,14 @@ export async function startHarness({ socketPath, repoDir, config, baseEnv = proc
         if (!c) return { ok: false, error: `no conversation ${request.conversation_id}` };
         conversations.delete(request.conversation_id);
         return { ok: true, stopped: await c.stop(), service_calls: fakeService?.calls() ?? [] };
+      }
+      case "llm": {
+        const { op: _, ...call } = request;
+        try {
+          return { ok: true, result: await callLlm(call) };
+        } catch (err) {
+          return { ok: false, error: (err as Error).message };
+        }
       }
     }
   }

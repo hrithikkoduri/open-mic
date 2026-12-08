@@ -27,8 +27,10 @@ if (op === "serve") {
   const options = JSON.parse(readFileSync(values.config, "utf8")) as LlmProxyOptions;
   startLlmProxy(options);
   console.log(`counting proxy for ${Object.keys(options.upstream).join(", ")}; log ${options.logFile}`);
-} else if (op === "health" || op === "start" || op === "send" || op === "stop") {
-  const request = { op, ...(json ? JSON.parse(json) : {}) } as HarnessRequest;
+} else if (op === "health" || op === "start" || op === "send" || op === "stop" || op === "llm") {
+  // "-" reads the request body from stdin, for big ones (a whole conversation for the judge).
+  const body = json === "-" ? readFileSync(0, "utf8") : json;
+  const request = { op, ...(body ? JSON.parse(body) : {}) } as HarnessRequest;
   const response = await harnessRequest(socketPath, request);
   console.log(JSON.stringify(response));
   process.exitCode = response.ok ? 0 : 1;
