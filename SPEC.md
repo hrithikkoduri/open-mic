@@ -301,13 +301,17 @@ Runta's own suggestion, shaped as the way into the playground. The cue is "audit
 our MCP and nothing else: no Runta account, no keys, no network. `scan_repo` gathers the facts and Claude Code writes
 `.agent-playground/audit.md`, which leads with three numbers:
 
-| Number | How it's found |
-|---|---|
-| Leaked secrets | Key patterns (OpenAI, Anthropic, Runta, GitHub, AWS, Google, Slack, Stripe, private keys) in the files git would commit, in the whole git history, and in `.env` files git doesn't ignore. Always masked (first 6 … last 2). A key must start at a word boundary and mix letters and digits: CSS like "mask-image-…" in a committed build file looked like an OpenAI key before that rule |
-| Risky egress | Hosts the code calls besides its LLM provider (URLs outside comments), with the files naming them |
-| Token waste | Runta's token saving trims four kinds of tool output: big JSON arrays, logs, search results, git diffs. **From the code, always:** each tool's body is read for what it returns (`git diff`, a search API, subprocess or log output, `json.dumps` of a list, `.fetchall()`, an HTTP response's JSON), else short text (every return a string), else unknown, with the line that shows it; a repo has no traces, so this is what a first-time user gets. **From a trace, when the user has one** (OpenAI Responses, Chat Completions, Anthropic Messages; JSON, JSON Lines, or JSON inside log lines): tokens in tool outputs of those kinds, at 4 characters a token, counted each time a request resends them, an upper bound. Either way the playground's token-saving check measures the real saving |
+The code computes only what is the same in every repo; everything that depends on how the agent is built is Claude
+Code's reading, with file:line for every claim (agents are built in too many ways for a pattern to tell: decorators, SDK
+calls, plain API shapes, registries, tools built at runtime).
 
-Then the agent at a glance (SDKs, models, tools, entry points, environment variables by name) and two to four goals the
+| Number | Code computes | Claude Code decides |
+|---|---|---|
+| Leaked secrets | Key formats (OpenAI, Anthropic, Runta, GitHub, AWS, Google, Slack, Stripe, private keys with their body) in the files git would commit, the whole git history, and `.env` files git doesn't ignore. Always masked (first 6 … last 2); keys in test files marked. A key must start at a word boundary and mix letters and digits | How to say it; rotate first |
+| Risky egress | Every host named in a URL outside comments, LLM providers apart, reserved test domains dropped, hosts only in tests marked | Which hosts the agent really calls (not docs, UI assets or test servers), including ones from config |
+| Token waste | From a request log the user already has (OpenAI Responses, Chat Completions, Anthropic Messages): tokens in tool outputs of the kinds Runta's token saving trims (big JSON arrays, logs, search results, git diffs), at 4 characters a token, an upper bound | Without a log (a repo has none): each tool the agent can call and what it returns, with the line that shows it |
+
+First Claude Code finds the agent; when the repo holds several, it lists them and asks which one. It then gives the agent at a glance (SDKs, models, tools, entry points, environment variables by name) and two to four goals the
 playground would test, proposed from the code. It ends with the way in: "test my agent in agent playground", which needs
 a free Runta account; the playground guide reads `audit.md` first.
 
