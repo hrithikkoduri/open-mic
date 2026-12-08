@@ -1,7 +1,7 @@
 // What the apl window's panel shows, worked out from facts about the repo and Runta (SPEC §5.10). Pure, so every stage
 // can be tested; panel-app.ts gathers the facts.
 import type { PlaygroundState } from "@agent-playground/core";
-import type { PanelView } from "./panel.ts";
+import type { PanelView, Todo } from "./panel.ts";
 
 export interface WindowFacts {
   /** The repo's playground, if Claude Code has named one. */
@@ -23,48 +23,35 @@ export interface WindowFacts {
 
 const pct = (r?: number) => (r === undefined ? "–" : `${Math.round(r * 100)}%`);
 
+/**
+ * Everything that is the user's to do now, in order: signing in and the key are both listed while both are pending
+ * (Enter runs the first one with an apl command). Empty when nothing is theirs.
+ */
+function todos(f: WindowFacts): Todo[] {
+  if (!f.playground) return [{ text: f.auditDone ? 'In Claude Code, say "test my agent in agent playground"' : 'In Claude Code, say "audit my agent in agent playground" (no account needed)' }];
+  const out: Todo[] = [];
+  if (f.signedIn === false) out.push({ text: "Sign in to Runta: a free account, $50 in credits", command: "apl login" });
+  if (f.missingKeys?.length) out.push({ text: `Add the key for ${f.missingKeys.join(", ")}`, command: "apl keys" });
+  else if (f.signedIn === false)
+    out.push(f.configWritten ? { text: "Add the key for your agent's LLM", command: "apl keys" } : { text: "Add the key for your agent's LLM, once Claude Code finds which" });
+  if (f.playgroundComputer && f.where === "your laptop" && !(f.remote?.stopped || f.remote?.state.status === "done"))
+    out.push({ text: "Move Claude Code to the playground computer (this conversation comes with it)", command: "press c" });
+  return out;
+}
+
 export function windowView(f: WindowFacts): PanelView {
-  const base = { playground: f.playground ?? "no playground yet", where: f.where, link: f.link };
-  if (!f.playground)
-    return {
-      ...base,
-      stage: f.auditDone ? "Plan" : "Audit",
-      headline: f.auditDone ? "audit done" : "not started",
-      move: {
-        yours: true,
-        text: f.auditDone
-          ? 'In Claude Code, say "test my agent in agent playground".'
-          : 'In Claude Code, say "audit my agent in agent playground" (no account needed) or "test my agent in agent playground".',
-      },
-    };
-  if (f.signedIn === false)
-    return {
-      ...base,
-      stage: "Plan",
-      headline: "reading your agent",
-      move: { yours: true, text: "Sign in to Runta. It walks you through a free account ($50 in credits) and an API key.", command: "apl login" },
-    };
-  // The key can be added as soon as agent-playground.yaml names the agent's LLM, while Claude Code still writes the plan.
-  if (f.configWritten && f.missingKeys?.length)
-    return {
-      ...base,
-      stage: "Keys",
-      headline: `${f.missingKeys.length} key${f.missingKeys.length === 1 ? "" : "s"} needed`,
-      move: { yours: true, text: `Add the key for ${f.missingKeys.join(", ")}. It's checked, model included, before it's saved.`, command: "apl keys" },
-    };
+  const todo = todos(f);
+  const base = { playground: f.playground ?? "no playground yet", where: f.where, link: f.link, todo };
+  if (!f.playground) return { ...base, stage: f.auditDone ? "Plan" : "Audit", headline: f.auditDone ? "audit done" : "not started", waiting: "" };
   if (!f.planWritten || !f.configWritten)
-    return { ...base, stage: "Plan", headline: "reading your agent", move: { yours: false, text: "Nothing. Claude Code is reading your agent and writing the plan." } };
+    return { ...base, stage: f.configWritten && todo.length ? "Keys" : "Plan", headline: "reading your agent", waiting: "Claude Code is reading your agent and writing the plan." };
+  if (todo.some((t) => t.command === "apl login" || t.command === "apl keys")) return { ...base, stage: "Keys", headline: "plan ready", waiting: "" };
   if (!f.playgroundComputer)
     return {
       ...base,
       stage: "Agent computer",
       headline: f.agentComputer ? "trying your agent" : "plan ready",
-      move: {
-        yours: false,
-        text: f.agentComputer
-          ? "Nothing. Claude Code is trying your agent: a scripted conversation, then one full pair."
-          : "Claude Code sets up your agent's computer once you approve the plan on the left.",
-      },
+      waiting: f.agentComputer ? "Claude Code is trying your agent: a scripted conversation, then one full pair." : "Claude Code sets up your agent's computer once you approve the plan.",
     };
 
   const rounds = f.remote?.state.rounds.filter((r) => !r.token_saving) ?? [];
@@ -79,44 +66,30 @@ export function windowView(f: WindowFacts): PanelView {
           up: (latest.core_pass_rate ?? 0) > (first.core_pass_rate ?? 0),
         }
       : undefined;
-  const failures = (last?.pairs ?? [])
-    .filter((p) => p.pass === false && p.reason)
-    .map((p) => p.reason!.split(/(?<=\.)\s/)[0].slice(0, 80))
-    .slice(0, 4);
-  const details = { metric, failures, link: f.link };
-
   if (f.remote?.stopped || f.remote?.state.status === "done")
     return {
       ...base,
-      ...details,
+      metric,
       stage: "PR",
       headline: `${rounds.length} round${rounds.length === 1 ? "" : "s"} · $${f.remote.state.budget.spent_usd.toFixed(2)}`,
-      move: { yours: false, text: "Nothing. Claude Code writes the report and opens the pull request." },
-    };
-  if (f.where === "your laptop")
-    return {
-      ...base,
-      ...details,
-      stage: "Rounds",
-      headline: last ? `round ${last.n}` : "ready to start",
-      move: { yours: true, text: "Move Claude Code to the playground computer. This conversation comes with it.", command: "press c" },
+      waiting: "Claude Code writes the report and opens the pull request.",
     };
   if (last?.status === "running") {
     const done = last.pairs.filter((p) => p.status === "done" || p.status === "error" || p.status === "skipped").length;
     return {
       ...base,
-      ...details,
+      metric,
       stage: "Rounds",
       headline: `round ${last.n} of ${f.remote?.maxRounds ?? "?"}`,
-      move: { yours: false, text: `Nothing. Claude Code runs round ${last.n}.` },
+      waiting: `Claude Code runs round ${last.n}.`,
       progress: { label: "Pairs", done, total: last.pairs.length || (f.remote?.pairsPerRound ?? 0) },
     };
   }
   return {
     ...base,
-    ...details,
+    metric,
     stage: "Rounds",
     headline: last ? `round ${last.n} of ${f.remote?.maxRounds ?? "?"}` : "ready to start",
-    move: { yours: false, text: last ? `Nothing. Claude Code is fixing what round ${last.n} found.` : "Nothing. Claude Code starts the first round." },
+    waiting: last ? `Claude Code is fixing what round ${last.n} found.` : "Claude Code starts the first round.",
   };
 }

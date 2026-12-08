@@ -10,7 +10,8 @@ import { bold } from "./style.ts";
 
 const SERVER = ["-L", "apl", "-f", "/dev/null"];
 const tmux = (...args: string[]) => execFileSync("tmux", [...SERVER, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
-export const PANEL_WIDTH = 48;
+/** The panel's share of the window: room for the full audit and plan beside Claude Code. */
+export const PANEL_WIDTH = "42%";
 
 function hasTmux(): boolean {
   try {
@@ -89,7 +90,7 @@ export async function openWindow(repo: string) {
     for (const [option, value] of STYLE) tmux("set", "-t", session, option, value);
     tmux("set", "-t", session, "@apl_where", "your laptop");
     tmux("set", "-t", session, "@apl_title", basename(repo));
-    tmux("split-window", "-h", "-l", String(PANEL_WIDTH), "-t", session, "-c", repo, panelCommand(repo));
+    tmux("split-window", "-h", "-l", PANEL_WIDTH, "-t", session, "-c", repo, panelCommand(repo));
     tmux("select-pane", "-t", `${session}:.{left}`);
   }
   if (process.env.TMUX) spawnSync("tmux", [...SERVER, "switch-client", "-t", session], { stdio: "inherit" });

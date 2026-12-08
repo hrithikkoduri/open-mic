@@ -2,15 +2,23 @@
 // simulated customers) and Rounds (each round's pass rates and failures). Pure renderers, like panel.ts.
 import { bold, tone } from "./style.ts";
 
-export const TABS = ["Now", "Audit", "Plan", "Rounds"] as const;
+export const TABS = ["Audit", "Plan", "Rounds"] as const;
 export type Tab = (typeof TABS)[number];
 
 const visible = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "").length;
 
-/** The tab bar: the open tab in bold violet, the others grey; a rule under it. */
-export function tabBar(open: Tab, width: number): string[] {
-  const tabs = TABS.map((t, i) => (t === open ? tone.brand(bold(t)) : tone.muted(`${t}`)) + tone.line(` ${i + 1}`)).join("   ");
-  return ["", `  ${tabs}`, `  ${tone.line("─".repeat(Math.max(0, width - 4)))}`];
+/** The view's tab bar: the open tab in bold violet with an underline, the others grey; and each tab's columns, for clicks. */
+export function tabBar(open: Tab, width: number): { lines: string[]; ranges: Array<{ tab: Tab; from: number; to: number }> } {
+  const ranges: Array<{ tab: Tab; from: number; to: number }> = [];
+  let col = 3; // after the two-space margin, 1-based
+  const parts = TABS.map((t, i) => {
+    const label = `${t} ${i + 1}`;
+    ranges.push({ tab: t, from: col, to: col + label.length - 1 });
+    col += label.length + 3;
+    return t === open ? tone.brand(bold(t)) + tone.line(` ${i + 1}`) : tone.muted(t) + tone.line(` ${i + 1}`);
+  });
+  const under = ranges.map((r) => (r.tab === open ? tone.brand("━".repeat(r.to - r.from + 1)) : tone.line("─".repeat(r.to - r.from + 1)))).join(tone.line("───"));
+  return { lines: [`  ${parts.join("   ")}`, `  ${under}${tone.line("─".repeat(Math.max(0, width - 4 - visible(under))))}`], ranges };
 }
 
 /** Text in lines of at most `width` characters, later lines indented by `indent`. */
