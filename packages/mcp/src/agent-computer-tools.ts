@@ -21,6 +21,7 @@ import { hostOf } from "@agent-playground/core";
 import { runPair } from "@agent-playground/runner";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, repoArg, text } from "./args.ts";
+import { askToRun } from "./window-note.ts";
 const safely =
   <A>(run: (args: A) => Promise<ReturnType<typeof text>>) =>
   async (args: A) => {
@@ -75,7 +76,7 @@ export function registerAgentComputerTools(server: McpServer) {
       return text({
         keys: Object.fromEntries(endpoints.map((e) => [e.name, { kind: e.kind, host: hostOf(e), key: status[e.name] ? "stored" : "missing" }])),
         next: missing.length
-          ? `ask the user to run \`apl keys\` in their own terminal, in ${pg?.repo ?? args.repo ?? "the repo"}: it asks for ${missing.map((e) => e.name).join(", ")}, and checks each key and model`
+          ? `${askToRun(`cd ${pg?.repo ?? args.repo ?? "<the repo>"} && apl keys`)}: it asks for ${missing.map((e) => e.name).join(", ")}, and checks each key and model`
           : "all keys stored",
       });
     }),
