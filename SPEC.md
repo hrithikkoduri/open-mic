@@ -245,7 +245,7 @@ After the round: put Runta's usage events on pairs and price them; have the judg
   - `usage.ts` splits each event into separate buckets (input, cache reads, 5-minute and 1-hour cache writes, output). OpenAI's input count includes cached tokens, Anthropic's doesn't (FRICTION #25).
   - Each event goes to a pair exactly by `provider_request_id` when known, otherwise by when the call started. Events that fit no pair are listed in the report, never dropped. The fake service's own calls are reported on their own line.
   - `prices.ts` prices each request on its own (some models charge more for long prompts). Every built-in price names its source page and the date it was read. A project can add prices in `.agent-playground/prices.yaml`; the runner won't start with an unpriced model.
-- **Simulated user and judge tokens:** from the API responses.
+- **Simulated user and judge tokens:** their calls go through the agent computer's harness (`apl-harness llm`), so the user's key stays in Runta; our proxy counts them and they are kept apart from the agent's by provider request id.
 - **At 80 % of budget:** the progress page shows a warning.
 - **At 100 %:** the runner removes the LLM hosts from the agent computer's allowlist (1–3 s, FRICTION #3) and stops. Claude Code is not affected, because it's on the primary computer. Events arrive within about 10 s (M0 #5), so spending can overshoot by about one pair; the report says so.
 
