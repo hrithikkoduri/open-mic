@@ -35,6 +35,8 @@ export interface TryPairResult {
   fake_service: TokenLine;
   /** Usage events in the window that couldn't be priced or placed. */
   unplaced: Array<{ event_id: string; reason: string }>;
+  /** Set when Runta recorded no usage events for this conversation: the token lines are then unknown, not zero (FRICTION #26). */
+  usage_missing?: string;
   stderr_tail?: string;
 }
 
@@ -120,6 +122,10 @@ export async function tryPair(acct: Account, repoDir: string, { task_id, lines, 
     agent: priceLine(agent.byPair.get("pair") ?? [], prices, unplaced),
     fake_service: priceLine(fake.byPair.get("fake") ?? [], prices, unplaced),
     unplaced,
+    ...(events.length === 0 &&
+      transcript.some((t) => t.role === "agent") && {
+        usage_missing: `Runta recorded no usage events for this conversation within ${usage_wait_s} s; token counts are unknown, not zero. Runta's event recording has gaps (FRICTION #26).`,
+      }),
     ...(stopped.stopped.stderr_tail && { stderr_tail: stopped.stopped.stderr_tail.slice(-1500) }),
   };
 }

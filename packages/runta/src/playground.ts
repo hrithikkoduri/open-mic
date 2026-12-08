@@ -36,9 +36,12 @@ export function agentComputerName(repoDir: string) {
   return `apl-agent-${slug}-${createHash("sha256").update(full).digest("hex").slice(0, 6)}`;
 }
 
+/** States worth reusing. Right after a delete, Runta still lists the computer as "deleting" for a while. */
+const USABLE = ["running", "suspended", "paused", "creating"];
+
 export async function findAgentComputer({ runta }: Account, repoDir: string): Promise<RuntimeLike | undefined> {
   const name = agentComputerName(repoDir);
-  return (await runta.runtimes.list()).find((r) => r.name === name) as unknown as RuntimeLike | undefined;
+  return (await runta.runtimes.list(USABLE)).find((r) => r.name === name) as unknown as RuntimeLike | undefined;
 }
 
 /** Which provider keys are stored in Runta (`apl key set`), by provider: secret id or missing. */
