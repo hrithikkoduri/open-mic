@@ -1,7 +1,19 @@
 {
   "name": "agent-playground",
+  "version": "0.1.0",
+  "description": "Test your AI agent against simulated users on Runta; fix what fails; open a PR.",
   "private": true,
   "type": "module",
+  "bin": {
+    "apl": "dist/apl.mjs"
+  },
+  "files": [
+    "dist/apl.mjs",
+    "dist/apl-mcp.mjs",
+    "dist/apl-harness.mjs",
+    "skills/",
+    "README.md"
+  ],
   "workspaces": [
     "packages/*"
   ],
@@ -14,7 +26,8 @@
     "mcp": "tsx packages/mcp/src/server.ts",
     "apl": "tsx packages/runner/src/apl.ts",
     "progress-page": "npm run dev -w @agent-playground/progress-page",
-    "build": "node scripts/build.mjs"
+    "build": "node scripts/build.mjs",
+    "prepare": "node scripts/build.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
@@ -22,8 +35,5 @@
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",
     "esbuild": "^0.28.2"
-  },
-  "bin": {
-    "apl": "dist/apl.mjs"
   }
 }

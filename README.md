@@ -21,18 +21,30 @@ packages/runner    `apl` CLI and the round runner
 packages/progress-page   the live progress page (Vite + React)
 ```
 
-## Commands
+## Install
+
+Needs Node 22+ and [Claude Code](https://claude.com/claude-code).
 
 ```bash
-npm install
-npm run build        # dist/apl.mjs (the `apl` command) and dist/apl-harness.mjs
-npm link             # puts `apl` on your PATH
-apl login            # your Runta token, typed hidden; saved to ~/.config/agent-playground/credentials.json (mode 600)
-apl key set openai   # your OpenAI key, typed hidden; stored as a Runta secret, never on your disk
-apl status           # signed in? which keys are stored? (never prints values)
+npm install -g github:hrithikkoduri/agent-playground
+apl setup            # adds our MCP server and the skill to Claude Code
+```
+
+Then open Claude Code in your agent's repo and say:
+
+- **"audit my agent in agent playground"**: secrets, outside hosts and token waste, no account needed
+- **"test my agent in agent playground"**: tests it against simulated users on Runta and opens a PR with the fixes.
+  First run `apl login` (your Runta token, typed hidden) and `apl key set openai` (stored as a Runta secret, never on your disk).
+
+`apl status` checks you're signed in and which keys are stored; it never prints values.
+
+## Develop
+
+```bash
+npm install          # also builds dist/
 npm run typecheck
 npm test
-npm run mcp          # start the MCP server on stdio
+npm run mcp          # the MCP server from source, on stdio
 npm run progress-page   # progress page dev server
 ```
 
