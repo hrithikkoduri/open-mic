@@ -1,8 +1,9 @@
-// The token-saving check, live: a small round (token saving off), then the same core pairs with Runta's token
-// saving on, then the report's comparison. Checks that token saving is back off and the network still locked after.
+// The token-saving check, live: sets up the agent computer (new harness and proxy), runs a small round (token saving
+// off), then the check: the round's agent requests replayed off and on, and the same core pairs with saving on; then
+// the report's numbers. Checks that token saving is back off and the network still locked after.
 // State goes to a scratch folder, not the agent's repo. Costs a few cents.
 // Run: npx tsx probes/token-saving-check.ts <scratch dir> [repo] [playground] [pairs=2]
-import { account, checkLocked, findAgentComputer, harnessLink, readAgentConfig, readPlan, readPrices } from "@agent-playground/runta";
+import { account, buildHarnessBundle, checkLocked, findAgentComputer, harnessLink, readAgentConfig, readPlan, readPrices, setupForPlayground } from "@agent-playground/runta";
 import { readState, reportData, runRound } from "@agent-playground/runner";
 
 const [scratch, repo = `${process.env.HOME}/dev/airline-agent-m5`, name = "wrong-booking", pairs = "2"] = process.argv.slice(2);
@@ -14,6 +15,7 @@ const log = (what: string, value?: unknown) =>
 const acct = account();
 const real = { repo, name };
 const here = { repo: scratch, name };
+log("setup", Object.fromEntries((await setupForPlayground(acct, real, await buildHarnessBundle())).steps.map((s) => [s.step, s.seconds])));
 const rt = await findAgentComputer(acct, real);
 if (!rt) throw new Error("no agent computer: run setup_agent_computer first");
 const plan = readPlan(real);
@@ -33,6 +35,7 @@ for (const [round, token_saving] of [
     r.pairs.map((p) => `${p.task_id}×${p.persona_id}: ${p.status} ${p.pass ? "pass" : "fail"} ${p.agent_input_tokens ?? "?"} input tokens $${(p.agent_usd ?? 0).toFixed(4)}`).join(" | "),
   );
 }
+log("replay (saving off vs on)", readState(here, plan).rounds.find((x) => x.n === 2)?.replay);
 log("token saving after", await policy());
 log("network after", await checkLocked(rt, "api.openai.com"));
 log("report: token_saving", reportData(readState(here, plan)).token_saving);
