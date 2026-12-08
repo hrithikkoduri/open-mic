@@ -17,7 +17,8 @@ const runta = new Runta();
 const { api, patchRuntime } = runtaRest({ token });
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const t0 = Date.now();
-const log = (check: string, what: string, value?: unknown) => console.log(`[t+${((Date.now() - t0) / 1000).toFixed(0)}s] ${check} ${what}${value === undefined ? "" : `: ${typeof value === "string" ? value : JSON.stringify(value)}`}`);
+const log = (check: string, what: string, value?: unknown) =>
+  console.log(`[t+${((Date.now() - t0) / 1000).toFixed(0)}s] ${check} ${what}${value === undefined ? "" : `: ${typeof value === "string" ? value : JSON.stringify(value)}`}`);
 const IDLE_SECS = 60;
 
 async function sh(rt: Runtime, cmd: string, timeoutSecs = 60) {
@@ -48,7 +49,11 @@ log("boot", "ready in", `${((Date.now() - t0) / 1000).toFixed(1)} s`);
 try {
   const raw = (await api<{ data: Record<string, unknown> }>("GET", `/v2/runtimes/${rt.id}`)).data;
   log("info", "idle settings", Object.fromEntries(Object.entries(raw).filter(([k]) => /idle|suspend|wake/i.test(k))));
-  log("info", "os", (await sh(rt, ". /etc/os-release; echo $PRETTY_NAME; echo uid=$(id -u) cpus=$(nproc); for b in python3 node docker sudo apt-get; do printf '%s=%s ' $b $(command -v $b || echo none); done")).out);
+  log(
+    "info",
+    "os",
+    (await sh(rt, ". /etc/os-release; echo $PRETTY_NAME; echo uid=$(id -u) cpus=$(nproc); for b in python3 node docker sudo apt-get; do printf '%s=%s ' $b $(command -v $b || echo none); done")).out,
+  );
 
   // #7 Docker
   let docker = await sh(rt, "docker info --format '{{.ServerVersion}}' 2>&1 | head -2");
@@ -57,7 +62,11 @@ try {
   if (docker.code !== 0) {
     const sudo = (await sh(rt, "sudo -n true 2>&1 && echo yes || echo no")).out;
     log("#7", "passwordless sudo", sudo);
-    const install = await sh(rt, `${sudo.endsWith("yes") ? "sudo -n " : ""}sh -c 'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq docker.io' > /tmp/docker-install.log 2>&1; echo exit=$?; tail -3 /tmp/docker-install.log`, 420);
+    const install = await sh(
+      rt,
+      `${sudo.endsWith("yes") ? "sudo -n " : ""}sh -c 'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq docker.io' > /tmp/docker-install.log 2>&1; echo exit=$?; tail -3 /tmp/docker-install.log`,
+      420,
+    );
     log("#7", "install docker.io", install.out.slice(0, 300));
     await detach(rt, "dockerd > /tmp/dockerd.log 2>&1");
     await sleep(8000);
@@ -111,7 +120,9 @@ try {
 
   const secret = (await runta.secrets.list()).find((s) => s.displayName === "OPENAI_API_KEY");
   if (!secret) throw new Error("No OPENAI_API_KEY secret on the account");
-  await patchRuntime(rt.id, { secret_configuration: [{ secret_id: secret.id, egress_rules: [{ host_pattern: "api.openai.com", action: "header", name: "Authorization", value_template: "Bearer ${secret}" }] }] });
+  await patchRuntime(rt.id, {
+    secret_configuration: [{ secret_id: secret.id, egress_rules: [{ host_pattern: "api.openai.com", action: "header", name: "Authorization", value_template: "Bearer ${secret}" }] }],
+  });
   await rt.egress.setPolicy({ mode: "allowlist", allowedHosts: ["api.openai.com"], deniedHosts: [] });
   await sleep(6000);
   log("#4c", "github from the VM with allowlist on", (await sh(rt, "curl -s -o /dev/null -w '%{http_code}' --max-time 10 https://github.com; echo \" exit=$?\"")).out);
@@ -122,7 +133,11 @@ try {
   await rt.files.write("/tmp/req.json", body);
   const windows: Array<{ i: number; start: number; end: number; laptopEnd: number }> = [];
   for (let i = 1; i <= 5; i++) {
-    const r = await sh(rt, "s=$(date +%s%3N); code=$(curl -s -o /tmp/res.json -w '%{http_code}' https://api.openai.com/v1/responses -H 'Authorization: Bearer stub' -H 'content-type: application/json' -d @/tmp/req.json); e=$(date +%s%3N); echo $s $e $code", 90);
+    const r = await sh(
+      rt,
+      "s=$(date +%s%3N); code=$(curl -s -o /tmp/res.json -w '%{http_code}' https://api.openai.com/v1/responses -H 'Authorization: Bearer stub' -H 'content-type: application/json' -d @/tmp/req.json); e=$(date +%s%3N); echo $s $e $code",
+      90,
+    );
     const [start, end, code] = r.out.split(" ");
     windows.push({ i, start: Number(start), end: Number(end), laptopEnd: Date.now() });
     log("#5", `call ${i}`, `HTTP ${code}, ${Number(end) - Number(start)} ms (VM clock)`);
