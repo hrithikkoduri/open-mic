@@ -1,6 +1,6 @@
 ---
 name: agent-playground
-description: Test, debug and fix an AI agent with Agent Playground (the agent-playground MCP on Runta). Use when writing agent-playground.yaml, an adapter, or .agent-playground/plan.yaml; when setup_agent_computer, try_pair or run_pair fails; when reading a pair's verdict to decide what to fix; or when running test-and-fix rounds.
+description: Test, debug and fix an AI agent with Agent Playground (the agent-playground MCP on Runta). Use when writing agent-playground.yaml, an adapter, or a playground plan (.agent-playground/<playground>/plan.yaml); when setup_agent_computer, try_pair or run_pair fails; when reading a pair's verdict to decide what to fix; or when running test-and-fix rounds.
 ---
 
 # Agent Playground
@@ -32,7 +32,7 @@ What failures look like, and what to do:
 | Verdict `blame: "simulator"` or `"fake_service"` | The test, not the agent, went wrong | Fix the persona, the task or the brief in the plan; don't touch the agent |
 | `runta_cross_check: { calls: 0, note }` | Runta didn't record usage on that computer's gateway | Nothing; our own count is the one that matters |
 
-## Writing the plan (.agent-playground/plan.yaml)
+## Writing the plan (.agent-playground/<playground>/plan.yaml)
 
 - **Exact fields only.** Unknown fields are errors. Task: `id, title, goal_ids, opening, hidden_details,
   success_criteria, service_facts, prepare, max_turns, timeout_s`.

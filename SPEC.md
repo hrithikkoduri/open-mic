@@ -58,7 +58,7 @@ ask twice, and cut its token use", and come back to a PR.
 | Step | Where | What the user does | What they see |
 |---|---|---|---|
 | 1. Audit (no signup) | Their Claude Code, laptop | `claude mcp add agent-playground …`, then "audit my agent" | `audit.md`: outside services the agent calls, secrets it reads, tools it exposes, model and rough cost per task, risks |
-| 2. Goals → plan | Same chat | States goals in plain words | Claude Code drafts `.agent-playground/plan.yaml`: 15–30 tasks, 3–6 personas, success criteria, service briefs, and an adapter. The user reads it once and approves |
+| 2. Goals → plan | Same chat | States goals in plain words | Claude Code names a playground for the goal and drafts `.agent-playground/<name>/plan.yaml`: 15–30 tasks, 3–6 personas, success criteria, service briefs, and an adapter. The user reads it once and approves |
 | 3. Agent computer up | Same chat + their terminal | Signs up to Runta; runs `apl login` and `apl key set openai` in their own terminal (keys never go into chat); sets a budget | The agent computer boots with their repo; `try_pair` shows a first conversation |
 | 4. Go to the cloud | Same chat + terminal | Says "move this to the cloud". Then runs `apl connect` and closes the laptop | The playground computer is created with the repo, our MCP and this conversation. `apl connect` opens Claude Code there, on the same conversation |
 | 5. Rounds | Runta | Opens the progress page link whenever they like | Task × persona grid filling in, scores per round, tokens per task, budget used, every transcript |
@@ -274,8 +274,27 @@ Claude Code writes tasks from what the agent can actually see (the `start` promp
 
 ### 5.8 Final report and PR
 
-Branch `agent-playground/<date>`. Commits: the plan, adapter and config; one per round; the report.
+Branch `agent-playground/<playground>`. Commits: the plan, adapter and config; one per round (`agent-playground <playground> round <n>: …`); the report.
 The PR body and `AGENT_PLAYGROUND_REPORT.md` give the score per round (core and fresh), tokens and cost per task before and after, remaining failures with their blame, suggestions, and a link to the progress page. The plan stays in the repo, so a re-run is one command.
+
+### 5.9 Named playgrounds
+
+One repo can hold several playgrounds, one per goal ("never change the wrong booking", "refunds follow policy").
+`agent-playground.yaml` (how to run the agent) and `.agent-playground/prices.yaml` are shared by all of them;
+each playground has its own:
+
+| What | Where |
+|---|---|
+| Plan | `.agent-playground/<name>/plan.yaml` |
+| Rounds (gitignored) | `.agent-playground/<name>/state/` |
+| Report data | `.agent-playground/<name>/report.json` |
+| Git branch | `agent-playground/<name>` |
+| Computers | `apl-agent-<repo>-<hash>--<name>`, `apl-playground-<repo>-<hash>--<name>` |
+
+Names are lowercase words joined by single hyphens, up to 30 characters (`wrong-booking`), so `--` splits a computer
+name back into repo and playground: Runta computers have no labels, and `apl list` reads everything from names.
+`<hash>` is six hex characters of the repo's first commit, the same on every computer. Every MCP tool takes
+`playground`, defaulting to the repo's only one; with several, the tool says which names exist.
 
 ## 6. Data model (`packages/core`)
 
