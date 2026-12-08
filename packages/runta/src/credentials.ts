@@ -19,5 +19,5 @@ export function loadRuntaToken(): string {
     const { runta_token } = JSON.parse(readFileSync(credentialsPath(), "utf8")) as { runta_token?: string };
     if (runta_token) return runta_token;
   }
-  throw new Error("not signed in to Runta: run `apl login` in your terminal");
+  throw new Error("not signed in to Runta: run `apl login` in your terminal; it walks you through making a free account and an API key");
 }

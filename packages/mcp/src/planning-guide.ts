@@ -71,8 +71,8 @@ Run check_plan and fix every problem. Show the user: the goals, the task list (o
 core pairs, and the stop rules (target pass rate, max rounds, budget). Spend nothing until they say yes.
 
 ## 7. First run
-check_key (if a key is missing, ask the user to run \`apl key set <provider>\` in their own terminal; never take a
-key in chat) → setup_agent_computer → try_pair with two or three scripted lines to prove the adapter works →
+check_key (not signed in: ask the user to run \`apl login\` in their own terminal, which walks them through; a key
+missing: \`apl key set <provider>\`; never take a key in chat) → setup_agent_computer → try_pair with two or three scripted lines to prove the adapter works →
 run_pair on one core pair. Show the transcript and the verdict.
 
 ## 8. Move to the playground computer
@@ -83,6 +83,13 @@ export const planningGuide = ({ playground, goal, configExists }: GuideInput) =>
   [
     `You are setting up the Agent Playground playground "${playground}" for the agent in this repo: the agent will be tested on Runta`,
     'against simulated users, and you will fix what fails. Pass playground: "' + playground + '" to every agent-playground tool.',
+    "In your first reply, before reading or writing anything, tell the user in a few plain lines: the playground runs their",
+    "agent on Runta (a locked-down cloud computer for the agent, and one where Claude Code runs the test rounds); they",
+    "need a Runta account (sign-up is free, with $50 in credits and no card) and an OpenAI API key, which the simulated",
+    "users and the judge use. Ask them to run `apl login` in their own terminal now: it walks them through making the",
+    "account and an API key. Then `apl key set openai`. Both keys are typed there, hidden, never in this chat. Meanwhile",
+    "you read the agent and write the plan; nothing here needs Runta until step 7. If check_key later says they aren't",
+    "signed in or a key is missing, tell them the same commands again.",
     "Work in this order, and show the user a short summary at the end of each step.",
     "If .agent-playground/audit.md exists (the zero-signup audit), read it first: its goals and outside hosts are a head start.",
     ...(goal ? ["", `The user's goal, in their words: ${goal}`] : []),
