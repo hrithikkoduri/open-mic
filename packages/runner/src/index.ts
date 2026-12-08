@@ -5,3 +5,4 @@ export * from "./run-pair.ts";
 export * from "./state.ts";
 export * from "./round.ts";
 export * from "./report.ts";
+export * from "./stop-rules.ts";
