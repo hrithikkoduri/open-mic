@@ -7,9 +7,9 @@ import { account, credentialsPath, findAgentComputer, harnessLink, keySecretName
 import { Runta } from "@runta/runta-sdk";
 import { claudeCodeProblem, claudeInstalled, installPlugin } from "./claude-setup.ts";
 import { connect, list } from "./connect.ts";
-import { askForKey, KEY_PAGES, keyIntro, RUNTA_DASHBOARD, RUNTA_INTRO } from "./onboarding.ts";
+import { askForKey, KEY_PAGES, keyScreen, providerName, RUNTA_DASHBOARD, runtaScreen } from "./onboarding.ts";
 import { runRound } from "./round.ts";
-import { bad, bold, ok, optional, table, tilde } from "./style.ts";
+import { bad, bold, link as linkText, next, ok, optional, spin, table, tilde } from "./style.ts";
 
 const PROVIDERS = ["openai", "anthropic"];
 const commands: Record<string, string> = {
@@ -27,21 +27,21 @@ const commands: Record<string, string> = {
 const usage = ["usage: apl <command>", "", ...Object.entries(commands).map(([c, d]) => `  ${c.padEnd(22)} ${d}`)].join("\n");
 
 async function login() {
-  console.log(RUNTA_INTRO.join("\n"));
+  console.log(runtaScreen(tilde(credentialsPath())));
   let computers = 0;
-  const token = await askForKey("Runta API key", RUNTA_DASHBOARD, async (value) => {
+  const token = await askForKey("Runta API key", RUNTA_DASHBOARD, "Checking with Runta…", async (value) => {
     if (!value.startsWith("rt")) return "That doesn't look like a Runta API key (they start with rt).";
     try {
       computers = (await new Runta({ token: value }).runtimes.list()).length;
       return undefined;
     } catch (err) {
-      return `Runta didn't accept that key (${(err as Error).message}). Check you copied all of it from Settings → Runta API Keys.`;
+      return `Runta didn't accept that key (${(err as Error).message}). Copy all of it from Settings → Runta API Keys.`;
     }
   });
   saveRuntaToken(token);
-  console.log(ok(`Signed in to Runta · ${computers} computer${computers === 1 ? "" : "s"} in your account`));
-  const keys = await keyStatus(account(), ["openai"]);
-  console.log(keys.openai ? "  Your OpenAI key is already stored. Go back to Claude Code and say you're signed in.\n" : `  Next: ${bold("apl key set openai")}\n`);
+  console.log(`  ${ok(`Signed in to Runta · ${computers} computer${computers === 1 ? "" : "s"} in your account`)}`);
+  const keys = await spin("Checking your stored keys…", () => keyStatus(account(), ["openai"]));
+  console.log(keys.openai ? next("Your OpenAI key is already stored. Go back to Claude Code and say you're signed in.") : next(linkText("apl key set openai")));
 }
 
 /** Ask the provider whether the key works before storing it (one cheap, free call: list models). */
@@ -63,15 +63,16 @@ async function keySet(provider: string | undefined) {
   } catch {
     throw new Error(`sign in to Runta first: run ${bold("apl login")}. Your key is stored in your Runta account.`);
   }
-  console.log(keyIntro(provider).join("\n"));
-  const value = await askForKey(`${provider === "openai" ? "OpenAI" : "Anthropic"} API key`, KEY_PAGES[provider], async (v) => {
+  const name = providerName(provider);
+  console.log(keyScreen(provider));
+  const value = await askForKey(`${name} API key`, KEY_PAGES[provider], `Checking with ${name}…`, async (v) => {
     const problem = await testKey(provider, v);
     return problem ? `${problem}.` : undefined;
   });
-  console.log(ok(`${provider === "openai" ? "OpenAI" : "Anthropic"} accepted the key`));
-  const secret = await acct.runta.secrets.set(keySecretName(provider), value);
-  console.log(ok(`Saved in your Runta account as the secret "${secret.displayName}"`));
-  console.log("  Go back to Claude Code and say the key is stored.\n");
+  console.log(`  ${ok(`${name} accepted the key`)}`);
+  const secret = await spin("Saving to your Runta account…", () => acct.runta.secrets.set(keySecretName(provider), value));
+  console.log(`  ${ok(`Saved in your Runta account as the secret "${secret.displayName}"`)}`);
+  console.log(next("Go back to Claude Code and say the key is stored."));
 }
 
 async function status() {
