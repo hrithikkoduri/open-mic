@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -29,6 +29,13 @@ describe("findSecrets", () => {
     expect(findSecrets('"mask-image-linear-to-r","mask-image-radial-at-center"')).toEqual([]);
   });
 
+  it("counts a private key only with its body: the header alone is a placeholder", () => {
+    const body = "MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC7" + "a1B2c3D4e5".repeat(4);
+    expect(findSecrets('GITHUB_APP_PRIVATE_KEY: "-----BEGIN PRIVATE KEY-----",')).toEqual([]);
+    expect(findSecrets(`key = "-----BEGIN RSA PRIVATE KEY-----\\n${body}"`).map((f) => f.kind)).toEqual(["Private key"]);
+    expect(findSecrets(`-----BEGIN PRIVATE KEY-----\n${body}\n-----END PRIVATE KEY-----`)[0]).toMatchObject({ kind: "Private key", line: 1 });
+  });
+
   it("masks to the first 6 and last 2 characters", () => {
     expect(mask(OPENAI)).toBe(`${OPENAI.slice(0, 6)}…${OPENAI.slice(-2)}`);
     expect(mask(OPENAI)).not.toContain(OPENAI.slice(6, -2));
@@ -54,7 +61,12 @@ describe("scanSecrets", () => {
       ["Anthropic API key", "history", "old.py"],
     ]);
     expect(JSON.stringify(found)).not.toContain(OPENAI);
+    expect(found.every((f) => !f.in_test)).toBe(true);
     expect(found[2].commit).toMatch(/^[0-9a-f]{7,}$/);
+
+    mkdirSync(join(repo, "tests"));
+    writeFileSync(join(repo, "tests", "fixture.py"), `TOKEN = "${RUNTA}"\n`);
+    expect(scanSecrets(repo).find((f) => f.file === "tests/fixture.py")).toMatchObject({ kind: "Runta token", in_test: true });
 
     writeFileSync(join(repo, ".gitignore"), ".env\n");
     expect(scanSecrets(repo).some((f) => f.file === ".env")).toBe(false); // an ignored .env won't be committed

@@ -15,8 +15,11 @@ const KINDS: Array<[string, RegExp]> = [
   ["Google API key", /\bAIza[0-9A-Za-z_-]{35}\b/g],
   ["Slack token", /\bxox[baprs]-[A-Za-z0-9-]{10,}/g],
   ["Stripe live key", /\b(?:sk|rk)_live_[A-Za-z0-9]{20,}/g],
-  ["Private key", /-----BEGIN (?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY-----/g],
 ];
+/** A private key only with its body after the header (a real newline, an escaped one in a string, or a diff's "+"): the header alone is a placeholder, as in tests. */
+const PRIVATE_KEY = /-----BEGIN (?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY-----(?:\s|\\n|\+)+[A-Za-z0-9+/]{40,}/g;
+/** Test code: a key there is still readable to anyone with the repo, but often a fake. */
+export const TEST_FILE = /(^|\/)(tests?|__tests__|spec|specs|fixtures?|testdata|e2e)\/|\.(test|spec)\.[cm]?[jt]sx?$|_test\.(py|go)$|(^|\/)test_[^/]+\.py$/;
 
 /** Things that look like keys but are placeholders. */
 const PLACEHOLDER = /x{4,}|your|example|placeholder|dummy|stub|test[_-]?key|\.\.\.|<|>|\*{3,}/i;
@@ -30,9 +33,11 @@ export interface FoundSecret {
   /** In a file git would commit now; only in the git history (removed, but anyone with the repo can still read it); or in a .env file git doesn't ignore. */
   where: "code" | "history" | "unignored env file";
   commit?: string;
+  /** In a test file or fixture: report it, but it may be a fake. */
+  in_test: boolean;
 }
 
-export const mask = (value: string) => (value.startsWith("-----BEGIN") ? value : `${value.slice(0, 6)}…${value.slice(-2)}`);
+export const mask = (value: string) => (value.startsWith("-----BEGIN") ? value.slice(0, value.indexOf("-----", 5) + 5) : `${value.slice(0, 6)}…${value.slice(-2)}`);
 
 /** Every key-like value in a text, with its line. */
 export function findSecrets(text: string): Array<{ kind: string; value: string; line: number }> {
@@ -44,11 +49,12 @@ export function findSecrets(text: string): Array<{ kind: string; value: string; 
         const value = m[0];
         if (PLACEHOLDER.test(value) || [...seen].some((s) => s.includes(value))) continue;
         // A real key mixes letters and digits; words joined by hyphens don't.
-        if (!value.startsWith("-----") && !(/\d/.test(value) && /[A-Za-z]/.test(value.replace(/^[a-z]+[-_]/, "")))) continue;
+        if (!(/\d/.test(value) && /[A-Za-z]/.test(value.replace(/^[a-z]+[-_]/, "")))) continue;
         seen.add(value);
         found.push({ kind, value, line: i + 1 });
       }
   });
+  for (const m of text.matchAll(PRIVATE_KEY)) found.push({ kind: "Private key", value: m[0], line: text.slice(0, m.index).split("\n").length });
   return found;
 }
 
@@ -74,7 +80,7 @@ export function scanSecrets(repo: string, { historyBytes = 50_000_000 }: { histo
       continue;
     }
     const where = ENV_FILE.test(file) && !ENV_EXAMPLE.test(file) && !tracked.has(file) ? "unignored env file" : "code";
-    for (const s of findSecrets(text)) out.push({ kind: s.kind, masked: mask(s.value), file, line: s.line, where });
+    for (const s of findSecrets(text)) out.push({ kind: s.kind, masked: mask(s.value), file, line: s.line, where, in_test: TEST_FILE.test(file) });
   }
   // Added lines across all history: a key removed later is still readable by anyone with the repo.
   const inCode = new Set(out.map((s) => s.masked));
@@ -86,17 +92,26 @@ export function scanSecrets(repo: string, { historyBytes = 50_000_000 }: { histo
   }
   let commit = "";
   let file = "";
+  let added: string[] = [];
   const seen = new Set<string>();
+  const flush = () => {
+    for (const s of findSecrets(added.join("\n"))) {
+      const m = mask(s.value);
+      if (inCode.has(m) || seen.has(m)) continue;
+      seen.add(m);
+      out.push({ kind: s.kind, masked: m, file, where: "history", commit, in_test: TEST_FILE.test(file) });
+    }
+    added = [];
+  };
   for (const line of log.split("\n")) {
-    if (line.startsWith("commit ")) commit = line.slice(7);
-    else if (line.startsWith("+++ b/")) file = line.slice(6);
-    else if (line.startsWith("+") && !line.startsWith("+++"))
-      for (const s of findSecrets(line.slice(1))) {
-        const m = mask(s.value);
-        if (inCode.has(m) || seen.has(m)) continue;
-        seen.add(m);
-        out.push({ kind: s.kind, masked: m, file, where: "history", commit });
-      }
+    if (line.startsWith("commit ")) {
+      flush();
+      commit = line.slice(7);
+    } else if (line.startsWith("+++ b/")) {
+      flush();
+      file = line.slice(6);
+    } else if (line.startsWith("+") && !line.startsWith("+++")) added.push(line.slice(1));
   }
+  flush();
   return out;
 }
