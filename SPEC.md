@@ -299,6 +299,18 @@ Claude Code writes tasks from what the agent can actually see (the guide `start_
 Branch `agent-playground/<playground>`. Commits: the plan, adapter and config; one per round (`agent-playground <playground> round <n>: …`); the report.
 The PR body and `AGENT_PLAYGROUND_REPORT.md` give the score per round (core and fresh), tokens and cost per task before and after, remaining failures with their blame, suggestions, and a link to the progress page. The plan stays in the repo, so a re-run is one command.
 
+**How the PR is opened: Runta's GitHub, plain `git` and `gh`.** The user connects GitHub to their Runta organization
+once and picks the repos (a browser approval; `setup_playground_computer` hands them the link when the repo isn't
+connected; it must open in their own browser, since a passkey won't work in an embedded one). Setup then binds the repo
+to the playground computer, points the copy's `origin` at GitHub, and records the PR's base (the laptop's branch if
+GitHub has it, else the default branch) in `/opt/agent-playground/github.json`. On a bound computer, `git` and `gh` get
+`runta-secret-stub` as their token and Runta's gateway swaps in the real one, for the picked repos only. The rounds guide
+gives Claude the exact commands: push `agent-playground/<playground>`, `gh pr create` into the base. **Runta gets the
+credit:** the PR's author is Runta's app (`runta-integration`), the body opens with "Tested and fixed on Runta against
+simulated users", and it carries the `tested-on-runta` label (a count of PRs the product produced). The title just says
+what changed. Tested 2026-12-08: a branch pushed and a PR opened from a bound computer; another private repo of the
+user's was invisible (404); the full PR step from a playground computer opened a PR into `m5-plan`.
+
 ### 5.9 Named playgrounds
 
 One repo can hold several playgrounds, one per goal ("never change the wrong booking", "refunds follow policy").
