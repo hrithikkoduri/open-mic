@@ -2,20 +2,20 @@
 // small pixel font (AGENT violet, PLAYGROUND amber), where Claude Code runs on the right of it, one divider colour,
 // and titled panes: Claude Code, Run view, Commands. Pure, so it can be tested.
 
-/** A 3×4 pixel font, drawn two pixel rows per text row with half blocks. Only the letters the title needs. */
+/** A 4×4 pixel font, drawn two pixel rows per text row with half blocks. Only the letters the title needs. */
 const FONT: Record<string, string[]> = {
-  A: ["###", "#.#", "###", "#.#"],
-  G: ["###", "#..", "#.#", "###"],
-  E: ["###", "##.", "#..", "###"],
-  N: ["##.", "#.#", "#.#", "#.#"],
-  T: ["###", ".#.", ".#.", ".#."],
-  P: ["###", "#.#", "###", "#.."],
-  L: ["#..", "#..", "#..", "###"],
-  Y: ["#.#", "#.#", ".#.", ".#."],
-  R: ["###", "#.#", "##.", "#.#"],
-  O: ["###", "#.#", "#.#", "###"],
-  U: ["#.#", "#.#", "#.#", "###"],
-  D: ["##.", "#.#", "#.#", "##."],
+  A: [".##.", "#..#", "####", "#..#"],
+  G: [".###", "#...", "#.##", ".###"],
+  E: ["####", "###.", "#...", "####"],
+  N: ["#..#", "##.#", "#.##", "#..#"],
+  T: ["####", ".##.", ".##.", ".##."],
+  P: ["###.", "#..#", "###.", "#..."],
+  L: ["#...", "#...", "#...", "####"],
+  Y: ["#..#", ".##.", ".##.", ".##."],
+  R: ["###.", "#..#", "###.", "#..#"],
+  O: [".##.", "#..#", "#..#", ".##."],
+  U: ["#..#", "#..#", "#..#", ".##."],
+  D: ["###.", "#..#", "#..#", "###."],
 };
 
 /** A word in the pixel font: two text rows. */
@@ -75,4 +75,4 @@ export const WINDOW_STYLE: Array<[string, string]> = [
 
 /** The commands area: a shell in the repo, opening with what can be typed there. */
 export const COMMANDS_LINES = 8;
-export const commandsShell = () => `printf '\\n  \\033[38;5;245mapl status · apl list · apl link  (they only show; fine during rounds)\\033[0m\\n\\n'; exec "\${SHELL:-/bin/zsh}" -l`;
+export const commandsShell = () => `printf '\\n  \\033[38;5;245mapl status · apl list · apl link  (they only show)\\033[0m\\n\\n'; exec "\${SHELL:-/bin/zsh}" -l`;

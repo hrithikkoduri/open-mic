@@ -73,7 +73,8 @@ describe("panel tabs", () => {
     const lines = plain(listing.lines);
     expect(lines.filter((l) => l.includes("Round"))).toEqual(["  Round 2  running    core –   new –", "  Round 1    core 50%   new 40%"]);
     expect(lines).toContain("  1 running · 1 waiting");
-    expect(lines.find((l) => l.includes("Cancel the right flight") && l.includes("●"))).toMatch(/calm and precise · core$/);
+    const at = lines.findIndex((l) => l.includes("● Cancel the right flight"));
+    expect(lines[at + 1]).toBe("    Calm and precise · core test, every round");
     expect(lines).toContain("    Cancelled PA441 instead of LL0EZ6.");
     expect(listing.items).toHaveLength(4);
   });

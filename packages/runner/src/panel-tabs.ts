@@ -161,11 +161,9 @@ export function roundsTab(rounds: RoundSummary[], width: number, selected = -1, 
       const on = items.length === selected;
       items.push(lines.length);
       const mark = p.pass === true ? tone.pass("✓") : p.pass === false || p.status === "error" ? tone.fail("✗") : p.status === "running" ? tone.yours("●") : tone.line("·");
-      const who = `${(names?.persona(p.persona_id) ?? p.persona_id).toLowerCase()} · ${p.kind === "core" ? "core" : "new"}`;
-      const room = Math.max(10, w - 5 - who.length);
-      const raw = names?.task(p.task_id) ?? p.task_id;
-      const title = raw.length > room ? `${raw.slice(0, room - 1)}…` : raw;
-      lines.push(` ${cursor(on)}${mark} ${on ? bold(title) : title}${" ".repeat(Math.max(1, w - 2 - title.length - who.length))}${tone.muted(who)}`);
+      const who = `${names?.persona(p.persona_id) ?? p.persona_id} · ${p.kind === "core" ? "core test, every round" : "new this round"}`;
+      wrap(names?.task(p.task_id) ?? p.task_id, w - 3, "   ").forEach((l, i) => lines.push(` ${cursor(on)}${i ? "  " : `${mark} `}${on ? bold(l.trimStart()) : l.trimStart()}`));
+      lines.push(`    ${tone.muted(who)}`);
       if ((p.pass === false || p.status === "error") && p.reason && !(on && detail)) {
         const why = p.reason.split(/(?<=\.)\s/)[0];
         wrap(why, w - 4)
