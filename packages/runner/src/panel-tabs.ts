@@ -124,7 +124,11 @@ const pct = (r?: number) => (r === undefined ? "–" : `${Math.round(r * 100)}%`
 
 /** Each round, newest first: its pass rates, then its failures, each one selectable. */
 export function roundsTab(rounds: RoundSummary[], width: number, selected = -1, detail?: string[]): Listing {
-  if (!rounds.length) return { lines: ["", `  ${tone.muted("No rounds yet. They start after the hand-off")}`, `  ${tone.muted("to the playground computer.")}`], items: [] };
+  if (!rounds.length) {
+    const text =
+      "No round has started yet. On the playground computer, Claude Code first installs your agent, checks it can talk to it and runs one test; the NOW line above says which step. Round 1 shows here when it starts.";
+    return { lines: ["", ...wrap(text, width - 4).map((l) => `  ${tone.muted(l)}`)], items: [] };
+  }
   const w = width - 4;
   const lines: string[] = [""];
   const items: number[] = [];

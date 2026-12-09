@@ -133,7 +133,7 @@ export function renderTop(view: PanelView, width: number, expanded?: Expanded, f
   let watchRow: number | undefined;
   if (view.link) {
     watchRow = lines.length; // a click here opens it (the panel has the mouse, so the terminal can't)
-    lines.push(row(`${tone.muted("Watch".padEnd(7))}${tone.link(new URL(view.link).host.split(".")[0].slice(0, inner - 24))}… ${tone.line("click or l opens it")}`));
+    lines.push(row(`${tone.muted("Watch".padEnd(7))}${tone.link(new URL(view.link).host.split(".")[0].slice(0, Math.max(8, inner - 31)))}… ${tone.line("click or l opens it")}`));
   }
   if (view.progress || view.metric || view.link) lines.push("");
   return { lines, todoRows, formRow, watchRow };

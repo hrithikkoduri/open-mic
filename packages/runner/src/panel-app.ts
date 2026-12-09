@@ -11,6 +11,7 @@ import { configDir } from "@agent-playground/runta";
 import { keySteps, loginStep } from "./key-flows.ts";
 import { openInBrowser } from "./onboarding.ts";
 import { renderTop } from "./panel.ts";
+import { clip } from "./panel-clip.ts";
 import { mouseOf, splitKeys } from "./panel-keys.ts";
 import { newForm, renderForm, submit, typeInto, type Form } from "./panel-form.ts";
 import { failureList, lastPairs, roundSummaries } from "./panel-data.ts";
@@ -179,7 +180,7 @@ export async function panelApp(repo: string) {
             : "tab views · ↑↓ scroll · click a tab";
     // No flicker: skip an unchanged frame; otherwise overwrite in place (each line cleared to its end, then everything
     // below), inside a synchronized update, never wiping the whole screen first.
-    const frame = [...top.lines, ...bar.lines, ...shown, `  ${dim(hints)}${below}`];
+    const frame = [...top.lines, ...bar.lines, ...shown, `  ${dim(hints)}${below}`].map((l) => clip(l, width));
     const text = frame.map((l) => `${l}\x1b[K`).join("\n");
     if (text === lastFrame) return;
     lastFrame = text;
