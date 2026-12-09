@@ -151,7 +151,7 @@ port) need the user's yes.
 
 ### 5.1 MCP server (`packages/mcp`)
 
-Installed with the `@hrithikkoduri/openmic` package (`npm install -g @hrithikkoduri/openmic`; the command is `openmic`), then
+Installed with the `openmic-cli` package (`npm install -g openmic-cli`; the command is `openmic`), then
 `openmic setup`, which installs the package as a Claude Code plugin: the package folder is the plugin (`.claude-plugin/`,
 `.mcp.json` running `node ${CLAUDE_PLUGIN_ROOT}/dist/openmic-mcp.mjs`, and `skills/`) and a one-plugin marketplace. Claude
 Code records it in `~/.claude/settings.json`; the terminal and the desktop app both load it. Setup then checks Claude
