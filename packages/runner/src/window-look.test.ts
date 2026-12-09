@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { headerRows, pixelWord } from "./window-look.ts";
+import { headerRows, PANE_TITLES, pixelWord } from "./window-look.ts";
 
 describe("the window's look", () => {
   it("draws AGENT PLAYGROUND in a two-row pixel font", () => {
@@ -12,5 +12,10 @@ describe("the window's look", () => {
     expect(top).toContain("▗▞");
     expect(top).toContain("CLAUDE CODE ON");
     expect(bottom).toContain("#{@apl_where}");
+  });
+
+  it("keeps commas out of the pane titles' branches (tmux would end a branch there)", () => {
+    const branches = PANE_TITLES.replace(/#\{\?#\{==:#\{pane_index\},\d\},/g, "");
+    expect(branches.match(/#\[[^\]]*,[^\]]*\]/g)).toBeNull();
   });
 });

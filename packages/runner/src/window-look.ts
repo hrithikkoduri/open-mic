@@ -53,9 +53,10 @@ export function headerRows(): [string, string] {
 }
 
 /** Each pane's title: Claude Code (and where it runs), Run view (the panel), Commands (a shell for apl). */
+// No commas inside the branches: tmux reads a comma there as the end of the branch (so #[fg=x]#[bold], not #[fg=x,bold]).
 export const PANE_TITLES =
-  `#{?#{==:#{pane_index},0}, #[fg=colour255,bold]Claude Code#[nobold] #[fg=${MUTED}]· #{@apl_where} ,` +
-  `#{?#{==:#{pane_index},1}, #[fg=${VIOLET}]▗▞▚▖ #[fg=colour255,bold]Run view#[nobold] , #[fg=colour255,bold]Commands#[nobold] #[fg=${MUTED}]· apl --help lists them }}`;
+  `#{?#{==:#{pane_index},0}, #[fg=colour255]#[bold]Claude Code#[nobold] #[fg=${MUTED}]· #{@apl_where} ,` +
+  `#{?#{==:#{pane_index},1}, #[fg=${VIOLET}]▗▞#[fg=${AMBER}]▚▖ #[fg=colour255]#[bold]Run view#[nobold] , #[fg=colour255]#[bold]Commands#[nobold] #[fg=${MUTED}]· apl --help lists them }}`;
 
 /** The window's tmux options. */
 export const WINDOW_STYLE: Array<[string, string]> = [
@@ -74,5 +75,4 @@ export const WINDOW_STYLE: Array<[string, string]> = [
 
 /** The commands area: a shell in the repo, opening with what can be typed there. */
 export const COMMANDS_LINES = 8;
-export const commandsShell = () =>
-  `printf '\\n  \\033[38;5;245mType apl status, apl list or apl --help here (fine while the rounds run)\\033[0m\\n\\n'; exec "\${SHELL:-/bin/zsh}" -l`;
+export const commandsShell = () => `printf '\\n  \\033[38;5;245mapl status · apl list · apl --help  (fine during rounds)\\033[0m\\n\\n'; exec "\${SHELL:-/bin/zsh}" -l`;

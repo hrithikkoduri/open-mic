@@ -102,6 +102,8 @@ export async function openWindow(repo: string) {
     tmux("set", "-t", session, "@apl_title", onRunta ? `${onRunta} · ${basename(repo)}` : basename(repo));
     const panel = tmux("split-window", "-h", "-P", "-F", "#{pane_id}", "-l", PANEL_WIDTH, "-t", session, "-c", repo, panelCommand(repo));
     tmux("split-window", "-v", "-l", String(COMMANDS_LINES), "-t", panel, "-c", repo, commandsShell());
+    // The commands area stays a few rows tall: tmux would otherwise stretch it as the terminal grows.
+    tmux("set-hook", "-t", session, "window-resized", `resize-pane -t ${session}:.2 -y ${COMMANDS_LINES}`);
     tmux("select-pane", "-t", `${session}:.{left}`);
   }
   if (process.env.TMUX) spawnSync("tmux", [...SERVER, "switch-client", "-t", session], { stdio: "inherit" });
