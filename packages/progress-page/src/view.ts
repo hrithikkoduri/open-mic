@@ -1,0 +1,215 @@
+// What the watch page shows at one moment. Pure: the run and a time in, everything on screen out, so a recorded
+// replay (any moment) and a live run (now) draw through the same code.
+import type { ClaudeEvent, WatchCommit, WatchPair, WatchRun, WatchTurn, Where } from "@agent-playground/core";
+
+export const ms = (iso?: string) => (iso ? Date.parse(iso) : Number.NaN);
+
+/** How a simulated user comes across; it picks the face. */
+export type Mood = "calm" | "curt" | "anxious" | "pushy" | "plain";
+
+export interface Person {
+  name: string;
+  first: string;
+  mood: Mood;
+  /** The behaviour they play: "Curt and impatient". */
+  behaviour: string;
+}
+
+export type PairStatus = "queued" | "live" | "judging" | "passed" | "failed";
+
+export interface PairView {
+  key: string;
+  round: number;
+  index: number;
+  pair: WatchPair;
+  status: PairStatus;
+  /** The turns that have happened so far. */
+  turns: WatchTurn[];
+  person: Person;
+  title: string;
+}
+
+export interface RoundView {
+  n: number;
+  label: string;
+  short: string;
+  tokenSaving: boolean;
+  running: boolean;
+  pairs: PairView[];
+  passed: number;
+  failed: number;
+  done: number;
+  usd: number;
+}
+
+export const STAGES = ["Audit", "Plan", "Runta", "Rounds", "Pull request"] as const;
+
+export interface Phase {
+  key: "setup" | "round" | "fixing" | "wrap" | "done";
+  label: string;
+}
+
+export interface Snapshot {
+  now: number;
+  rounds: RoundView[];
+  /** The latest round that has started. */
+  current?: RoundView;
+  /** The test talking (or being judged) right now. */
+  live?: PairView;
+  /** The most recent test to start. */
+  latest?: PairView;
+  events: ClaudeEvent[];
+  status?: { now: string; why?: string; at: string };
+  where: Where;
+  commits: WatchCommit[];
+  /** Files Claude Code has written since the last commit. */
+  drafts: string[];
+  spent: number;
+  pr?: { url: string; number: number };
+  phase: Phase;
+  stage: number;
+}
+
+/** Facts about a run that don't change with the clock, worked out once. */
+export interface Model {
+  run: WatchRun;
+  person(taskId: string, personaId: string): Person;
+  title(taskId: string): string;
+  planAt: number;
+  runtaAt: number;
+  prAt: number;
+}
+
+const moodOf = (id: string, name: string): Mood => {
+  const s = `${id} ${name}`.toLowerCase();
+  if (/anxious|worr|nervous|vague|confus/.test(s)) return "anxious";
+  if (/curt|impatient|angry|rude|blunt/.test(s)) return "curt";
+  if (/pushy|insist|negotiat|demand|entitled/.test(s)) return "pushy";
+  if (/calm|polite|precise|friendly|patient/.test(s)) return "calm";
+  return "plain";
+};
+
+export function prepare(run: WatchRun): Model {
+  // A task's opening starts with who is calling: "Taylor Lee, on today's flight…".
+  const nameOf = (taskId: string) => /^([A-Z][\w'-]+(?: [A-Z][\w'-]+)+),/.exec(run.tasks.find((t) => t.id === taskId)?.opening ?? "")?.[1];
+  const toolAt = (tool: string) => ms(run.claude.find((e) => e.kind === "tool" && e.tool === tool)?.at);
+  const pr = run.pr;
+  const prEvent = pr && run.claude.find((e) => (e.kind === "status" && /\bPR opened\b/i.test(e.now)) || (e.kind === "say" && e.text.includes(pr.url)));
+  return {
+    run,
+    person(taskId, personaId) {
+      const persona = run.personas.find((p) => p.id === personaId);
+      const name = nameOf(taskId) ?? persona?.name ?? personaId;
+      return { name, first: name.split(" ")[0], mood: moodOf(personaId, persona?.name ?? ""), behaviour: persona?.name ?? personaId };
+    },
+    title: (taskId) => run.tasks.find((t) => t.id === taskId)?.title ?? taskId,
+    planAt: toolAt("start_playground"),
+    runtaAt: toolAt("setup_playground_computer"),
+    prAt: prEvent ? ms(prEvent.at) : ms(run.claude.at(-1)?.at),
+  };
+}
+
+export function snapshot(model: Model, now: number): Snapshot {
+  const { run } = model;
+  const live = !run.recorded;
+  // A recording shows what had happened by `now`. A live run is all of it, whatever the viewer's clock says.
+  const liveStatus = (pair: WatchPair): PairStatus => (pair.status === "running" ? "live" : pair.status === "done" ? (pair.pass ? "passed" : "failed") : pair.status === "error" ? "failed" : "queued");
+  const seen = (iso?: string) => {
+    if (live) return true;
+    const t = ms(iso);
+    return Number.isFinite(t) && t <= now;
+  };
+
+  const rounds = run.rounds
+    .filter((r) => seen(r.started_at))
+    .map((r): RoundView => {
+      const pairs = r.pairs.map((pair, index): PairView => {
+        const turns = pair.turns.filter((t) => seen(t.at));
+        const status: PairStatus = live
+          ? liveStatus(pair)
+          : !seen(pair.started_at)
+            ? "queued"
+            : seen(pair.ended_at)
+              ? pair.pass
+                ? "passed"
+                : "failed"
+              : pair.turns.length > 0 && turns.length === pair.turns.length
+                ? "judging"
+                : "live";
+        return { key: `${r.n}:${index}`, round: r.n, index, pair, status, turns, person: model.person(pair.task_id, pair.persona_id), title: model.title(pair.task_id) };
+      });
+      const running = live ? r.status === "running" : !seen(r.ended_at);
+      const finished = pairs.filter((p) => p.status === "passed" || p.status === "failed");
+      return {
+        n: r.n,
+        label: r.token_saving ? "Token-saving check" : `Round ${r.n}`,
+        short: r.token_saving ? "Saving" : `R${r.n}`,
+        tokenSaving: Boolean(r.token_saving),
+        running,
+        pairs,
+        passed: pairs.filter((p) => p.status === "passed").length,
+        failed: pairs.filter((p) => p.status === "failed").length,
+        done: finished.length,
+        usd: running && !live ? finished.reduce((sum, p) => sum + (p.pair.usd ?? 0), 0) : r.usd,
+      };
+    });
+
+  const events = run.claude.filter((e) => seen(e.at));
+  const commits = run.commits.filter((c) => seen(c.at));
+  const lastCommit = commits.length ? ms(commits[commits.length - 1].at) : Number.NEGATIVE_INFINITY;
+  const drafts = [...new Set(events.flatMap((e) => (e.kind === "tool" && e.file && ms(e.at) > lastCommit ? [e.file] : [])))];
+  const lastStatus = events.findLast((e) => e.kind === "status");
+  const started = rounds.flatMap((r) => r.pairs).filter((p) => p.status !== "queued");
+  const current = rounds.at(-1);
+  const pr = run.pr && (live || now >= model.prAt) ? run.pr : undefined;
+
+  const phase: Phase = pr
+    ? { key: "done", label: "Done" }
+    : !current
+      ? { key: "setup", label: "Setting up" }
+      : current.running
+        ? { key: "round", label: `${current.label} · testing` }
+        : current.failed
+          ? { key: "fixing", label: `Fixing what failed in ${current.label.toLowerCase()}` }
+          : { key: "wrap", label: "Wrapping up" };
+
+  return {
+    now,
+    rounds,
+    current,
+    live: started.findLast((p) => p.status === "live" || p.status === "judging"),
+    latest: started.at(-1),
+    events,
+    status: lastStatus?.kind === "status" ? { now: lastStatus.now, why: lastStatus.why, at: lastStatus.at } : undefined,
+    where: events.at(-1)?.where ?? "laptop",
+    commits,
+    drafts,
+    spent: run.recorded ? rounds.reduce((sum, r) => sum + r.usd, 0) : run.budget.spent_usd,
+    pr,
+    phase,
+    stage: pr ? 4 : rounds.length ? 3 : model.runtaAt <= now ? 2 : model.planAt <= now ? 1 : 0,
+  };
+}
+
+/**
+ * Text as it is being written: the part that has appeared `now`, for something that started at `at`. Markdown marks
+ * left open by the cut are closed, so half a bold phrase never shows its asterisks.
+ */
+export function reveal(text: string, at: number, now: number, msPerChar = 14, maxMs = 1600): string {
+  const total = Math.min(maxMs, text.length * msPerChar);
+  if (!(now - at < total)) return text;
+  let cut = text.slice(0, Math.max(1, Math.floor((text.length * (now - at)) / total)));
+  if ((cut.match(/\*\*/g)?.length ?? 0) % 2) cut = `${cut.replace(/\*$/, "")}**`;
+  if ((cut.match(/`/g)?.length ?? 0) % 2) cut += "`";
+  return cut;
+}
+
+export const clock = (t: number) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+export const money = (usd: number) => `$${usd.toFixed(2)}`;
+
+/** A file the playground wrote for itself, as opposed to the user's agent code. */
+export const isPlaygroundFile = (path: string) => /^\.agent-playground\/|^agent-playground\.yaml$|^AGENT_PLAYGROUND_REPORT\.md$|^\.gitignore$/.test(path);
+
+export const commitTitle = (c: WatchCommit) => (c.round ? `Round ${c.round} fixes` : c.subject);
+export const commitBody = (c: WatchCommit) => (c.round ? c.subject.replace(/^.*?\bround \d+:\s*/, "") : "");
+export const commitTotals = (c: WatchCommit) => c.files.reduce((t, f) => ({ added: t.added + f.added, removed: t.removed + f.removed }), { added: 0, removed: 0 });

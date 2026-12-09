@@ -1,0 +1,555 @@
+/* The dashboards on the sides: the score on the left, the changes on the right, and the diff drawer. */
+.card,
+.commit {
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--pane);
+}
+.card {
+  padding: 12px 14px 13px;
+}
+.card h3,
+.rail-head h3 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 8px;
+  font: 500 12px var(--sans);
+  color: var(--text-2);
+}
+.card h3 span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 400;
+  color: var(--text-3);
+}
+.card h3 span.dash::before {
+  content: "";
+  width: 14px;
+  border-top: 1px dashed var(--text-3);
+}
+
+.big {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.big b {
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.big span {
+  font-size: 14px;
+  color: var(--text-2);
+}
+.sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin: 5px 0 0;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.sub em {
+  color: var(--pass);
+  font-style: normal;
+}
+.chart {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  height: 100px;
+  margin-top: 10px;
+}
+/* The columns' cells sit between the count above and the label below; the target line is measured inside them. */
+.target {
+  position: absolute;
+  right: 0;
+  bottom: calc(22px + var(--target) * (100% - 47px));
+  left: 0;
+  border-top: 1px dashed var(--text-3);
+  pointer-events: none;
+}
+.col {
+  flex: 1 1 0;
+  max-width: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 26px;
+  padding: 4px 3px;
+  border-radius: 6px;
+}
+.col:hover,
+.col[data-active] {
+  background: var(--raise);
+}
+.col-n {
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.col-n b {
+  font-weight: 600;
+  color: var(--text);
+}
+.col-cells {
+  flex: 1;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  width: 100%;
+  min-height: 0;
+}
+.cell {
+  display: block;
+  flex: 1 1 0;
+  border-radius: 1.5px;
+  background: var(--raise-2);
+}
+.cell[data-status="passed"] {
+  background: var(--pass);
+}
+.cell[data-status="failed"] {
+  background: var(--fail);
+}
+.cell:is([data-status="live"], [data-status="judging"]) {
+  background: var(--live);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+.col-l {
+  font: 10.5px/13px var(--mono);
+  color: var(--text-3);
+}
+.col[data-active] .col-l {
+  color: var(--text);
+}
+.chart-empty {
+  align-self: center;
+  margin: 0 auto;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.budget {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--text-2);
+}
+.budget b {
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.meter {
+  flex-basis: 100%;
+  height: 3px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--raise-2);
+}
+.meter i {
+  display: block;
+  height: 100%;
+  background: var(--text-2);
+  transition: width 0.4s;
+}
+
+.goals {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.goals p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.38;
+}
+.goal-cells {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 5px;
+}
+.goal-cells .cell {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  cursor: pointer;
+}
+.goal-cells span {
+  margin-left: 6px;
+  font-size: 11px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.machines {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.machines li {
+  display: flex;
+  gap: 10px;
+}
+.machines .dot {
+  margin-top: 6px;
+}
+.machines li[data-on] .dot {
+  background: var(--pass);
+}
+.machines b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.machines b svg {
+  width: 12px;
+  height: 12px;
+  color: var(--text-2);
+}
+.machines span {
+  display: block;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-3);
+}
+
+/* Changes */
+.rail-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 2px 0;
+}
+.rail-head h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.branch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+  font: 11px var(--mono);
+  color: var(--text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.branch svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+.pr-card {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  background: var(--raise);
+  color: var(--text);
+  text-decoration: none;
+}
+.pr-card:hover {
+  border-color: #5c5c5c;
+}
+.pr-card b {
+  display: block;
+  font-size: 13px;
+}
+.pr-card b::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--pass);
+  vertical-align: 1px;
+}
+.pr-card span {
+  font-size: 12px;
+  color: var(--text-2);
+}
+.commit {
+  padding: 12px 8px 8px;
+}
+.commit header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 6px;
+}
+.commit header b {
+  font-size: 13px;
+}
+.commit header code {
+  font-size: 11px;
+  color: var(--text-3);
+}
+.commit-meta {
+  margin: 2px 6px 0;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.commit-body {
+  margin: 6px 6px 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.commit h4 {
+  margin: 10px 6px 3px;
+  font: 500 11.5px var(--sans);
+  color: var(--text-3);
+}
+.commit.drafting .file:first-of-type {
+  margin-top: 6px;
+}
+.file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 4px 6px;
+  border-radius: 5px;
+  font: 12px var(--mono);
+}
+button.file:hover {
+  background: var(--raise);
+}
+.file[data-active] {
+  background: var(--raise-2);
+}
+.file-s {
+  flex: none;
+  width: 10px;
+  color: var(--live);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+.file-s[data-s="A"] {
+  color: var(--pass);
+}
+.file-s[data-s="D"] {
+  color: var(--fail);
+}
+.file-s[data-s="…"] {
+  color: var(--text-3);
+}
+.file-p {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+}
+.file-p span {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-p b {
+  flex: none;
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-d {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+}
+.fold {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  padding: 4px 6px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.fold:hover {
+  color: var(--text);
+}
+.fold svg {
+  width: 11px;
+  height: 11px;
+  transition: transform 0.15s;
+}
+.fold[data-open] svg {
+  transform: rotate(90deg);
+}
+.rail-empty {
+  margin: 0;
+  padding: 4px 2px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-3);
+}
+
+/* The diff drawer */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: flex-end;
+  background: rgb(0 0 0 / 0.6);
+  animation: fade 0.15s;
+}
+.drawer {
+  display: flex;
+  flex-direction: column;
+  width: min(1080px, 94vw);
+  height: 100%;
+  border-left: 1px solid var(--line-2);
+  background: var(--pane);
+  animation: slide 0.18s ease-out;
+}
+.drawer-head {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 14px 14px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.drawer-head b {
+  margin-right: 10px;
+  font-size: 15px;
+}
+.drawer-head code {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.drawer-head p {
+  max-width: 80ch;
+  margin: 5px 0 0;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.icon-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: var(--text-2);
+}
+.icon-btn:hover {
+  background: var(--raise-2);
+  color: var(--text);
+}
+.drawer-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+  min-height: 0;
+}
+.drawer-files {
+  padding: 8px;
+  overflow-y: auto;
+  border-right: 1px solid var(--line);
+}
+.diff {
+  padding-bottom: 28px;
+  overflow: auto;
+  font: 12px/1.65 var(--mono);
+}
+.diff-path {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  padding: 7px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bar);
+  color: var(--text-2);
+}
+.diff-hunk {
+  position: sticky;
+  left: 0;
+  margin: 6px 0;
+  padding: 2px 14px;
+  background: var(--raise);
+  color: var(--text-3);
+}
+.diff-line {
+  display: grid;
+  grid-template-columns: 44px 44px minmax(0, 1fr);
+  min-width: max-content;
+}
+.diff-line span {
+  padding-right: 10px;
+  color: var(--text-3);
+  text-align: right;
+  user-select: none;
+}
+.diff-line code {
+  padding: 0 16px 0 8px;
+  font: inherit;
+  white-space: pre;
+}
+.diff-line[data-kind="add"] {
+  background: rgb(63 185 80 / 0.13);
+}
+.diff-line[data-kind="del"] {
+  background: rgb(248 81 73 / 0.13);
+}
+@media (max-width: 759px) {
+  .drawer {
+    width: 100vw;
+  }
+  .drawer-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .drawer-files {
+    display: flex;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .drawer-files .file {
+    width: auto;
+    flex: none;
+  }
+}

@@ -1,0 +1,270 @@
+/* The design language. Plain and flat, like the tools it sits beside: neutral greys, hairline borders, no gradients
+   or glows. Colour means something or it isn't there: green and red are pass and fail, amber is live, and the brand's
+   two colours appear only in the wordmark. Prose is Geist, anything a machine wrote is Geist Mono. */
+:root {
+  color-scheme: dark;
+  --bg: #0a0a0a;
+  --pane: #111111;
+  --bar: #151515;
+  --raise: #1a1a1a;
+  --raise-2: #242424;
+  --line: #242424;
+  --line-2: #343434;
+  --text: #ededed;
+  --text-2: #a1a1a1;
+  --text-3: #6f6f6f;
+  --live: #e2a04e;
+  --clay: #d97757;
+  --pass: #3fb950;
+  --fail: #f85149;
+  --brand-1: #a78bfa;
+  --brand-2: #fbb360;
+  --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --pixel: "Silkscreen", var(--mono);
+  --r: 8px;
+}
+* {
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
+}
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+body {
+  font: 13.5px/1.45 var(--sans);
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: inherit;
+}
+:focus-visible {
+  outline: 2px solid var(--text-2);
+  outline-offset: 2px;
+}
+code {
+  font-family: var(--mono);
+}
+.add {
+  color: var(--pass);
+  font-weight: 500;
+}
+.del {
+  color: var(--fail);
+  font-weight: 500;
+}
+.linkish {
+  color: var(--text-2);
+  font: 12px var(--sans);
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 3px;
+}
+.linkish:hover {
+  color: var(--text);
+}
+
+.dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.pill[data-status="live"] .dot,
+.pill[data-phase="round"] .dot,
+.pill[data-phase="fixing"] .dot,
+.pill[data-phase="setup"] .dot,
+.pill[data-phase="wrap"] .dot,
+.pill[data-status="judging"] .dot {
+  background: var(--live);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+.pill[data-status="passed"] .dot,
+.pill[data-phase="done"] .dot {
+  background: var(--pass);
+}
+.pill[data-status="failed"] .dot {
+  background: var(--fail);
+}
+.pill[data-status="passed"],
+.pill[data-status="failed"],
+.pill[data-status="live"] {
+  color: var(--text);
+}
+
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.seg button {
+  padding: 3px 9px;
+  font-size: 11.5px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.seg button + button {
+  border-left: 1px solid var(--line-2);
+}
+.seg button:hover {
+  color: var(--text);
+}
+.seg button[aria-pressed="true"],
+.seg button[aria-selected="true"] {
+  background: var(--raise-2);
+  color: var(--text);
+}
+
+.dots {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+}
+.dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: bounce 1.1s ease-in-out infinite;
+}
+.dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+.spinner {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid var(--line-2);
+  border-top-color: var(--text);
+  border-radius: 50%;
+  animation: turn 0.8s linear infinite;
+}
+
+.md p {
+  margin: 0 0 6px;
+}
+.md > :last-child {
+  margin-bottom: 0;
+}
+.md strong {
+  font-weight: 600;
+  color: #fff;
+}
+.md code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--raise-2);
+  font-size: 0.92em;
+}
+.md a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--text-3);
+  text-underline-offset: 3px;
+}
+.md ul {
+  margin: 4px 0 6px;
+  padding-left: 18px;
+}
+.md table {
+  border-collapse: collapse;
+  margin: 4px 0 8px;
+  font-size: 0.93em;
+}
+.md th,
+.md td {
+  padding: 3px 12px 3px 0;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+.md th {
+  color: var(--text-2);
+  font-weight: 500;
+}
+.md pre {
+  margin: 4px 0 6px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--bar);
+  overflow: auto;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes bounce {
+  0%,
+  60%,
+  100% {
+    transform: none;
+    opacity: 0.45;
+  }
+  30% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes slide {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

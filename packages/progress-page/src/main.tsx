@@ -1,12 +1,27 @@
-// The progress page (SPEC §5.6). Its design is mocked and approved before it is built (ROADMAP M8).
+// The watch page (SPEC §5.6). Served by the progress server it shows the live run; built with VITE_DEMO=1 it replays
+// one recorded run instead (the hosted demo), and only that build carries the recording.
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import type { WatchRun } from "@agent-playground/core";
+import { App } from "./App.tsx";
+import { Live } from "./live.tsx";
+import "./styles/tokens.css";
+import "./styles/shell.css";
+import "./styles/panes.css";
+import "./styles/rails.css";
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <main>
-      <h1>Agent Playground</h1>
-      <p>No playground yet.</p>
-    </main>
-  </StrictMode>,
-);
+const root = createRoot(document.getElementById("root")!);
+if (import.meta.env.VITE_DEMO)
+  void import("./recordings/booking-safety.json?raw").then(({ default: recording }) =>
+    root.render(
+      <StrictMode>
+        <App run={JSON.parse(recording) as WatchRun} />
+      </StrictMode>,
+    ),
+  );
+else
+  root.render(
+    <StrictMode>
+      <Live />
+    </StrictMode>,
+  );

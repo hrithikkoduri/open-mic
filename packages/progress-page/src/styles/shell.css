@@ -1,0 +1,367 @@
+/* The frame: top bar, the three columns, the replay bar, and how they fold on smaller screens. */
+.app {
+  display: grid;
+  height: 100dvh;
+  grid-template-columns: 260px minmax(0, 1fr) 312px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "top top top" "score stage changes" "time time time";
+}
+
+.top {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: 48px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+}
+.word {
+  font: 400 14px/1 var(--pixel);
+  white-space: nowrap;
+}
+.word b {
+  font-weight: 400;
+  color: var(--brand-1);
+}
+.word b + b {
+  color: var(--brand-2);
+}
+.crumb {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--text-3);
+  min-width: 0;
+  white-space: nowrap;
+}
+.crumb code {
+  color: var(--text);
+  font-size: 12px;
+}
+.stages {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.stages li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.stages li:not(:last-child)::after {
+  content: "›";
+  color: var(--line-2);
+}
+.stages li[data-state="done"] {
+  color: var(--text-2);
+}
+.stages li[data-state="now"] {
+  color: var(--text);
+  font-weight: 600;
+}
+.top-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: none;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 6px;
+  background: var(--text);
+  color: #111;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.btn:hover {
+  background: #fff;
+}
+
+.tabs {
+  display: none;
+}
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 12px;
+  overflow-y: auto;
+}
+.rail.left {
+  grid-area: score;
+}
+.rail.right {
+  grid-area: changes;
+}
+.stage {
+  grid-area: stage;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: "claude chat" "tiles tiles";
+  gap: 12px;
+  padding: 12px 0;
+  min-width: 0;
+  min-height: 0;
+  container-type: inline-size;
+}
+[data-area="claude"] {
+  grid-area: claude;
+}
+[data-area="chat"] {
+  grid-area: chat;
+}
+[data-area="tiles"] {
+  grid-area: tiles;
+}
+
+.boot {
+  display: grid;
+  place-items: center;
+  height: 100dvh;
+  color: var(--text-2);
+}
+.notice {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  z-index: 30;
+  transform: translateX(-50%);
+  padding: 7px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  background: var(--raise);
+  font-size: 12.5px;
+  color: var(--text);
+}
+
+/* The replay bar */
+.timeline {
+  grid-area: time;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 16px;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.timeline .seg {
+  flex: none;
+}
+.play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  background: var(--raise);
+}
+.play:hover {
+  background: var(--raise-2);
+}
+.tl-when {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-width: 132px;
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.tl-when b {
+  font-weight: 500;
+  color: var(--text);
+}
+.tl-when span {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.track {
+  flex: 1;
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  padding-top: 5px;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+.tl-seg {
+  flex: 1 1 0;
+  min-width: 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tl-bar {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #5c5c5c var(--f, 0%), var(--raise-2) var(--f, 0%));
+}
+.tl-seg[data-kind="round"] .tl-bar {
+  background: none;
+}
+.tl-bar i {
+  flex: 1 1 0;
+  min-width: 2px;
+  border-radius: 2px;
+  background: var(--raise-2);
+}
+.tl-bar i[data-status="passed"] {
+  background: var(--pass);
+}
+.tl-bar i[data-status="failed"] {
+  background: var(--fail);
+}
+.tl-bar i[data-status="live"],
+.tl-bar i[data-status="judging"] {
+  background: var(--live);
+}
+.playhead {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+  pointer-events: none;
+}
+.tl-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 10.5px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.tl-seg[data-state="now"] .tl-label {
+  color: var(--text);
+}
+
+/* A mid-size window: the score moves into the right rail, above the changes. */
+@media (max-width: 1379px) {
+  .stages li:not([data-state="now"]) {
+    display: none;
+  }
+  .stages li::after {
+    display: none;
+  }
+}
+@media (max-width: 1179px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "top top" "stage score" "stage changes" "time time";
+  }
+  .stage {
+    padding-left: 12px;
+  }
+  .rail.left {
+    padding-bottom: 0;
+    overflow: visible;
+  }
+  .rail.left > .card:not(.score) {
+    display: none;
+  }
+  .crumb {
+    display: none;
+  }
+}
+
+/* A phone: one section at a time, picked from a row of tabs. */
+@media (max-width: 759px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "top" "tabs" "main" "time";
+  }
+  .top {
+    gap: 10px;
+    padding: 0 12px;
+  }
+  .stages,
+  .tl-when,
+  .tl-label {
+    display: none;
+  }
+  .word {
+    font-size: 12px;
+  }
+  .tabs {
+    grid-area: tabs;
+    display: flex;
+    gap: 16px;
+    padding: 0 12px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--line);
+    scrollbar-width: none;
+  }
+  .tabs button {
+    padding: 9px 0 8px;
+    border-bottom: 2px solid transparent;
+    font-size: 13px;
+    color: var(--text-3);
+    white-space: nowrap;
+  }
+  .tabs button[aria-pressed="true"] {
+    border-color: var(--text);
+    color: var(--text);
+    font-weight: 500;
+  }
+  .rail.left,
+  .rail.right,
+  .stage {
+    grid-area: main;
+    padding: 12px;
+    overflow-y: auto;
+  }
+  .rail.left > .card:not(.score) {
+    display: block;
+  }
+  .stage {
+    display: flex;
+    flex-direction: column;
+  }
+  .stage > * {
+    flex: 1;
+  }
+  .app[data-tab="claude"] [data-area]:not([data-area="claude"]),
+  .app[data-tab="chat"] [data-area]:not([data-area="chat"]),
+  .app[data-tab="tiles"] [data-area]:not([data-area="tiles"]),
+  .app[data-tab="score"] [data-area]:not([data-area="score"]),
+  .app[data-tab="changes"] [data-area]:not([data-area="changes"]),
+  .app:is([data-tab="score"], [data-tab="changes"]) .stage {
+    display: none;
+  }
+  .timeline {
+    gap: 10px;
+    padding: 8px 12px;
+  }
+  .speeds button:not([aria-pressed="true"]) {
+    display: none;
+  }
+}

@@ -1,0 +1,67 @@
+// The round's tests, one small box each: who is calling, how they behave, what they want, and how it went. The box
+// that is talking now is lit; picking one opens its conversation.
+import type { CSSProperties } from "react";
+import { Check, Cross, Face } from "../face.tsx";
+import type { PairView, RoundView } from "../view.ts";
+import { Dots } from "./Pane.tsx";
+import { BLAME } from "./thread.ts";
+
+function foot(p: PairView) {
+  if (p.status === "queued") return "Waiting";
+  if (p.status === "judging") return "The judge is reading";
+  if (p.status === "passed") return "Passed";
+  // A failure is the agent's unless it says otherwise; only the exceptions need the extra words.
+  if (p.status === "failed") return p.pair.blame && p.pair.blame !== "agent" ? `Failed · ${(BLAME[p.pair.blame] ?? p.pair.blame).toLowerCase()}` : "Failed";
+  const last = p.turns.findLast((t) => t.role !== "step");
+  return last ? last.text.replace(/\*\*/g, "") : "Calling";
+}
+
+export function Tiles(props: { rounds: RoundView[]; round?: RoundView; selected?: string; onPick(p: PairView): void; onRound(n: number): void }) {
+  const { round } = props;
+  return (
+    <section className="tiles" data-area="tiles">
+      <header className="tiles-bar">
+        <b>{round ? `${round.label} tests` : "Tests"}</b>
+        {round && (
+          <span className="tally">
+            <span className="pass">{round.passed} passed</span>
+            <span className="fail">{round.failed} failed</span>
+            {round.pairs.length - round.done > 0 && <span>{round.pairs.length - round.done} to go</span>}
+          </span>
+        )}
+        {props.rounds.length > 1 && (
+          <div className="seg" role="tablist" aria-label="Round">
+            {props.rounds.map((r) => (
+              <button key={r.n} type="button" role="tab" aria-selected={r.n === round?.n} onClick={() => props.onRound(r.n)}>
+                {r.tokenSaving ? "Token saving" : `Round ${r.n}`}
+              </button>
+            ))}
+          </div>
+        )}
+      </header>
+      {round ? (
+        <div className="tile-grid" style={{ "--cols": Math.ceil(round.pairs.length / 2) } as CSSProperties}>
+          {round.pairs.map((p) => (
+            <button key={p.key} type="button" className="tile" data-status={p.status} data-selected={p.key === props.selected || undefined} onClick={() => props.onPick(p)}>
+              <span className="tile-top">
+                <Face person={p.person} size={24} />
+                <span className="tile-who">
+                  <b>{p.person.name}</b>
+                  <span>{p.person.behaviour}</span>
+                </span>
+              </span>
+              <span className="tile-task">{p.title}</span>
+              <span className="tile-foot">
+                {p.status === "passed" ? <Check /> : p.status === "failed" ? <Cross /> : p.status === "live" || p.status === "judging" ? <Dots /> : null}
+                <span>{foot(p)}</span>
+              </span>
+              {p.pair.kind === "fresh" && <span className="tile-new">new</span>}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="tiles-empty">The tests appear here when the first round starts.</div>
+      )}
+    </section>
+  );
+}

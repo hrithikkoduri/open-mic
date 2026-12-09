@@ -2,7 +2,7 @@
   "name": "@agent-playground/progress-page",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "vite", "build": "vite build" },
+  "scripts": { "dev": "VITE_DEMO=1 vite", "dev:live": "vite", "build": "vite build", "build:demo": "VITE_DEMO=1 vite build --outDir dist-demo" },
   "dependencies": {
     "@agent-playground/core": "*",
     "react": "^19.3.1",
