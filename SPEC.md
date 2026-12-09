@@ -290,16 +290,35 @@ carries on.
 - **At 80 % of budget:** the progress page shows a warning.
 - **At 100 %:** the runner removes the LLM hosts from the agent computer's allowlist (1–3 s, FRICTION #3) and stops. Claude Code is not affected, because it's on the primary computer. Events arrive within about 10 s (M0 #5), so spending can overshoot by about one pair; the report says so.
 
-### 5.6 Progress page (`packages/progress-page`)
+### 5.6 Watch page (`packages/progress-page`)
 
-A static page that reads `state.json`, served by the runner on the primary computer's public port behind a link with a secret token.
+One page where the whole run can be followed. `apl progress-page` serves it on the playground computer's public port,
+behind a link with a secret token (`?t=…`, then a cookie); the page is built into `apl.mjs` as a single HTML file.
 
-- **Header:** playground name, status, current round, budget meter, core and fresh pass rates.
-- **Round cards:** score, tokens per task, cost and commit per round.
-- **Grid:** tasks × personas, coloured pass / fail / running / blamed-elsewhere.
-- **Pair view:** the transcript as a chat, the persona, the verdict and blame, tokens, and fake-service calls.
+- **Claude Code box:** its session as a terminal shows it: what it says, each command and edit (with a small diff),
+  the status it reports (`show_status`), the move to the playground computer, each round's commit.
+- **Conversation box:** one test. The simulated user by name (from the task's opening) and behaviour, chatting with
+  the agent: who is typing, the agent's handoffs, tool calls and notes between its lines, how it ended, the judge's
+  verdict with its evidence.
+- **Test tiles:** every test of the round as a small box (who, behaviour, task, result). The one talking is lit;
+  picking one opens its conversation. Earlier rounds stay one click away.
+- **Left rail:** tests passing, a chart where each cell is one test and the target is a line, the goals with their
+  tests, spend against the budget, the two Runta computers.
+- **Right rail:** each commit on the playground's branch, the agent's own files first; a file opens its diff. The pull
+  request once it is open.
 
-The design gets a mock for approval before it's built.
+**Data.** `GET /api/watch` returns the run as one object (`WatchRun`, `core/watch.ts`): the plan's goals, tasks and
+simulated users (never a task's hidden details), the rounds with every pair's turns, Claude Code's events read from its
+session log, and the commits only the playground's branch has. The page asks every 2 s; the reply carries an ETag, so
+an unchanged run answers "not modified". The progress link's token and home folder paths are stripped from everything
+(`redact`).
+
+**Replay.** The same page replays a saved run (`probes/record-run.ts` builds one from a copy of the playground
+computer's files; `VITE_DEMO=1` builds the page with it): a timeline of the whole run to drag, play and speed. This is
+the hosted demo. Live and replay draw through one function (`snapshot(run, now)`), so they can't drift apart.
+
+**Look.** Plain and flat: neutral greys, hairline borders. Colour only where it means something: green pass, red
+fail, amber live. The brand's violet and amber appear only in the wordmark.
 
 ### 5.6.1 Planning from the agent's own data
 
