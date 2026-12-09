@@ -14,6 +14,7 @@ import { askForKey, RUNTA_DASHBOARD, runtaScreen } from "./onboarding.ts";
 import { panelApp } from "./panel-app.ts";
 import { runRound } from "./round.ts";
 import { openWindow } from "./window.ts";
+import { toggleTabArgs } from "./window-look.ts";
 import { bad, bold, link as linkText, next, ok, optional, spin, table, tilde } from "./style.ts";
 
 const commands: Record<string, string> = {
@@ -180,13 +181,14 @@ function gitRoot(): string | undefined {
 const [command, sub] = process.argv.slice(2);
 /** Inside the apl window's Commands area: only commands that show what is going on (SPEC §5.10). */
 const inAplWindow = /\/apl,/.test(process.env.TMUX ?? "") && !process.argv.includes("--in-window") && command !== "panel" && command !== "runner";
-const VIEW_COMMANDS = ["status", "list", "link", "help", "--help", "-h"];
+const VIEW_COMMANDS = ["status", "list", "link", "view", "help", "--help", "-h"];
 const windowUsage = [
   "In this window, apl only shows what is going on (safe while the rounds run):",
   "",
   `  ${"status".padEnd(22)} signed in, which keys are stored, the playground computer`,
   `  ${"list".padEnd(22)} your playgrounds: status, rounds, pass rates, budget`,
   `  ${"link [playground]".padEnd(22)} the progress page link, to watch every conversation`,
+  `  ${"view".padEnd(22)} back to the Run view tab (or click the title)`,
   "",
   "Everything else happens in Claude Code on the left and under YOUR MOVE in the Run view.",
 ].join("\n");
@@ -195,7 +197,10 @@ try {
     console.log(`\n${windowUsage}\n`);
     process.exitCode = command ? 1 : 0;
   } else if (inAplWindow && ["help", "--help", "-h"].includes(command)) console.log(`\n${windowUsage}\n`);
-  else if (command === "login") await login();
+  else if (command === "view" && inAplWindow) {
+    const session = execFileSync("tmux", ["display", "-p", "#{session_name}"], { encoding: "utf8" }).trim();
+    execFileSync("tmux", toggleTabArgs(session)); // the Commands tab swaps back for the Run view
+  } else if (command === "login") await login();
   else if (command === "status") await status();
   else if (command === "setup") await setup();
   else if (command === "runner") await runner();

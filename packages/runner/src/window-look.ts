@@ -11,7 +11,7 @@ const FONT: Record<string, string[]> = {
   T: ["####", ".##.", ".##.", ".##.", ".##."],
   P: ["###.", "#..#", "#..#", "###.", "#..."], // the loop closes inside one text row, so no line gap splits it
   L: ["#...", "#...", "#...", "#...", "####"],
-  Y: ["#..#", "#..#", ".##.", ".##.", ".##."],
+  Y: ["#..#", ".##.", ".##.", ".##.", ".##."], // the arms meet in a V on the first text row
   R: ["###.", "#..#", "###.", "#.#.", "#..#"],
   O: [".##.", "#..#", "#..#", "#..#", ".##."],
   U: ["#..#", "#..#", "#..#", "#..#", ".##."],
@@ -50,9 +50,16 @@ export function headerRows(): [string, string, string] {
 
 /** Each pane's title: Claude Code (and where it runs), Run view (the panel), Commands (a shell for apl). */
 // No commas inside the branches: tmux reads a comma there as the end of the branch (so #[fg=x]#[bold], not #[fg=x,bold]).
+// The right side holds two tabs, Run view and Commands: the one showing is in the window, the other waits in a hidden
+// window (swap-pane). The title shows both, the active one bright; a click on it switches.
+const tab = (name: string, on: boolean) => (on ? `#[fg=${VIOLET}]#[bold]▸ ${name}#[nobold]` : `#[fg=${MUTED}]${name}`);
 export const PANE_TITLES =
   `#{?#{==:#{pane_index},0}, #[fg=colour255]#[bold]Claude Code#[nobold] #[fg=${MUTED}]· #{@apl_where} ,` +
-  `#{?#{==:#{pane_index},1}, #[fg=${VIOLET}]▗▞#[fg=${AMBER}]▚▖ #[fg=colour255]#[bold]Run view#[nobold] , #[fg=colour255]#[bold]Commands#[nobold] #[fg=${MUTED}]· apl help lists them }}`;
+  ` #[fg=${VIOLET}]▗▞#[fg=${AMBER}]▚▖ #{?#{m:*panel*,#{pane_start_command}},${tab("Run view", true)}   ${tab("Commands", false)},${tab("Run view", false)}   ${tab("Commands", true)}}` +
+  `   #[fg=colour240]click here to switch }`;
+
+/** Swap the right side between Run view and Commands (the other one waits, still running, in the hidden window 1). */
+export const toggleTabArgs = (session: string) => ["swap-pane", "-d", "-s", `${session}:1.0`, "-t", `${session}:0.1`];
 
 /** The window's tmux options. */
 export const WINDOW_STYLE: Array<[string, string]> = [
@@ -71,5 +78,5 @@ export const WINDOW_STYLE: Array<[string, string]> = [
 ];
 
 /** The commands area: a shell in the repo, opening with what can be typed there. */
-export const COMMANDS_LINES = 8;
-export const commandsShell = () => `printf '\\n  \\033[38;5;245mapl status · apl list · apl link  (they only show)\\033[0m\\n\\n'; exec "\${SHELL:-/bin/zsh}" -l`;
+export const commandsShell = () =>
+  `printf '\\n  \\033[38;5;245mapl status · apl list · apl link  (they only show) · back to Run view: apl view, or click the title\\033[0m\\n\\n'; exec "\${SHELL:-/bin/zsh}" -l`;

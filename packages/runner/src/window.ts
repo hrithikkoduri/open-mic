@@ -9,7 +9,7 @@ import { listPlaygrounds } from "@agent-playground/core";
 import { account, CLAUDE_STARTED, computerName, loadRuntaToken, repoHash, sh, type RuntimeLike } from "@agent-playground/runta";
 import { claudeInstalled } from "./claude-setup.ts";
 import { bold, dim } from "./style.ts";
-import { commandsShell, COMMANDS_LINES, WINDOW_STYLE } from "./window-look.ts";
+import { commandsShell, toggleTabArgs, WINDOW_STYLE } from "./window-look.ts";
 
 const SERVER = ["-L", "apl", "-f", "/dev/null"];
 const tmux = (...args: string[]) => execFileSync("tmux", [...SERVER, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
@@ -100,10 +100,11 @@ export async function openWindow(repo: string) {
     for (const [option, value] of WINDOW_STYLE) tmux("set", "-t", session, option, value);
     tmux("set", "-t", session, "@apl_where", onRunta ? "the playground computer" : "your laptop");
     tmux("set", "-t", session, "@apl_title", onRunta ? `${onRunta} · ${basename(repo)}` : basename(repo));
-    const panel = tmux("split-window", "-h", "-P", "-F", "#{pane_id}", "-l", PANEL_WIDTH, "-t", session, "-c", repo, panelCommand(repo));
-    tmux("split-window", "-v", "-l", String(COMMANDS_LINES), "-t", panel, "-c", repo, commandsShell());
-    // The commands area stays a few rows tall: tmux would otherwise stretch it as the terminal grows.
-    tmux("set-hook", "-t", session, "window-resized", `resize-pane -t ${session}:.2 -y ${COMMANDS_LINES}`);
+    tmux("split-window", "-h", "-l", PANEL_WIDTH, "-t", session, "-c", repo, panelCommand(repo));
+    // Commands is the right side's second tab: it waits in a hidden window until a click on the title (or t in the Run
+    // view, or apl view in Commands) swaps it in.
+    tmux("new-window", "-d", "-t", `${session}:1`, "-n", "commands", "-c", repo, commandsShell());
+    tmux("bind", "-n", "MouseDown1Border", "if", "-F", "#{==:#{pane_index},1}", toggleTabArgs(session).join(" "));
     tmux("select-pane", "-t", `${session}:.{left}`);
   }
   if (process.env.TMUX) spawnSync("tmux", [...SERVER, "switch-client", "-t", session], { stdio: "inherit" });

@@ -16,6 +16,7 @@ import { mouseOf, splitKeys } from "./panel-keys.ts";
 import { newForm, renderForm, submit, typeInto, type Form } from "./panel-form.ts";
 import { lastPairs, pairList, roundSummaries } from "./panel-data.ts";
 import { tmuxOk, watchPlayground } from "./panel-facts.ts";
+import { toggleTabArgs } from "./window-look.ts";
 import { auditTab, detailWidth, planTab, roundsTab, tabBar, TABS, type Listing, type Tab } from "./panel-tabs.ts";
 import { conversationDetail, taskDetail, type ConversationData } from "./panel-views.ts";
 import { dim, tilde, tone } from "./style.ts";
@@ -311,7 +312,10 @@ export async function panelApp(repo: string) {
       else if (list && count) toggleItem(selected[list]);
     } else if (k === "c" && view.todo.some((t) => t.command === "press c")) handOff();
     else if (k === "l" && w.facts.link) openInBrowser(w.facts.link);
-    else if (k === "\u0003") {
+    else if (k === "t") {
+      const session = tmuxOk("display", "-p", "#{session_name}");
+      if (session) tmuxOk(...toggleTabArgs(session)); // to the Commands tab
+    } else if (k === "\u0003") {
       process.stdout.write(`${MOUSE_OFF}\x1b[?25h`);
       process.exit(0);
     }
