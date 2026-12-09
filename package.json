@@ -1,6 +1,6 @@
 {
   "name": "open-mic",
-  "version": "0.1.73",
+  "version": "0.1.74",
   "description": "A tough world to please, built for your AI agent to get better in. Simulated users, tasks and services where your agent can bomb its way to reliability.",
   "keywords": [
     "ai-agents",
@@ -47,7 +47,9 @@
     "progress-page": "npm run dev -w @open-mic/progress-page",
     "build": "node scripts/build.mjs",
     "prepack": "node scripts/build.mjs && node scripts/readme-for-npm.mjs",
-    "postpack": "node scripts/readme-for-npm.mjs --restore"
+    "postpack": "node scripts/readme-for-npm.mjs --restore-after-pack",
+    "prepublishOnly": "node scripts/readme-for-npm.mjs",
+    "postpublish": "node scripts/readme-for-npm.mjs --restore"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
