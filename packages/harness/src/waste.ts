@@ -1,7 +1,9 @@
 // Token waste, found in what the agent really sent. The counting proxy keeps every LLM request the agent makes; this
 // reads a round's requests, conversation by conversation, and names what is paid for again and again without need:
 // an opening that is never cached or that keeps changing, big tool results carried through every later call, tools
-// that are offered and never used, the same call made twice. It runs on the agent computer, so no request leaves it.
+// that are offered and never used, the same call made twice. It says what it sees and what shows it, and prescribes
+// nothing: how to make a conversation cost less is for whoever reads it to work out. It runs on the agent computer, so no
+// request leaves it.
 // Sizes are estimates (four characters to a token): good for ranking, not for billing.
 import type { SavedRequest } from "./llm-proxy.ts";
 
@@ -23,10 +25,6 @@ export interface WasteFinding {
   evidence: string[];
   /** About how many input tokens a conversation pays full price for because of it. */
   tokens_per_conversation: number;
-  /** What to change in the agent. */
-  fix: string;
-  /** Whether the fix leaves what the agent says and does untouched. A fix that isn't safe needs the user's yes. */
-  safe: boolean;
 }
 
 export interface WasteReport {
@@ -38,6 +36,10 @@ export interface WasteReport {
   tokens_per_call: number;
   /** The share of input the provider read from cache, 0 to 1, when the counts were given. */
   cached_share?: number;
+  /** The instructions alone, on the calls that carry them. */
+  instruction_tokens: number;
+  /** Every tool described to the model, biggest first: its size, and how often it was called in the round. */
+  tools: Array<{ name: string; tokens: number; calls: number }>;
   findings: WasteFinding[];
 }
 
@@ -131,6 +133,11 @@ function smallChange(a: string, b: string): { at: number; was: string; now: stri
   return { at: start, was: a.slice(start, a.length - end), now: b.slice(start, b.length - end) };
 }
 
+/**
+ * The request that carries the most of a conversation. Usually the last one, but an agent also makes side calls (a small
+ * model to sum something up, a helper agent) that carry no history, and one of those can come last.
+ */
+const fullest = (calls: Call[]) => calls.reduce((a, b) => (b.called.length + b.results.length >= a.called.length + a.results.length ? b : a));
 const opening = (c: Call) => c.system.length + c.tools.reduce((sum, t) => sum + t.text.length, 0);
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -168,8 +175,6 @@ export function findWaste(saved: Map<string, SavedRequest>, conversations: Waste
         `Seen ${plural(within.length, "time")} across ${plural(calls.length, "call")}; the rest of the instructions and the conversation so far, about ${lost.toLocaleString("en-US")} tokens, come after it`,
       ],
       tokens_per_conversation: capped(lost * Math.max(1, perTalk - 1) * 0.9),
-      fix: "Keep what changes (the time, a counter, the user's state) out of the instructions: put it in the newest message instead, after everything that stays the same. The model sees the same information; only its place moves.",
-      safe: true,
     });
   }
   // Something that belongs to one conversation (this user's memory, their name) in the middle of the instructions:
@@ -190,8 +195,6 @@ export function findWaste(saved: Map<string, SavedRequest>, conversations: Waste
           `About ${after.toLocaleString("en-US")} tokens of instructions that never change come after it`,
         ],
         tokens_per_conversation: capped(after * 0.9),
-        fix: "Move the part that belongs to one user or one conversation (their memory, their name, today's date) to the end of the instructions, after everything that is the same for everyone.",
-        safe: true,
       });
   }
 
@@ -199,15 +202,13 @@ export function findWaste(saved: Map<string, SavedRequest>, conversations: Waste
   if (marked.length && perTalk >= 2) {
     const none = marked.every((c) => c.marks.opening + c.marks.history === 0);
     const openingOnly = !none && marked.every((c) => c.marks.history === 0);
-    const historyTokens = Math.round(mean(talks.map((c) => tok(c.calls.at(-1)!.history))));
+    const historyTokens = Math.round(mean(talks.map((c) => tok(fullest(c.calls).history))));
     if (none && openingTokens >= 1024)
       findings.push({
         kind: "nothing_cached",
         title: "Nothing is marked for caching, so the same instructions and tool list are paid for in full on every call",
         evidence: [`No request carries a cache mark (cache_control)`, `The opening is about ${openingTokens.toLocaleString("en-US")} tokens and is sent ${perTalk.toFixed(1)} times a conversation`],
         tokens_per_conversation: capped(openingTokens * (perTalk - 1) * 0.9),
-        fix: "Mark the end of the part that never changes (the last block of the instructions, or the last tool) with cache_control: { type: 'ephemeral' }, through whatever your framework offers for it. Then mark the last message before the newest one as well, so the conversation so far is read from cache too.",
-        safe: true,
       });
     else if (openingOnly && perTalk >= 4 && historyTokens >= 2000)
       findings.push({
@@ -218,8 +219,6 @@ export function findWaste(saved: Map<string, SavedRequest>, conversations: Waste
           `By the last call a conversation carries about ${historyTokens.toLocaleString("en-US")} tokens of history, over ${perTalk.toFixed(1)} calls`,
         ],
         tokens_per_conversation: capped(historyTokens * 0.45 * Math.max(1, perTalk - 2)),
-        fix: "Add a second cache mark on the last message that will not change (the one before the newest), and move it forward each call. Earlier turns are then read from cache instead of sent again.",
-        safe: true,
       });
   }
   // A provider that caches by itself read little from cache although the opening is long and steady.
@@ -232,14 +231,12 @@ export function findWaste(saved: Map<string, SavedRequest>, conversations: Waste
         `The opening is about ${openingTokens.toLocaleString("en-US")} tokens over ${perTalk.toFixed(1)} calls a conversation`,
       ],
       tokens_per_conversation: capped(openingTokens * (perTalk - 1) * 0.5),
-      fix: "Check that the instructions and the tool list come first and are identical from call to call (same order, same wording), and that nothing new is put in front of them. If the provider takes a cache key (prompt_cache_key), send the same one for a whole conversation.",
-      safe: true,
     });
 
   // Big tool results stay in the conversation and are sent again with every later call.
   const big = new Map<string, { count: number; size: number; resent: number }>();
   for (const c of talks) {
-    const last = c.calls.at(-1)!;
+    const last = fullest(c.calls);
     const names = new Map(last.called.map((x) => [x.id, x.name]));
     for (const r of last.results) {
       const size = est(r.text);
@@ -260,8 +257,6 @@ export function findWaste(saved: Map<string, SavedRequest>, conversations: Waste
           `${name}: ${plural(b.count, "result")} of about ${Math.round(b.size / b.count).toLocaleString("en-US")} tokens each, sent again ${(b.resent / b.size).toFixed(1)} times on average`,
       ),
       tokens_per_conversation: Math.round([...big.values()].reduce((sum, b) => sum + b.resent, 0) / talks.length),
-      fix: "Cut each of these results down before it goes back to the model: keep the fields and rows the agent uses, cap long lists, drop markup and repeated boilerplate. Trim only what the agent never reads, and keep the tests passing: this one changes what the model sees.",
-      safe: false,
     });
   }
 
@@ -284,8 +279,6 @@ export function findWaste(saved: Map<string, SavedRequest>, conversations: Waste
       ],
       // Cached, a tool's description is read at a tenth of the price; it is still paid for on every call that lists it.
       tokens_per_conversation: Math.round(unusedTokens * mean(talks.map((c) => c.calls.filter((x) => x.tools.length > 0).length)) * (cachedShare !== undefined && cachedShare > 0.5 ? 0.1 : 1)),
-      fix: "Shorten their descriptions, or offer them only when they are needed (a search tool that loads the rest on demand). The round's tasks may simply not need them, so don't remove a tool because it was unused here: ask the user.",
-      safe: false,
     });
 
   // The same tool called with the same arguments more than once in one conversation.
@@ -293,7 +286,7 @@ export function findWaste(saved: Map<string, SavedRequest>, conversations: Waste
   const repeated = new Map<string, number>();
   for (const c of talks) {
     const seen = new Map<string, number>();
-    for (const x of c.calls.at(-1)!.called) seen.set(`${x.name} ${x.args}`, (seen.get(`${x.name} ${x.args}`) ?? 0) + 1);
+    for (const x of fullest(c.calls).called) seen.set(`${x.name} ${x.args}`, (seen.get(`${x.name} ${x.args}`) ?? 0) + 1);
     for (const [key, n] of seen)
       if (n > 1) {
         repeats += n - 1;
@@ -313,9 +306,10 @@ export function findWaste(saved: Map<string, SavedRequest>, conversations: Waste
           .join(", "),
       ],
       tokens_per_conversation: Math.round((repeats / talks.length) * mean(calls.map((c) => tok(c.history))) * 0.2),
-      fix: "Tell the agent in its instructions that a result it already has need not be fetched again, or keep the results of a conversation and answer a repeat from them.",
-      safe: false,
     });
+
+  const callsOf = new Map<string, number>();
+  for (const c of talks) for (const x of fullest(c.calls).called) callsOf.set(x.name, (callsOf.get(x.name) ?? 0) + 1);
 
   return {
     conversations: talks.length,
@@ -324,6 +318,11 @@ export function findWaste(saved: Map<string, SavedRequest>, conversations: Waste
     opening_tokens: openingTokens,
     tokens_per_call: Math.round(mean(calls.map((c) => tok(opening(c) + c.history)))),
     ...(cachedShare !== undefined && { cached_share: Math.round(cachedShare * 100) / 100 }),
+    instruction_tokens: Math.round(mean(calls.filter((c) => c.system).map((c) => tok(c.system.length)))),
+    tools: [...offered.entries()]
+      .filter(([name]) => name)
+      .sort((a, b) => b[1] - a[1])
+      .map(([name, tokens]) => ({ name, tokens, calls: callsOf.get(name) ?? 0 })),
     findings: findings.sort((a, b) => b.tokens_per_conversation - a.tokens_per_conversation),
   };
 }

@@ -55,7 +55,7 @@ describe("token waste over the socket", () => {
     const h = await startHarness({ socketPath: sock, repoDir: process.cwd(), config, baseEnv: { PATH: process.env.PATH }, requestsFile });
     try {
       const reply = await harnessRequest(sock, { op: "waste", conversations: [{ key: "t1 · p1", ids: ["r0", "r1", "r2", "gone"] }] });
-      expect(reply).toMatchObject({ ok: true, report: { conversations: 1, calls: 3, findings: [{ kind: "nothing_cached", safe: true }] } });
+      expect(reply).toMatchObject({ ok: true, report: { conversations: 1, calls: 3, findings: [{ kind: "nothing_cached" }] } });
       expect(JSON.stringify(reply)).not.toContain("You are a careful agent");
     } finally {
       await h.close();

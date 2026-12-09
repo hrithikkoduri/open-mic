@@ -48,7 +48,6 @@ describe("token waste in what the agent really sent", () => {
     const report = run([anthropic(6), anthropic(6)]);
     expect(report).toMatchObject({ conversations: 2, calls: 12, calls_per_conversation: 6 });
     const f = report.findings.find((x) => x.kind === "nothing_cached")!;
-    expect(f.safe).toBe(true);
     expect(f.evidence[0]).toBe("No request carries a cache mark (cache_control)");
     // about 2,300 tokens of instructions and tools, sent five more times at full price
     expect(f.tokens_per_conversation).toBeGreaterThan(9000);
@@ -72,8 +71,6 @@ describe("token waste in what the agent really sent", () => {
     const report = run([anthropic(5, { system: (call) => `Today is 2026-12-09T16:5${call}:07Z. ${SYSTEM}` })]);
     const f = report.findings.find((x) => x.kind === "prompt_changes")!;
     expect(f.evidence[0]).toMatch(/At character \d+ of the instructions: "0" became "1"/);
-    expect(f.safe).toBe(true);
-    expect(f.fix).toMatch(/newest message/);
   });
 
   it("tells a user's own memory in the middle of the instructions from a clock: smaller, and said differently", () => {
@@ -96,20 +93,17 @@ describe("token waste in what the agent really sent", () => {
     expect(kinds(report)).not.toContain("prompt_changes");
   });
 
-  it("finds big tool results that are carried through later calls, by tool, and marks the fix as one that needs care", () => {
+  it("finds big tool results that are carried through later calls, by tool", () => {
     const report = run([anthropic(6, { result: (step) => (step === 0 ? long('{"period":"2024","revenue":15350000000}', 4000) : "ok") })]);
     const f = report.findings.find((x) => x.kind === "big_tool_results")!;
     expect(f.evidence).toEqual(["get_financials: 1 result of about 4,000 tokens each, sent again 4.0 times on average"]);
     expect(f.tokens_per_conversation).toBe(16000);
-    expect(f.safe).toBe(false);
   });
 
-  it("finds tools that are offered on every call and never used, and never says to remove them unasked", () => {
+  it("finds tools that are offered on every call and never used", () => {
     const f = run([anthropic(4)]).findings.find((x) => x.kind === "unused_tools")!;
     expect(f.title).toBe("4 tools of 6 are described to the model on every call and were not used once in this round");
     expect(f.evidence[0]).toMatch(/get_filings \(\d+\), browser \(\d+\), send_email \(\d+\), make_chart \(\d+\)|browser/);
-    expect(f.safe).toBe(false);
-    expect(f.fix).toMatch(/ask the user/);
   });
 
   it("finds the same call made twice", () => {
@@ -142,6 +136,23 @@ describe("token waste in what the agent really sent", () => {
     expect(report.cached_share).toBe(0.05);
     expect(kinds(report)).toEqual(["little_cached"]);
     expect(kinds(run([[responses, responses, responses, responses]], "openai_responses", { sent: 8000, cached: 6400 }))).toEqual([]);
+  });
+
+  it("gives the sizes to reason from, and prescribes nothing", () => {
+    const report = run([anthropic(4)]);
+    expect(report.instruction_tokens).toBeGreaterThan(1300);
+    expect(report.tools.map((x) => x.name).sort()).toEqual([...TOOLS.map((x) => x.name)].sort());
+    expect(report.tools.find((x) => x.name === "get_financials")).toMatchObject({ calls: 2 });
+    expect(report.tools.find((x) => x.name === "send_email")).toMatchObject({ calls: 0 });
+    expect(JSON.stringify(report)).not.toMatch(/"fix"|"safe"/);
+  });
+
+  it("reads a conversation from the request that carries most of it, when a side call with no history comes last", () => {
+    const main = anthropic(6, { result: (step) => (step === 0 ? long('{"period":"2024","revenue":15350000000}', 4000) : "ok") });
+    const side = JSON.stringify({ model: "claude-haiku-4-5", system: "Sum this up in a line.", messages: [{ role: "user", content: "..." }] });
+    const report = run([[...main, side]]);
+    expect(report.findings.map((f) => f.kind)).toContain("big_tool_results");
+    expect(report.tools.find((x) => x.name === "get_financials")?.calls).toBe(3);
   });
 
   it("has nothing to say about a lean agent, or about requests it cannot read", () => {
