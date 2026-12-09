@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WatchPair, WatchRun } from "@open-mic/core";
-import { cachedShare, dollars, roundSpend, sent, spendOf, testSpend, tokens } from "./economics.ts";
+import { cachedShare, changeOf, dollars, fixEffect, roundSpend, sent, spendOf, testSpend, tokens } from "./economics.ts";
 import { follow, ms, prepare, reveal, snapshot, wordStops, type PairView, type RoundView } from "./view.ts";
 
 const T = (s: number) => new Date(Date.UTC(2026, 11, 8, 6, 0, s)).toISOString();
@@ -185,5 +185,29 @@ describe("token economics", () => {
   it("writes tokens and small costs so two of them can be told apart", () => {
     expect([950, 12_430, 251_000, 1_250_000].map(tokens)).toEqual(["950", "12.4k", "251k", "1.25M"]);
     expect([0, 0.0432, 0.9949, 2.314].map(dollars)).toEqual(["$0", "$0.043", "$0.995", "$2.31"]);
+  });
+});
+
+describe("what the token fixes changed, on the page", () => {
+  const cost = (input: number, cached: number, usd: number) => ({ input, cached, cache_write: 0, output: 500, usd });
+  const test = (task_id: string, agent: ReturnType<typeof cost> | undefined, status: PairView["status"] = "passed") =>
+    ({ status, pair: { ...pair({ task_id }), ...(agent && { costs: { agent } }) } }) as PairView;
+  const round = (n: number, tokenSaving: boolean, pairs: PairView[], running = false) => ({ n, tokenSaving, running, pairs, label: tokenSaving ? "Token round" : `Round ${n}` }) as RoundView;
+
+  it("compares the last test round with the token round on the tests both ran", () => {
+    const before = round(2, false, [test("a", cost(60_000, 20_000, 0.08)), test("b", cost(40_000, 40_000, 0.06)), test("c", cost(90_000, 0, 0.2))]);
+    const after = round(3, true, [test("a", cost(10_000, 50_000, 0.04)), test("b", cost(10_000, 50_000, 0.03), "failed"), test("d", undefined)]);
+    const effect = fixEffect([round(1, false, [test("a", cost(1, 1, 1))]), before, after])!;
+    expect(effect).toMatchObject({ tests: 2, sent: { before: 80_000, after: 60_000 }, passed: { before: 2, after: 1 } });
+    expect(effect.usd.before).toBeCloseTo(0.07, 10);
+    expect(effect.usd.after).toBeCloseTo(0.035, 10);
+    expect([effect.cached.before, effect.cached.after]).toEqual([0.375, 100_000 / 120_000]);
+    expect([changeOf(0.07, 0.035), changeOf(80_000, 82_000), changeOf(5, 5)]).toEqual(["−50%", "+3%", "0%"]);
+  });
+
+  it("has nothing to show until the token round has finished", () => {
+    const before = round(1, false, [test("a", cost(60_000, 20_000, 0.08))]);
+    expect(fixEffect([before])).toBeUndefined();
+    expect(fixEffect([before, round(2, true, [test("a", cost(1, 1, 1))], true)])).toBeUndefined();
   });
 });

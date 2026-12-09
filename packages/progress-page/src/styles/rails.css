@@ -808,3 +808,102 @@ button.file:hover {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* What the token fixes changed: a number before and after, as two bars to the same scale. Green only when it fell. */
+.econ-effect {
+  display: grid;
+  gap: 14px;
+  padding: 14px 16px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.econ-compare {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 72px 58px;
+  align-items: center;
+  gap: 5px 10px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.econ-compare-label {
+  grid-column: 1 / -1;
+  color: var(--text-2);
+}
+.econ-compare-side {
+  color: var(--text-3);
+}
+.econ-compare-track {
+  height: 10px;
+  border-radius: 1px;
+  background: var(--raise-2);
+}
+.econ-compare-track i {
+  display: block;
+  height: 100%;
+  border-radius: 1px;
+  background: #6f6d68;
+}
+.econ-compare-track[data-after] i {
+  background: #f2f0ea;
+}
+.econ-compare[data-less] .econ-compare-track[data-after] i {
+  background: var(--pass);
+}
+.econ-compare b {
+  text-align: right;
+  font-weight: 600;
+}
+.econ-compare strong {
+  text-align: right;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.econ-compare[data-less] strong {
+  color: var(--pass);
+}
+.econ-effect .econ-note {
+  margin: 0;
+}
+.econ-found {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.econ-found li {
+  padding: 10px 14px 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  font-size: 12px;
+}
+.econ-found li div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.econ-found li b {
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.econ-found li span {
+  flex: none;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.econ-found li p {
+  margin: 5px 0 0;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.econ-found li em {
+  display: block;
+  margin-top: 6px;
+  font-style: normal;
+  color: var(--text-3);
+}

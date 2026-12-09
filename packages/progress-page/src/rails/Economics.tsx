@@ -2,7 +2,7 @@
 // Your agent's spending is kept apart from the testing's own: the first is what a conversation with the agent costs
 // anywhere, the second exists only because it is being tested.
 import { useEffect, useState } from "react";
-import { add, cachedShare, dollars, percent, ROLE_LABEL, roundSpend, sent, spendOf, TESTING, testSpend, tokens, type Role } from "../economics.ts";
+import { add, cachedShare, changeOf, dollars, fixEffect, percent, ROLE_LABEL, roundSpend, sent, spendOf, TESTING, testSpend, tokens, type Role } from "../economics.ts";
 import { Check, Cross, Face } from "../face.tsx";
 import { money, type Model, type PairView, type Snapshot } from "../view.ts";
 
@@ -14,6 +14,28 @@ const Num = ({ children, dim }: { children: React.ReactNode; dim?: boolean }) =>
     {children}
   </td>
 );
+
+/** Two bars to the same scale: a number before the token fixes and after them, and how much it moved. */
+function Compare({ label, before, after, show }: { label: string; before: number; after: number; show(n: number): string }) {
+  const most = Math.max(before, after) || 1;
+  return (
+    <div className="econ-compare" data-less={after < before || undefined}>
+      <span className="econ-compare-label">{label}</span>
+      <span className="econ-compare-side">before</span>
+      <span className="econ-compare-track">
+        <i style={{ width: `${(before / most) * 100}%` }} />
+      </span>
+      <b>{show(before)}</b>
+      <span />
+      <span className="econ-compare-side">after</span>
+      <span className="econ-compare-track" data-after>
+        <i style={{ width: `${(after / most) * 100}%` }} />
+      </span>
+      <b>{show(after)}</b>
+      <strong>{changeOf(before, after)}</strong>
+    </div>
+  );
+}
 
 function Result({ p }: { p: PairView }) {
   if (p.status === "passed") return <Check />;
@@ -34,6 +56,8 @@ export function Economics({ snap, model, onPick, onClose }: { snap: Snapshot; mo
   const other = snap.spent - all.usd;
   const saving = model.run.rounds.filter((r) => r.replay && snap.rounds.some((s) => s.n === r.n && !s.running)).at(-1)?.replay;
   const split = all.counted > 0;
+  const effect = fixEffect(snap.rounds);
+  const found = model.run.token_findings;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -98,6 +122,44 @@ export function Economics({ snap, model, onPick, onClose }: { snap: Snapshot; mo
                 ))}
               </ul>
             </section>
+          )}
+
+          {(effect || found) && (
+            <>
+              <h4>Token fixes</h4>
+              {effect ? (
+                <section className="econ-effect">
+                  <Compare label="One conversation costs" before={effect.usd.before} after={effect.usd.after} show={dollars} />
+                  <Compare label="Tokens sent to the model" before={effect.sent.before} after={effect.sent.after} show={tokens} />
+                  <p className="econ-note">
+                    The same {effect.tests} tests, {effect.before.label.toLowerCase()} against the {effect.after.label.toLowerCase()}. {percent(effect.cached.after)} of the input now comes from cache
+                    (it was {percent(effect.cached.before)}).{" "}
+                    {effect.passed.after >= effect.passed.before
+                      ? `The agent still passes ${effect.passed.after} of them.`
+                      : `The agent passes ${effect.passed.after} of them now, down from ${effect.passed.before}: a token fix changed what it does.`}
+                  </p>
+                </section>
+              ) : (
+                <p className="econ-note">Found in round {found!.round}'s real requests. The token round, which measures what fixing them saves, hasn't finished yet.</p>
+              )}
+              {found && found.findings.length > 0 && (
+                <ul className="econ-found">
+                  {found.findings.map((f) => (
+                    <li key={f.kind}>
+                      <div>
+                        <b>{f.title}</b>
+                        <span>about {tokens(f.tokens_per_conversation)} tokens a conversation</span>
+                      </div>
+                      {f.evidence.map((e) => (
+                        <p key={e}>{e}</p>
+                      ))}
+                      {!f.safe && <em>Changes what the model sees or can do, so it is fixed only with your yes.</em>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {found && found.findings.length === 0 && <p className="econ-note">Nothing worth fixing was found in round {found.round}'s requests.</p>}
+            </>
           )}
 
           <h4>By round</h4>
@@ -177,7 +239,7 @@ export function Economics({ snap, model, onPick, onClose }: { snap: Snapshot; mo
           ) : (
             <p className="econ-empty">Nothing has been spent on tests yet. The first round's costs show up here test by test.</p>
           )}
-          {other > 0.005 && rounds.length > 0 && <p className="econ-note">Plus {dollars(other)} outside the tests: trying the agent out before round 1, and the token-saving replay.</p>}
+          {other > 0.005 && rounds.length > 0 && <p className="econ-note">Plus {dollars(other)} outside the tests: trying the agent out before round 1, and any measuring between rounds.</p>}
           {!split && rounds.length > 0 && <p className="econ-note">This run kept each test's total but not who spent it, so the split is empty.</p>}
 
           {shown && (
@@ -188,7 +250,7 @@ export function Economics({ snap, model, onPick, onClose }: { snap: Snapshot; mo
                   <div className="seg" role="tablist" aria-label="Round">
                     {rounds.map((r) => (
                       <button key={r.round.n} type="button" role="tab" aria-selected={r === shown} onClick={() => setPicked(r.round.n)}>
-                        {r.round.tokenSaving ? "Token saving" : `Round ${r.round.n}`}
+                        {r.round.tokenSaving ? r.round.label : `Round ${r.round.n}`}
                       </button>
                     ))}
                   </div>

@@ -155,8 +155,9 @@ export function snapshot(model: Model, now: number): Snapshot {
       const finished = pairs.filter((p) => p.status === "passed" || p.status === "failed" || p.status === "broken");
       return {
         n: r.n,
-        label: r.token_saving ? "Token-saving check" : `Round ${r.n}`,
-        short: r.token_saving ? "Saving" : `R${r.n}`,
+        // The last round: the core tests once more after the token fixes; with Runta's own saving measured too when the plan asks.
+        label: r.token_saving ? (r.runta_saving ? "Token-saving check" : "Token round") : `Round ${r.n}`,
+        short: r.token_saving ? (r.runta_saving ? "Saving" : "Tokens") : `R${r.n}`,
         tokenSaving: Boolean(r.token_saving),
         running,
         pairs,
@@ -278,6 +279,7 @@ export const money = (usd: number) => `$${usd.toFixed(2)}`;
 /** A file Open Mic wrote for itself, as opposed to the user's agent code. Runs from before 0.1.76 committed these. */
 export const isPlaygroundFile = (path: string) => /^\.open-mic\/|^open-mic\.yaml$|^OPEN_MIC_REPORT\.md$|^\.gitignore$/.test(path);
 
-export const commitTitle = (c: WatchCommit) => (c.round ? `Round ${c.round} fixes` : c.subject);
-export const commitBody = (c: WatchCommit) => (c.round ? c.subject.replace(/^.*?\bround \d+:\s*/, "") : "");
+const TOKEN_FIXES = /\btokens after round \d+:\s*/;
+export const commitTitle = (c: WatchCommit) => (TOKEN_FIXES.test(c.subject) ? "Token fixes" : c.round ? `Round ${c.round} fixes` : c.subject);
+export const commitBody = (c: WatchCommit) => (TOKEN_FIXES.test(c.subject) ? c.subject.replace(/^.*?\btokens after round \d+:\s*/, "") : c.round ? c.subject.replace(/^.*?\bround \d+:\s*/, "") : "");
 export const commitTotals = (c: WatchCommit) => c.files.reduce((t, f) => ({ added: t.added + f.added, removed: t.removed + f.removed }), { added: 0, removed: 0 });

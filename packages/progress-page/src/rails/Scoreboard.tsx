@@ -58,7 +58,7 @@ export function Scoreboard(props: { snap: Snapshot; model: Model; shown?: RoundV
             </p>
             {saving && (
               <p className="sub">
-                Token-saving check ·{" "}
+                {saving.label} ·{" "}
                 {saving.measuring ? `measuring, pass ${saving.measuring.pass === "off" ? 1 : 2} of 2` : `${saving.passed} of ${saving.running ? saving.done : saving.pairs.length} pass`}
               </p>
             )}

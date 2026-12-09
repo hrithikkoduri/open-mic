@@ -78,6 +78,49 @@ export function roundSpend(round: RoundView): RoundSpend {
   };
 }
 
+export interface FixEffect {
+  before: RoundView;
+  after: RoundView;
+  /** Core tests that ran, and were costed, in both rounds. */
+  tests: number;
+  /** One conversation with the agent, averaged over those tests. */
+  usd: { before: number; after: number };
+  sent: { before: number; after: number };
+  cached: { before: number; after: number };
+  passed: { before: number; after: number };
+}
+
+/** What the token fixes changed: the last test round against the token round, on the tests both ran. */
+export function fixEffect(rounds: RoundView[]): FixEffect | undefined {
+  const after = rounds.findLast((r) => r.tokenSaving && !r.running);
+  const before = rounds.findLast((r) => !r.tokenSaving && !r.running);
+  if (!after || !before) return undefined;
+  const key = (p: PairView) => `${p.pair.task_id}\u0000${p.pair.persona_id}`;
+  const was = new Map(before.pairs.filter((p) => p.pair.costs?.agent).map((p) => [key(p), p]));
+  const both = after.pairs.filter((p) => p.pair.costs?.agent && was.has(key(p))).map((p) => ({ before: was.get(key(p))!, after: p }));
+  if (!both.length) return undefined;
+  const side = (s: "before" | "after") => {
+    const total = both.reduce((sum, m) => add(sum, m[s].pair.costs!.agent), NONE);
+    return { usd: total.usd / both.length, sent: sent(total) / both.length, cached: cachedShare(total), passed: both.filter((m) => m[s].status === "passed").length };
+  };
+  const [b, a] = [side("before"), side("after")];
+  return {
+    before,
+    after,
+    tests: both.length,
+    usd: { before: b.usd, after: a.usd },
+    sent: { before: b.sent, after: a.sent },
+    cached: { before: b.cached, after: a.cached },
+    passed: { before: b.passed, after: a.passed },
+  };
+}
+
+/** "−23%" or "+4%": how the second number compares with the first. */
+export const changeOf = (before: number, after: number) => {
+  const pct = before ? Math.round(((after - before) / before) * 100) : 0;
+  return `${pct > 0 ? "+" : pct < 0 ? "−" : ""}${Math.abs(pct)}%`;
+};
+
 /** 950 → "950", 12 430 → "12.4k", 1 250 000 → "1.25M". */
 export function tokens(n: number): string {
   if (n < 1000) return String(Math.round(n));

@@ -41,7 +41,7 @@ export function Tiles(props: { rounds: RoundView[]; round?: RoundView; selected?
           <div className="seg" role="tablist" aria-label="Round">
             {props.rounds.map((r) => (
               <button key={r.n} type="button" role="tab" aria-selected={r.n === round?.n} onClick={() => props.onRound(r.n)}>
-                {r.tokenSaving ? "Token saving" : `Round ${r.n}`}
+                {r.tokenSaving ? r.label : `Round ${r.n}`}
               </button>
             ))}
           </div>
