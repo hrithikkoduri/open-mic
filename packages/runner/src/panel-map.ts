@@ -1,20 +1,28 @@
 // The map (SPEC §5.10): one labelled picture of where everything runs and how a run flows. Your laptop, then Runta's
 // two computers (the playground computer Claude Code moves to, and the locked-down computer the agent runs on), then
-// GitHub. The boxes and the flow are red; the box Claude Code is in now has heavier lines and a dot. Pure: a width and where Claude Code is in, lines out.
+// GitHub. Titles and the flow are red, borders off-white; the box Claude Code is in now has heavier lines and a dot. Pure: a width and where Claude Code is in, lines out.
 import { bold, tone, wrapPlain as wrap } from "./style.ts";
 
 type Paint = (s: string) => string;
 const visible = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "").length;
 const pad = (s: string, n: number) => s + " ".repeat(Math.max(0, n - visible(s)));
 
-const SINGLE = { tl: "┌", tr: "┐", bl: "└", br: "┘", h: "─", v: "│" };
-const DOUBLE = { tl: "╔", tr: "╗", bl: "╚", br: "╝", h: "═", v: "║" };
+const SINGLE = { tl: "┌", tr: "┐", bl: "└", br: "┘", h: "─", v: "│", out: "┬", into: "┴" };
+const DOUBLE = { tl: "╔", tr: "╗", bl: "╚", br: "╝", h: "═", v: "║", out: "╤", into: "╧" };
 
-/** A box `width` columns wide with its title in the top edge. Body lines are already coloured; they are padded to fit. */
-function box(title: string, body: string[], width: number, paint: Paint, lines = SINGLE): string[] {
+/**
+ * A box `width` columns wide with its title, in red, in the top edge. Body lines are already coloured; they are padded
+ * to fit. An arrow that leaves through the bottom edge (`out`) or comes in through the top edge (`into`) cuts the
+ * border at that column, in the arrows' red.
+ */
+function box(title: string, body: string[], width: number, paint: Paint, lines = SINGLE, cuts: { out?: number; into?: number } = {}): string[] {
   const label = ` ${title} `;
-  const top = paint(lines.tl + lines.h) + bold(paint(label)) + paint(lines.h.repeat(Math.max(0, width - 3 - label.length)) + lines.tr);
-  return [top, ...body.map((l) => `${paint(lines.v)} ${pad(l, width - 4)} ${paint(lines.v)}`), paint(lines.bl + lines.h.repeat(width - 2) + lines.br)];
+  const edge = (text: string, at: number | undefined, mark: string) =>
+    at === undefined || text[at] !== lines.h ? paint(text) : paint(text.slice(0, at)) + tone.yours(mark) + paint(text.slice(at + 1));
+  const rest = lines.h.repeat(Math.max(0, width - 3 - label.length)) + lines.tr;
+  const offset = 2 + label.length; // where `rest` starts
+  const top = paint(lines.tl + lines.h) + tone.yours(bold(label)) + edge(rest, cuts.into === undefined ? undefined : cuts.into - offset, lines.into);
+  return [top, ...body.map((l) => `${paint(lines.v)} ${pad(l, width - 4)} ${paint(lines.v)}`), edge(lines.bl + lines.h.repeat(width - 2) + lines.br, cuts.out, lines.out)];
 }
 
 /** A row of text: its first line starts with `lead` (a number, a dot), later lines are indented under it. */
@@ -24,8 +32,10 @@ function row(lead: string, text: string, width: number): string[] {
 }
 
 /** An arrow between two boxes, with its step number and what it carries. */
-// The flow is drawn in the live light's red: the arrows between the boxes and the numbers of the steps.
-const arrow = (n: number, label: string): string[] => [" ".repeat(8) + tone.yours("│"), " ".repeat(8) + tone.yours("▼") + " " + tone.yours(bold(String(n))) + " " + tone.muted(label)];
+// The flow is drawn in the live light's red: the arrows between the boxes, where they cut a border, and the numbers
+// of the steps. An arrow leaves its box through the bottom edge, at this column.
+const ARROW_AT = 8;
+const arrow = (n: number, label: string): string[] => [" ".repeat(ARROW_AT) + tone.yours("▼") + " " + tone.yours(bold(String(n))) + " " + tone.muted(label)];
 
 export type Where = "your laptop" | "the playground computer";
 
@@ -38,9 +48,9 @@ export function flowMap(width: number, where: Where, target = 0.9): string[] {
   const here = (on: boolean) => (on ? tone.yours("● ") : tone.line("○ "));
   const step = (n: number) => tone.yours(bold(`${n} `));
   const plain = "  ";
-  // Every box is drawn in the live light's red; the one Claude Code is in has heavier lines and the dot.
-  const red: Paint = tone.yours;
-  const lit = (on: boolean): Paint => (on ? (s) => tone.yours(bold(s)) : red);
+  // Borders are off-white (the terminal's own text colour); the box Claude Code is in has heavier lines and the dot.
+  const quiet: Paint = (s) => s;
+  const lit = (on: boolean): Paint => (on ? tone.brand : quiet);
   const onLaptop = where === "your laptop";
 
   const laptop = box(
@@ -53,10 +63,16 @@ export function flowMap(width: number, where: Where, target = 0.9): string[] {
     ],
     W,
     lit(onLaptop),
+    SINGLE,
+    { out: ARROW_AT },
   );
 
   const R = W - 4; // boxes inside the Runta frame
   const rin = R - 4;
+  // Between the two computers: a test goes down, what was said comes back up. Each arrow cuts the edge it leaves by.
+  const [down, up] = R >= 70 ? ["each test: one conversation", "every message, for the judge"] : ["a test conversation", "what was said"];
+  const DOWN_AT = 6;
+  const upAt = R - 4 - (2 + up.length);
   const playground = box(
     "PLAYGROUND COMPUTER",
     [
@@ -66,6 +82,8 @@ export function flowMap(width: number, where: Where, target = 0.9): string[] {
     ],
     R,
     lit(!onLaptop),
+    SINGLE,
+    { out: DOWN_AT },
   );
   const agent = box(
     "AGENT COMPUTER · locked down",
@@ -75,15 +93,14 @@ export function flowMap(width: number, where: Where, target = 0.9): string[] {
       ...row(plain, "It reaches only its LLM. Runta adds your key on the way out, so the key is never on this computer", rin),
     ],
     R,
-    red,
+    quiet,
+    SINGLE,
+    { into: upAt },
   );
-  // Between the two computers: a test goes down, what was said comes back up. The up arrow keeps its column on both rows.
-  const [down, up] = R >= 70 ? ["each test: one conversation", "every message, for the judge"] : ["a test conversation", "what was said"];
-  const upAt = R - 4 - (2 + up.length);
-  const between = [pad(" ".repeat(6) + tone.yours("│") + " " + tone.muted(down), upAt) + tone.yours("▲") + " " + tone.muted(up), pad(" ".repeat(6) + tone.yours("▼"), upAt) + tone.yours("│")];
-  const runta = box("RUNTA", [...playground, ...between, ...agent], W, tone.brand, DOUBLE);
+  const between = [pad(" ".repeat(DOWN_AT) + tone.yours("▼") + " " + tone.muted(down), upAt) + tone.yours("▲") + " " + tone.muted(up)];
+  const runta = box("RUNTA", [...playground, ...between, ...agent], W, quiet, DOUBLE, { out: ARROW_AT });
 
-  const github = box("GITHUB", row(plain, "A pull request from your account: the fixes, and a report of every round", inner), W, red);
+  const github = box("GITHUB", row(plain, "A pull request from your account: the fixes, and a report of every round", inner), W, quiet);
 
   const round = `every task is one conversation → the judge grades it → Claude Code fixes what failed → commits → the next round, until ${Math.round(target * 100)}% pass or the budget ends`;
   return [
