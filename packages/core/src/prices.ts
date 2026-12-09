@@ -78,9 +78,9 @@ export function priceTable(overrides: Record<string, unknown> = {}): PriceTable 
   return table;
 }
 
-/** Providers report dated ids ("gpt-5-mini-2025-08-07"); prices are listed under the bare id. */
+/** Providers report dated ids ("gpt-5-mini-2025-08-07", "claude-haiku-4-5-20251001"); prices are listed under the bare id. */
 export function findPrice(table: PriceTable, model: string): ModelPrice {
-  const price = table[model] ?? table[model.replace(/-\d{4}-\d{2}-\d{2}$/, "")];
+  const price = table[model] ?? table[model.replace(/-(\d{4}-\d{2}-\d{2}|\d{8})$/, "")];
   if (!price) throw new Error(`no price for model "${model}"; add it to the plan's price overrides`);
   return price;
 }

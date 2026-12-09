@@ -28,6 +28,11 @@ describe("costUsd", () => {
     expect(costUsd(PRICES, usage("gpt-5.5", { input: 272_000 }))).toBeCloseTo((272_000 * 5) / 1e6, 12);
   });
 
+  it("prices a dated model id as the model it is, in OpenAI's form and Anthropic's", () => {
+    expect(costUsd(PRICES, usage("claude-haiku-4-5-20251001", { input: 1_000_000 }))).toBeCloseTo(1, 12);
+    expect(costUsd(PRICES, usage("gpt-5-mini-2025-08-07", { input: 1_000_000 }))).toBeCloseTo(0.25, 12);
+  });
+
   it("refuses an unknown model instead of pricing it at $0", () => {
     expect(() => costUsd(PRICES, usage("some-new-model", { input: 10 }))).toThrow(/no price for model/);
   });
