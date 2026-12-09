@@ -1,69 +1,45 @@
-// Who is on screen. A simulated user is a person with a name and a manner, so each gets a face whose expression is
-// the behaviour they play. The user's agent and the marks sit beside them in the same style.
+// Who is on screen. A simulated user is a person with a name and a manner, so each gets a drawn portrait: the name
+// picks the person (the same face every time they appear), the behaviour they play picks the expression. Portraits
+// are Open Peeps (Pablo Stanley, CC0) through DiceBear, drawn in the page with no network. The user's agent is a robot
+// by the same illustrator.
+import { createAvatar } from "@dicebear/core";
+import * as bottts from "@dicebear/bottts";
+import * as openPeeps from "@dicebear/open-peeps";
 import type { Mood, Person } from "./view.ts";
 
-const FEATURES: Record<Mood, React.ReactNode> = {
-  calm: (
-    <>
-      <circle cx="11.5" cy="14" r="1.5" fill="currentColor" stroke="none" />
-      <circle cx="20.5" cy="14" r="1.5" fill="currentColor" stroke="none" />
-      <path d="M11.5 19.6 Q16 23 20.5 19.6" />
-    </>
-  ),
-  curt: (
-    <>
-      <path d="M8.6 9.9 13.4 11.7M23.4 9.9 18.6 11.7" />
-      <path d="M9.9 14.6h3.4M18.7 14.6h3.4" />
-      <path d="M12.2 21h7.6" />
-    </>
-  ),
-  anxious: (
-    <>
-      <path d="M8.8 11.2 13 9.4M23.2 11.2 19 9.4" />
-      <circle cx="11.5" cy="15" r="2" />
-      <circle cx="20.5" cy="15" r="2" />
-      <path d="M11.6 21.6q1.5-1.7 3 0t3 0 2.8 0" />
-      <path d="M25.6 5.6c1 1.4 1.4 2.1 1.4 2.8a1.4 1.4 0 0 1-2.8 0c0-.7.4-1.4 1.4-2.8z" fill="currentColor" stroke="none" opacity=".7" />
-    </>
-  ),
-  pushy: (
-    <>
-      <path d="M8.8 11h4.6M18.6 9.8Q21 7.6 23.4 9.4" />
-      <circle cx="11.5" cy="14.4" r="1.5" fill="currentColor" stroke="none" />
-      <circle cx="20.5" cy="14" r="1.5" fill="currentColor" stroke="none" />
-      <path d="M11.8 20.4Q17 22.8 21 18.8" />
-    </>
-  ),
-  plain: (
-    <>
-      <circle cx="11.5" cy="14" r="1.5" fill="currentColor" stroke="none" />
-      <circle cx="20.5" cy="14" r="1.5" fill="currentColor" stroke="none" />
-      <path d="M12.4 20.6h7.2" />
-    </>
-  ),
-};
+type Expression = NonNullable<NonNullable<Parameters<typeof createAvatar<openPeeps.Options>>[1]>["face"]>[number];
+const EXPRESSION: Record<Mood, Expression> = { calm: "smile", curt: "serious", anxious: "concernedFear", pushy: "driven", plain: "calm" };
+const TILE = "e4e4e4";
+const portraits = new Map<string, string>();
 
-export function Face({ person, size = 28 }: { person: Pick<Person, "mood" | "name">; size?: number }) {
-  return (
-    <svg className="face" width={size} height={size} viewBox="0 0 32 32" role="img" aria-label={person.name} style={{ color: "#d6d6d6" }}>
-      <rect x="1" y="1" width="30" height="30" rx="9" fill="#232323" stroke="#3d3d3d" />
-      <g fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-        {FEATURES[person.mood]}
-      </g>
-    </svg>
-  );
+function portrait(name: string, mood: Mood): string {
+  const key = `${name}|${mood}`;
+  if (!portraits.has(key)) portraits.set(key, createAvatar(openPeeps, { seed: name, face: [EXPRESSION[mood]], maskProbability: 0, backgroundColor: [TILE] }).toDataUri());
+  return portraits.get(key)!;
 }
 
-/** The user's agent: square eyes and a straight mouth, so it never reads as one of the people. */
-export function AgentFace({ size = 28 }: { size?: number }) {
-  return (
-    <svg className="face" width={size} height={size} viewBox="0 0 32 32" role="img" aria-label="Your agent">
-      <rect x="1" y="1" width="30" height="30" rx="9" fill="none" stroke="#4a4a4a" />
-      <rect x="9.6" y="11.4" width="4" height="4" rx="1" fill="#d6d6d6" />
-      <rect x="18.4" y="11.4" width="4" height="4" rx="1" fill="#d6d6d6" />
-      <path d="M11.6 20.6h8.8" stroke="#d6d6d6" strokeWidth="1.7" strokeLinecap="round" />
-    </svg>
-  );
+export function Face({ person, size = 30 }: { person: Pick<Person, "mood" | "name">; size?: number }) {
+  return <img className="face" width={size} height={size} src={portrait(person.name, person.mood)} alt={person.name} />;
+}
+
+/** The user's agent: one robot (Bottts, Pablo Stanley), the same every time, so it never reads as one of the people. */
+const ROBOT = createAvatar(bottts, {
+  seed: "agent",
+  baseColor: ["1e88e5"],
+  face: ["square01"],
+  eyes: ["eva"],
+  mouth: ["smile02"],
+  top: ["antenna"],
+  sides: ["square"],
+  textureProbability: 0,
+  mouthProbability: 100,
+  sidesProbability: 100,
+  topProbability: 100,
+  backgroundColor: [TILE],
+}).toDataUri();
+
+export function AgentFace({ size = 30 }: { size?: number }) {
+  return <img className="face" width={size} height={size} src={ROBOT} alt="Your agent" />;
 }
 
 /** Agent Playground's mark: a rhombus, violet and amber. */

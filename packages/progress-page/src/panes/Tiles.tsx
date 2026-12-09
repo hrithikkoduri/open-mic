@@ -44,18 +44,16 @@ export function Tiles(props: { rounds: RoundView[]; round?: RoundView; selected?
           {round.pairs.map((p) => (
             <button key={p.key} type="button" className="tile" data-status={p.status} data-selected={p.key === props.selected || undefined} onClick={() => props.onPick(p)}>
               <span className="tile-top">
-                <Face person={p.person} size={24} />
-                <span className="tile-who">
-                  <b>{p.person.name}</b>
-                  <span>{p.person.behaviour}</span>
-                </span>
+                <Face person={p.person} size={30} />
+                <b>{p.person.name}</b>
               </span>
+              <span className="tile-how">{p.person.behaviour}</span>
               <span className="tile-task">{p.title}</span>
               <span className="tile-foot">
                 {p.status === "passed" ? <Check /> : p.status === "failed" ? <Cross /> : p.status === "live" || p.status === "judging" ? <Dots /> : null}
                 <span>{foot(p)}</span>
+                {p.pair.kind === "fresh" && <i className="tile-new">new</i>}
               </span>
-              {p.pair.kind === "fresh" && <span className="tile-new">new</span>}
             </button>
           ))}
         </div>

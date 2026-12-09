@@ -5,15 +5,39 @@ import type { WatchRun } from "@agent-playground/core";
 import { AgentFace, Check, Cross, Face } from "../face.tsx";
 import { inline, Markdown } from "../md.tsx";
 import { useStick } from "../use-stick.ts";
-import { ms, reveal, type Model, type PairView } from "../view.ts";
+import { clock, ms, reveal, type Model, type PairView } from "../view.ts";
 import { Dots, Pane } from "./Pane.tsx";
 import { BLAME, ending, thread, type Item } from "./thread.ts";
 
 const STATUS: Record<PairView["status"], string> = { queued: "Waiting", live: "Live", judging: "Being judged", passed: "Passed", failed: "Failed" };
 
+type Said<K extends "user" | "agent"> = Extract<Item, { kind: K }>;
+type StepItem = Exclude<Item, { kind: "user" | "agent" }>;
+type Turn = { side: "user"; at: string; said: Said<"user"> } | { side: "agent"; at?: string; speaker: string; steps: StepItem[]; said?: Said<"agent"> };
+
+/** The conversation as turns: each thing a person said, and each agent reply with the steps it took to get there. */
+function turnsOf(items: Item[]): Turn[] {
+  const out: Turn[] = [];
+  let steps: StepItem[] = [];
+  let speaker = "Your agent";
+  for (const item of items) {
+    if (item.kind === "user") out.push({ side: "user", at: item.at, said: item });
+    else if (item.kind === "agent") {
+      out.push({ side: "agent", at: item.at, speaker: item.speaker, steps, said: item });
+      speaker = item.speaker;
+      steps = [];
+    } else {
+      if (item.kind === "handoff") speaker = item.to;
+      steps.push(item);
+    }
+  }
+  if (steps.length) out.push({ side: "agent", speaker, steps }); // still working: its steps so far
+  return out;
+}
+
 const brief = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
-const Step = memo(function Step({ item }: { item: Exclude<Item, { kind: "user" | "agent" }> }) {
+const Step = memo(function Step({ item }: { item: StepItem }) {
   if (item.kind === "handoff")
     return (
       <div className="step">
@@ -95,7 +119,7 @@ function Empty({ run, model }: { run: WatchRun; model: Model }) {
     <div className="chat-empty">
       <div className="cast">
         {cast.map((p, i) => (
-          <Face key={i} person={p} size={40} />
+          <Face key={i} person={p} size={52} />
         ))}
       </div>
       <b>{run.personas.length} simulated users are getting ready</b>
@@ -110,7 +134,7 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
   const stick = useStick<HTMLDivElement>(`${view?.key}:${items.length}:${view?.status}:${lastSaid && "text" in lastSaid ? reveal(lastSaid.text, ms(lastSaid.at), now).length : 0}`);
   if (!view)
     return (
-      <Pane area="chat" icon={<AgentFace size={20} />} title="Test conversations">
+      <Pane area="chat" icon={<AgentFace size={24} />} title="Test conversations">
         <Empty run={model.run} model={model} />
       </Pane>
     );
@@ -119,11 +143,15 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
   const task = model.run.tasks.find((t) => t.id === pair.task_id);
   const goals = model.run.goals.filter((g) => task?.goal_ids.includes(g.id));
   const typing = view.status === "live" ? (lastSaid?.kind === "user" ? "agent" : "user") : undefined;
+  // The agent's steps since its last line already show it at work; only then is there no separate "working" row.
+  const last = items.at(-1);
+  const pendingSteps = Boolean(last && last.kind !== "user" && last.kind !== "agent");
+  const agentName = items.findLast((i) => i.kind === "agent")?.speaker ?? "Your agent";
 
   return (
     <Pane
       area="chat"
-      icon={<Face person={person} size={20} />}
+      icon={<Face person={person} size={24} />}
       title={
         <>
           {person.name}
@@ -160,40 +188,74 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
         )}
       </div>
       <div className="thread" ref={stick.ref} onScroll={stick.onScroll}>
-        {items.map((item, i) =>
-          item.kind === "user" ? (
-            <div key={i} className="msg" data-side="user">
-              <Face person={person} size={26} />
-              <div className="bubble">{item === lastSaid && view.status === "live" ? reveal(item.text, ms(item.at), now, 10, 700) : item.text}</div>
-            </div>
-          ) : item.kind === "agent" ? (
-            <div key={i} className="msg" data-side="agent">
-              <div className="bubble">
-                <span className="speaker">{item.speaker}</span>
-                <Markdown text={item === lastSaid && view.status === "live" ? reveal(item.text, ms(item.at), now, 8, 900) : item.text} />
+        {turnsOf(items).map((turn, i) =>
+          turn.side === "user" ? (
+            <div key={i} className="turn" data-side="user">
+              <Face person={person} size={36} />
+              <div className="turn-body">
+                <div className="turn-head">
+                  <b>{person.name}</b>
+                  <time>{clock(ms(turn.at))}</time>
+                </div>
+                <div className="bubble">{turn.said === lastSaid && view.status === "live" ? reveal(turn.said.text, ms(turn.said.at), now, 10, 700) : turn.said.text}</div>
               </div>
-              <AgentFace size={26} />
             </div>
           ) : (
-            <Step key={i} item={item} />
+            <div key={i} className="turn" data-side="agent">
+              <div className="turn-body">
+                <div className="turn-head">
+                  {turn.at && <time>{clock(ms(turn.at))}</time>}
+                  <b>{turn.speaker}</b>
+                </div>
+                {turn.steps.length > 0 && (
+                  <div className="steps">
+                    {turn.steps.map((step, k) => (
+                      <Step key={k} item={step} />
+                    ))}
+                  </div>
+                )}
+                {turn.said ? (
+                  <div className="bubble">
+                    <Markdown text={turn.said === lastSaid && view.status === "live" ? reveal(turn.said.text, ms(turn.said.at), now, 8, 900) : turn.said.text} />
+                  </div>
+                ) : (
+                  view.status === "live" && (
+                    <div className="bubble typing">
+                      <Dots />
+                    </div>
+                  )
+                )}
+              </div>
+              <AgentFace size={36} />
+            </div>
           ),
         )}
         {typing === "user" && (
-          <div className="msg typing" data-side="user">
-            <Face person={person} size={26} />
-            <div className="bubble">
-              <Dots />
-              <span>{person.first} is typing</span>
+          <div className="turn" data-side="user">
+            <Face person={person} size={36} />
+            <div className="turn-body">
+              <div className="turn-head">
+                <b>{person.name}</b>
+                <time>typing</time>
+              </div>
+              <div className="bubble typing">
+                <Dots />
+              </div>
             </div>
           </div>
         )}
-        {typing === "agent" && (
-          <div className="msg typing" data-side="agent">
-            <div className="bubble">
-              <Dots />
-              <span>Your agent is working</span>
+        {typing === "agent" && !pendingSteps && (
+          <div className="turn" data-side="agent">
+            <div className="turn-body">
+              <div className="turn-head">
+                <time>working</time>
+                <b>{agentName}</b>
+              </div>
+              <div className="bubble typing">
+                <Dots />
+              </div>
             </div>
-            <AgentFace size={26} />
+            <AgentFace size={36} />
           </div>
         )}
         {view.status === "queued" && <div className="thread-note">{person.first} hasn't called yet.</div>}

@@ -321,78 +321,109 @@
   padding: 14px;
   overflow-y: auto;
 }
-.msg {
+.turn {
   display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  max-width: 88%;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 92%;
   animation: rise 0.2s ease-out;
 }
-.msg[data-side="agent"] {
+.turn[data-side="agent"] {
   align-self: flex-end;
+}
+.turn-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+}
+.turn[data-side="agent"] .turn-body {
+  align-items: flex-end;
+}
+.turn-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+}
+.turn-head b {
+  font-weight: 600;
+}
+.turn-head time {
+  font-size: 11px;
+  color: var(--text-3);
 }
 .face {
   flex: none;
+  border-radius: 28%;
+  background: #e4e4e4;
 }
 .bubble {
   min-width: 0;
-  padding: 7px 12px;
-  border: 1px solid var(--line-2);
-  border-radius: 12px;
+  padding: 8px 13px;
+  border-radius: 14px;
   font-size: 13.5px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
-.msg[data-side="user"] .bubble {
-  border-color: transparent;
-  border-bottom-left-radius: 3px;
+.turn[data-side="user"] .bubble {
+  border-top-left-radius: 4px;
   background: var(--raise-2);
 }
-.msg[data-side="agent"] .bubble {
-  border-bottom-right-radius: 3px;
+/* The agent's side takes the robot's blue, very quietly, so the two sides read apart at a glance. */
+.turn[data-side="agent"] .bubble {
+  border: 1px solid #22344a;
+  border-top-right-radius: 4px;
+  background: #131c27;
 }
-.speaker {
-  display: block;
-  margin-bottom: 1px;
-  font-size: 11px;
-  color: var(--text-3);
+.bubble.typing {
+  padding: 11px 14px;
+  color: var(--text-2);
 }
-.typing .bubble {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border-color: transparent;
-  background: none;
-  padding-left: 2px;
-  padding-right: 2px;
+.bubble.typing .dots i {
+  width: 6px;
+  height: 6px;
+}
+.steps {
+  display: grid;
+  gap: 5px;
+  max-width: 100%;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
   font-size: 12px;
-  color: var(--text-3);
+  color: var(--text-2);
 }
 .step {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 1px 9px;
-  margin: 0 34px;
-  padding-left: 10px;
-  border-left: 1px solid var(--line-2);
-  font: 11.5px/1.6 var(--mono);
-  color: var(--text-2);
+  gap: 1px 8px;
+  min-width: 0;
 }
 .step-k {
   color: var(--text-3);
 }
 .step b {
-  font-weight: 400;
+  font-weight: 500;
   color: var(--text);
 }
 .step code {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--raise-2);
+  font-size: 11.5px;
   color: var(--text);
+}
+.kv {
+  overflow-wrap: anywhere;
 }
 .step-out {
   display: -webkit-box;
   flex-basis: 100%;
   overflow: hidden;
+  font-size: 11.5px;
   color: var(--text-3);
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
@@ -535,7 +566,7 @@
   display: flex;
   flex-direction: column;
   gap: 7px;
-  height: 108px;
+  height: 128px;
   min-width: 0;
   padding: 10px 11px 9px;
   border: 1px solid var(--line);
@@ -564,25 +595,21 @@
   gap: 7px;
   min-width: 0;
 }
-.tile-who {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 1.25;
-}
-.tile-who b,
-.tile-who span,
+.tile-top b,
+.tile-how,
 .tile-foot span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.tile-who b {
+.tile-top b {
+  flex: 1;
+  min-width: 0;
   font-size: 12.5px;
   font-weight: 600;
 }
-.tile-who span {
+.tile-how {
+  margin-top: -2px;
   font-size: 11px;
   color: var(--text-3);
 }
@@ -620,16 +647,16 @@
   color: var(--fail);
 }
 .tile-new {
-  position: absolute;
-  top: 10px;
-  right: 11px;
+  flex: none;
+  margin-left: auto;
   font-size: 10.5px;
+  font-style: normal;
   color: var(--text-3);
 }
 .tiles-empty {
   display: grid;
   place-items: center;
-  height: 108px;
+  height: 128px;
   border: 1px solid var(--line);
   border-radius: var(--r);
   color: var(--text-3);
@@ -655,8 +682,5 @@
   }
   .tiles-bar {
     flex-wrap: wrap;
-  }
-  .step {
-    margin: 0 8px;
   }
 }
