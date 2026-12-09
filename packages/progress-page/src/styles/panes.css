@@ -680,6 +680,10 @@
 .test-problem {
   color: var(--text-2);
 }
+/* A verdict that goes against how the user left: one muted line saying why. */
+.verdict-mood {
+  color: var(--text-3);
+}
 /* A test paired with a user other than its own this round. */
 .tile-tag {
   margin-right: 6px;

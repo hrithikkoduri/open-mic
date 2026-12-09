@@ -10,7 +10,7 @@ import { brief, ServiceList, Services, Tool } from "./Calls.tsx";
 import { Dots, Pane } from "./Pane.tsx";
 import { usePlayhead } from "./playhead.ts";
 import { SaidText, Typed } from "./Said.tsx";
-import { BLAME, ending, thread, type Item } from "./thread.ts";
+import { againstTheMood, BLAME, ending, thread, type Item } from "./thread.ts";
 
 const STATUS: Record<PairView["status"], string> = { queued: "Waiting", live: "Live", judging: "Being judged", passed: "Passed", failed: "Failed", broken: "Couldn't run" };
 
@@ -71,6 +71,7 @@ function Verdict({ view }: { view: PairView }) {
   const [open, setOpen] = useState(false);
   const { pair } = view;
   const passed = view.status === "passed";
+  const mood = againstTheMood(passed, pair.end_reason, view.person.first);
   return (
     <div className="verdict" data-pass={passed}>
       <div className="verdict-head">
@@ -80,6 +81,7 @@ function Verdict({ view }: { view: PairView }) {
         <span className="by">the judge</span>
       </div>
       {pair.reason && <p>{inline(pair.reason)}</p>}
+      {mood && <p className="verdict-mood">{mood}</p>}
       {pair.test_problem && <p className="test-problem">The test itself: {inline(pair.test_problem)}</p>}
       {pair.checks?.length ? (
         <ul className="checks">
@@ -114,11 +116,13 @@ function Verdict({ view }: { view: PairView }) {
 
 /** Why a test could not run, in plain words; the error itself is one click away. */
 const whyBroke = (error: string) =>
-  /\b(408|429|500|502|503|504|529)\b|overloaded|rate.?limit/i.test(error)
-    ? "The LLM provider was overloaded or turning calls away when the simulated user or the judge needed it."
-    : /timed? ?out/i.test(error)
-      ? "Something on our side took too long to answer."
-      : "Something on our side broke before the test could finish.";
+  /credit|quota|billing|\b402\b/i.test(error)
+    ? "The LLM account that pays for the simulated users and the judge has no credit left. Add credit there, then run the round again."
+    : /\b(408|429|500|502|503|504|529)\b|overloaded|rate.?limit/i.test(error)
+      ? "The LLM provider was overloaded or turning calls away when the simulated user or the judge needed it."
+      : /timed? ?out/i.test(error)
+        ? "Something on our side took too long to answer."
+        : "Something on our side broke before the test could finish.";
 
 function Broke({ view }: { view: PairView }) {
   const [open, setOpen] = useState(false);

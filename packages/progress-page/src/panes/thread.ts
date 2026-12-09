@@ -62,4 +62,11 @@ export function ending(reason: string | undefined, first: string): string {
   return reason ? words(reason) : "The conversation ended";
 }
 
+/** A verdict that goes against how the user left needs a word: the judge grades the rules, never the user's mood. */
+export function againstTheMood(passed: boolean, endReason: string | undefined, first: string): string | undefined {
+  if (passed && endReason === "user_gave_up") return `${first} left unsatisfied and it still passed: a test is graded on its rules, not on whether the user was pleased.`;
+  if (!passed && endReason === "user_satisfied") return `${first} left satisfied and it still failed: a test is graded on its rules, and a user can be happy with a wrong answer.`;
+  return undefined;
+}
+
 export const BLAME: Record<string, string> = { agent: "Your agent's fault", plan: "A gap in the plan", simulator: "The simulated user's mistake", infra: "A setup problem, not your agent" };

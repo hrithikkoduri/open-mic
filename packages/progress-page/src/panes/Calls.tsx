@@ -50,7 +50,7 @@ const ANSWERED: Record<string, string> = { pinned: "pinned reply", recorded: "re
 /** How the answer was made, in a sentence, for the opened call. */
 const HOW: Record<string, string> = {
   pinned: "The plan pins this reply, word for word",
-  recorded: "A reply recorded from the real service",
+  recorded: "Written by the simulated service the first time this was asked, and replayed since, so every round gets the same answer",
   llm: "Written for this call, from the facts the task sets",
   no_brief: "The plan has no brief for this service",
   broken: "Our simulated service broke here; this is not your agent's doing",

@@ -702,3 +702,11 @@ says to undo the token commit.
 **Why:** the user will have logged off, which is the point of running on Runta, so nothing may wait for a yes; and
 "don't give it hard rules, let Claude navigate and find the most optimized solution". This replaces the fix texts and
 the safe/not-safe split of decision 84.
+
+### 86. A verdict that goes against how the user left says why, on the spot
+When a test passes though the simulated user left unsatisfied (or fails though they left satisfied), the verdict adds
+one muted line: a test is graded on its rules, not on whether the user was pleased. A reply the simulated service
+replays is labelled as written the first time it was asked and replayed since, never as "recorded from the real
+service". A test that couldn't run because the LLM account has no credit left says exactly that.
+**Why:** on the first full Dexter run the user read "Dev left unsatisfied" above "Passed" as a mistake, and a replayed
+429 that the task itself sets as a mislabelled real reply. Both were the test working; the page didn't say so.
