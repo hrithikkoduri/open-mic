@@ -11,7 +11,20 @@ import { basename, join, resolve } from "node:path";
 import { playgroundBranch, type PlaygroundRef } from "@agent-playground/core";
 import { installNodeCommand } from "./agent-computer.ts";
 import { CLAUDE_LAUNCH, claudeLaunchScript, currentConversation, projectsDirName, tmuxConf } from "./carry-conversation.ts";
-import { baseBranch, bindGithubRepo, GITHUB_FILE, githubBranches, githubConnectLink, githubRepoOf, runtaGithubRepo, type PlaygroundGithub } from "./github.ts";
+import {
+  baseBranch,
+  gitStubCredentials,
+  GITHUB_BASIC_SECRET,
+  GITHUB_FILE,
+  GITHUB_STUB,
+  GITHUB_TOKEN_SECRET,
+  githubBasic,
+  githubRepoOf,
+  githubSecretRules,
+  laptopGithubBranches,
+  laptopGithubToken,
+  type PlaygroundGithub,
+} from "./github.ts";
 import { loadRuntaToken } from "./credentials.ts";
 import { agentComputerName, computerName, createAgentComputer, endpointsFor, keyStatus, PINNED_FILE, readAgentConfig, type Account } from "./playground.ts";
 import { newProgressToken, PROGRESS_FILE, PROGRESS_PORT, progressUrl } from "./progress-link.ts";
@@ -33,7 +46,7 @@ export interface PlaygroundSetup {
   /** The progress page link (it holds the secret token). */
   progress_page: string;
   /** Where the PR goes, or why there won't be one yet. */
-  github: { repo: string; base_branch: string } | { needs_connecting: string; link: string } | { none: string };
+  github: { repo: string; base_branch: string } | { none: string };
   /** The laptop conversation Claude Code resumes there, when one was found and copied this time. */
   conversation_carried?: string;
   steps: Array<{ step: string; seconds: number }>;
@@ -103,7 +116,7 @@ export const SETUP_WHY: Record<string, string> = {
   "find or create the playground computer": "where Claude Code works from now on, so it keeps going when your laptop sleeps",
   "keep it awake, network open": "so it never sleeps mid-run, and can install what it needs",
   "create your agent's computer": "a separate, locked-down computer, so your agent is tested apart from what fixes it",
-  "give it the Runta token for its agent computer only": "it can reach your agent's computer and nothing else in your account",
+  "give it the Runta token for its agent computer only, and your GitHub login for the PR": "Runta adds them on the way out, so neither key sits on that computer",
   "install Node": "the test harness and our tools run on it",
   "install Claude Code": "the same Claude Code, carrying this conversation on",
   "install tmux": "keeps Claude Code running when you disconnect",
@@ -111,7 +124,7 @@ export const SETUP_WHY: Record<string, string> = {
   "copy the agent's repo with its git history": "fixes are made on a branch of your repo, ready for the pull request",
   "git identity and the playground's branch": "commits come from you, on agent-playground/<playground>",
   "check the token reaches the agent computer and nothing else": "proves the limit holds before anything runs",
-  "connect the GitHub repo for the PR": "so the fixes can come back to you as a pull request",
+  "let git and gh use your GitHub login": "Claude Code opens the pull request as you, with plain git and gh",
   "start the progress page": "a private page where you can watch every test conversation",
   "carry this conversation over, ready Claude Code in tmux": "so Claude Code there knows everything you agreed here",
 };
@@ -119,7 +132,7 @@ export const SETUP_WHY: Record<string, string> = {
 export async function setupPlaygroundComputer(
   acct: Account,
   pg: PlaygroundRef,
-  { distDir, skillsDir, log, withoutPr }: { distDir: string; skillsDir: string; log?: (s: string) => void; withoutPr?: boolean },
+  { distDir, skillsDir, log }: { distDir: string; skillsDir: string; log?: (s: string) => void },
 ): Promise<PlaygroundSetup> {
   const steps: PlaygroundSetup["steps"] = [];
   const step = async <T>(label: string, run: () => Promise<T>): Promise<T> => {
@@ -158,14 +171,20 @@ export async function setupPlaygroundComputer(
     const secret_ids = Object.fromEntries(Object.entries(keys).filter((e): e is [string, string] => Boolean(e[1])));
     return { name: agentComputerName(pg), id: found.id, secret_ids };
   });
-  await step("give it the Runta token for its agent computer only", async () => {
+  // The pull request at the end goes from the user's own GitHub account: the laptop's gh login, kept in Runta.
+  const repo = githubRepoOf(repoDir);
+  const ghToken = repo ? laptopGithubToken() : undefined;
+  await step("give it the Runta token for its agent computer only, and your GitHub login for the PR", async () => {
     const secret = await acct.runta.secrets.set(RUNTA_TOKEN_SECRET, loadRuntaToken());
+    const github =
+      repo && ghToken ? githubSecretRules(repo, (await acct.runta.secrets.set(GITHUB_TOKEN_SECRET, ghToken)).id, (await acct.runta.secrets.set(GITHUB_BASIC_SECRET, githubBasic(ghToken))).id) : [];
     await acct.rest.patchRuntime(rt.id, {
       secret_configuration: [
         {
           secret_id: secret.id,
           egress_rules: [{ host_pattern: "api.runta.com", path_pattern: `/v2/runtimes/${agent.id}*`, action: "header", name: "Authorization", value_template: "Bearer ${secret}" }],
         },
+        ...github,
       ],
     });
   });
@@ -228,22 +247,16 @@ export async function setupPlaygroundComputer(
     // Rule changes take a few seconds to apply (FRICTION #3).
     await waitUntil(rt, `test "${code(`/v2/runtimes/${agent.id}`)}" = 200 && test "${code("/v2/runtimes")}" = 401`, 30);
   });
-  const github = await step("connect the GitHub repo for the PR", async (): Promise<PlaygroundSetup["github"]> => {
-    const repo = githubRepoOf(repoDir);
+  const github = await step("let git and gh use your GitHub login", async (): Promise<PlaygroundSetup["github"]> => {
     if (!repo) return { none: "the repo has no GitHub remote: the rounds run, but there is no PR at the end" };
-    if (withoutPr) return { none: "the user chose to go without a pull request: the fixes stay on the playground's branch on the playground computer" };
-    const runtaRepo = await runtaGithubRepo(acct, repo);
-    if (!runtaRepo)
-      return {
-        needs_connecting: `${repo.owner}/${repo.name} isn't connected to Runta: the user opens the link in their own browser, picks this repo, then setup_playground_computer runs again`,
-        link: await githubConnectLink(acct, repo),
-      };
-    await bindGithubRepo(acct, rt.id, runtaRepo);
+    if (!ghToken) return { none: "gh isn't signed in on the laptop, so there is no PR at the end: the user runs `gh auth login` there, then setup_playground_computer again" };
+    const onGithub = laptopGithubBranches(repoDir);
     const laptopBranch = execFileSync("git", ["branch", "--show-current"], { cwd: repoDir, encoding: "utf8" }).trim() || undefined;
-    const pinned: PlaygroundGithub = { owner: runtaRepo.owner, name: runtaRepo.name, base_branch: baseBranch(laptopBranch, await githubBranches(acct, runtaRepo), runtaRepo.default_branch) };
+    const pinned: PlaygroundGithub = { owner: repo.owner, name: repo.name, base_branch: baseBranch(laptopBranch, onGithub.branches, onGithub.default_branch) };
     await putFile(rt, GITHUB_FILE, JSON.stringify(pinned) + "\n");
     const url = `https://github.com/${pinned.owner}/${pinned.name}.git`;
     await mustSh(rt, `git -C ${repoPath} remote set-url origin ${url} 2>/dev/null || git -C ${repoPath} remote add origin ${url}`);
+    await mustSh(rt, `${gitStubCredentials} && echo 'export GH_TOKEN=${GITHUB_STUB}' > /etc/profile.d/agent-playground-gh.sh`);
     return { repo: `${pinned.owner}/${pinned.name}`, base_branch: pinned.base_branch };
   });
   const progressPage = await step("start the progress page", async () => {
@@ -281,9 +294,6 @@ export async function setupPlaygroundComputer(
     github,
     ...(carried && { conversation_carried: carried }),
     steps,
-    next:
-      "needs_connecting" in github
-        ? `GitHub isn't connected for this repo yet, so there would be no PR at the end. Give the user this link to open in their own browser (a passkey won't work in an embedded browser), pick only this repo, and say when it's done; then run setup_playground_computer again: ${github.link}`
-        : `Tell the user, and stop there: run \`apl connect ${pg.name}\` in your terminal. Claude Code opens on the playground computer and carries this conversation on (type /login there the first time). Give them the progress page link too.`,
+    next: `Tell the user, and stop there: run \`apl connect ${pg.name}\` in your terminal. Claude Code opens on the playground computer and carries this conversation on (type /login there the first time). Give them the progress page link too.`,
   };
 }

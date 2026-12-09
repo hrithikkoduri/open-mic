@@ -10,12 +10,12 @@ import { nextAfterStop } from "./stop-next.ts";
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 /**
- * The PR step, with plain git and gh (SPEC §5.8). Runta's GitHub app opens it (its token is swapped in for
- * "runta-secret-stub") and Runta gets the credit: the body opens with "Tested and fixed on Runta" and the PR carries
- * the tested-on-runta label, which also counts how many PRs the product produced. The title just says what changed.
+ * The PR step, with plain git and gh (SPEC §5.8), as the user: their laptop's gh login is a Runta secret that Runta's
+ * gateway adds to this computer's GitHub requests (only a stub is here). Runta gets the credit: the body opens with
+ * "Tested and fixed on Runta" and the PR carries the tested-on-runta label. The title just says what changed.
  */
 export function prSteps(pg: PlaygroundRef, github: PlaygroundGithub | undefined, progressLink?: string): string {
-  if (!github) return "8. There is no GitHub repo connected for this playground, so no PR: tell the user the branch and the report are on the playground computer.";
+  if (!github) return "8. There is no PR for this playground (no GitHub remote, or gh wasn't signed in on the laptop at setup): tell the user the branch and the report are on the playground computer.";
   const repo = `${github.owner}/${github.name}`;
   const branch = playgroundBranch(pg.name);
   return [

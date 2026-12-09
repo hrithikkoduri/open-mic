@@ -108,14 +108,12 @@ ${inWindow() ? 'Then "The Plan view in the panel shows it too." ' : ""}Then call
 missing, say in one line what is still theirs to do (${inWindow() ? "it is under YOUR MOVE in the panel" : "the commands"}), and ask
 with AskUserQuestion: "Start once I've signed in and added the key" or "Change the plan". Otherwise ask: "Start" (with
 its budget; description: "moves to Runta: your agent's computer and the playground computer, about a minute; then I
-test your agent and run the rounds there, and you can watch") or "Change the plan". Spend nothing until they say yes;
+test your agent and run the rounds there, you can watch, and the PR opens from your GitHub account (your gh login)") or "Change the plan". Spend nothing until they say yes;
 if they say start while a key is still missing, check_key again and say what is missing.
 
 ## 7. Start: move to Runta
 When they say start: check_key (not signed in: ${askToRun("apl login")}; a key missing: ${askToRun("cd <repo> && apl keys")};
-never take a key in chat), then connect_github (GitHub, for the PR, before anything is created: if it gives a link,
-show it in one line and call connect_github again with its request_id, which waits while they finish), then
-setup_playground_computer at once. It creates your agent's computer (empty) and the
+never take a key in chat), then setup_playground_computer at once. It creates your agent's computer (empty) and the
 playground computer, and carries this conversation there; the panel shows each step and why. ${
   inWindow()
     ? "The window then moves Claude Code there by itself: do what the tool's next says, then stop."

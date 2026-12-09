@@ -16,5 +16,5 @@ export const journey = (keys: string): JourneyStep[] => [
     what: "On the playground computer: your agent on its own locked-down computer, tested and fixed round after round until it passes",
     needs: "the budget you set",
   },
-  { step: "5 Pull request", what: "The fixes and a report", needs: "a GitHub repo (optional)" },
+  { step: "5 Pull request", what: "The fixes and a report, opened from your GitHub account", needs: "gh signed in on this laptop (optional)" },
 ];

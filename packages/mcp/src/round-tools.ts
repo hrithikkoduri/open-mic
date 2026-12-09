@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { ACTIVITY_IGNORE, HANDOFF_IGNORE, handoffFile, playgroundBranch, reportFile, STATE_IGNORE, stateDir, stepLogger } from "@agent-playground/core";
-import { account, buildHarnessBundle, githubAccess, PINNED_FILE, readPlan, SETUP_WHY, setupForPlayground, setupPlaygroundComputer } from "@agent-playground/runta";
+import { account, buildHarnessBundle, PINNED_FILE, readPlan, SETUP_WHY, setupForPlayground, setupPlaygroundComputer } from "@agent-playground/runta";
 import { readPairRun, readState, refuseRound, reportData, runnerAlive, whyStop, writeState } from "@agent-playground/runner";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, text } from "./args.ts";
@@ -52,28 +52,18 @@ export function registerRoundTools(server: McpServer) {
       title: "Set up the playground computer",
       description:
         "Run it from the laptop as soon as the user says start (after check_key). Creates the agent computer (empty) and the playground computer on Runta, where Claude Code works from then on: installs Node, Claude Code, this MCP, apl and the skill, copies this repo with its git history onto the playground's branch, agent-playground/<name> (only the first time), and gives that computer a Runta key that reaches only its agent computer. The panel shows each step and why. In the apl window, Claude Code then moves there by itself.",
-      inputSchema: { ...playgroundArgs, without_pr: z.boolean().optional().describe("The user chose to go without a pull request (no GitHub connection)") },
+      inputSchema: playgroundArgs,
     },
-    failSafe(async ({ without_pr, ...args }) => {
+    failSafe(async (args) => {
       const pg = playgroundOf(args);
-      // GitHub first (connect_github), so a missing connection never makes the computers' setup run again.
-      if (!without_pr) {
-        const access = await githubAccess(account(), pg.repo);
-        if (access.state === "missing" || access.state === "stale")
-          return text({ ok: false, error: "GitHub isn't connected for this repo yet, and nothing has been created", next: "Call connect_github first, then setup_playground_computer." }, true);
-      }
       const steps = stepLogger(pg.repo, "Moving to Runta: setting up the playground computer", "so the work keeps going when your laptop sleeps", SETUP_WHY);
-      const result = await setupPlaygroundComputer(account(), pg, { ...shippedTools(), log: steps.log, withoutPr: without_pr });
-      const ready = !("needs_connecting" in result.github);
-      steps.finish(
-        ready ? "The playground computer is ready: Claude Code moves there now" : "Waiting for you: connect GitHub for the pull request",
-        ready ? "it carries this conversation on" : "the link is in Claude Code",
-      );
-      if (!ready || !inWindow()) return text(result);
+      const result = await setupPlaygroundComputer(account(), pg, { ...shippedTools(), log: steps.log });
+      steps.finish("The playground computer is ready: Claude Code moves there now", "it carries this conversation on");
+      if (!inWindow()) return text(result);
       writeFileSync(handoffFile(pg.repo), JSON.stringify({ playground: pg.name, at: new Date().toISOString() }) + "\n");
       return text({
         ...result,
-        next: `The apl window moves Claude Code to the playground computer by itself in a few seconds; this conversation continues there. In three short lines tell the user: it moved so the work keeps going if the laptop sleeps; the watch link (${result.progress_page}); and if Claude Code there asks them to log in, they type /login once (it needs their Claude account on that computer). Then stop: don't call more tools here.`,
+        next: `The apl window moves Claude Code to the playground computer by itself in a few seconds; this conversation continues there. In a few short lines tell the user: it moved so the work keeps going if the laptop sleeps; the watch link (${result.progress_page}); ${"none" in result.github ? `there will be no pull request (${result.github.none})` : `the PR opens at the end from their GitHub account (${result.github.repo})`}; and if Claude Code there asks them to log in, they type /login once (it needs their Claude account on that computer). Then stop: don't call more tools here.`,
       });
     }),
   );
