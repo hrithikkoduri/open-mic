@@ -10,7 +10,7 @@ export function nextAfterStop(stop: Stop, state: PlaygroundState, plan: Plan): s
   const nextRound = Math.max(0, ...state.rounds.map((r) => r.n)) + 1;
   const round = stop.round_usd;
   const finish = tokenSavingDue(state, plan) ? `run the token-saving check (start_round with round ${nextRound} and token_saving: true, then round_status), then write_report` : "write_report";
-  const report = "write OPEN_MIC_REPORT.md from it, commit it, and tell the user the result";
+  const report = "write the report from it in plain words (rounds_guide step 7 says where; it is the pull request's text, never committed), and tell the user the result";
   if (stop.reason === "target_met" || stop.reason === "max_rounds") return `The rounds are over (${stop.detail}). Make no untested fixes: ${finish}, ${report}.`;
   const failing = "say how many tasks still fail and why, in a line or two";
   if (stop.reason === "no_progress")

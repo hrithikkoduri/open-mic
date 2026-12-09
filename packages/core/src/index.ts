@@ -6,6 +6,7 @@ export * from "./sampling.ts";
 export * from "./usage.ts";
 export * from "./prices.ts";
 export * from "./playgrounds.ts";
+export * from "./own-files.ts";
 export * from "./activity.ts";
 export * from "./journey.ts";
 export * from "./watch.ts";

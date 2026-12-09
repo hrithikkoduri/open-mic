@@ -3,8 +3,10 @@
 //   .open-mic/prices.yaml              shared by the repo's playgrounds
 //   .open-mic/recorded-replies.json    shared: the fake service's recorded replies
 //   .open-mic/<name>/plan.yaml         the playground's plan
-//   .open-mic/<name>/state/            its rounds (gitignored)
+//   .open-mic/<name>/state/            its rounds
 //   .open-mic/<name>/report.json       write_report's data
+//   .open-mic/<name>/report.md         the report in plain words: the pull request's text
+// None of it is ever committed (own-files.ts).
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -29,12 +31,12 @@ export const playgroundDir = (pg: PlaygroundRef) => join(playgroundsRoot(pg.repo
 export const planFile = (pg: PlaygroundRef) => join(playgroundDir(pg), "plan.yaml");
 export const stateDir = (pg: PlaygroundRef) => join(playgroundDir(pg), "state");
 export const reportFile = (pg: PlaygroundRef) => join(playgroundDir(pg), "report.json");
+/** The report in plain words, from the repo's root. It becomes the pull request's text. */
+export const reportTextPath = (name: string) => `.open-mic/${name}/report.md`;
 export const pricesFile = (repo: string) => join(playgroundsRoot(repo), "prices.yaml");
 export const recordingsFile = (repo: string) => join(playgroundsRoot(repo), "recorded-replies.json");
 /** The git branch a playground's round commits go on. */
 export const playgroundBranch = (name: string) => `open-mic/${name}`;
-/** The .gitignore line that keeps every playground's state out of git. */
-export const STATE_IGNORE = ".open-mic/*/state/";
 
 /** The repo's playgrounds: folders under .open-mic/ with a valid name and a plan.yaml. */
 export function listPlaygrounds(repo: string): string[] {

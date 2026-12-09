@@ -6,11 +6,12 @@ import { existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from "no
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { ACTIVITY_IGNORE, CONFIRM_IGNORE, HANDOFF_IGNORE, handoffFile, MOVE_IGNORE, playgroundBranch, reportFile, STATE_IGNORE, stateDir, stepLogger } from "@open-mic/core";
+import { handoffFile, playgroundBranch, reportFile, reportTextPath, stateDir, stepLogger } from "@open-mic/core";
 import { account, buildHarnessBundle, PINNED_FILE, readPlan, SETUP_WHY, setupForPlayground, setupPlaygroundComputer } from "@open-mic/runta";
 import { markWaiting, readPairRun, readState, refuseRound, reportData, runnerAlive, whyStop, writeState } from "@open-mic/runner";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, text } from "./args.ts";
+import { stageAgentCode } from "./stage-agent-code.ts";
 import { nextAfterStop } from "./stop-next.ts";
 import { inWindow } from "./window-note.ts";
 const failSafe =
@@ -199,7 +200,7 @@ export function registerRoundTools(server: McpServer) {
     {
       title: "Commit the round's fixes",
       description:
-        "Commits everything you changed since the round (the agent's code, the plan, recorded fake-service replies) as one commit for round N on the playground's branch, then uploads the repo to the agent computer and restarts the agent there so the next round tests the fixes. One commit per round: a second commit for the same round is refused.",
+        "Commits what you changed in the agent's code since the round as one commit for round N on the playground's branch, then uploads the repo to the agent computer and restarts the agent there so the next round tests the fixes. Open Mic's own files (open-mic.yaml, .open-mic/: the plan, the adapter, the seed data) are never committed: they reach the agent computer, and the pull request holds only the agent's fixes. If you changed only those, nothing is committed and the agent computer is still updated. One commit per round: a second commit for the same round is refused.",
       inputSchema: { ...playgroundArgs, round: z.number().int().positive(), message: z.string().min(3).describe("What you fixed, in one line") },
     },
     failSafe(async ({ round, message, ...args }) => {
@@ -213,13 +214,18 @@ export function registerRoundTools(server: McpServer) {
       if (!r) return text({ ok: false, error: `round ${round} hasn't run` }, true);
       if (r.status === "running") return text({ ok: false, error: `round ${round} is still running` }, true);
       if (r.commit || git(dir, "log", "--oneline", "--fixed-strings", `--grep=${roundMarker(pg.name, round)}`)) return text({ ok: false, error: `round ${round} is already committed` }, true);
-      const ignore = join(dir, ".gitignore");
-      const ignored = existsSync(ignore) ? readFileSync(ignore, "utf8") : "";
-      const missing = [STATE_IGNORE, ACTIVITY_IGNORE, HANDOFF_IGNORE, MOVE_IGNORE, CONFIRM_IGNORE].filter((l) => !ignored.split("\n").includes(l)); // never committed
-      if (missing.length) writeFileSync(ignore, `${ignored}${ignored && !ignored.endsWith("\n") ? "\n" : ""}${missing.join("\n")}\n`);
-      git(dir, "add", "-A", "--", ".", `:!${STATE_IGNORE.replace(/\/$/, "")}`);
-      if (!git(dir, "diff", "--cached", "--name-only"))
-        return text({ ok: false, error: "nothing changed since the round", next: "Fix something first, or start the next round without committing" }, true);
+      // The commit is the agent's fixes and nothing else.
+      if (!stageAgentCode(dir).length) {
+        // Only the test setup changed (the plan, the adapter, the seed data): the agent computer still needs it.
+        const sync = await setupForPlayground(account(), pg, await buildHarnessBundle());
+        return text({
+          ok: true,
+          commit: null,
+          note: "Nothing in the agent's code changed since the round, so there is nothing to commit. The test setup you changed is on the agent computer.",
+          synced_to_agent_computer: sync.runtime_id,
+          next: `start_round ${round + 1}`,
+        });
+      }
       const rate = (x?: number) => (x === undefined ? "-" : `${Math.round(x * 100)}%`);
       git(
         dir,
@@ -242,14 +248,14 @@ export function registerRoundTools(server: McpServer) {
     {
       title: "Write the report data",
       description:
-        "Writes .open-mic/<playground>/report.json: scores per round, the agent's cost per task before and after, what still fails with its blame, and the budget. Write OPEN_MIC_REPORT.md from it, in plain words, for the PR.",
+        "Writes .open-mic/<playground>/report.json: scores per round, the agent's cost per task before and after, what still fails with its blame, and the budget. Write the report from it, in plain words, to .open-mic/<playground>/report.md: it becomes the pull request's text. It is not committed.",
       inputSchema: playgroundArgs,
     },
     failSafe(async (args) => {
       const pg = playgroundOf(args);
       const data = reportData(readState(pg, readPlan(pg)));
       writeFileSync(reportFile(pg), JSON.stringify(data, null, 2) + "\n");
-      return text(data);
+      return text({ ...data, write_the_report_to: reportTextPath(pg.name) });
     }),
   );
 }

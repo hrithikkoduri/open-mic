@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
-import { playgroundBranch, type PlaygroundRef } from "@open-mic/core";
+import { keepOutOfGit, playgroundBranch, type PlaygroundRef } from "@open-mic/core";
 import { installNodeCommand } from "./agent-computer.ts";
 import { CLAUDE_LAUNCH, claudeLaunchScript, currentConversation, projectsDirName, tmuxConf } from "./carry-conversation.ts";
 import {
@@ -218,6 +218,8 @@ export async function setupPlaygroundComputer(
   const repoCopied = await step("copy the agent's repo with its git history", async () => {
     // Once Claude Code works here, this copy is the one that changes; never overwrite it.
     if ((await sh(rt, `test -d ${repoPath}/.git`)).code === 0) return false;
+    // The copy's git takes the same rule along: Open Mic's files are never committed there either.
+    keepOutOfGit(repoDir);
     await rt.files.upload(repoWithHistory(repoDir), "/tmp/open-mic-repo.tgz");
     // --no-same-owner: owned by root here, or git refuses the folder ("not in a git directory").
     await mustSh(rt, `mkdir -p ${repoPath} && tar --no-same-owner -xzf /tmp/open-mic-repo.tgz -C ${repoPath} && rm /tmp/open-mic-repo.tgz`, 300, "unpacking the repo");
@@ -232,7 +234,7 @@ export async function setupPlaygroundComputer(
         `chown -R root:root ${repoPath}`,
         ...(name ? [`git -C ${repoPath} config user.name '${name}'`] : []),
         ...(email ? [`git -C ${repoPath} config user.email '${email}'`] : []),
-        // A fresh copy starts the branch from what the laptop had, uncommitted plan included. Later runs leave
+        // A fresh copy starts the branch from what the laptop had committed. Later runs leave
         // whatever branch Claude Code is on alone.
         ...(repoCopied ? [`git -C ${repoPath} checkout -q -B ${branch}`] : [`(git -C ${repoPath} rev-parse -q --verify refs/heads/${branch} >/dev/null || git -C ${repoPath} branch ${branch})`]),
         `git -C ${repoPath} log --oneline -1`,
@@ -265,7 +267,9 @@ export async function setupPlaygroundComputer(
     const token = saved.code === 0 ? (JSON.parse(saved.out) as { token: string }).token : newProgressToken();
     const url = progressUrl(rt.id, token);
     if (saved.code !== 0) await putFile(rt, PROGRESS_FILE, JSON.stringify({ playground: pg.name, url, token }) + "\n", "600");
-    await startUnit(rt, "open-mic-progress", `node ${TOOLS_DIR}/dist/open-mic.mjs progress-page --repo ${repoPath} --playground ${pg.name}`, { env: { PATH: "/usr/local/bin:/usr/bin:/bin", HOME: "/root" } });
+    await startUnit(rt, "open-mic-progress", `node ${TOOLS_DIR}/dist/open-mic.mjs progress-page --repo ${repoPath} --playground ${pg.name}`, {
+      env: { PATH: "/usr/local/bin:/usr/bin:/bin", HOME: "/root" },
+    });
     await waitUntil(rt, `curl -sf -o /dev/null 'http://127.0.0.1:${PROGRESS_PORT}/api/state?t=${token}'`, 30, "open-mic-progress");
     return url;
   });

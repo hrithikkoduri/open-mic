@@ -1,7 +1,7 @@
 // rounds_guide (SPEC §2 step 4, §5.4): the first call of Claude Code on the playground computer. It returns the
 // numbers to show the user and how to run the rounds on its own once they say yes.
 import { MESSAGE_STYLE } from "./window-note.ts";
-import { playgroundBranch, samplePairs, type PlaygroundRef } from "@open-mic/core";
+import { playgroundBranch, reportTextPath, samplePairs, type PlaygroundRef } from "@open-mic/core";
 import { existsSync, readFileSync } from "node:fs";
 import { GITHUB_FILE, localProgressLink, readPlan, type PlaygroundGithub } from "@open-mic/runta";
 import { readState, roundCost, whyStop } from "@open-mic/runner";
@@ -23,8 +23,9 @@ export function prSteps(pg: PlaygroundRef, github: PlaygroundGithub | undefined,
     `8. Open the PR on ${repo}, into ${github.base_branch}:`,
     `   - git push -u origin ${branch}`,
     `   - gh label create tested-on-runta -R ${repo} --color 5319E7 --description "Tested and fixed against simulated users on Runta" 2>/dev/null || true`,
-    `   - write the body to a file: first line "Tested and fixed on [Runta](https://runta.com) against simulated users.", then the report${progressLink ? `, then "Every conversation and verdict: ${progressLink}"` : ""}`,
+    `   - write the body to a file outside the repo (/tmp): first line "Tested and fixed on [Runta](https://runta.com) against simulated users.", then the report from ${reportTextPath(pg.name)}${progressLink ? `, then "Every conversation and verdict: ${progressLink}"` : ""}`,
     `   - gh pr create -R ${repo} --base ${github.base_branch} --head ${branch} --label tested-on-runta --title "<what changed, in a few plain words>" --body-file <that file>`,
+    `   The pull request holds the fixes to the agent's code and nothing else: never git add open-mic.yaml, .open-mic/ or the report. If the branch has no commit of its own (no fix to the agent was needed), there is no PR: tell the user the result and that nothing in their agent had to change.`,
     `   If a PR from ${branch} is already open (gh pr list -R ${repo} --head ${branch}), push and update its body with gh pr edit instead. Give the user the PR link.`,
   ].join("\n");
 }
@@ -90,10 +91,10 @@ export function roundsGuide(pg: PlaygroundRef) {
     "2. For each failed pair, get_result and read the whole run. Fix by blame: agent → the agent's code or prompts; simulator or fake_service → the plan (persona, task, brief); harness → tell the user, it is our bug.",
     "   A pair with status error could not run (the LLM provider failed our own calls, or our setup broke): it is not a result. Say 'N tests couldn't run' and why, never count it as the agent failing, and change nothing in the agent for it.",
     "3. Run the agent's own tests if it has them.",
-    "4. commit_round n with one line on what you fixed. It syncs the agent computer, so round n+1 tests the fixes.",
+    "4. commit_round n with one line on what you fixed. It commits the agent's code only (the plan, the adapter and the rest of .open-mic/ are never committed) and syncs the agent computer, so round n+1 tests the fixes. Never run git add or git commit yourself.",
     "5. Back to 1 with n+1. When round_status reports a stop, do what its next says: the target met ends the rounds; the budget running low or two rounds without progress are questions for the user (AskUserQuestion, with the cost), never yours to answer.",
     "6. If round_status says the token-saving check is due, run it: start_round with the next round number and token_saving: true, then round_status until done. Make no fixes for it.",
-    "7. Then write_report, write OPEN_MIC_REPORT.md from it in plain words (with the token-saving check: the replay's input tokens and cost off vs on, per task, and whether the core pass rate held with saving on), commit it.",
+    `7. Then write_report, and write the report from it in plain words to ${reportTextPath(pg.name)} (with the token-saving check: the replay's input tokens and cost off vs on, per task, and whether the core pass rate held with saving on). It is the pull request's text and is not committed.`,
     prSteps(pg, github, link?.playground === pg.name ? link.url : undefined),
     "9. Tell the user the result in a few lines, with the PR link. End with: both computers stay up on Runta until they run open-mic shutdown (Commands tab), which deletes them and the stored keys.",
     "Otherwise ask the user only when a fix needs a decision that is theirs (a product rule the plan doesn't settle).",

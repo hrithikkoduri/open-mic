@@ -3,6 +3,7 @@
 // copy (the laptop's, the playground computer's), never committed.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { keepOutOfGit } from "./own-files.ts";
 import { playgroundsRoot } from "./playgrounds.ts";
 
 export interface Activity {
@@ -18,12 +19,12 @@ export interface Activity {
 }
 
 export const activityFile = (repo: string) => join(playgroundsRoot(repo), "activity.json");
-/** The line commit_round adds to .gitignore so the activity file is never committed. */
-export const ACTIVITY_IGNORE = ".open-mic/activity.json";
 
 export function writeActivity(repo: string, a: Omit<Activity, "at">): Activity {
   const full = { ...a, at: new Date().toISOString() };
   mkdirSync(dirname(activityFile(repo)), { recursive: true });
+  // The first thing Open Mic writes in a repo: from here on git leaves its files alone.
+  keepOutOfGit(repo);
   writeFileSync(activityFile(repo), JSON.stringify(full) + "\n");
   return full;
 }
@@ -57,7 +58,6 @@ export function stepLogger(repo: string, now: string, why: string, reasons: Reco
  * ready, and the panel then moves Claude Code there by itself (no key to press).
  */
 export const handoffFile = (repo: string) => join(playgroundsRoot(repo), "handoff.json");
-export const HANDOFF_IGNORE = ".open-mic/handoff.json";
 
 /**
  * A move only Claude Code knows is the user's (answer its question, approve the plan): show_move writes it, the panel
@@ -70,7 +70,6 @@ export interface AgentMove {
   at: string;
 }
 export const moveFile = (repo: string) => join(playgroundsRoot(repo), "move.json");
-export const MOVE_IGNORE = ".open-mic/move.json";
 
 export function writeMove(repo: string, move: Omit<AgentMove, "at"> | undefined): AgentMove | undefined {
   if (!move) {
@@ -103,7 +102,6 @@ export interface PlanConfirm {
   change_requested_at?: string;
 }
 export const confirmFile = (repo: string) => join(playgroundsRoot(repo), "confirm.json");
-export const CONFIRM_IGNORE = ".open-mic/confirm.json";
 
 export function writeConfirm(repo: string, confirm: PlanConfirm | undefined) {
   if (!confirm) return void rmSync(confirmFile(repo), { force: true });
