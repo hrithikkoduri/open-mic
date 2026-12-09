@@ -27,6 +27,12 @@ export function crossCheck(plan: Plan, config: AgentConfig, prices: PriceTable =
   const goalIds = new Set(plan.goals.map((g) => g.id));
   for (const t of plan.tasks) for (const g of t.goal_ids) if (!goalIds.has(g)) problems.push(`plan: task "${t.id}" names goal "${g}", which isn't in goals`);
   for (const g of plan.goals) if (!plan.tasks.some((t) => t.goal_ids.includes(g.id))) warnings.push(`goal "${g.id}" has no task testing it`);
+  const users = new Set(plan.personas.map((p) => p.id));
+  for (const t of plan.tasks) {
+    if (t.user && !users.has(t.user)) problems.push(`plan: task "${t.id}" names the user "${t.user}", which isn't one of the simulated users (or is switched off)`);
+    if (t.user_fixed && !t.user) problems.push(`plan: task "${t.id}" has user_fixed but no user`);
+  }
+  for (const s of plan.fake_service?.faults?.refused ?? []) if (!plan.services.some((b) => b.name === s)) problems.push(`plan: fake_service.faults.refused names "${s}", which has no brief`);
 
   const configured = new Set(config.services.map((s) => s.name));
   const briefed = new Set(plan.services.map((s) => s.name));

@@ -1,11 +1,13 @@
 // Which task × persona pairs run in a round (SPEC §5.4). Deterministic from the plan's seed:
 // the same plan always gives the same pairs, so a round can be re-run and compared.
-//   core:  one pair per task, the same every round, personas spread evenly. Scores across rounds compare these.
-//   fresh: new pairs each round, never a core pair and never one an earlier round used. They catch overfitting.
+//   core:  one pair per task, the same every round: the task with its own user (task.user), or one dealt from the
+//          seed when the plan names none. Scores across rounds compare these.
+//   fresh: the shuffle. New pairs each round (a task with a user other than its own), never one an earlier round
+//          used, and never a task whose customer the agent's data names (user_fixed). They catch overfitting.
 import type { Plan } from "./plan.ts";
 import type { Pair } from "./results.ts";
 
-type Sampled = Pick<Plan, "seed" | "fresh_per_round"> & { tasks: Array<{ id: string }>; personas: Array<{ id: string }> };
+type Sampled = Pick<Plan, "seed" | "fresh_per_round"> & { tasks: Array<{ id: string; user?: string; user_fixed?: boolean }>; personas: Array<{ id: string }> };
 
 export interface RoundPairs {
   core: Pair[];
@@ -45,7 +47,12 @@ export function corePairs(plan: Sampled): Pair[] {
   const next = random(plan.seed);
   const tasks = shuffled(ids(plan.tasks), next);
   const personas = shuffled(ids(plan.personas), next);
-  return tasks.map((task_id, i) => ({ task_id, persona_id: personas[i % personas.length], kind: "core" }));
+  const own = new Map(plan.tasks.map((t) => [t.id, t.user]));
+  const isUser = new Set(personas);
+  return tasks.map((task_id, i) => {
+    const user = own.get(task_id);
+    return { task_id, persona_id: user && isUser.has(user) ? user : personas[i % personas.length], kind: "core" };
+  });
 }
 
 /** Which persona plays each task in its core pair: task id → persona id. */
@@ -56,7 +63,8 @@ export function samplePairs(plan: Sampled, round: number): RoundPairs {
   if (!Number.isInteger(round) || round < 1) throw new Error(`round must be a positive integer, got ${round}`);
   const core = corePairs(plan);
   const used = new Set(core.map(pairKey));
-  const everyPair = ids(plan.tasks).flatMap((task_id) => ids(plan.personas).map((persona_id) => ({ task_id, persona_id })));
+  const open = plan.tasks.filter((t) => !t.user_fixed);
+  const everyPair = ids(open).flatMap((task_id) => ids(plan.personas).map((persona_id) => ({ task_id, persona_id })));
   let fresh: Pair[] = [];
   for (let r = 1; r <= round; r++) {
     const pool = everyPair.filter((p) => !used.has(pairKey(p)));

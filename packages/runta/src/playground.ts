@@ -1,11 +1,11 @@
 // The laptop side of the playground: what the MCP tools do with the user's Runta account.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { AgentConfig, endpointsNeedingKeys, keySecretName, Plan, planFile, pricesFile, priceTable, type LlmEndpoint, type PlaygroundRef, type PriceTable } from "@agent-playground/core";
+import { activePlan, AgentConfig, endpointsNeedingKeys, keySecretName, Plan, planFile, pricesFile, priceTable, type LlmEndpoint, type PlaygroundRef, type PriceTable } from "@agent-playground/core";
 import { Runta } from "@runta/runta-sdk";
-import { parse } from "yaml";
+import { parse, parseDocument } from "yaml";
 import { loadRuntaToken } from "./credentials.ts";
 
 import { runtaRest } from "./rest.ts";
@@ -25,7 +25,27 @@ export function readAgentConfig(repoDir: string): AgentConfig {
   return AgentConfig.parse(parse(readFileSync(join(repoDir, "agent-playground.yaml"), "utf8")));
 }
 
+/** The plan as it runs: without what the user switched off in the plan form. */
 export function readPlan(pg: PlaygroundRef): Plan {
+  return activePlan(readWholePlan(pg));
+}
+
+/** One change to the plan file: the value at a path ("tasks", 2, "skip"). */
+export interface PlanEdit {
+  path: Array<string | number>;
+  value: unknown;
+}
+
+/** Changes the plan file in place (the plan form), keeping everything else as Claude Code wrote it, comments included. */
+export function editPlan(pg: PlaygroundRef, edits: PlanEdit[]) {
+  const doc = parseDocument(readFileSync(planFile(pg), "utf8"));
+  for (const e of edits) doc.setIn(e.path, e.value);
+  Plan.parse(doc.toJS()); // never write a plan that no longer reads
+  writeFileSync(planFile(pg), doc.toString({ lineWidth: 0 })); // no re-wrapping: the file stays as Claude Code laid it out
+}
+
+/** The plan as written, switched-off tasks and simulated users included (the plan form shows them). */
+export function readWholePlan(pg: PlaygroundRef): Plan {
   return Plan.parse(parse(readFileSync(planFile(pg), "utf8")));
 }
 

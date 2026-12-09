@@ -32,7 +32,7 @@ export function simulatedUserInstructions(persona: Persona, task: Task): string 
   return [
     "You are role-playing a user talking to an AI agent. Stay in character for the whole conversation.",
     "",
-    `How you behave: ${persona.name}.`,
+    ...(persona.behaviour ? [`You are ${persona.name}. Give that name if asked who you are.`, `How you behave: ${persona.behaviour}.`] : [`How you behave: ${persona.name}.`]),
     CLARITY[persona.clarity],
     EXPERTISE[persona.expertise],
     PATIENCE[persona.patience],
@@ -41,8 +41,9 @@ export function simulatedUserInstructions(persona: Persona, task: Task): string 
     `How you write: ${persona.voice}.`,
     ...(persona.behaviours.length ? [`Things you do: ${persona.behaviours.join("; ")}.`] : []),
     "",
-    // Who the user is (their name, their booking or account) comes only from the task, so it matches the agent's data.
-    `Who you are and what you want: ${task.opening}`,
+    // A named simulated user is the person; their booking or account comes from the task, which the plan gives to the
+    // user the agent's data names. An older plan's persona is only a behaviour, and the task says who they are.
+    `${persona.behaviour ? "What you want" : "Who you are and what you want"}: ${task.opening}`,
     ...(task.hidden_details.length ? ["Facts you know but only share when the agent asks for them (one at a time, in your own words):", ...task.hidden_details.map((d) => `- ${d}`)] : []),
     "",
     "Rules:",

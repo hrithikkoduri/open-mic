@@ -1,7 +1,7 @@
 // `apl-harness serve`: the harness plus the fake service, for one agent repo on the agent computer.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { AgentConfig, Plan, planFile, playgroundEndpoint, recordingsFile, type PlaygroundRef } from "@agent-playground/core";
+import { activePlan, AgentConfig, Plan, planFile, playgroundEndpoint, recordingsFile, type PlaygroundRef } from "@agent-playground/core";
 import { parse } from "yaml";
 import { startHarness, type Harness } from "./daemon.ts";
 import { startFakeService, type ActiveTask } from "./fake-service.ts";
@@ -11,14 +11,14 @@ import { llmReplyWriter, type ReplyWriter } from "./reply-writer.ts";
 
 function readPlan(pg: PlaygroundRef): Plan | undefined {
   const file = planFile(pg);
-  return existsSync(file) ? Plan.parse(parse(readFileSync(file, "utf8"))) : undefined;
+  return existsSync(file) ? activePlan(Plan.parse(parse(readFileSync(file, "utf8")))) : undefined;
 }
 
 /** Briefs and facts for a task, from the plan as it is now (it can change between rounds). */
 export function taskFromPlan(pg: PlaygroundRef, taskId: string): ActiveTask | undefined {
   const plan = readPlan(pg);
   const task = plan?.tasks.find((t) => t.id === taskId);
-  return plan && task ? { task_id: taskId, briefs: plan.services, facts: task.service_facts, variation: plan.fake_service?.variation } : undefined;
+  return plan && task ? { task_id: taskId, briefs: plan.services, facts: task.service_facts, variation: plan.fake_service?.variation, faults: plan.fake_service?.faults } : undefined;
 }
 
 export async function serve({

@@ -28,7 +28,9 @@ export const ServiceCall = z.object({
   service: z.string(),
   method: z.string(),
   path: z.string(),
-  answered_by: z.enum(["pinned", "recorded", "llm", "no_brief"]),
+  answered_by: z.enum(["pinned", "recorded", "llm", "no_brief", "fault"]),
+  /** The failure the test made on purpose for this call (the plan's fake_service.faults), when it did. */
+  fault: z.string().optional(),
   status: z.number().int(),
   at: z.iso.datetime(),
 });

@@ -71,6 +71,18 @@ describe("samplePairs", () => {
     expect(samplePairs(p, 3).fresh).toHaveLength(0);
   });
 
+  it("gives each task its own user, and never deals a task whose customer the data names to anyone else", () => {
+    const p = { ...plan(4, 3, 4), tasks: [{ id: "t0", user: "p2", user_fixed: true }, { id: "t1", user: "p0" }, { id: "t2", user: "gone" }, { id: "t3" }] };
+    const core = Object.fromEntries(corePairs(p).map((c) => [c.task_id, c.persona_id]));
+    expect([core.t0, core.t1]).toEqual(["p2", "p0"]);
+    expect(["p0", "p1", "p2"]).toContain(core.t2); // names nobody in the plan: dealt from the seed
+    for (let r = 1; r <= 3; r++) {
+      const { fresh } = samplePairs(p, r);
+      expect(fresh.some((f) => f.task_id === "t0")).toBe(false);
+      for (const f of fresh) expect(f.persona_id).not.toBe(core[f.task_id]);
+    }
+  });
+
   it("rejects round 0", () => {
     expect(() => samplePairs(plan(3, 2), 0)).toThrow(/positive integer/);
   });

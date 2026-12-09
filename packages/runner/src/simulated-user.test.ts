@@ -22,6 +22,19 @@ const task = Task.parse({
   success_criteria: ["Seat changed to 23A"],
 });
 
+describe("a named simulated user", () => {
+  it("is told who they are and how they behave, and gets what they want from the task", () => {
+    const text = simulatedUserInstructions(
+      Persona.parse({ id: "priya", name: "Priya Shah", behaviour: "Curt and impatient", clarity: "precise", expertise: "familiar", patience: "low", voice: "short" }),
+      task,
+    );
+    expect(text).toContain("You are Priya Shah. Give that name if asked who you are.");
+    expect(text).toContain("How you behave: Curt and impatient.");
+    expect(text).toContain("What you want: I want to change my seat");
+    expect(text).not.toContain("Who you are and what you want");
+  });
+});
+
 describe("simulatedUserInstructions", () => {
   const text = simulatedUserInstructions(persona, task);
   it("carries the persona, the goal and the hidden details", () => {

@@ -4,9 +4,15 @@ import { z } from "zod";
 
 const id = z.string().regex(/^[a-z0-9][a-z0-9-]*$/, "lowercase letters, digits and dashes");
 
+/** A simulated user: one person, with a name of their own and a way of behaving. */
 export const Persona = z.strictObject({
   id,
+  /** The person's own name ("Priya Shah"). In a plan written before `behaviour` existed, the behaviour's label. */
   name: z.string().min(1),
+  /** How they behave, as a short label: "Curt and impatient". */
+  behaviour: z.string().min(1).optional(),
+  /** Switched off in the plan form: kept in the plan, left out of the rounds. */
+  skip: z.boolean().default(false),
   clarity: z.enum(["vague", "mixed", "precise"]),
   expertise: z.enum(["novice", "familiar", "expert"]),
   patience: z.enum(["low", "medium", "high"]),
@@ -45,8 +51,14 @@ export const Task = z.strictObject({
   id,
   title: z.string().min(1),
   goal_ids: z.array(id).min(1),
-  /** Who the user is and what they want, in the third person; the persona says it in their own words (e.g. "Taylor Lee, flying SFO to LA today, wants seat 12C"). */
+  /** What the user wants, in the third person, without a name; the simulated user says it in their own words ("On today's SFO to LA flight FLT-123, wants seat 12C instead of 23A"). */
   opening: z.string().min(1),
+  /** The simulated user (a persona id) who plays this task every round. Unset: one is dealt from the seed. */
+  user: id.optional(),
+  /** The agent's own data names this task's customer, so only `user` can play it: it is never dealt to another user. */
+  user_fixed: z.boolean().default(false),
+  /** Switched off in the plan form: kept in the plan, left out of the rounds. */
+  skip: z.boolean().default(false),
   /** Facts the simulated user knows but only gives when asked. */
   hidden_details: z.array(z.string()).default([]),
   success_criteria: z.array(z.string().min(1)).min(1),
@@ -59,6 +71,18 @@ export const Task = z.strictObject({
 });
 
 export const Goal = z.strictObject({ id, text: z.string().min(1) });
+
+/** Ways a call to an outside service can be made to fail on purpose. */
+export const FAULT_KINDS = ["down", "slow", "error", "malformed", "rate_limited"] as const;
+export type FaultKind = (typeof FAULT_KINDS)[number];
+export const Faults = z.strictObject({
+  /** The share of the agent's calls to outside services that fail on purpose, 0 to 1. */
+  rate: z.number().min(0).max(1).default(0),
+  kinds: z.array(z.enum(FAULT_KINDS)).default([...FAULT_KINDS]),
+  /** Services whose calls may also be refused as unauthorized or forbidden (401, 403). */
+  refused: z.array(z.string()).default([]),
+});
+export type Faults = z.infer<typeof Faults>;
 
 export const Plan = z.strictObject({
   version: z.literal(1),
@@ -91,9 +115,18 @@ export const Plan = z.strictObject({
        * like for like; 1 writes every reply fresh. The task's facts stay true either way.
        */
       variation: z.number().min(0).max(1).default(0),
+      /** Calls made to fail on purpose, to see how the agent copes. None unless the rate is above 0. */
+      faults: Faults.optional(),
     })
     .optional(),
 });
+
+/** The plan as it runs: without the tasks and simulated users switched off in the plan form (never without all of them). */
+export function activePlan(plan: Plan): Plan {
+  const personas = plan.personas.filter((p) => !p.skip);
+  const tasks = plan.tasks.filter((t) => !t.skip);
+  return { ...plan, personas: personas.length ? personas : plan.personas, tasks: tasks.length ? tasks : plan.tasks };
+}
 
 export type Persona = z.infer<typeof Persona>;
 export type PinnedReply = z.infer<typeof PinnedReply>;
