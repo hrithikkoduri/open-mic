@@ -90,6 +90,14 @@ const USABLE = ["running", "suspended", "paused", "creating"];
  * On the playground computer, the Runta token only works for its own agent computer's paths (SPEC §7), so it can't
  * list computers or secrets. Setup writes what it would have looked up here instead.
  */
+/**
+ * An empty agent computer for the playground (SPEC §3.1 sizes). The laptop creates it, with the user's full Runta key,
+ * just before the playground computer; the playground computer then sets it up with a key that reaches only it.
+ */
+export async function createAgentComputer(acct: Account, pg: PlaygroundRef): Promise<RuntimeLike> {
+  return (await findAgentComputer(acct, pg)) ?? ((await acct.runta.runtimes.create(agentComputerName(pg), { vcpus: 2, memoryMib: 4096, timeoutMs: 600_000 })) as unknown as RuntimeLike);
+}
+
 export const PINNED_FILE = "/opt/agent-playground/agent-computer.json";
 
 export interface PinnedAgentComputer {
@@ -154,9 +162,8 @@ export async function setupForPlayground(acct: Account, pg: PlaygroundRef, harne
       findOrCreate: async () => {
         const found = await findAgentComputer(acct, pg);
         if (found) return found;
-        if (pinnedAgentComputer())
-          throw new Error(`the agent computer ${name} is gone; the playground computer can't make one. Run setup_agent_computer from the laptop, then setup_playground_computer`);
-        return (await acct.runta.runtimes.create(name, { vcpus: 2, memoryMib: 4096, timeoutMs: 600_000 })) as unknown as RuntimeLike;
+        if (pinnedAgentComputer()) throw new Error(`the agent computer ${name} is gone; the playground computer can't make one. Run setup_playground_computer from the laptop again`);
+        return createAgentComputer(acct, pg);
       },
       patchRuntime: (id, body) => acct.rest.patchRuntime(id, body),
       secretIds,

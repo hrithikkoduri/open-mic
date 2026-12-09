@@ -13,7 +13,7 @@ import { installNodeCommand } from "./agent-computer.ts";
 import { CLAUDE_LAUNCH, claudeLaunchScript, currentConversation, projectsDirName, tmuxConf } from "./carry-conversation.ts";
 import { baseBranch, bindGithubRepo, GITHUB_FILE, githubBranches, githubConnectLink, githubRepoOf, runtaGithubRepo, type PlaygroundGithub } from "./github.ts";
 import { loadRuntaToken } from "./credentials.ts";
-import { agentComputerName, computerName, endpointsFor, findAgentComputer, keyStatus, PINNED_FILE, readAgentConfig, type Account } from "./playground.ts";
+import { agentComputerName, computerName, createAgentComputer, endpointsFor, keyStatus, PINNED_FILE, readAgentConfig, type Account } from "./playground.ts";
 import { newProgressToken, PROGRESS_FILE, PROGRESS_PORT, progressUrl } from "./progress-link.ts";
 import { repoFiles } from "./repo-archive.ts";
 import { mustSh, sh, startUnit, waitUntil, type RuntimeLike } from "./shell.ts";
@@ -98,6 +98,24 @@ const gitConfig = (repoDir: string, key: string) => {
   }
 };
 
+/** Why each setup step happens, in plain words: the panel shows them beside the steps. */
+export const SETUP_WHY: Record<string, string> = {
+  "find or create the playground computer": "where Claude Code works from now on, so it keeps going when your laptop sleeps",
+  "keep it awake, network open": "so it never sleeps mid-run, and can install what it needs",
+  "create your agent's computer": "a separate, locked-down computer, so your agent is tested apart from what fixes it",
+  "give it the Runta token for its agent computer only": "it can reach your agent's computer and nothing else in your account",
+  "install Node": "the test harness and our tools run on it",
+  "install Claude Code": "the same Claude Code, carrying this conversation on",
+  "install tmux": "keeps Claude Code running when you disconnect",
+  "install our MCP, apl and the skill": "the Agent Playground tools Claude Code uses there",
+  "copy the agent's repo with its git history": "fixes are made on a branch of your repo, ready for the pull request",
+  "git identity and the playground's branch": "commits come from you, on agent-playground/<playground>",
+  "check the token reaches the agent computer and nothing else": "proves the limit holds before anything runs",
+  "connect the GitHub repo for the PR": "so the fixes can come back to you as a pull request",
+  "start the progress page": "a private page where you can watch every test conversation",
+  "carry this conversation over, ready Claude Code in tmux": "so Claude Code there knows everything you agreed here",
+};
+
 export async function setupPlaygroundComputer(
   acct: Account,
   pg: PlaygroundRef,
@@ -131,9 +149,8 @@ export async function setupPlaygroundComputer(
   // The playground Claude runs commands without asking (Everything mode), so the Runta token it gets is good only
   // for this playground's agent computer: Runta's gateway adds it to requests for that computer's paths and to
   // nothing else (tested 2026-12-08: 200 there; 401 for another computer, the computer list and secrets).
-  const agent = await step("find this playground's agent computer and its LLM keys", async () => {
-    const found = await findAgentComputer(acct, pg);
-    if (!found) throw new Error(`playground ${pg.name} has no agent computer yet: run setup_agent_computer first`);
+  const agent = await step("create your agent's computer", async () => {
+    const found = await createAgentComputer(acct, pg); // empty: the playground computer installs the agent on it
     const keys = await keyStatus(
       acct,
       endpointsFor(readAgentConfig(repoDir), pg).map((e) => e.name),
