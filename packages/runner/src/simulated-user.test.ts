@@ -27,7 +27,7 @@ describe("a task with follow-ups", () => {
     const text = simulatedUserInstructions(persona, Task.parse({ ...task, follow_ups: ["asks where that number came from", "then wants last year's too"] }));
     expect(text).toContain("Once the agent has answered what you first asked, you go on, one message at a time and in this order");
     expect(text).toContain("- asks where that number came from\n- then wants last year's too");
-    expect(text).toContain("Before you end, check the last reply against everything you wanted");
+    expect(text).toContain("Before you choose satisfied, check the last reply against everything you wanted");
     expect(simulatedUserInstructions(persona, task)).not.toContain("you go on, one message at a time");
   });
 });
@@ -57,8 +57,7 @@ describe("simulatedUserInstructions", () => {
     expect(text).toContain("- confirmation LL0EZ6");
   });
   it("says how to end", () => {
-    expect(text).toContain("END: satisfied");
-    expect(text).toContain("END: gave_up");
+    expect(text).toContain("satisfied and unsatisfied end the conversation at once");
   });
 });
 
@@ -85,6 +84,24 @@ describe("simulatedUserInput", () => {
       { role: "assistant", content: "seat change pls??" },
       { role: "user", content: "Sure, what's your confirmation number?" },
     ]);
+  });
+});
+
+describe("a reply with a status", () => {
+  const reply = (message: string, status: string) => JSON.stringify({ message, status });
+  it("goes on with continue, and ends only on satisfied or unsatisfied", () => {
+    expect(parseSimulatedReply(reply("Not all of them. NVDA only.", "continue"))).toEqual({ message: "Not all of them. NVDA only." });
+    expect(parseSimulatedReply(reply("That's all. Thanks.", "satisfied"))).toEqual({ message: "That's all. Thanks.", ending: "satisfied" });
+    expect(parseSimulatedReply(reply("Forget it, this is useless.", "unsatisfied"))).toEqual({ message: "Forget it, this is useless.", ending: "gave_up" });
+  });
+  it("doesn't end satisfied on a question", () => {
+    expect(parseSimulatedReply(reply("What is the source for that number?", "satisfied"))).toEqual({ message: "What is the source for that number?" });
+  });
+  it("tells the user what each status means", () => {
+    const text = simulatedUserInstructions(persona, task);
+    expect(text).toContain("Every reply has a message and a status: continue, satisfied or unsatisfied.");
+    expect(text).toContain("a message that wants anything from the agent is always continue");
+    expect(text).not.toContain("END:");
   });
 });
 

@@ -40,11 +40,7 @@ function fakeLink(simReplies: string[], agentReplies: FromAdapter[][], verdict =
       service_calls: [{ service: "orders", method: "GET", path: "/x", answered_by: "llm", status: 200, at: "2026-12-08T00:00:00.000Z", provider_request_id: "req_fake" }],
     }),
     llm: async (req) =>
-      req.schema?.name === "last_message"
-        ? { text: '{"open_request":false}', provider_request_id: "req_check" } // the check on a "satisfied" ending: nothing left open
-        : req.schema
-          ? { text: verdict, provider_request_id: "req_judge" }
-          : { text: simReplies[sim++] ?? "hmm", provider_request_id: `req_sim${sim}` },
+      req.schema && req.schema.name !== "simulated_reply" ? { text: verdict, provider_request_id: "req_judge" } : { text: simReplies[sim++] ?? "hmm", provider_request_id: `req_sim${sim}` },
     processLogs: async () => "",
     countedCalls: async () => [
       event("req_agent1", 1000, 500, 40),
@@ -99,20 +95,15 @@ describe("runPair", () => {
     expect((await runPair(crash.link, plan, pair, PRICES)).end_reason).toBe("error");
   });
 
-  it("doesn't end on a message that still asks for something, even when the user's model says it is satisfied", async () => {
-    const { link, sent } = fakeLink(["Stop the alerts.", "Not all of them. NVDA only.\nEND: satisfied", "Good.\nEND: satisfied"], []);
-    const llm = link.llm;
-    const asked: string[] = [];
-    link.llm = async (req) => {
-      if (req.schema?.name !== "last_message") return llm(req);
-      asked.push(req.input[0].content);
-      return { text: JSON.stringify({ open_request: req.input[0].content.includes("NVDA only") }), provider_request_id: "req_check" };
-    };
+  it("goes on while the user's status is continue, and ends when it says satisfied", async () => {
+    const say = (message: string, status: string) => JSON.stringify({ message, status });
+    const { link, sent } = fakeLink([say("Stop the alerts.", "continue"), say("Not all of them. NVDA only.", "continue"), say("Good. That's all.", "satisfied")], []);
     const run = await runPair(link, plan, pair, PRICES);
-    expect(asked).toEqual(["Not all of them. NVDA only.", "Good."]);
-    expect(sent).toEqual(["Stop the alerts.", "Not all of them. NVDA only."]); // the agent got the correction
-    expect(run.turns.filter((t) => t.role === "agent")).toHaveLength(2);
+    expect(sent).toEqual(["Stop the alerts.", "Not all of them. NVDA only."]); // the agent got the correction, not the goodbye
+    expect(run.turns.filter((t) => t.role === "user").map((t) => t.text)).toEqual(["Stop the alerts.", "Not all of them. NVDA only.", "Good. That's all."]);
     expect(run.end_reason).toBe("user_satisfied");
+    const gaveUp = fakeLink([say("Price of MSFT?", "continue"), say("Useless. I'm done.", "unsatisfied")], []);
+    expect((await runPair(gaveUp.link, plan, pair, PRICES)).end_reason).toBe("user_gave_up");
   });
 
   it("never ends before the agent has replied: an ending on the first message is ignored", async () => {
@@ -129,7 +120,7 @@ describe("runPair", () => {
     const seen: string[] = [];
     const llm = link.llm;
     link.llm = async (req) => {
-      if (req.schema) seen.push(req.input[0].content);
+      if (req.schema && req.schema.name !== "simulated_reply") seen.push(req.input[0].content);
       return llm(req);
     };
     const run = await runPair(link, plan, pair, PRICES, { max_turns: 1 });

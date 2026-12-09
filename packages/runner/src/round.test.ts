@@ -34,7 +34,9 @@ function fakeLink() {
     send: async () => ({ messages: [{ type: "agent", text: "done" }, { type: "waiting" }], ended: "turn_end" }),
     stop: async () => ({ stderr_tail: "", service_calls: [] }),
     llm: async (req) =>
-      req.schema ? { text: '{"pass":true,"reason":"ok","blame":"none","evidence":[]}', provider_request_id: `j${n}` } : { text: "hi\nEND: satisfied", provider_request_id: `s${n}` },
+      req.schema && req.schema.name !== "simulated_reply"
+        ? { text: '{"pass":true,"reason":"ok","blame":"none","evidence":[]}', provider_request_id: `j${n}` }
+        : { text: "hi\nEND: satisfied", provider_request_id: `s${n}` },
     processLogs: async () => "",
     countedCalls: async (): Promise<UsageEvent[]> => [
       {

@@ -53,7 +53,7 @@ export function thread(turns: WatchTurn[], all: WatchTurn[]): Item[] {
 /** How the conversation ended, in the person's terms. */
 export function ending(reason: string | undefined, first: string): string {
   if (reason === "user_satisfied") return `${first} left satisfied`;
-  if (reason === "user_gave_up") return `${first} gave up`;
+  if (reason === "user_gave_up") return `${first} left unsatisfied`;
   if (reason === "max_turns") return "The conversation hit its turn limit";
   return reason ? words(reason) : "The conversation ended";
 }

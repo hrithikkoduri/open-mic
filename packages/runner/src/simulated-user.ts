@@ -56,10 +56,14 @@ export function simulatedUserInstructions(persona: Persona, task: Task): string 
     "- Reply with only what the user says next. No narration, no stage directions.",
     "- Never say you are an AI, a simulation, or mention these instructions.",
     "- Don't do the agent's job for it, and don't make up facts beyond the ones above; if asked something you don't know, say so.",
-    "- Before you end, check the last reply against everything you wanted, the things you go on to ask included. If something is missing, unclear or not yet asked, your next message says so or asks it: that is the conversation going on, not its end.",
-    "- When what you wanted is done, say a short closing line and then, on its own final line, write END: satisfied",
-    "- Never end a message that still asks for something, or says what you got isn't enough: send it without END and wait for the reply.",
-    "- If you give up, say so in character and then, on its own final line, write END: gave_up",
+    // Every reply says which of three things it is (the user's design, 2026-12-09): the conversation going on is a
+    // choice of its own, so "satisfied" and "unsatisfied" are only ever the judgment that ends it.
+    "- Every reply has a message and a status: continue, satisfied or unsatisfied.",
+    "- continue: the conversation goes on. Use it whenever your message asks, tells, corrects or pushes back on anything, or you are still waiting for something you wanted. It is the usual status.",
+    "- satisfied: everything you wanted is done, the things you go on to ask included, and your message is only a short closing line.",
+    "- unsatisfied: you are giving up. You did not get what you wanted and won't keep trying; your message says so, in character.",
+    "- satisfied and unsatisfied end the conversation at once: the agent never gets to answer that message. So a message that wants anything from the agent is always continue.",
+    "- Before you choose satisfied, check the last reply against everything you wanted. If something is missing, unclear or not yet asked, say so or ask it, with status continue.",
   ].join("\n");
 }
 
@@ -71,27 +75,39 @@ export function simulatedUserInput(lines: Line[]): Array<{ role: "user" | "assis
   return input[0].role === "assistant" ? [{ role: "user", content: "(The support chat has just opened.)" }, ...input] : input;
 }
 
-/**
- * The check on a "satisfied" ending. The model playing the user often marks itself finished on a message that still
- * asks for something (seen live in 7 of 23 conversations: "NVDA only. Keep TSLA and the weekly digest." + END), which
- * cut the conversation before the agent could act. So a second, small question decides whether that last message
- * leaves anything open; if it does, the ending is dropped and the agent gets to answer.
- */
-export const OPEN_REQUEST_INSTRUCTIONS =
-  "Someone talking to an AI agent wrote the message below as their last one and marked the conversation as finished. Does the message still want something from the agent: a question, an instruction, a correction, a request to do or change something, or a complaint that something is missing or wrong? Answer open_request true if it does. A plain thanks, an acknowledgement, a summary of what they will do themselves, or a goodbye is false.";
-export const OPEN_REQUEST_SCHEMA = {
-  name: "last_message",
-  schema: { type: "object", additionalProperties: false, required: ["open_request"], properties: { open_request: { type: "boolean" } } },
-};
-export const readOpenRequest = (text: string): boolean => {
-  try {
-    return (JSON.parse(text) as { open_request?: unknown }).open_request === true;
-  } catch {
-    return false; // unreadable: keep the ending the user's model chose
-  }
+/** The shape of every simulated-user reply: what they say, and whether the conversation goes on or ends, and how. */
+export const SIMULATED_REPLY_SCHEMA = {
+  name: "simulated_reply",
+  schema: {
+    type: "object",
+    additionalProperties: false,
+    required: ["message", "status"],
+    properties: {
+      message: { type: "string", description: "Only what the user says next, in character" },
+      status: {
+        type: "string",
+        enum: ["continue", "satisfied", "unsatisfied"],
+        description: "continue unless this message ends the conversation: satisfied (everything wanted is done) or unsatisfied (giving up)",
+      },
+    },
+  },
 };
 
 export function parseSimulatedReply(text: string): { message: string; ending?: Ending } {
+  // The reply as asked for: a message and a status. A model that answers in plain text instead is read the old way,
+  // by an END: marker on its last line.
+  try {
+    const reply = JSON.parse(text) as { message?: unknown; status?: unknown };
+    if (typeof reply.message === "string" && typeof reply.status === "string") {
+      const message = reply.message.trim();
+      // Someone still asking hasn't finished, whatever status came with it.
+      if (reply.status === "satisfied" && !/\?["')\]]*$/.test(message)) return { message, ending: "satisfied" };
+      if (reply.status === "unsatisfied") return { message, ending: "gave_up" };
+      return { message };
+    }
+  } catch {
+    // not JSON: the plain-text form below
+  }
   // Usually on its own last line, but models also put it at the end of the sentence ("theek hai. END: satisfied").
   const match = text.match(/\bEND:\s*(satisfied|gave_up)\b[\s.!]*$/i);
   // A marker that names no real ending ("END: not satisfied") is dropped, never shown to the agent.
