@@ -645,3 +645,14 @@ the test setup commits nothing and still updates the agent computer.
 **Why:** a round's commit took every new file, so the first end-user run's commit was 21 files and +914 lines, of
 which the agent's own changes were ten files and under a hundred lines. The user: "The user should get only the pull
 request that makes their agent better, nothing else."
+
+### 81. A run fixes the agent, never the test
+Once the user approves the plan, what the tests check is locked: goals, success criteria, the pass target, which
+tasks and users are in, the dials. start_round refuses a plan where any of them differs from the approved one, and
+names each difference; there is no way to approve such a change from inside a run. How a test is delivered (the
+simulated user's instructions, a service's facts or brief) may still change, only to fix a bug in the test, and only
+with the bug stated; each such fix is shown on the watch page with its reason.
+**Why:** in the first end-user run Claude Code rewrote four success criteria after round 1 and loosened three of them
+("no cron call" became "no cron add, update or remove call; cron list is fine"), without asking. The user: "It felt
+like our tasks were being changed to fit the result, something like reward hacking." Run against that run's two
+plans, the lock names exactly those four.
