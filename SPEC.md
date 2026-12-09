@@ -405,6 +405,25 @@ playground computer (`apl connect --in-window` in the left pane, the inner tmux 
 out from facts (`window-view.ts`, pure and tested): the repo's files every second, Runta every 15 to 30 seconds, and,
 once the playground computer exists, the live state its progress page serves, every 3 seconds.
 
+
+### 5.11 Leaving and coming back
+
+Once the run is on the playground computer it needs nobody watching, and the Run view says so, with the two commands
+(both work in the window's Commands tab):
+
+- **`apl logoff`** closes the window on this machine. Claude Code and the rounds keep going on Runta (they live in
+  tmux on the playground computer). It refuses while Claude Code is still on the laptop, where closing would stop it.
+- **`apl`** in the repo comes back: it finds the playground computer and opens Claude Code there as it was left, beside
+  the same Run view.
+- **`apl shutdown`** ends everything for the repo. It lists what it will remove and waits for the word `shutdown`:
+  this repo's playground and agent computers (found by their exact names; any run in progress dies with them), the
+  Runta secrets Agent Playground stored (LLM keys, the GitHub token, the playground's Runta token), its own SSH key,
+  the Runta sign-in on this machine, and the window. It warns about commits that exist only on the playground computer.
+  The keys and sign-in are shared by every repo's playgrounds, so they stay while another repo's computers remain.
+  The repo itself (plan, audit, anything pushed) is never touched.
+
+Neither computer sleeps or stops by itself: they run until `apl shutdown`.
+
 ## 6. Data model (`packages/core`)
 
 `Persona { id, name, clarity, expertise, patience, tone, language, behaviours[], voice }`
