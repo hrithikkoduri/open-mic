@@ -167,7 +167,8 @@ export function snapshot(model: Model, now: number): Snapshot {
   const events = run.claude.filter((e) => seen(e.at));
   const commits = run.commits.filter((c) => seen(c.at));
   const lastCommit = commits.length ? ms(commits[commits.length - 1].at) : Number.NEGATIVE_INFINITY;
-  const drafts = [...new Set(events.flatMap((e) => (e.kind === "tool" && e.file && ms(e.at) > lastCommit ? [e.file] : [])))];
+  // Open Mic's own files are never committed, so they are never waiting to be.
+  const drafts = [...new Set(events.flatMap((e) => (e.kind === "tool" && e.file && ms(e.at) > lastCommit && !isPlaygroundFile(e.file) ? [e.file] : [])))];
   const lastStatus = events.findLast((e) => e.kind === "status");
   const started = rounds.flatMap((r) => r.pairs).filter((p) => p.status !== "queued");
   const current = rounds.at(-1);
@@ -268,7 +269,7 @@ export function follow(prev: Follow, pairs: PairView[], lead: PairView | undefin
 export const clock = (t: number) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 export const money = (usd: number) => `$${usd.toFixed(2)}`;
 
-/** A file the playground wrote for itself, as opposed to the user's agent code. */
+/** A file Open Mic wrote for itself, as opposed to the user's agent code. Runs from before 0.1.76 committed these. */
 export const isPlaygroundFile = (path: string) => /^\.open-mic\/|^open-mic\.yaml$|^OPEN_MIC_REPORT\.md$|^\.gitignore$/.test(path);
 
 export const commitTitle = (c: WatchCommit) => (c.round ? `Round ${c.round} fixes` : c.subject);
