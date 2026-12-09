@@ -52,7 +52,8 @@ describe("windowView", () => {
 
   it("after the move, says to log in once until Claude Code there shows it's working", () => {
     const moved = { ...ready, where: "the playground computer" as const, movedAt: "2026-12-08T10:00:00Z" };
-    expect(windowView(facts(moved)).todo[0].text).toMatch("type /login");
+    expect(windowView(facts(moved)).todo.map((t) => t.text)).toEqual(['Claude Code warns about "Bypass Permissions mode": choose Yes, I accept', "If it asks you to log in, type /login"]);
+    expect(windowView(facts(moved)).todo[0].why).toMatch("holds no keys");
     expect(windowView(facts({ ...moved, activity: { now: "Installing your agent", at: "2026-12-08T10:01:00Z" } })).todo).toEqual([]);
   });
 

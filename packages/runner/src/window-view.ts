@@ -56,8 +56,13 @@ function todos(f: WindowFacts): Todo[] {
   // Claude Code moves there by itself after setup; this is for coming back later (reopening apl on the laptop).
   if (f.remote?.started && f.where === "your laptop" && !(f.remote.stopped || f.remote.state.status === "done"))
     out.push({ text: "Go back to Claude Code on the playground computer, where the work is", command: "press c" });
-  if (f.movedAt && f.where === "the playground computer" && !(f.activity && f.activity.at > f.movedAt))
-    out.push({ text: "If Claude Code on the left asks you to log in, type /login: once, so it can use your Claude account on that computer" });
+  if (f.movedAt && f.where === "the playground computer" && !(f.activity && f.activity.at > f.movedAt)) {
+    out.push({
+      text: 'Claude Code warns about "Bypass Permissions mode": choose Yes, I accept',
+      why: "It runs commands there without asking, so the rounds don't stop for you. That's safe on this computer: it holds no keys (Runta adds them on the way out), its Runta key reaches only your agent's computer, your agent runs on a separate locked-down one, and every change lands on a branch you review in the pull request.",
+    });
+    out.push({ text: "If it asks you to log in, type /login", why: "once, so Claude Code can use your Claude account on that computer" });
+  }
   return out;
 }
 

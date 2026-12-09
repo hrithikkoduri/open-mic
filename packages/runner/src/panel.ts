@@ -15,6 +15,8 @@ export interface Todo {
   command?: string;
   /** A page to open: Enter or a click opens it in the browser; the address shows so it can be copied. */
   url?: string;
+  /** Why it's fine, or why it's needed, in a muted line or two under the step. */
+  why?: string;
 }
 
 export interface PanelView {
@@ -108,6 +110,7 @@ export function renderTop(view: PanelView, width: number, expanded?: Expanded, f
         lines.push(row(j === 0 && command ? padTo(left, inner - visible(command)) + command : left));
       });
       if (t.url) for (let k = 0; k < t.url.length; k += inner - 5) lines.push(row(`${edge}    ${tone.link(t.url.slice(k, k + inner - 5))}`)); // whole, to copy
+      if (t.why) for (const l of wrap(t.why, inner - 6)) lines.push(row(`${edge}    ${tone.muted(l)}`));
       if (open) putForm();
     });
     putForm(); // its step is already gone from the list (done, or Runta not yet re-checked)

@@ -62,6 +62,7 @@ export function watchPlayground(repo: string): Watch {
     },
   };
   const f = w.facts;
+  f.movedAt = tmuxOk("show", "-v", "@apl_moved_at") || undefined; // set when this window moved Claude Code to the playground computer
 
   const local = () => {
     const named = newestPlayground(repo);

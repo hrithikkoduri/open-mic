@@ -252,6 +252,7 @@ export async function panelApp(repo: string) {
     handOff(w.handoff.playground);
     rmSync(handoffFile(repo), { force: true });
     w.facts.movedAt = new Date().toISOString();
+    tmuxOk("set", "@apl_moved_at", w.facts.movedAt); // kept in the window, so a panel restart remembers it
     w.handoff = undefined;
     moveAt = undefined;
   };
