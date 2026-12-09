@@ -262,7 +262,7 @@ h1 {
   position: absolute;
   left: 50%;
   bottom: 40px;
-  margin-left: -90px;
+  margin-left: -108px;
   max-width: none;
 }
 .heckle {
@@ -299,23 +299,23 @@ h1 {
 }
 .heckle[data-n="1"] {
   left: 0;
-  top: 58px;
+  top: 36px;
   animation-delay: 0.5s;
 }
 .heckle[data-n="2"] {
   right: 0;
-  top: 118px;
+  top: 84px;
   animation-delay: 1.3s;
 }
 .heckle[data-n="3"] {
-  left: 0;
-  top: 392px;
+  left: 22px;
+  top: 168px;
   animation-delay: 2.1s;
 }
 .heckle[data-n="4"] {
-  right: 0;
-  top: 352px;
-  max-width: 150px;
+  right: 14px;
+  top: 224px;
+  max-width: 164px;
   animation-delay: 2.9s;
 }
 @keyframes pop {
@@ -1043,23 +1043,23 @@ h3 {
     height: 470px;
   }
   .stage-mic {
-    width: 208px;
+    width: 240px;
     height: auto;
-    margin-left: -72px;
+    margin-left: -90px;
   }
   .heckle {
     max-width: 150px;
     font-size: 12px;
   }
   .heckle[data-n="1"] {
-    top: 40px;
+    top: 28px;
   }
   .heckle[data-n="2"] {
-    top: 122px;
+    top: 84px;
   }
   .heckle[data-n="3"] {
-    top: 340px;
-    max-width: 124px;
+    left: 8px;
+    top: 176px;
   }
   .heckle[data-n="4"] {
     display: none;

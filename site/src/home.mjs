@@ -66,7 +66,7 @@ export const home = () =>
         <polygon points="200,-40 104,504 296,504" />
         <ellipse cx="200" cy="504" rx="194" ry="26" />
       </svg>
-      ${stageMic(20)}
+      ${stageMic(24)}
       ${HECKLES.map(([said, who], i) => `<p class="heckle" data-n="${i + 1}">${said}<span>${who}</span></p>`).join("\n      ")}
     </div>
   </div>

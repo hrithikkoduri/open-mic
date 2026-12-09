@@ -46,12 +46,10 @@ export function favicon() {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#111111"/><g transform="translate(5 8)">${pixels(MIC, 0, s, (c) => (c === "h" ? INK : STAND))}<rect x="${10 * s}" y="-2" width="${2 * s}" height="${2 * s}" fill="${LIVE}"/></g></svg>`;
 }
 
-/** The hero's microphone: the mark's head and cradle on a tall stand, with the live light. `s` is one pixel's size. */
-const TALL = ["...hhh...", "..hhhhh..", "w.hhhhh.w", "w.hhhhh.w", ".w.hhh.w.", "..wwwww..", "....w....", "....w....", "....w....", "....w....", "....w....", "....w....", "....w....", ".wwwwwww."];
-export function stageMic(s = 20) {
-  const w = 13 * s;
-  const h = TALL.length * s;
-  return `<svg class="stage-mic" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${pixels(TALL, 0, s, (c) => (c === "h" ? INK : STAND))}<rect class="blink" x="${7.4 * s}" y="0" width="${1.2 * s}" height="${1.2 * s}" fill="${LIVE}"/></svg>`;
+/** The hero's microphone: the mark itself, large, with its live light blinking. `s` is one pixel's size. */
+export function stageMic(s = 24) {
+  const w = 12 * s;
+  return `<svg class="stage-mic" width="${w}" height="${8 * s}" viewBox="0 0 ${w} ${8 * s}" aria-hidden="true">${pixels(MIC, 0, s, (c) => (c === "h" ? INK : STAND))}<rect class="blink" x="${10 * s}" y="0" width="${2 * s}" height="${2 * s}" fill="${LIVE}"/></svg>`;
 }
 
 /**
