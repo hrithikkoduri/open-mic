@@ -74,6 +74,11 @@ async function open(entry: PlaygroundEntry, inWindow = false) {
 
 /** inWindow: opened in the apl window's left pane, whose header already says where Claude Code is, so the playground computer's own tmux bar is hidden. */
 export async function connect(name: string | undefined, inWindow = false) {
+  // Inside the apl window Claude Code already shows on the left; a second view of the same session would fight it for size.
+  if (!inWindow && /\/apl,/.test(process.env.TMUX ?? "")) {
+    console.log(`\n  ${ok("Claude Code is already open on the left of this window.")} ${dim("apl connect is for coming back from another terminal.")}\n`);
+    return;
+  }
   const entries = await listPlaygroundEntries(account());
   if (!entries.length) throw new Error(NONE);
   const here = hereHash();
