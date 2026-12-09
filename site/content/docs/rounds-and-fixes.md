@@ -12,7 +12,7 @@ For every test in the round:
 4. **Talk.** Your agent replies; the simulated user answers. This goes on until the user is satisfied or gives up, or until `max_turns` or the timeout.
 5. **Collect.** The conversation, your agent's tool steps and every service call are saved.
 
-Then the [judge](docs:the-judge) grades each conversation.
+Then the [judge](docs:the-judge) grades each conversation. A test that broke on Open Mic's side, and still broke when run again, is counted as [couldn't run](docs:the-judge#a-test-that-could-not-run-is-not-a-failure): it is left out of the pass rate.
 
 ## The fix
 
@@ -50,7 +50,7 @@ Before the budget runs out, or after two rounds without progress, Claude Code st
 
 ## The budget
 
-`budget_usd` is a dollar limit on the tests' LLM spend: your agent's calls, the simulated users, the judge and the fake service.
+`budget_usd` is a dollar limit on the tests' LLM spend: your agent's calls, the simulated users, the judge and the simulated service.
 
 Open Mic counts the tokens itself. A counting proxy on the agent computer sees every LLM call your agent makes and prices it, request by request. Built-in prices name their source page and the date they were read; you can add your own in `.open-mic/prices.yaml`, and a run will not start with a model that has no price.
 

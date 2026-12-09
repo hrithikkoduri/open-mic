@@ -31,7 +31,7 @@ On the agent computer, your agent's environment has a placeholder where the key 
 
 ## The agent computer is locked down
 
-It can reach its LLM and nothing else. Every other host is blocked. Calls to outside services never leave the computer at all: the [fake service](docs:simulated-world#simulated-services) answers them.
+It can reach its LLM and nothing else. Every other host is blocked. Calls to outside services never leave the computer at all: the [simulated service](docs:simulated-world#simulated-services) answers them.
 
 So a test cannot charge a real card, email a real customer or change real data.
 

@@ -18,14 +18,14 @@ Neither computer can reach your laptop, and neither can reach the rest of your R
 | --- | --- |
 | **Your laptop** | Your Claude Code with the Open Mic plugin; the window and its Run view. The audit, the plan and the sign-in. |
 | **Playground computer** | Claude Code (moved from your laptop, with the conversation); the runner, which plays the simulated users and the judge; the watch page's server. A copy of your repo, where the fixes are made. |
-| **Agent computer** | Your agent, installed from your repo; the adapter; the harness that passes turns back and forth; the fake service; the counting proxy. |
+| **Agent computer** | Your agent, installed from your repo; the adapter; the harness that passes turns back and forth; the simulated service; the counting proxy. |
 
 ## The path of one test
 
 1. The runner asks the harness to start a conversation for a task.
 2. The simulated user writes the opening message. The harness hands it to the adapter, which hands it to your agent.
 3. Your agent calls its LLM. The call goes to the **counting proxy** on the same computer, which counts the tokens and forwards it. On the way out, Runta swaps the placeholder for your real key.
-4. Your agent calls an outside service. The address in its environment points at the **fake service**, which answers.
+4. Your agent calls an outside service. The address in its environment points at the **simulated service**, which answers.
 5. Your agent replies. The reply goes back to the simulated user, who answers, and so on until the user is satisfied or gives up.
 6. The judge reads the conversation, the tool steps and the service calls, and gives a verdict.
 
@@ -46,7 +46,7 @@ Open Mic is one npm package built from six parts:
 | `core` | The contracts: the plan, the agent config, the adapter protocol, results. |
 | `runta` | The Runta client, and the setup of the two computers. |
 | `mcp` | The MCP server plugged into your Claude Code, and the guides it follows. |
-| `harness` | What runs on the agent computer: the harness, the fake service, the counting proxy. |
+| `harness` | What runs on the agent computer: the harness, the simulated service, the counting proxy. |
 | `runner` | The `open-mic` command, the window, and the runner that plays the rounds. |
 | `progress-page` | The watch page. |
 

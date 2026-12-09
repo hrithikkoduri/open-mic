@@ -20,7 +20,7 @@ The link holds a secret token. Anyone with the link can watch; nobody without it
 | --- | --- |
 | **Left** | The score: tests passing this round and every round before it, the spend against your budget, each goal with its tests, and the two computers. |
 | **Middle left** | Claude Code's work, as it happens: what it said, what it ran, what it committed. |
-| **Middle right** | The conversation: the simulated user and your agent, turn by turn, with your agent's tool steps and the verdict. A **Services** tab beside it lists every call your agent made to an outside service in that test: what was sent, and what the simulated service answered. |
+| **Middle right** | The conversation: the simulated user and your agent, turn by turn, with your agent's tool steps and the verdict. A **Services** tab beside it lists every call your agent made to an outside service in that test: what was sent, and what the simulated service answered. The same calls also show under the reply they belong to. |
 | **Below** | The round's tests, one card each. Click any of them to read that conversation. |
 | **Right** | The changes: each round's commit, the files it touched, and the diff. A fix to a test itself shows here too, with its reason. |
 
@@ -39,7 +39,7 @@ The number that carries over to production is what one conversation with your ag
 
 ## Live and replay
 
-While a run is going, the page refreshes itself every two seconds.
+While a run is going, the page refreshes itself every two seconds. A live conversation is acted out in order: each step, then the reply writing itself in, then the verdict. When a test ends, the page stays on it for nine seconds so the verdict can be read, then moves to the test the run is on.
 
 A finished run plays back like a recording, with a timeline along the bottom:
 

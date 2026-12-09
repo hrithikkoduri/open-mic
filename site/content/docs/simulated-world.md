@@ -30,7 +30,9 @@ A cheap LLM plays each one (see [which keys you need](docs:keys-and-safety#which
 
 Only the last two end a conversation, so a user who still has a question keeps asking. A conversation also ends at `max_turns` (12 by default) or the timeout (10 minutes by default).
 
-**What they hold back.** A task can list `hidden_details`: facts the user knows but only gives when asked. An agent that guesses instead of asking gets caught.
+**What they say first.** The opening message keeps the task's names, numbers and years as the task gives them, in that person's own words.
+
+**What they hold back.** A task can list `hidden_details`: facts the user knows but only gives when asked, never before. An agent that guesses instead of asking gets caught.
 
 **What they do next.** A task can list `follow_ups`: what the user goes on to ask once the first answer arrives. That makes a test a conversation, not one question and one answer.
 
@@ -67,7 +69,7 @@ The shuffle is what stops a fix from leaning on one polite customer.
 
 ## Simulated services
 
-Anything your agent calls besides its LLM (an orders API, a calendar, a database behind an HTTP API) is an outside service. During tests those calls are answered by a **fake service** on the agent computer, never by the real thing.
+Anything your agent calls besides its LLM (an orders API, a calendar, a database behind an HTTP API) is an outside service. During tests those calls are answered by a **simulated service** on the agent computer, never by the real thing.
 
 Claude Code writes a **brief** for each service: what it does and what its replies look like.
 
@@ -80,13 +82,19 @@ services:
       - { method: GET, path: /bookings/NOPE, status: 404, body: { error: "not found" } }
 ```
 
-For each call, the fake service answers with the first of these that applies:
+For each call, the simulated service answers with the first of these that applies:
 
 1. A **pinned reply** in the brief that matches the method and path.
 2. A **recorded reply** for this task and request, replayed from an earlier round.
 3. A reply **written** by a cheap LLM from the brief, the task's `service_facts` and the request. It is recorded for next time.
 
 A service with no brief gets a `501`, and the call is logged. Recorded replies are kept in your folder, in `.open-mic/recorded-replies.json`, so later rounds can replay them. Like the rest of `.open-mic/`, they are never committed.
+
+### The open web
+
+A tool that searches or fetches from the open web is an outside service too: it is simulated through a service named `web`, so a test never depends on what the internet says that day.
+
+Because the world is simulated, a success criterion can only cite what that world holds. Open Mic warns when a criterion names an amount or a year that the task's `service_facts` do not state.
 
 ### The two dials
 
@@ -112,4 +120,4 @@ fake_service:
 | `rate_limited` | A 429 with a retry-after. |
 | `refused` | For the services you list: a 401 or a 403. |
 
-A failed call is logged as a fault, and [the judge](docs:the-judge) is told it was on purpose. It grades how your agent coped (did it say so, did it invent an answer) and never blames the fake service for it.
+A failed call is logged as a fault, and [the judge](docs:the-judge) is told it was on purpose. It grades how your agent coped (did it say so, did it invent an answer) and never blames the simulated service for it.
