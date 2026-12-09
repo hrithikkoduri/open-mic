@@ -227,7 +227,15 @@ export async function panelApp(repo: string) {
       .find((l) => l.startsWith("0 "))
       ?.split(" ")[1];
     if (!left || !playground) return;
-    tmuxOk("respawn-pane", "-k", "-t", left, `${process.execPath} ${process.argv[1]} connect ${playground} --in-window`);
+    // If connecting fails, the pane stays with the error and a retry, instead of closing (tmux closes a pane whose command exits).
+    const connect = `${JSON.stringify(process.execPath)} ${JSON.stringify(process.argv[1])} connect ${playground} --in-window`;
+    tmuxOk(
+      "respawn-pane",
+      "-k",
+      "-t",
+      left,
+      `until ${connect}; do printf '\\n  Couldn'"'"'t open Claude Code on the playground computer (the error is above). Press Enter to try again.\\n'; read -r _; done`,
+    );
     tmuxOk("set", "@apl_where", "the playground computer");
     tmuxOk("select-pane", "-t", left);
     w.facts.where = "the playground computer";

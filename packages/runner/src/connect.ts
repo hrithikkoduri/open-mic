@@ -31,16 +31,37 @@ function sshKey(env: NodeJS.ProcessEnv): string {
   }
   const publicKey = readFileSync(`${key}.pub`, "utf8").trim().split(/\s+/)[1];
   if (!execFileSync("runta", ["ssh", "key", "ls"], { env, encoding: "utf8" }).includes(publicKey)) {
-    execFileSync("runta", ["ssh", "key", "add", "agent-playground", `${key}.pub`], { env, stdio: "ignore" });
+    execFileSync("runta", ["ssh", "key", "add", "--name", "agent-playground", `${key}.pub`], { env, stdio: "ignore" }); // the name is a flag (CLI 0.2.22)
     console.log(ok("Registered it with your Runta account (runta ssh key ls shows it)"));
   }
   return key;
 }
 
+/**
+ * Runta lets an SSH key into a computer only once it is attached to that computer; registering it with the account
+ * isn't enough (a computer made before the key was registered refused it: ssh asked for a password, 2026-12-09).
+ */
+async function attachKey(runtimeId: string, publicKeyFile: string) {
+  const { rest } = account();
+  const publicKey = readFileSync(publicKeyFile, "utf8").trim().split(/\s+/)[1];
+  const listed = await rest.api<{ data: unknown }>("GET", "/v2/ssh-keys");
+  const keys = (Array.isArray(listed.data) ? listed.data : (Object.values(listed.data as object).find(Array.isArray) ?? [])) as Array<{ id: string; public_key: string }>;
+  const mine = keys.find((k) => k.public_key.includes(publicKey));
+  if (!mine) throw new Error("Agent Playground's SSH key isn't in your Runta account: run apl connect again");
+  const attached = await rest.api<{ data: unknown }>("GET", `/v2/runtimes/${runtimeId}/ssh-keys`);
+  const on = (Array.isArray(attached.data) ? attached.data : (Object.values(attached.data as object).find(Array.isArray) ?? [])) as Array<{ id: string }>;
+  if (on.some((k) => k.id === mine.id)) return;
+  const { data: rt } = await rest.api<{ data: { revision: number } }>("GET", `/v2/runtimes/${runtimeId}`); // the API wants the current revision
+  await rest.api("PUT", `/v2/runtimes/${runtimeId}/ssh-keys/${mine.id}?expected_revision=${rt.revision}`);
+  console.log(ok("Let that key into the playground computer"));
+  await new Promise((r) => setTimeout(r, 5000)); // Runta applies it within a few seconds (FRICTION #3)
+}
+
 /** tmux -A: attach to the playground's session if it is there, or start it with Claude Code in it. */
-function open(entry: PlaygroundEntry, inWindow = false) {
+async function open(entry: PlaygroundEntry, inWindow = false) {
   const env = { ...process.env, RUNTA_TOKEN: loadRuntaToken() };
   const key = sshKey(env);
+  await attachKey(entry.runtime_id, `${key}.pub`);
   console.log(ok(`Opening Claude Code for ${bold(entry.playground)} (${entry.repo_slug}). First time there: type /login to sign in.`));
   console.log(dim("  Leave it running: Ctrl-b then d. Come back: apl connect."));
   const r = spawnSync(
@@ -59,9 +80,9 @@ export async function connect(name: string | undefined, inWindow = false) {
   let matches = name ? entries.filter((e) => e.playground === name) : entries;
   if (name && !matches.length) throw new Error(`no playground named ${name}. apl list shows them all`);
   if (name && matches.length > 1 && matches.some((e) => e.repo_hash === here)) matches = matches.filter((e) => e.repo_hash === here);
-  if (matches.length === 1) return open(matches[0], inWindow);
+  if (matches.length === 1) return await open(matches[0], inWindow);
   if (!interactive()) throw new Error(`${matches.length} playgrounds match: run apl connect <name> (apl list shows them)`);
-  open(await pickPlayground(matches, here, "Connect to which playground?"), inWindow);
+  await open(await pickPlayground(matches, here, "Connect to which playground?"), inWindow);
 }
 
 export async function list() {
@@ -69,5 +90,5 @@ export async function list() {
   if (!entries.length) return console.log(`\n  ${NONE}\n`);
   const here = hereHash();
   if (!interactive()) return console.log(["", ...rows(sortEntries(entries, here)).map((r) => `  ${r}`), ""].join("\n"));
-  open(await pickPlayground(entries, here, `${entries.length} playground${entries.length === 1 ? "" : "s"} · type to search, Enter to connect`));
+  await open(await pickPlayground(entries, here, `${entries.length} playground${entries.length === 1 ? "" : "s"} · type to search, Enter to connect`));
 }
