@@ -1,4 +1,4 @@
-import type { PlaygroundState } from "@openmic/core";
+import type { PlaygroundState } from "@open-mic/core";
 import { describe, expect, it } from "vitest";
 import { lastPairs, pairList } from "./panel-data.ts";
 import { conversationDetail, taskDetail } from "./panel-views.ts";

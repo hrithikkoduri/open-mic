@@ -1,4 +1,4 @@
-// The inline form under YOUR MOVE in the openmic panel (SPEC §5.10). A step (sign in, a key) opens in place, right under its
+// The inline form under YOUR MOVE in the open-mic panel (SPEC §5.10). A step (sign in, a key) opens in place, right under its
 // line: what the key is for, where to make it, how it's kept, then a hidden field. Enter checks the key with its
 // provider and saves it; the form shows what it saved for a moment, then closes. Claude Code's pane stays as it is.
 // Drawing is pure; panel-app.ts routes keys and clicks here while the form is open.
@@ -7,7 +7,7 @@ import type { FormStep } from "./key-flows.ts";
 import { bold, tone, wrapPlain } from "./style.ts";
 
 export interface Form {
-  /** The YOUR MOVE command it opened from: "openmic login". */
+  /** The YOUR MOVE command it opened from: "open-mic login". */
   command: string;
   steps: FormStep[];
   at: number;
@@ -94,7 +94,7 @@ export function renderForm(f: Form, width: number, now: number, more: boolean): 
 
   const step = f.steps[f.at];
   if (!step) {
-    if (f.busy) lines.push(`${tone.yours(SPINNER[Math.floor(now / 100) % SPINNER.length])} ${tone.muted(f.busy)}`);
+    if (f.busy) lines.push(`${tone.brand(SPINNER[Math.floor(now / 100) % SPINNER.length])} ${tone.muted(f.busy)}`);
     if (f.error) lines.push(...wrapPlain(f.error, width - 2).map((l, i) => `${i ? "  " : `${tone.fail("✗")} `}${l}`));
     return { lines, hint: "esc closes" };
   }
@@ -118,9 +118,9 @@ export function renderForm(f: Form, width: number, now: number, more: boolean): 
 
   const label = `${tone.yours("›")} ${bold(step.input)}  `;
   const room = Math.max(8, width - step.input.length - 6);
-  if (f.busy) lines.push(`${label}${tone.yours(SPINNER[Math.floor(now / 100) % SPINNER.length])} ${tone.muted(f.busy)}`);
+  if (f.busy) lines.push(`${label}${tone.brand(SPINNER[Math.floor(now / 100) % SPINNER.length])} ${tone.muted(f.busy)}`);
   else {
-    const typed = f.value.length ? tone.yours("•".repeat(Math.min(f.value.length, room - 1))) : "";
+    const typed = f.value.length ? tone.brand("•".repeat(Math.min(f.value.length, room - 1))) : "";
     const empty = f.value.length ? "" : tone.line(f.opened ? "paste the key here" : step.page ? "paste here, or enter opens the page" : "paste the key here");
     lines.push(`${label}${typed}${tone.yours("▌")}${empty}`);
   }

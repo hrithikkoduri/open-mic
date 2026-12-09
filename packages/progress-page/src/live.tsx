@@ -1,7 +1,7 @@
 // A live run: the page asks the progress server for the whole run every couple of seconds. The server answers "not
 // modified" while nothing has changed, so an idle page costs almost nothing.
 import { useEffect, useState } from "react";
-import type { WatchRun } from "@openmic/core";
+import type { WatchRun } from "@open-mic/core";
 import { App } from "./App.tsx";
 
 const POLL_MS = 2000;
@@ -35,7 +35,7 @@ function useLiveRun(): Live {
         } else
           setLive((l) => ({
             ...l,
-            problem: res.status === 401 ? "This link's token isn't valid. Run `openmic link` to get the link again." : `The playground computer answered with an error (${res.status}). Trying again.`,
+            problem: res.status === 401 ? "This link's token isn't valid. Run `open-mic link` to get the link again." : `The playground computer answered with an error (${res.status}). Trying again.`,
           }));
       } catch {
         setLive((l) => ({ ...l, problem: "Can't reach the playground computer. Trying again." }));

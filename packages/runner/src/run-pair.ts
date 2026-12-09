@@ -2,20 +2,7 @@
 // simulated user ends it, the agent says it's done, the turn limit, or the time limit; then the judge grades it.
 // Tokens come from our counting proxy's log, split by provider request id into agent / fake service /
 // simulated user / judge, and priced.
-import {
-  assignUsage,
-  costUsd,
-  totalTokens,
-  type FromAdapter,
-  type Pair,
-  type Plan,
-  type PriceTable,
-  type ServiceCall,
-  type Task,
-  type Usage,
-  type UsageEvent,
-  type Verdict,
-} from "@openmic/core";
+import { assignUsage, costUsd, totalTokens, type FromAdapter, type Pair, type Plan, type PriceTable, type ServiceCall, type Task, type Usage, type UsageEvent, type Verdict } from "@open-mic/core";
 import { JUDGE_INSTRUCTIONS, judgeInput, parseVerdict, verdictSchema, type JudgedTurn } from "./judge.ts";
 import { parseSimulatedReply, simulatedUserInput, simulatedUserInstructions, type Line, SIMULATED_REPLY_SCHEMA } from "./simulated-user.ts";
 

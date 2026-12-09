@@ -1,4 +1,4 @@
-import { Persona, Task } from "@openmic/core";
+import { Persona, Task } from "@open-mic/core";
 import { describe, expect, it } from "vitest";
 import { JUDGE_INSTRUCTIONS, judgeInput, parseVerdict, verdictSchema } from "./judge.ts";
 

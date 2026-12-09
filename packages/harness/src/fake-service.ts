@@ -3,7 +3,7 @@
 // plan's fake_service.variation above 0, that share of recorded replies is written anew instead of replayed.
 // A service with no brief gets a 501. Every call is logged for the current conversation.
 import { createServer, type IncomingMessage, type Server } from "node:http";
-import type { Faults, ServiceBrief, ServiceCall } from "@openmic/core";
+import type { Faults, ServiceBrief, ServiceCall } from "@open-mic/core";
 import type { Recordings } from "./recordings.ts";
 import type { ReplyWriter } from "./reply-writer.ts";
 

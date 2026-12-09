@@ -1,7 +1,7 @@
 // The right rail: what Claude Code changed. Each round's fixes land as one commit; the user's agent code comes first,
 // the files the playground wrote for itself fold away below it.
 import { useState } from "react";
-import type { WatchCommit, WatchFile } from "@openmic/core";
+import type { WatchCommit, WatchFile } from "@open-mic/core";
 import { Branch, Chevron, Out } from "../face.tsx";
 import { clock, commitBody, commitTitle, commitTotals, isPlaygroundFile, ms, type Model, type Snapshot } from "../view.ts";
 

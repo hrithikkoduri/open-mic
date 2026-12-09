@@ -1,4 +1,4 @@
-import type { Plan, PlaygroundState } from "@openmic/core";
+import type { Plan, PlaygroundState } from "@open-mic/core";
 import { describe, expect, it } from "vitest";
 import { nextAfterStop } from "./stop-next.ts";
 

@@ -24,7 +24,7 @@ describe("replay", () => {
   });
 
   it("sends each saved request again with the stub key and returns the provider's counts", async () => {
-    const file = join(mkdtempSync(join(tmpdir(), "openmic-replay-")), "requests.jsonl");
+    const file = join(mkdtempSync(join(tmpdir(), "open-mic-replay-")), "requests.jsonl");
     writeFileSync(
       file,
       [

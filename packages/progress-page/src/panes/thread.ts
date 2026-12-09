@@ -1,6 +1,6 @@
 // A test conversation as the things worth showing: what each side said, and between the agent's lines what it did
 // (handed over to another agent, called a tool, wrote something to its memory, hit a guardrail). Pure.
-import type { WatchTurn } from "@openmic/core";
+import type { WatchTurn } from "@open-mic/core";
 
 export type Item =
   | { kind: "user"; text: string; at: string }

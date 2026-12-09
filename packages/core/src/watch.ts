@@ -93,7 +93,7 @@ export interface WatchRun {
 /** The progress link's token must never be shown or saved (`?t=…` loses its value), and a home folder shows as `~/`. */
 export const redact = (text: string) => text.replace(/([?&]t=)[A-Za-z0-9_-]{10,}/g, "$1[hidden]").replace(/\/(?:Users|home)\/[^/\s"'`]+\//g, "~/");
 
-const PLAYGROUND_TOOL = /^mcp__.*openmic__(.+)$/;
+const PLAYGROUND_TOOL = /^mcp__.*open-mic__(.+)$/;
 const short = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const lines = (s: string) => (s ? s.split("\n").length : 0);
 /** A path as the user knows it: inside the repo, without the folder the computer keeps it in. */
@@ -229,7 +229,7 @@ export function parsePatch(patch: string): WatchFile[] {
   return files;
 }
 
-/** The round a commit's subject names: "openmic <playground> round 2: …". */
+/** The round a commit's subject names: "open-mic <playground> round 2: …". */
 export const commitRound = (subject: string): number | undefined => {
   const m = /\bround (\d+):/.exec(subject);
   return m ? Number(m[1]) : undefined;

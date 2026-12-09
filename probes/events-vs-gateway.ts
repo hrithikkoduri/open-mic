@@ -1,21 +1,21 @@
-// Do Runta's usage events go missing only on some gateway machines? (FRICTION #26)
+// Do Runta's usage events go missing only on some gateway machines?
 // Creates N fresh computers at once. For each: which gateway signed the TLS certificate it sees (the gateway
 // machine's id), one small OpenAI call through the key swap, then how many usage events Runta recorded.
 // Every computer is deleted at the end. Prints no secret values.
 // Run: npx tsx probes/events-vs-gateway.ts [computers=6]
-import { account, keySecretName, sh, type RuntimeLike } from "@openmic/runta";
+import { account, keySecretName, sh, type RuntimeLike } from "@open-mic/runta";
 
 const n = Number(process.argv[2] ?? 6);
 const acct = account();
 const secret = (await acct.runta.secrets.list()).find((s) => s.displayName === keySecretName("openai"));
-if (!secret) throw new Error("no OpenAI key stored: run openmic key set openai");
+if (!secret) throw new Error("no OpenAI key stored: run open-mic key set openai");
 const swap = [{ secret_id: secret.id, egress_rules: [{ host_pattern: "api.openai.com", action: "header", name: "Authorization", value_template: "Bearer ${secret}" }] }];
 const curl = `curl -s -o /dev/null -w '%{http_code}' https://api.openai.com/v1/responses -H 'Authorization: Bearer stub' -H 'content-type: application/json' -d '{"model":"gpt-5.4-mini","input":"ok","max_output_tokens":20}'`;
 const clock = () => new Date().toISOString().slice(11, 19);
 
 async function trial(i: number): Promise<{ gateway: string; recorded: boolean } | undefined> {
   let rt: RuntimeLike | undefined;
-  const name = `openmic-gw-${Date.now().toString(36)}${i}`;
+  const name = `open-mic-gw-${Date.now().toString(36)}${i}`;
   try {
     rt = (await acct.runta.runtimes.create(name, { vcpus: 2, memoryMib: 2048, timeoutMs: 600_000 })) as unknown as RuntimeLike;
     await acct.rest.patchRuntime(rt.id, { secret_configuration: swap });
@@ -36,7 +36,7 @@ async function trial(i: number): Promise<{ gateway: string; recorded: boolean } 
     console.log(`[${clock()}] computer ${name}: skipped (${(err as Error).message.slice(0, 80)})`);
     return undefined;
   } finally {
-    // A boot that times out still leaves the computer running (FRICTION #5), so delete by name too.
+    // A boot that times out still leaves the computer running, so delete by name too.
     const leftover = rt ?? (await acct.runta.runtimes.list().catch(() => [])).find((r) => r.name === name);
     await leftover?.delete().catch(() => {});
   }

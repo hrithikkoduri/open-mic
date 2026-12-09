@@ -1,5 +1,5 @@
-// LLM endpoints, live (SPEC §5.1): a repo whose openmic.yaml uses the endpoint format, through the real MCP server:
-// Run: npx tsx probes/llm-endpoints.ts <repo> [--playground-computer]   (needs its keys stored: openmic keys)
+// LLM endpoints, live (SPEC §5.1): a repo whose open-mic.yaml uses the endpoint format, through the real MCP server:
+// Run: npx tsx probes/llm-endpoints.ts <repo> [--playground-computer]   (needs its keys stored: open-mic keys)
 // check_plan → check_key → setup_agent_computer → try_pair → run_pair through the real MCP server.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";

@@ -1,10 +1,10 @@
 // rounds_guide (SPEC §2 step 4, §5.4): the first call of Claude Code on the playground computer. It returns the
 // numbers to show the user and how to run the rounds on its own once they say yes.
 import { MESSAGE_STYLE } from "./window-note.ts";
-import { playgroundBranch, samplePairs, type PlaygroundRef } from "@openmic/core";
+import { playgroundBranch, samplePairs, type PlaygroundRef } from "@open-mic/core";
 import { existsSync, readFileSync } from "node:fs";
-import { GITHUB_FILE, localProgressLink, readPlan, type PlaygroundGithub } from "@openmic/runta";
-import { readState, roundCost, whyStop } from "@openmic/runner";
+import { GITHUB_FILE, localProgressLink, readPlan, type PlaygroundGithub } from "@open-mic/runta";
+import { readState, roundCost, whyStop } from "@open-mic/runner";
 import { nextAfterStop } from "./stop-next.ts";
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -92,9 +92,9 @@ export function roundsGuide(pg: PlaygroundRef) {
     "4. commit_round n with one line on what you fixed. It syncs the agent computer, so round n+1 tests the fixes.",
     "5. Back to 1 with n+1. When round_status reports a stop, do what its next says: the target met ends the rounds; the budget running low or two rounds without progress are questions for the user (AskUserQuestion, with the cost), never yours to answer.",
     "6. If round_status says the token-saving check is due, run it: start_round with the next round number and token_saving: true, then round_status until done. Make no fixes for it.",
-    "7. Then write_report, write OPENMIC_REPORT.md from it in plain words (with the token-saving check: the replay's input tokens and cost off vs on, per task, and whether the core pass rate held with saving on), commit it.",
+    "7. Then write_report, write OPEN_MIC_REPORT.md from it in plain words (with the token-saving check: the replay's input tokens and cost off vs on, per task, and whether the core pass rate held with saving on), commit it.",
     prSteps(pg, github, link?.playground === pg.name ? link.url : undefined),
-    "9. Tell the user the result in a few lines, with the PR link. End with: both computers stay up on Runta until they run openmic shutdown (Commands tab), which deletes them and the stored keys.",
+    "9. Tell the user the result in a few lines, with the PR link. End with: both computers stay up on Runta until they run open-mic shutdown (Commands tab), which deletes them and the stored keys.",
     "Otherwise ask the user only when a fix needs a decision that is theirs (a product rule the plan doesn't settle).",
   ].join("\n");
   const over = stop ? `${nextAfterStop(stop, state, plan)}\n\n` : "";

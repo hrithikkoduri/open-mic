@@ -1,6 +1,6 @@
 // The simulated user (SPEC §5.4): one LLM call per turn, no tools. It plays a persona who wants a task done,
 // knows some details only to share when asked, and ends the conversation itself.
-import type { Persona, Task } from "@openmic/core";
+import type { Persona, Task } from "@open-mic/core";
 
 export type Line = { role: "user" | "agent"; text: string };
 export type Ending = "satisfied" | "gave_up";

@@ -1,14 +1,14 @@
 // MCP tools for rounds (SPEC §5.1, §5.4): start_round, round_status, get_result, commit_round, write_report.
-// The round runs in a background process (`openmic runner`), so the tool returns at once; its progress is read from
-// .openmic/<playground>/state/state.json.
+// The round runs in a background process (`open-mic runner`), so the tool returns at once; its progress is read from
+// .open-mic/<playground>/state/state.json.
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { ACTIVITY_IGNORE, CONFIRM_IGNORE, HANDOFF_IGNORE, handoffFile, MOVE_IGNORE, playgroundBranch, reportFile, STATE_IGNORE, stateDir, stepLogger } from "@openmic/core";
-import { account, buildHarnessBundle, PINNED_FILE, readPlan, SETUP_WHY, setupForPlayground, setupPlaygroundComputer } from "@openmic/runta";
-import { readPairRun, readState, refuseRound, reportData, runnerAlive, whyStop, writeState } from "@openmic/runner";
+import { ACTIVITY_IGNORE, CONFIRM_IGNORE, HANDOFF_IGNORE, handoffFile, MOVE_IGNORE, playgroundBranch, reportFile, STATE_IGNORE, stateDir, stepLogger } from "@open-mic/core";
+import { account, buildHarnessBundle, PINNED_FILE, readPlan, SETUP_WHY, setupForPlayground, setupPlaygroundComputer } from "@open-mic/runta";
+import { readPairRun, readState, refuseRound, reportData, runnerAlive, whyStop, writeState } from "@open-mic/runner";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, text } from "./args.ts";
 import { nextAfterStop } from "./stop-next.ts";
@@ -23,27 +23,27 @@ const failSafe =
     }
   };
 
-/** The openmic command: OPENMIC_BIN, next to this file when bundled (dist/), or the repo's dist/ when run from source. */
-export function openmicPath(): string {
-  const candidates = [process.env.OPENMIC_BIN, fileURLToPath(new URL("./openmic.mjs", import.meta.url)), fileURLToPath(new URL("../../../dist/openmic.mjs", import.meta.url))];
+/** The open-mic command: OPEN_MIC_BIN, next to this file when bundled (dist/), or the repo's dist/ when run from source. */
+export function openMicPath(): string {
+  const candidates = [process.env.OPEN_MIC_BIN, fileURLToPath(new URL("./open-mic.mjs", import.meta.url)), fileURLToPath(new URL("../../../dist/open-mic.mjs", import.meta.url))];
   const found = candidates.find((p): p is string => Boolean(p && existsSync(p)));
-  if (!found) throw new Error("openmic isn't built: run npm run build in openmic");
+  if (!found) throw new Error("open-mic isn't built: run npm run build in open-mic");
   return found;
 }
 
-/** dist/ and skills/openmic, shipped to the playground computer: next to this file when installed (dist/), or the checkout's when run from source. */
+/** dist/ and skills/open-mic, shipped to the playground computer: next to this file when installed (dist/), or the checkout's when run from source. */
 function shippedTools(): { distDir: string; skillsDir: string } {
   const installed = fileURLToPath(new URL("./", import.meta.url));
-  const distDir = existsSync(join(installed, "openmic-mcp.mjs")) ? installed : fileURLToPath(new URL("../../../dist/", import.meta.url));
-  if (!existsSync(join(distDir, "openmic-mcp.mjs"))) throw new Error("dist/ isn't built: run npm run build in openmic");
-  return { distDir, skillsDir: join(distDir, "..", "skills", "openmic") };
+  const distDir = existsSync(join(installed, "open-mic-mcp.mjs")) ? installed : fileURLToPath(new URL("../../../dist/", import.meta.url));
+  if (!existsSync(join(distDir, "open-mic-mcp.mjs"))) throw new Error("dist/ isn't built: run npm run build in open-mic");
+  return { distDir, skillsDir: join(distDir, "..", "skills", "open-mic") };
 }
 
-/** The playground computer is where setup pinned the agent computer; a probe can say so with OPENMIC_ROUNDS_HERE=1. */
-export const roundsAllowedHere = (pinnedFile = PINNED_FILE, env = process.env) => existsSync(pinnedFile) || env.OPENMIC_ROUNDS_HERE === "1";
+/** The playground computer is where setup pinned the agent computer; a probe can say so with OPEN_MIC_ROUNDS_HERE=1. */
+export const roundsAllowedHere = (pinnedFile = PINNED_FILE, env = process.env) => existsSync(pinnedFile) || env.OPEN_MIC_ROUNDS_HERE === "1";
 
 const git = (repo: string, ...args: string[]) => execFileSync("git", args, { cwd: repo, encoding: "utf8" }).trim();
-const roundMarker = (playground: string, n: number) => `openmic ${playground} round ${n}:`;
+const roundMarker = (playground: string, n: number) => `open-mic ${playground} round ${n}:`;
 
 export function registerRoundTools(server: McpServer) {
   server.registerTool(
@@ -51,7 +51,7 @@ export function registerRoundTools(server: McpServer) {
     {
       title: "Set up the playground computer",
       description:
-        "Run it from the laptop as soon as the user says start (after check_key). Creates the agent computer (empty) and the playground computer on Runta, where Claude Code works from then on: installs Node, Claude Code, this MCP, openmic and the skill, copies this repo with its git history onto the playground's branch, openmic/<name> (only the first time), and gives that computer a Runta key that reaches only its agent computer. The panel shows each step and why. In the openmic window, Claude Code then moves there by itself.",
+        "Run it from the laptop as soon as the user says start (after check_key). Creates the agent computer (empty) and the playground computer on Runta, where Claude Code works from then on: installs Node, Claude Code, this MCP, open-mic and the skill, copies this repo with its git history onto the playground's branch, open-mic/<name> (only the first time), and gives that computer a Runta key that reaches only its agent computer. The panel shows each step and why. In the open-mic window, Claude Code then moves there by itself.",
       inputSchema: playgroundArgs,
     },
     failSafe(async (args) => {
@@ -63,7 +63,7 @@ export function registerRoundTools(server: McpServer) {
       writeFileSync(handoffFile(pg.repo), JSON.stringify({ playground: pg.name, at: new Date().toISOString() }) + "\n");
       return text({
         ...result,
-        next: `The openmic window moves Claude Code to the playground computer by itself in a few seconds; this conversation continues there. In a few short lines tell the user: it moved so the work keeps going if the laptop sleeps; the watch link (${result.progress_page}); ${"none" in result.github ? `there will be no pull request (${result.github.none})` : `the PR opens at the end from their GitHub account (${result.github.repo})`}; and if Claude Code there asks them to log in, they type /login once (it needs their Claude account on that computer). Then stop: don't call more tools here.`,
+        next: `The open-mic window moves Claude Code to the playground computer by itself in a few seconds; this conversation continues there. In a few short lines tell the user: it moved so the work keeps going if the laptop sleeps; the watch link (${result.progress_page}); ${"none" in result.github ? `there will be no pull request (${result.github.none})` : `the PR opens at the end from their GitHub account (${result.github.repo})`}; and if Claude Code there asks them to log in, they type /login once (it needs their Claude account on that computer). Then stop: don't call more tools here.`,
       });
     }),
   );
@@ -110,7 +110,7 @@ export function registerRoundTools(server: McpServer) {
       const child = spawn(
         process.execPath,
         [
-          openmicPath(),
+          openMicPath(),
           "runner",
           "--repo",
           pg.repo,
@@ -236,7 +236,7 @@ export function registerRoundTools(server: McpServer) {
     {
       title: "Write the report data",
       description:
-        "Writes .openmic/<playground>/report.json: scores per round, the agent's cost per task before and after, what still fails with its blame, and the budget. Write OPENMIC_REPORT.md from it, in plain words, for the PR.",
+        "Writes .open-mic/<playground>/report.json: scores per round, the agent's cost per task before and after, what still fails with its blame, and the budget. Write OPEN_MIC_REPORT.md from it, in plain words, for the PR.",
       inputSchema: playgroundArgs,
     },
     failSafe(async (args) => {

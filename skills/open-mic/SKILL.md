@@ -1,6 +1,6 @@
 ---
-name: openmic
-description: Test, debug and fix an AI agent with Open Mic (the openmic MCP on Runta). When the user says "Start Open Mic" (the openmic window's first message) or asks how to start, call the welcome tool first. Use whenever the user says "open mic" (for example "test my agent with open mic: it must never change the wrong booking"); start with the start_playground tool. When they ask to audit their agent ("audit my agent with open mic"), call scan_repo: no Runta account needed. Also use when writing openmic.yaml, an adapter, or a playground plan (.openmic/<playground>/plan.yaml); when setup_agent_computer, try_pair or run_pair fails; when reading a pair's verdict to decide what to fix; or when running test-and-fix rounds.
+name: open-mic
+description: Test, debug and fix an AI agent with Open Mic (the open-mic MCP on Runta). When the user says "Start Open Mic" (the open-mic window's first message) or asks how to start, call the welcome tool first. Use whenever the user says "open mic" (for example "test my agent with open mic: it must never change the wrong booking"); start with the start_playground tool. When they ask to audit their agent ("audit my agent with open mic"), call scan_repo: no Runta account needed. Also use when writing open-mic.yaml, an adapter, or a playground plan (.open-mic/<playground>/plan.yaml); when setup_agent_computer, try_pair or run_pair fails; when reading a pair's verdict to decide what to fix; or when running test-and-fix rounds.
 ---
 
 # Open Mic
@@ -13,7 +13,7 @@ it returns. A repo can have several playgrounds, one per goal; pass `playground`
 one. This skill covers what tends to go wrong.
 
 **If the tools aren't there** (no `scan_repo` or `start_playground` in this session), Open Mic isn't set up in
-this Claude Code, or this session started before it was. Tell the user exactly this: run `openmic setup` in a terminal
+this Claude Code, or this session started before it was. Tell the user exactly this: run `open-mic setup` in a terminal
 (it says whether Claude Code has Open Mic), then start a new Claude Code session. Don't suggest adding a
 connector: Open Mic runs on their computer, not as a claude.ai connector.
 
@@ -39,7 +39,7 @@ What failures look like, and what to do:
 
 | You see | It means | Do |
 |---|---|---|
-| `{ ok: false, stage: "setup", failed_step, error }` | A setup step failed; `error` has the command's output | Fix openmic.yaml (wrong path, missing dependency) or the agent; rerun setup |
+| `{ ok: false, stage: "setup", failed_step, error }` | A setup step failed; `error` has the command's output | Fix open-mic.yaml (wrong path, missing dependency) or the agent; rerun setup |
 | `failed_step: "start: <name>"` with `not ready after 120 s` and log lines | The agent's own service never passed its ready check | Read the log lines: wrong command, wrong port, missing env var, crash on boot |
 | `before_pair: [{ what: "restarted", service, detail }]` | A service had crashed and was restarted for you; `detail` has its log from before | Treat it as a real bug in the agent unless the log says otherwise |
 | `process_log` with a traceback, and `step error: …` in the transcript | The agent crashed inside its own code during the conversation | Fix the agent's code. The traceback names the file and line |
@@ -49,7 +49,7 @@ What failures look like, and what to do:
 | Verdict `blame: "simulator"` or `"fake_service"` | The test, not the agent, went wrong | Fix the persona, the task or the brief in the plan; don't touch the agent |
 | `runta_cross_check: { calls: 0, note }` | Runta didn't record usage on that computer's gateway | Nothing; our own count is the one that matters |
 
-## Writing the plan (.openmic/<playground>/plan.yaml)
+## Writing the plan (.open-mic/<playground>/plan.yaml)
 
 - **Exact fields only.** Unknown fields are errors. Task: `id, title, goal_ids, opening, hidden_details,
   success_criteria, service_facts, prepare, max_turns, timeout_s, user, user_fixed`.
@@ -71,7 +71,7 @@ What failures look like, and what to do:
   a round, and for outside services how much data changes and how often calls fail. Don't ask "start?" in chat.
 - Agents are not deterministic. One pass or fail proves little; core pairs repeat every round for that reason.
 
-## Writing openmic.yaml
+## Writing open-mic.yaml
 
 - `start:` every long-running process, in order, each with a `ready` command that exits 0 only when it truly serves
   (e.g. `curl -sf http://127.0.0.1:8000/health`). A docker compose stack works: `docker compose up` with a ready check
@@ -81,7 +81,7 @@ What failures look like, and what to do:
   (required for openai-compatible), `key_env` (the env var it reads the key from: "stub" inside the agent computer),
   `models` (exact ids). Plain settings such as a base URL or model variable go in `env:`. If the code doesn't say which
   endpoint and model the agent really uses, ask the user ("Parasail, DeepSeek v4.1") and fill in the exact base URL and
-  model id. Never put a real key anywhere: the user runs `openmic keys` in the repo, in their own terminal, which checks
+  model id. Never put a real key anywhere: the user runs `open-mic keys` in the repo, in their own terminal, which checks
   each key and model; never in chat.
 - `services:` every outside service, pointing its base-URL env var at `http://127.0.0.1:7071/<name>`. If the agent hard-codes a service's address instead of reading it from a setting, change that one line to read an env var that falls back to the real address (nothing changes for the user outside the playground), and say so in the PR.
 - `reset:` `none` if conversations share no state; `command` to clear a database between pairs; `checkpoint` to
@@ -89,7 +89,7 @@ What failures look like, and what to do:
 - If check_plan warns that dependencies aren't pinned, tell the user: the agent computer installs the newest
   versions, which can break an agent that works on their machine.
 
-## Writing the adapter (.openmic/adapter.<ext>)
+## Writing the adapter (.open-mic/adapter.<ext>)
 
 - JSON Lines: read `{"type":"user","text"}`; write `{"type":"agent","text"}`, `{"type":"step","name","detail"}`,
   then exactly one of `{"type":"waiting"}`, `{"type":"done"}`, `{"type":"error","message"}` per turn.

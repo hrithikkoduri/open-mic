@@ -4,6 +4,6 @@ dist-demo/
 .env
 .env.*
 !.env.example
-.openmic/state/
+.open-mic/state/
 probes/out/
 *.tgz

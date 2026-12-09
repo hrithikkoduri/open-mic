@@ -1,5 +1,5 @@
 #!/usr/bin/env -S npx tsx
-// openmic MCP server (stdio). Claude Code reasons; these tools do the
+// open-mic MCP server (stdio). Claude Code reasons; these tools do the
 // deterministic work and enforce the invariants (SPEC §3, §5.1).
 import { inWindow, MESSAGE_STYLE, WINDOW_NOTE } from "./window-note.ts";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -13,7 +13,7 @@ import { registerPlaygroundTools } from "./playground-tools.ts";
 import { registerRoundTools } from "./round-tools.ts";
 
 const server = new McpServer(
-  { name: "openmic", version: "0.0.1" },
+  { name: "open-mic", version: "0.0.1" },
   {
     instructions: [
       "Open Mic tests the user's agent against simulated users on Runta, then you fix what fails, round after round.",
@@ -24,7 +24,7 @@ const server = new McpServer(
       MESSAGE_STYLE,
       inWindow()
         ? `Never ask for or accept API keys or tokens in chat. ${WINDOW_NOTE}`
-        : "Never ask for or accept API keys or tokens in chat: the user runs `openmic login` and, in the repo, `openmic keys` in their own terminal.",
+        : "Never ask for or accept API keys or tokens in chat: the user runs `open-mic login` and, in the repo, `open-mic keys` in their own terminal.",
       "When the user opens Open Mic (\"Start Open Mic\", the window's first message) or asks how to start, call welcome first. Read only inside the user's repo and its own environment; never search the whole disk or home folder (macOS then asks the user for access to Documents, Photos and more). Call show_status at the start of every step. On the laptop: audit (scan_repo), plan (start_playground, check_plan), then on start check_key → setup_playground_computer, and the work moves there. On the playground computer: setup_agent_computer → try_pair (scripted lines) → run_pair (one pair with the simulated user and judge) → rounds.",
       "On the playground computer, call rounds_guide first: talk to the user, get their yes, then run the rounds on your own.",
       "Rounds: start_round → round_status until done → get_result for failures → fix (agent-blamed failures in the agent's code, the others in the plan) → commit_round → next round. write_report at the end. shutdown_computers deletes the agent computer.",
@@ -37,7 +37,7 @@ server.registerTool(
   {
     title: "Check the playground plan",
     description:
-      "Validate the playground's plan (.openmic/<playground>/plan.yaml) and openmic.yaml and cross-check them (ids, goals, service briefs vs configured services, priced models). Returns problems (which block a run), warnings, the core pairs the seed picks, and how many pairs are possible.",
+      "Validate the playground's plan (.open-mic/<playground>/plan.yaml) and open-mic.yaml and cross-check them (ids, goals, service briefs vs configured services, priced models). Returns problems (which block a run), warnings, the core pairs the seed picks, and how many pairs are possible.",
     inputSchema: playgroundArgs,
   },
   async (args) => {
@@ -55,7 +55,7 @@ server.registerTool(
   {
     title: "Audit the agent (no account needed)",
     description:
-      "The zero-signup audit. Computes what is the same in every repo: leaked keys in the code and git history (masked; test files marked), every host the code names in a URL, and, from a trace or log of the agent's LLM requests if there is one, the tool-output tokens Runta's token saving could trim. You then find the agent, its tools and what each returns by reading the code (agents are built in many ways), citing file:line for every claim. Needs no Runta account and no network. Returns the facts and the guide for writing .openmic/audit.md.",
+      "The zero-signup audit. Computes what is the same in every repo: leaked keys in the code and git history (masked; test files marked), every host the code names in a URL, and, from a trace or log of the agent's LLM requests if there is one, the tool-output tokens Runta's token saving could trim. You then find the agent, its tools and what each returns by reading the code (agents are built in many ways), citing file:line for every claim. Needs no Runta account and no network. Returns the facts and the guide for writing .open-mic/audit.md.",
     inputSchema: {
       ...repoArg,
       trace_path: z.string().optional().describe("A file with the agent's LLM requests: JSON or JSON Lines (OpenAI Responses, Chat Completions or Anthropic Messages), or a log with them"),

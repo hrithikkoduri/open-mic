@@ -1,4 +1,4 @@
-// The openmic panel's input, one key at a time: a terminal can send several keys in one read (fast presses, key repeat,
+// The open-mic panel's input, one key at a time: a terminal can send several keys in one read (fast presses, key repeat,
 // tmux), and each must act on its own. Mouse reports (SGR) and escape sequences stay whole.
 const KEY = /\x1b\[<\d+;\d+;\d+[Mm]|\x1b\[[0-9;]*[A-Za-z~]|\x1bO.|[\s\S]/g;
 

@@ -30,19 +30,19 @@ describe("networkPlan", () => {
     ]);
   });
 
-  it("says to run openmic keys when a key is missing", () => {
-    expect(() => networkPlan([openai], {})).toThrow('no key stored for the LLM endpoint "openai": run `openmic keys`');
+  it("says to run open-mic keys when a key is missing", () => {
+    expect(() => networkPlan([openai], {})).toThrow('no key stored for the LLM endpoint "openai": run `open-mic keys`');
   });
 
-  it("names key secrets so they don't clash with Runta's own OPENAI_API_KEY (FRICTION #16)", () => {
-    expect(keySecretName("openai")).toBe("openmic-openai");
+  it("names key secrets so they don't clash with Runta's own OPENAI_API_KEY", () => {
+    expect(keySecretName("openai")).toBe("open-mic-openai");
   });
 });
 
 describe("systemdRunCommand", () => {
   it("stops an old unit first and quotes the command, directory and env", () => {
-    const cmd = systemdRunCommand("openmic-start-server", "uvicorn main:app --port 8000", { cwd: "/work/repo", env: { OPENAI_API_KEY: "stub", NOTE: "it's" } });
-    expect(cmd).toMatch(/^systemctl stop openmic-start-server 2>\/dev\/null; /);
+    const cmd = systemdRunCommand("open-mic-start-server", "uvicorn main:app --port 8000", { cwd: "/work/repo", env: { OPENAI_API_KEY: "stub", NOTE: "it's" } });
+    expect(cmd).toMatch(/^systemctl stop open-mic-start-server 2>\/dev\/null; /);
     expect(cmd).toContain("--working-directory='/work/repo'");
     expect(cmd).toContain("--setenv='OPENAI_API_KEY=stub'");
     expect(cmd).toContain(`--setenv='NOTE=it'\\''s'`);
@@ -52,7 +52,7 @@ describe("systemdRunCommand", () => {
 
 describe("repoArchive", () => {
   it("takes tracked and new files, but not ignored ones or .env", () => {
-    const repo = mkdtempSync(join(tmpdir(), "openmic-git-"));
+    const repo = mkdtempSync(join(tmpdir(), "open-mic-git-"));
     const git = (...args: string[]) => execFileSync("git", args, { cwd: repo });
     git("init", "-q");
     writeFileSync(join(repo, ".gitignore"), "node_modules/\n");

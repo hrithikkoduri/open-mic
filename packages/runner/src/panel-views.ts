@@ -1,4 +1,4 @@
-// The openmic panel's details, opened in place under a task or a failure with Enter (SPEC §5.10): a task (who the user is
+// The open-mic panel's details, opened in place under a task or a failure with Enter (SPEC §5.10): a task (who the user is
 // and what they want, who plays them, what they won't volunteer, what success means, the last result) and a conversation (the verdict, then each
 // turn, colour-coded). The list nests them; these are their lines at the width they get.
 import type { PlanSummary } from "./panel-tabs.ts";
@@ -39,7 +39,7 @@ export function taskDetail(task: PlanSummary["tasks"][number], plan: PlanSummary
   out.push(heading("TESTS"), ...goals.map((l) => `  ${l}`), "");
   if (task.opening) out.push(heading("THE USER"), ...wrap(task.opening, w).map((l) => `  ${l}`), "");
   const who = plan.personas.find((p) => p.id === plan.played?.[task.id]);
-  if (who) out.push(heading("PLAYED, EVERY ROUND"), ...wrap(`${who.name}${who.voice ? `: ${who.voice}` : ""}`, w).map((l, i) => `  ${i ? l : tone.yours(l)}`), "");
+  if (who) out.push(heading("PLAYED, EVERY ROUND"), ...wrap(`${who.name}${who.voice ? `: ${who.voice}` : ""}`, w).map((l, i) => `  ${i ? l : tone.brand(l)}`), "");
   if (task.hidden_details?.length) out.push(heading("WON'T SAY UNLESS ASKED"), ...bullets(task.hidden_details, w), "");
   if (task.follow_ups?.length) out.push(heading("THEN GOES ON TO"), ...bullets(task.follow_ups, w), "");
   if (task.success_criteria?.length) out.push(heading("SUCCESS MEANS"), ...bullets(task.success_criteria, w), "");
@@ -62,7 +62,7 @@ export interface ConversationData {
 
 const BLAME: Record<string, string> = { agent: "the agent", simulator: "the simulated user", fake_service: "a fake service", harness: "Open Mic" };
 
-/** A pair's conversation: the verdict on top, then the user (amber, with how they behave), the agent (bright) and its tool steps (dim). */
+/** A pair's conversation: the verdict on top, then the user (red, with how they behave), the agent (bright) and its tool steps (dim). */
 export function conversationDetail(data: ConversationData | undefined, behaviour: string, width: number): string[] {
   const w = width - 4;
   const out: string[] = [];
@@ -71,14 +71,14 @@ export function conversationDetail(data: ConversationData | undefined, behaviour
   if (v) {
     out.push(`  ${v.pass ? tone.pass(bold("✓ PASSED")) : tone.fail(bold("✗ FAILED"))}${!v.pass && v.blame ? tone.muted(` · blamed on ${BLAME[v.blame] ?? v.blame}`) : ""}`);
     out.push(...wrap(v.reason, w).map((l) => `  ${l}`), "", `  ${tone.line("─".repeat(w))}`);
-  } else if (data.live) out.push(`  ${tone.yours("● running")}`, "");
+  } else if (data.live) out.push(`  ${tone.brand("● running")}`, "");
   for (const t of data.run.turns ?? []) {
     if (t.role === "step") {
       const one = t.text.replace(/\s+/g, " ");
       out.push(`  ${tone.line(`· ${one.length > w - 2 ? `${one.slice(0, w - 3)}…` : one}`)}`);
       continue;
     }
-    const who = t.role === "user" ? tone.yours(bold("User")) + tone.muted(` · ${behaviour.toLowerCase()}`) : tone.brand(bold("Agent"));
+    const who = t.role === "user" ? tone.brand(bold("User")) + tone.muted(` · ${behaviour.toLowerCase()}`) : tone.brand(bold("Agent"));
     out.push("", `  ${who}`, ...wrap(t.text, w).map((l) => `  ${l}`));
   }
   return out;

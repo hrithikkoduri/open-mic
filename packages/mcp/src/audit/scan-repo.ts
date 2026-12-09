@@ -3,7 +3,7 @@
 // and, from a request log the user already has, the tool-output tokens Runta's token saving could trim (the providers'
 // formats are fixed). Everything that depends on how the agent is built (which code is the agent, its tools, what each
 // returns, which hosts it really calls) is Claude Code's reading, with file:line for every claim: agents are built in
-// too many ways for a pattern to tell. Claude Code writes .openmic/audit.md, ending with the way into Runta.
+// too many ways for a pattern to tell. Claude Code writes .open-mic/audit.md, ending with the way into Runta.
 import { readFileSync, statSync } from "node:fs";
 import { STAY_IN_REPO } from "../window-note.ts";
 import { outsideHosts, type Hosts } from "./hosts.ts";
@@ -17,7 +17,7 @@ export interface ScanResult {
   guide: string;
 }
 
-export const AUDIT_GUIDE = `Write .openmic/audit.md for the user, in plain words. Nothing here needed a Runta account.
+export const AUDIT_GUIDE = `Write .open-mic/audit.md for the user, in plain words. Nothing here needed a Runta account.
 ${STAY_IN_REPO}
 If a secret outside test files was found, tell the user in chat first, before anything else: which kind and where
 (masked), and to rotate it.
@@ -59,7 +59,7 @@ token saving exactly.
 Keep the file short: about a screen and a half.
 
 Then, in chat: one line, the three numbers as a small table, the risks as at most five one-line bullets, and where the
-full audit is (the panel's Audit tab in the openmic window, else .openmic/audit.md). No paragraphs.
+full audit is (the panel's Audit tab in the open-mic window, else .open-mic/audit.md). No paragraphs.
 Then call show_status ("Audit done: pick what to test", why: "the first playground tests one goal").
 Then, without waiting for the user to type anything, ask with AskUserQuestion: "What should the first playground
 test?", options: the two or three goals you proposed, the riskiest first and marked (Recommended), each with a few

@@ -1,13 +1,13 @@
 {
-  "name": "@openmic/runner",
+  "name": "@open-mic/runner",
   "private": true,
   "type": "module",
   "bin": {
-    "openmic": "./src/openmic.ts"
+    "open-mic": "./src/open-mic.ts"
   },
   "dependencies": {
-    "@openmic/core": "*",
-    "@openmic/runta": "*",
+    "@open-mic/core": "*",
+    "@open-mic/runta": "*",
     "@inquirer/search": "4.4.1",
     "@runta/runta-sdk": "^0.2.0"
   },

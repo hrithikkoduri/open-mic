@@ -1,16 +1,16 @@
 {
-  "name": "@openmic/mcp",
+  "name": "@open-mic/mcp",
   "private": true,
   "type": "module",
   "bin": {
-    "openmic-mcp": "./src/server.ts"
+    "open-mic-mcp": "./src/server.ts"
   },
   "dependencies": {
-    "@openmic/core": "*",
+    "@open-mic/core": "*",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "yaml": "^2.9.1",
     "zod": "^4.6.7",
-    "@openmic/runta": "*",
-    "@openmic/runner": "*"
+    "@open-mic/runta": "*",
+    "@open-mic/runner": "*"
   }
 }

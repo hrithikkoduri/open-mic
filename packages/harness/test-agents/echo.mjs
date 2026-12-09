@@ -1,5 +1,5 @@
 // A tiny agent for testing the harness, speaking the adapter protocol directly.
-// "bye" → done; "crash" → exits mid-turn; "slow" → takes 2 s; "env" → reports OPENMIC_TASK_ID and OPENAI_API_KEY;
+// "bye" → done; "crash" → exits mid-turn; "slow" → takes 2 s; "env" → reports OPEN_MIC_TASK_ID and OPENAI_API_KEY;
 // "order <id>" → looks the order up at ORDERS_API_URL (the fake service) and repeats the reply.
 import { createInterface } from "node:readline";
 
@@ -20,7 +20,7 @@ for await (const line of createInterface({ input: process.stdin })) {
     say({ type: "waiting" });
     continue;
   }
-  if (text === "env") say({ type: "agent", text: `task=${process.env.OPENMIC_TASK_ID} key=${process.env.OPENAI_API_KEY}` });
+  if (text === "env") say({ type: "agent", text: `task=${process.env.OPEN_MIC_TASK_ID} key=${process.env.OPENAI_API_KEY}` });
   else say({ type: "agent", text: `echo: ${text}` });
   say({ type: "step", name: "lookup", detail: { query: text } });
   say({ type: text === "bye" ? "done" : "waiting" });

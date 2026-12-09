@@ -1,11 +1,11 @@
 // Does a computer stay on the same gateway machine? Samples the gateway certificate 6 times over ~90 s on 3 computers,
 // including across a network-rule change. Deletes the computers. Run: npx tsx probes/gateway-stability.ts
-import { account, sh, type RuntimeLike } from "@openmic/runta";
+import { account, sh, type RuntimeLike } from "@open-mic/runta";
 const acct = account();
 const gw = async (rt: RuntimeLike) => (await sh(rt, "curl -sv https://api.openai.com -o /dev/null 2>&1 | grep -i 'issuer:' | sed 's/.*intermediate://' | cut -c1-8")).out.trim();
 await Promise.all(
   [0, 1, 2].map(async (i) => {
-    const name = `openmic-stab-${Date.now().toString(36)}${i}${Math.random().toString(36).slice(2, 5)}`;
+    const name = `open-mic-stab-${Date.now().toString(36)}${i}${Math.random().toString(36).slice(2, 5)}`;
     let rt: RuntimeLike | undefined;
     try {
       rt = (await acct.runta.runtimes.create(name, { vcpus: 2, memoryMib: 2048, timeoutMs: 600_000 })) as unknown as RuntimeLike;

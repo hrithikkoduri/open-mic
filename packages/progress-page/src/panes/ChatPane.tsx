@@ -1,7 +1,7 @@
 // One test conversation: a simulated user (a person with a name and a manner) talking to the user's agent. It reads
 // like a chat between people: who is typing, what the agent did between its lines, how it ended and the judge's verdict.
 import { memo, useState } from "react";
-import type { WatchRun } from "@openmic/core";
+import type { WatchRun } from "@open-mic/core";
 import { AgentFace, Check, Cross, Face } from "../face.tsx";
 import { inline, Markdown } from "../md.tsx";
 import { useStick } from "../use-stick.ts";

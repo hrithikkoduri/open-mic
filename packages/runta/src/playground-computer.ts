@@ -1,14 +1,14 @@
 // setup_playground_computer (SPEC §3.1, §3.2 `own` host): the user's Claude Code moves here and drives rounds.
-// Installs Node, Claude Code, our MCP (single-file bundles), openmic and the skill; copies the agent's repo with its
+// Installs Node, Claude Code, our MCP (single-file bundles), open-mic and the skill; copies the agent's repo with its
 // git history; and lets our tools reach the Runta API with the user's token swapped in at Runta's gateway, so the
 // token never exists on this computer (tested 2026-12-08: "stub" → 401 without the rule, 200 with it). It also
 // starts the progress page on the public port, carries the laptop conversation over, and readies tmux so
-// `openmic connect` opens (or reattaches to) Claude Code there.
+// `open-mic connect` opens (or reattaches to) Claude Code there.
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
-import { playgroundBranch, type PlaygroundRef } from "@openmic/core";
+import { playgroundBranch, type PlaygroundRef } from "@open-mic/core";
 import { installNodeCommand } from "./agent-computer.ts";
 import { CLAUDE_LAUNCH, claudeLaunchScript, currentConversation, projectsDirName, tmuxConf } from "./carry-conversation.ts";
 import {
@@ -31,8 +31,8 @@ import { newProgressToken, PROGRESS_FILE, PROGRESS_PORT, progressUrl } from "./p
 import { repoFiles } from "./repo-archive.ts";
 import { mustSh, sh, startUnit, waitUntil, type RuntimeLike } from "./shell.ts";
 
-export const TOOLS_DIR = "/opt/openmic";
-export const RUNTA_TOKEN_SECRET = "openmic-runta";
+export const TOOLS_DIR = "/opt/open-mic";
+export const RUNTA_TOKEN_SECRET = "open-mic-runta";
 const USABLE = ["running", "suspended", "paused", "creating"];
 
 export interface PlaygroundSetup {
@@ -58,7 +58,7 @@ export const playgroundRepoPath = (repoDir: string) => `/work/${basename(resolve
 /** The repo with its git history: tracked files, new files git doesn't ignore, and .git. Never .env. */
 function repoWithHistory(repoDir: string): string {
   const files = repoFiles(repoDir).filter((f) => !/(^|\/)\.env(\.|$)/.test(f) || f.endsWith(".env.example"));
-  const path = join(mkdtempSync(join(tmpdir(), "openmic-pg-")), "repo.tgz");
+  const path = join(mkdtempSync(join(tmpdir(), "open-mic-pg-")), "repo.tgz");
   execFileSync("tar", ["--no-xattrs", "-czf", path, "--null", "-T", "-"], { cwd: repoDir, input: [...files, ".git"].join("\0"), env: { ...process.env, COPYFILE_DISABLE: "1" } });
   return path;
 }
@@ -66,9 +66,9 @@ function repoWithHistory(repoDir: string): string {
 /** macOS tar adds Apple file attributes that Linux tar warns about; leave them out. */
 const tarEnv = { ...process.env, COPYFILE_DISABLE: "1" };
 
-/** dist/{openmic,openmic-mcp,openmic-harness}.mjs, package.json (openmic reads its version there), skills/openmic/ and the plugin files (openmic setup installs them as a Claude Code plugin), at the same paths under TOOLS_DIR. */
+/** dist/{open-mic,open-mic-mcp,open-mic-harness}.mjs, package.json (open-mic reads its version there), skills/open-mic/ and the plugin files (open-mic setup installs them as a Claude Code plugin), at the same paths under TOOLS_DIR. */
 function tools(distDir: string, skillsDir: string): string {
-  const path = join(mkdtempSync(join(tmpdir(), "openmic-tools-")), "tools.tgz");
+  const path = join(mkdtempSync(join(tmpdir(), "open-mic-tools-")), "tools.tgz");
   const skillsRoot = join(skillsDir, "..", "..");
   execFileSync(
     "tar",
@@ -78,9 +78,9 @@ function tools(distDir: string, skillsDir: string): string {
       path,
       "-C",
       join(distDir, ".."),
-      "dist/openmic.mjs",
-      "dist/openmic-mcp.mjs",
-      "dist/openmic-harness.mjs",
+      "dist/open-mic.mjs",
+      "dist/open-mic-mcp.mjs",
+      "dist/open-mic-harness.mjs",
       "package.json",
       ".claude-plugin",
       ".mcp.json",
@@ -97,7 +97,7 @@ function tools(distDir: string, skillsDir: string): string {
 
 /** Puts text in a file on the computer (via a local temp file, so no shell quoting). */
 async function putFile(rt: RuntimeLike, remotePath: string, text: string, mode = "644") {
-  const local = join(mkdtempSync(join(tmpdir(), "openmic-put-")), "file");
+  const local = join(mkdtempSync(join(tmpdir(), "open-mic-put-")), "file");
   writeFileSync(local, text);
   await rt.files.upload(local, `${remotePath}.tmp`);
   await mustSh(rt, `chmod ${mode} ${remotePath}.tmp && mv ${remotePath}.tmp ${remotePath}`);
@@ -120,9 +120,9 @@ export const SETUP_WHY: Record<string, string> = {
   "install Node": "the test harness and our tools run on it",
   "install Claude Code": "the same Claude Code, carrying this conversation on",
   "install tmux": "keeps Claude Code running when you disconnect",
-  "install our MCP, openmic and the skill": "the Open Mic tools Claude Code uses there",
+  "install our MCP, open-mic and the skill": "the Open Mic tools Claude Code uses there",
   "copy the agent's repo with its git history": "fixes are made on a branch of your repo, ready for the pull request",
-  "git identity and the playground's branch": "commits come from you, on openmic/<playground>",
+  "git identity and the playground's branch": "commits come from you, on open-mic/<playground>",
   "check the token reaches the agent computer and nothing else": "proves the limit holds before anything runs",
   "let git and gh use your GitHub login": "Claude Code opens the pull request as you, with plain git and gh",
   "start the progress page": "a private page where you can watch every test conversation",
@@ -200,16 +200,16 @@ export async function setupPlaygroundComputer(
   await step("install tmux", () =>
     mustSh(rt, "command -v tmux >/dev/null || apt-get install -y -qq tmux >/dev/null 2>&1 || (apt-get update -qq && apt-get install -y -qq tmux >/dev/null)", 300, "installing tmux"),
   );
-  await step("install our MCP, openmic and the skill", async () => {
-    await rt.files.upload(tools(distDir, skillsDir), "/tmp/openmic-tools.tgz");
+  await step("install our MCP, open-mic and the skill", async () => {
+    await rt.files.upload(tools(distDir, skillsDir), "/tmp/open-mic-tools.tgz");
     await mustSh(
       rt,
       [
-        `mkdir -p ${TOOLS_DIR} && tar -xzf /tmp/openmic-tools.tgz -C ${TOOLS_DIR} && rm /tmp/openmic-tools.tgz`,
-        `printf '#!/bin/sh\\nexec node ${TOOLS_DIR}/dist/openmic.mjs "$@"\\n' > /usr/local/bin/openmic && chmod +x /usr/local/bin/openmic`,
-        `printf 'export RUNTA_TOKEN=stub\\nexport OPENMIC_HARNESS_BUNDLE=${TOOLS_DIR}/dist/openmic-harness.mjs\\nexport PATH=/root/.local/bin:$PATH\\n' > /etc/profile.d/openmic.sh`,
+        `mkdir -p ${TOOLS_DIR} && tar -xzf /tmp/open-mic-tools.tgz -C ${TOOLS_DIR} && rm /tmp/open-mic-tools.tgz`,
+        `printf '#!/bin/sh\\nexec node ${TOOLS_DIR}/dist/open-mic.mjs "$@"\\n' > /usr/local/bin/open-mic && chmod +x /usr/local/bin/open-mic`,
+        `printf 'export RUNTA_TOKEN=stub\\nexport OPEN_MIC_HARNESS_BUNDLE=${TOOLS_DIR}/dist/open-mic-harness.mjs\\nexport PATH=/root/.local/bin:$PATH\\n' > /etc/profile.d/open-mic.sh`,
         // The MCP gets RUNTA_TOKEN=stub from the profile above: Claude Code starts in a login shell (start-claude.sh).
-        ". /etc/profile.d/openmic.sh && openmic setup",
+        ". /etc/profile.d/open-mic.sh && open-mic setup",
       ].join(" && "),
       120,
       "installing our tools",
@@ -218,9 +218,9 @@ export async function setupPlaygroundComputer(
   const repoCopied = await step("copy the agent's repo with its git history", async () => {
     // Once Claude Code works here, this copy is the one that changes; never overwrite it.
     if ((await sh(rt, `test -d ${repoPath}/.git`)).code === 0) return false;
-    await rt.files.upload(repoWithHistory(repoDir), "/tmp/openmic-repo.tgz");
+    await rt.files.upload(repoWithHistory(repoDir), "/tmp/open-mic-repo.tgz");
     // --no-same-owner: owned by root here, or git refuses the folder ("not in a git directory").
-    await mustSh(rt, `mkdir -p ${repoPath} && tar --no-same-owner -xzf /tmp/openmic-repo.tgz -C ${repoPath} && rm /tmp/openmic-repo.tgz`, 300, "unpacking the repo");
+    await mustSh(rt, `mkdir -p ${repoPath} && tar --no-same-owner -xzf /tmp/open-mic-repo.tgz -C ${repoPath} && rm /tmp/open-mic-repo.tgz`, 300, "unpacking the repo");
     return true;
   });
   await step("git identity and the playground's branch", async () => {
@@ -244,7 +244,7 @@ export async function setupPlaygroundComputer(
   await step("check the token reaches the agent computer and nothing else", async () => {
     await putFile(rt, PINNED_FILE, JSON.stringify(agent) + "\n");
     const code = (path: string) => `$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer stub' https://api.runta.com${path})`;
-    // Rule changes take a few seconds to apply (FRICTION #3).
+    // Rule changes take a few seconds to apply.
     await waitUntil(rt, `test "${code(`/v2/runtimes/${agent.id}`)}" = 200 && test "${code("/v2/runtimes")}" = 401`, 30);
   });
   const github = await step("let git and gh use your GitHub login", async (): Promise<PlaygroundSetup["github"]> => {
@@ -256,7 +256,7 @@ export async function setupPlaygroundComputer(
     await putFile(rt, GITHUB_FILE, JSON.stringify(pinned) + "\n");
     const url = `https://github.com/${pinned.owner}/${pinned.name}.git`;
     await mustSh(rt, `git -C ${repoPath} remote set-url origin ${url} 2>/dev/null || git -C ${repoPath} remote add origin ${url}`);
-    await mustSh(rt, `${gitStubCredentials} && echo 'export GH_TOKEN=${GITHUB_STUB}' > /etc/profile.d/openmic-gh.sh`);
+    await mustSh(rt, `${gitStubCredentials} && echo 'export GH_TOKEN=${GITHUB_STUB}' > /etc/profile.d/open-mic-gh.sh`);
     return { repo: `${pinned.owner}/${pinned.name}`, base_branch: pinned.base_branch };
   });
   const progressPage = await step("start the progress page", async () => {
@@ -265,8 +265,8 @@ export async function setupPlaygroundComputer(
     const token = saved.code === 0 ? (JSON.parse(saved.out) as { token: string }).token : newProgressToken();
     const url = progressUrl(rt.id, token);
     if (saved.code !== 0) await putFile(rt, PROGRESS_FILE, JSON.stringify({ playground: pg.name, url, token }) + "\n", "600");
-    await startUnit(rt, "openmic-progress", `node ${TOOLS_DIR}/dist/openmic.mjs progress-page --repo ${repoPath} --playground ${pg.name}`, { env: { PATH: "/usr/local/bin:/usr/bin:/bin", HOME: "/root" } });
-    await waitUntil(rt, `curl -sf -o /dev/null 'http://127.0.0.1:${PROGRESS_PORT}/api/state?t=${token}'`, 30, "openmic-progress");
+    await startUnit(rt, "open-mic-progress", `node ${TOOLS_DIR}/dist/open-mic.mjs progress-page --repo ${repoPath} --playground ${pg.name}`, { env: { PATH: "/usr/local/bin:/usr/bin:/bin", HOME: "/root" } });
+    await waitUntil(rt, `curl -sf -o /dev/null 'http://127.0.0.1:${PROGRESS_PORT}/api/state?t=${token}'`, 30, "open-mic-progress");
     return url;
   });
   const carried = await step("carry this conversation over, ready Claude Code in tmux", async () => {
@@ -294,6 +294,6 @@ export async function setupPlaygroundComputer(
     github,
     ...(carried && { conversation_carried: carried }),
     steps,
-    next: `Tell the user, and stop there: run \`openmic connect ${pg.name}\` in your terminal. Claude Code opens on the playground computer and carries this conversation on (type /login there the first time). Give them the progress page link too.`,
+    next: `Tell the user, and stop there: run \`open-mic connect ${pg.name}\` in your terminal. Claude Code opens on the playground computer and carries this conversation on (type /login there the first time). Give them the progress page link too.`,
   };
 }

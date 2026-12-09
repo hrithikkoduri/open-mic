@@ -1,21 +1,21 @@
 // setup_agent_computer (SPEC §3.1, §5.1): create or reuse the agent computer, put the agent on it,
 // start the harness and fake service, then lock the network. Safe to run twice.
-import type { AgentConfig, LlmEndpoint } from "@openmic/core";
-import { agentEnv } from "@openmic/harness";
+import type { AgentConfig, LlmEndpoint } from "@open-mic/core";
+import { agentEnv } from "@open-mic/harness";
 import { countingProxyCommand, TRUST_ENV } from "./counting-proxy.ts";
 import { networkPlan, tokenSavingPolicy, type SecretRule } from "./network.ts";
 import { repoArchive } from "./repo-archive.ts";
 import { mustSh, sh, startUnit, waitUntil, type RuntimeLike } from "./shell.ts";
 
 export const REPO_DIR = "/work/repo";
-export const HARNESS_PATH = "/opt/openmic/openmic-harness.mjs";
-export const HARNESS_SOCKET = "/run/openmic/harness.sock";
+export const HARNESS_PATH = "/opt/open-mic/open-mic-harness.mjs";
+export const HARNESS_SOCKET = "/run/open-mic/harness.sock";
 const NODE_VERSION = "v22.12.0";
 
 export interface AgentComputerDeps {
   /** Finds the agent computer by name or creates it with the SPEC §3.1 settings. */
   findOrCreate(name: string): Promise<RuntimeLike>;
-  /** PATCH /v2/runtimes/{id}; secret rules aren't in the SDK (FRICTION #7). */
+  /** PATCH /v2/runtimes/{id}; secret rules aren't in the SDK. */
   patchRuntime(id: string, body: { secret_configuration?: SecretRule[]; llm_token_saving_policy?: ReturnType<typeof tokenSavingPolicy> }): Promise<unknown>;
   /** Secret ids by LLM endpoint name ("openrouter" → id), from the user's Runta secrets. */
   secretIds: Record<string, string>;
@@ -30,7 +30,7 @@ export interface SetupOptions {
   config: AgentConfig;
   /** Every LLM endpoint the agent computer may reach, with its key swapped in (endpointsFor). */
   endpoints: LlmEndpoint[];
-  /** The bundled openmic-harness (npm run build:harness). */
+  /** The bundled open-mic-harness (npm run build:harness). */
   harnessBundle: string;
 }
 
@@ -92,8 +92,8 @@ export async function setupAgentComputer(deps: AgentComputerDeps, { name, repoDi
   });
   await step("upload the agent's repo", async () => {
     const archive = repoArchive(repoDir);
-    await rt.files.upload(archive.path, "/tmp/openmic-repo.tgz");
-    await mustSh(rt, `rm -rf ${REPO_DIR} && mkdir -p ${REPO_DIR} && tar -xzf /tmp/openmic-repo.tgz -C ${REPO_DIR} && rm /tmp/openmic-repo.tgz`, 300, "unpacking the repo");
+    await rt.files.upload(archive.path, "/tmp/open-mic-repo.tgz");
+    await mustSh(rt, `rm -rf ${REPO_DIR} && mkdir -p ${REPO_DIR} && tar -xzf /tmp/open-mic-repo.tgz -C ${REPO_DIR} && rm /tmp/open-mic-repo.tgz`, 300, "unpacking the repo");
   });
   const env = agentEnv(config, "setup", { PATH: "/usr/local/bin:/usr/bin:/bin", HOME: "/root", ...TRUST_ENV });
   for (const command of config.setup) {
@@ -103,18 +103,18 @@ export async function setupAgentComputer(deps: AgentComputerDeps, { name, repoDi
   await step("start the token-counting proxy", () => mustSh(rt, countingProxyCommand(network.allowedHosts, HARNESS_PATH), 120, "starting the counting proxy"));
   for (const proc of config.start) {
     await step(`start: ${proc.name}`, async () => {
-      await startUnit(rt, `openmic-start-${proc.name}`, proc.run, { cwd: REPO_DIR, env });
-      if (proc.ready) await waitUntil(rt, `cd ${REPO_DIR} && ${proc.ready}`, 120, `openmic-start-${proc.name}`);
+      await startUnit(rt, `open-mic-start-${proc.name}`, proc.run, { cwd: REPO_DIR, env });
+      if (proc.ready) await waitUntil(rt, `cd ${REPO_DIR} && ${proc.ready}`, 120, `open-mic-start-${proc.name}`);
     });
   }
   await step("start the harness and fake service", async () => {
-    await startUnit(rt, "openmic-harness", `node ${HARNESS_PATH} serve --repo ${REPO_DIR} --playground ${playground} --socket ${HARNESS_SOCKET}`, { env: { PATH: env.PATH, HOME: "/root", ...TRUST_ENV } });
-    await waitUntil(rt, `node ${HARNESS_PATH} health --socket ${HARNESS_SOCKET}`, 60, "openmic-harness");
+    await startUnit(rt, "open-mic-harness", `node ${HARNESS_PATH} serve --repo ${REPO_DIR} --playground ${playground} --socket ${HARNESS_SOCKET}`, { env: { PATH: env.PATH, HOME: "/root", ...TRUST_ENV } });
+    await waitUntil(rt, `node ${HARNESS_PATH} health --socket ${HARNESS_SOCKET}`, 60, "open-mic-harness");
   });
   await step("lock the network", async () => {
     await deps.patchRuntime(rt.id, { secret_configuration: network.secretRules });
     await rt.egress.setPolicy({ mode: "allowlist", allowedHosts: network.allowedHosts, deniedHosts: [] });
-    // Rule changes take a few seconds to apply, with no signal (FRICTION #3): wait until a blocked host is blocked.
+    // Rule changes take a few seconds to apply, with no signal: wait until a blocked host is blocked.
     await waitUntil(rt, `test "$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 https://github.com)" = "000"`, 30);
   });
   return { runtime_id: rt.id, steps };

@@ -5,9 +5,9 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { playgroundCommits } from "./watch-data.ts";
 
-const BRANCH = "openmic/wrong-booking";
+const BRANCH = "open-mic/wrong-booking";
 function repoWithBase() {
-  const repo = mkdtempSync(join(tmpdir(), "openmic-watch-"));
+  const repo = mkdtempSync(join(tmpdir(), "open-mic-watch-"));
   const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", ...args], { cwd: repo, stdio: "ignore" });
   const commit = (text: string, message: string) => {
     writeFileSync(join(repo, "tools.py"), text);
@@ -23,10 +23,10 @@ describe("playgroundCommits", () => {
   it("lists only the commits the playground's branch added, oldest first, with their files", () => {
     const { repo, git, commit } = repoWithBase();
     git("checkout", "-q", "-b", BRANCH);
-    commit("new\n", "openmic wrong-booking round 1: check the booking");
+    commit("new\n", "open-mic wrong-booking round 1: check the booking");
     commit("new\nmore\n", "Add Open Mic report for wrong-booking");
     expect(playgroundCommits(repo, BRANCH)).toMatchObject([
-      { subject: "openmic wrong-booking round 1: check the booking", round: 1, files: [{ path: "tools.py", status: "M", added: 1, removed: 1 }] },
+      { subject: "open-mic wrong-booking round 1: check the booking", round: 1, files: [{ path: "tools.py", status: "M", added: 1, removed: 1 }] },
       { subject: "Add Open Mic report for wrong-booking", files: [{ path: "tools.py", added: 1, removed: 0 }] },
     ]);
   });

@@ -1,10 +1,10 @@
-// Where a playground's rounds are kept (SPEC §5.4, §5.6, §5.9): .openmic/<name>/state/ in the agent's repo.
+// Where a playground's rounds are kept (SPEC §5.4, §5.6, §5.9): .open-mic/<name>/state/ in the agent's repo.
 //   state.json                         the playground: budget, rounds, pair summaries (the progress page reads it)
 //   round-<n>/<task>__<persona>.json   one pair's full run: transcript, verdict, costs, the agent's logs
 //   round-<n>/<task>__<persona>.live.json   the conversation so far, while the pair runs (the progress page)
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { PlaygroundState, stateDir, type PairSummary, type Plan, type PlaygroundRef } from "@openmic/core";
+import { PlaygroundState, stateDir, type PairSummary, type Plan, type PlaygroundRef } from "@open-mic/core";
 import type { PairRun } from "./run-pair.ts";
 
 export const statePath = (pg: PlaygroundRef) => join(stateDir(pg), "state.json");

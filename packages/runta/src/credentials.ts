@@ -1,10 +1,10 @@
-// Where the laptop keeps the user's Runta token (SPEC §7). Written by `openmic login` from hidden terminal
+// Where the laptop keeps the user's Runta token (SPEC §7). Written by `open-mic login` from hidden terminal
 // input, never through chat. RUNTA_TOKEN in the environment wins, for scripts and CI.
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
-export const configDir = () => process.env.OPENMIC_CONFIG_DIR ?? join(homedir(), ".config", "openmic");
+export const configDir = () => process.env.OPEN_MIC_CONFIG_DIR ?? join(homedir(), ".config", "open-mic");
 export const credentialsPath = () => join(configDir(), "credentials.json");
 
 export function saveRuntaToken(token: string) {
@@ -19,5 +19,5 @@ export function loadRuntaToken(): string {
     const { runta_token } = JSON.parse(readFileSync(credentialsPath(), "utf8")) as { runta_token?: string };
     if (runta_token) return runta_token;
   }
-  throw new Error("not signed in to Runta: run `openmic login` in your terminal; it walks you through making a free account and an API key");
+  throw new Error("not signed in to Runta: run `open-mic login` in your terminal; it walks you through making a free account and an API key");
 }

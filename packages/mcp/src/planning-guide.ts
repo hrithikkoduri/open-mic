@@ -5,9 +5,9 @@ import { askToRun, inWindow, MESSAGE_STYLE, STAY_IN_REPO, WINDOW_NOTE } from "./
 export interface GuideInput {
   playground: string;
   goal?: string;
-  /** openmic.yaml is already written (another playground of this repo did it): reuse it. */
+  /** open-mic.yaml is already written (another playground of this repo did it): reuse it. */
   configExists: boolean;
-  /** The user has a Runta token on this computer (openmic login). */
+  /** The user has a Runta token on this computer (open-mic login). */
   signedIn?: boolean;
 }
 
@@ -23,7 +23,7 @@ Find out, from the code itself:
   (demo data), in an outside service, or in its own database.
 - How a conversation reaches it: an HTTP endpoint, a CLI command, or a function you can import.
 
-## 2. Write openmic.yaml (repo root)
+## 2. Write open-mic.yaml (repo root)
 setup:   commands run once on the agent computer (install dependencies)
 start:   long-running processes in order, each with a \`ready\` check (e.g. docker compose up; curl -sf localhost:8000/health)
 adapter: the command that starts your adapter (step 3)
@@ -33,7 +33,7 @@ llm:     one entry per LLM endpoint the agent calls, exactly these fields:
            base_url: required for openai-compatible (e.g. https://api.parasail.io/v1); omit for OpenAI's and Anthropic's own APIs
            key_env: the env var the agent reads the key from ("stub" inside the agent computer; Runta swaps the real key in)
            models: the model ids the agent uses there, exactly as the endpoint names them
-           key_page: optional, where the user makes a key (openmic keys knows OpenAI, Anthropic, OpenRouter, Parasail)
+           key_page: optional, where the user makes a key (open-mic keys knows OpenAI, Anthropic, OpenRouter, Parasail)
 env:     plain settings the agent reads, not secrets: e.g. { LLM_BASE_URL: https://api.parasail.io/v1, LLM_MODEL: ... }
 services: one entry per outside service: { name, env: { THEIR_URL_VAR: "http://127.0.0.1:7071/<name>" } }
           If the agent hard-codes a service's address instead of reading it from a setting, change that one line to read an env var that falls back to the real address (nothing changes for the user outside the playground), and say so in the PR.
@@ -44,12 +44,12 @@ reset:   how to reset between pairs: { mode: none } if it keeps no state; { mode
 If the code doesn't say which endpoint and model the agent really runs with (it reads a base URL or model from the
 environment, or has several), ask the user, in one line: "Which provider and model do you run it with?". From an answer
 like "Parasail, DeepSeek v4.1", fill in the exact base URL and model id from the provider's docs or model list; ask
-again if unsure. Then ${askToRun("cd <the repo> && openmic keys")}.
+again if unsure. Then ${askToRun("cd <the repo> && open-mic keys")}.
 It asks for each key the playground needs, checks the key and that the models exist, and asks again
 if the key is refused. If it reports a model the endpoint doesn't have, fix models (and env) here and use the closest
 name it lists.
 
-## 3. Write the adapter (.openmic/adapter.<ext>, in the agent's own language)
+## 3. Write the adapter (.open-mic/adapter.<ext>, in the agent's own language)
 JSON Lines on stdin/stdout, one process per conversation:
 - in:  {"type":"user","text":"..."}
 - out: {"type":"agent","text":"..."} for each reply, {"type":"step","name":"tool_call","detail":{...}} for each tool
@@ -58,14 +58,14 @@ JSON Lines on stdin/stdout, one process per conversation:
 Drive the agent the way its own UI or server does (same agents, same state between turns). Don't change the agent.`;
 
 const REUSE_CONFIG = `## 1–3. The agent is already set up
-openmic.yaml and the adapter exist (another playground of this repo wrote them) and are shared by every
+open-mic.yaml and the adapter exist (another playground of this repo wrote them) and are shared by every
 playground. Read them and the agent's code enough to plan; change them only if this goal needs something they lack.`;
 
 const PLAN_AND_RUN = (pg: string) => `## 4. Agree the goals with the user
 Ask what they want to be sure of, in plain words ("books meetings without asking twice", "never refunds the wrong
 order"). One to five goals.
 
-## 5. Write .openmic/${pg}/plan.yaml
+## 5. Write .open-mic/${pg}/plan.yaml
 - tasks (8–12, two or three per goal, each testing something different): a real thing a user would want. Fewer, sharper
   tasks keep a round to about ten minutes and the plan readable at a glance; pick the ones most likely to fail.
   Ground every task in the agent's actual data: a booking, order or user you name must exist where the agent looks,
@@ -91,7 +91,7 @@ order"). One to five goals.
   users, with that exact name; give them every task on that data and set those tasks' user_fixed: true. Nobody else can
   hold Taylor Lee's booking (a careful agent rightly refuses), so those tasks are never shuffled to another user.
   Simulated users write in English unless the user asks for another language.
-- services: one brief per outside service in openmic.yaml: what it does and its reply format; per task,
+- services: one brief per outside service in open-mic.yaml: what it does and its reply format; per task,
   service_facts say what is true in that task.
 - fresh_per_round, fake_service.variation and fake_service.faults are the user's dials, set in the plan form (step 6):
   how many extra shuffled tests run each round (a task with a user other than its own), how much of the outside
@@ -99,7 +99,7 @@ order"). One to five goals.
   limited; 401 and 403 on the services they tick). Write fresh_per_round: 3 and leave the other two out unless the user
   already asked for something.
 - simulator, judge: a cheap model with a price. They (and the fake services) call the playground's own endpoint:
-  \`llm\` names one from openmic.yaml (OpenAI or OpenAI-compatible); unset, it is the agent's first such
+  \`llm\` names one from open-mic.yaml (OpenAI or OpenAI-compatible); unset, it is the agent's first such
   endpoint, else OpenAI. Pick a model that endpoint has: gpt-5.4-mini on OpenAI, openai/gpt-5.4-mini on OpenRouter, a
   small model the endpoint lists elsewhere. seed: any integer.
 - stop rules: target_pass_rate (default 0.9: core and fresh pass rates both at least this) and budget_usd (what the
@@ -134,12 +134,12 @@ Spend nothing until they have confirmed; the move to Runta (your agent's compute
 minute) starts only then, and the PR at the end opens from their GitHub account (their gh login).
 
 ## 7. Start: move to Runta
-When they say start: check_key (not signed in: ${askToRun("openmic login")}; a key missing: ${askToRun("cd <repo> && openmic keys")};
+When they say start: check_key (not signed in: ${askToRun("open-mic login")}; a key missing: ${askToRun("cd <repo> && open-mic keys")};
 never take a key in chat), then setup_playground_computer at once. It creates your agent's computer (empty) and the
 playground computer, and carries this conversation there; the panel shows each step and why. ${
   inWindow()
     ? "The window then moves Claude Code there by itself: do what the tool's next says, then stop."
-    : `Then tell the user in one line: run \`openmic connect ${pg}\` in their terminal; Claude Code there carries this conversation on.`
+    : `Then tell the user in one line: run \`open-mic connect ${pg}\` in their terminal; Claude Code there carries this conversation on.`
 } If it fails, tell the user its error in plain words and stop.
 Everything after this happens on the playground computer, never here: installing the agent on its computer, the
 first test conversation, the rounds (setup_agent_computer, try_pair, run_pair and start_round refuse on the laptop).`;
@@ -152,12 +152,12 @@ function firstReply(signedIn: boolean): string[] {
   const where = (command: string) => (inWindow() ? 'say: "Your move is in the panel on the right: click it and press Enter"' : `\`${command}\` in their own terminal`);
   const intro =
     "In your first reply, before reading or writing anything, tell the user in two or three short lines: the playground runs their agent on Runta (a locked-down cloud computer for the agent, and one where Claude Code runs the test rounds).";
-  const keys = `When you have written openmic.yaml, the next move is the key for their agent's LLM: ${where("cd <the repo> && openmic keys")}. Keys are typed there, hidden, never in this chat.`;
+  const keys = `When you have written open-mic.yaml, the next move is the key for their agent's LLM: ${where("cd <the repo> && open-mic keys")}. Keys are typed there, hidden, never in this chat.`;
   return signedIn
     ? [intro, "They are already signed in to Runta: say so in a few words, and don't ask them to sign in.", keys, "Meanwhile you read the agent and write the plan."]
     : [
         intro,
-        `They need a Runta account (sign-up is free, with $50 in credits and no card): ask them to sign in now (${where("openmic login")}); it walks them through the account and an API key.`,
+        `They need a Runta account (sign-up is free, with $50 in credits and no card): ask them to sign in now (${where("open-mic login")}); it walks them through the account and an API key.`,
         keys,
         "Meanwhile you read the agent and write the plan. If check_key later says they aren't signed in or a key is missing, tell them again.",
       ];
@@ -166,13 +166,13 @@ function firstReply(signedIn: boolean): string[] {
 export const planningGuide = ({ playground, goal, configExists, signedIn = false }: GuideInput) =>
   [
     `You are setting up the Open Mic playground "${playground}" for the agent in this repo: the agent will be tested on Runta`,
-    'against simulated users, and you will fix what fails. Pass playground: "' + playground + '" to every openmic tool.',
+    'against simulated users, and you will fix what fails. Pass playground: "' + playground + '" to every open-mic tool.',
     ...firstReply(signedIn),
     "Work in this order. At the end of each step show the user a short summary.",
     MESSAGE_STYLE,
     STAY_IN_REPO,
     ...(inWindow() ? [WINDOW_NOTE] : []),
-    "If .openmic/audit.md exists (the zero-signup audit), read it first: its goals and outside hosts are a head start.",
+    "If .open-mic/audit.md exists (the zero-signup audit), read it first: its goals and outside hosts are a head start.",
     ...(goal ? ["", `The user's goal, in their words: ${goal}`] : []),
     "",
     configExists ? REUSE_CONFIG : READ_AND_CONFIG,

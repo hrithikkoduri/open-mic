@@ -1,7 +1,7 @@
-// The runner's line to the agent computer: each call runs `openmic-harness <op>` there through Runta exec.
+// The runner's line to the agent computer: each call runs `open-mic-harness <op>` there through Runta exec.
 // Big requests (an LLM call carrying a whole conversation) go in on stdin.
-import type { AgentConfig, FromAdapter, ServiceCall, Task, UsageEvent } from "@openmic/core";
-import type { ReplayResult as ReplayedCall } from "@openmic/harness";
+import type { AgentConfig, FromAdapter, ServiceCall, Task, UsageEvent } from "@open-mic/core";
+import type { ReplayResult as ReplayedCall } from "@open-mic/harness";
 import { beforePair } from "./before-pair.ts";
 import { HARNESS_PATH, HARNESS_SOCKET } from "./agent-computer.ts";
 import { PROXY_LOG, proxyLogToEvents } from "./counting-proxy.ts";
@@ -33,7 +33,7 @@ export function harnessLink(rt: RuntimeLike, config: AgentConfig, patchRuntime?:
     setTokenSaving: async (on: boolean) => {
       if (!patchRuntime) throw new Error("this link can't change token saving");
       await patchRuntime(rt.id, { llm_token_saving_policy: tokenSavingPolicy(on) });
-      await new Promise((r) => setTimeout(r, 6000)); // rule changes take a few seconds to apply (FRICTION #3)
+      await new Promise((r) => setTimeout(r, 6000)); // rule changes take a few seconds to apply
     },
     beforePair: (task: Pick<Task, "id" | "prepare">) => beforePair(rt, config, task),
     /** Budget spent: the agent computer may reach nothing, its LLM hosts included (SPEC §5.5). */
@@ -44,7 +44,7 @@ export function harnessLink(rt: RuntimeLike, config: AgentConfig, patchRuntime?:
     reopen: async () => {
       if (!hosts?.length) throw new Error("this link doesn't know the agent computer's LLM hosts");
       await rt.egress.setPolicy({ mode: "allowlist", allowedHosts: hosts, deniedHosts: [] });
-      await new Promise((r) => setTimeout(r, 6000)); // rule changes take a few seconds to apply (FRICTION #3)
+      await new Promise((r) => setTimeout(r, 6000)); // rule changes take a few seconds to apply
     },
     clock: async () => Number((await rt.exec(["date", "+%s%3N"])).stdoutText.trim()),
     start: async (taskId: string) => (await call<{ conversation_id: string }>(rt, "start", { task_id: taskId })).conversation_id,

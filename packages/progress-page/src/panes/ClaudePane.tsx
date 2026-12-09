@@ -1,7 +1,7 @@
 // Claude Code's session, as a terminal would show it: what it says, each command and edit, the status it reports,
 // and the commits it makes. It stays at the newest line.
 import { memo, useState } from "react";
-import type { ClaudeEvent, WatchCommit } from "@openmic/core";
+import type { ClaudeEvent, WatchCommit } from "@open-mic/core";
 import { Check } from "../face.tsx";
 import { Markdown } from "../md.tsx";
 import { useStick } from "../use-stick.ts";

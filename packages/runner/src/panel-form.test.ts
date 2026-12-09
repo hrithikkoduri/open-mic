@@ -18,7 +18,7 @@ const step = (over: Partial<FormStep> = {}): FormStep => ({
 
 describe("the inline YOUR MOVE form", () => {
   it("takes typed and pasted text, strips paste markers, and asks on Enter and Esc", () => {
-    const f = newForm("openmic login", [step()]);
+    const f = newForm("open-mic login", [step()]);
     expect(typeInto(f, "\x1b[200~rt_go\x1b[201~")).toBeUndefined();
     expect(typeInto(f, "od")).toBeUndefined();
     expect(f.value).toBe("rt_good");
@@ -30,7 +30,7 @@ describe("the inline YOUR MOVE form", () => {
   });
 
   it("opens the key page on an empty Enter, says why a key was refused, and finishes once saved", async () => {
-    const f = newForm("openmic login", [step()]);
+    const f = newForm("open-mic login", [step()]);
     const open = vi.fn(() => true);
     expect(await submit(f, () => undefined, open)).toBe(false);
     expect(open).toHaveBeenCalledWith("https://dashboard.runta.com/login");
@@ -43,7 +43,7 @@ describe("the inline YOUR MOVE form", () => {
   });
 
   it("shows the key as dots, never the key itself, and where to click for the page", () => {
-    const f = newForm("openmic login", [step()]);
+    const f = newForm("open-mic login", [step()]);
     f.value = "rt_secret";
     const r = renderForm(f, 70, 0, false);
     const text = plain(r.lines).join("\n");

@@ -2,7 +2,7 @@
 // in the user's key (it never exists outside Runta). OpenAI's Responses API, or Chat Completions for an OpenAI-compatible
 // endpoint, optionally with a strict JSON schema.
 // The provider request id comes back so these tokens are kept apart from the agent's.
-import { baseUrlOf, type LlmEndpoint } from "@openmic/core";
+import { baseUrlOf, type LlmEndpoint } from "@open-mic/core";
 import { z } from "zod";
 
 export const LlmCallRequest = z.object({

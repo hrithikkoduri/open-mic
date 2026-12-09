@@ -1,8 +1,8 @@
 // The steps behind YOUR MOVE's "Sign in to Runta" and "Add the key" (SPEC §5.10, §7): what each key is for, where to
-// make it, how it's kept, the check with its provider and where it's saved. The panel's inline form walks them; openmic
-// login and openmic keys use the same checks, so the terminal and the panel never disagree.
-import { keySecretName, playgroundEndpoint, resolvePlayground, type LlmEndpoint, type PlaygroundRef } from "@openmic/core";
-import { account, credentialsPath, endpointsFor, keyStatus, readAgentConfig, readPlan, saveRuntaToken } from "@openmic/runta";
+// make it, how it's kept, the check with its provider and where it's saved. The panel's inline form walks them; open-mic
+// login and open-mic keys use the same checks, so the terminal and the panel never disagree.
+import { keySecretName, playgroundEndpoint, resolvePlayground, type LlmEndpoint, type PlaygroundRef } from "@open-mic/core";
+import { account, credentialsPath, endpointsFor, keyStatus, readAgentConfig, readPlan, saveRuntaToken } from "@open-mic/runta";
 import { Runta } from "@runta/runta-sdk";
 import { checkEndpoint, endpointLabel, keyPageOf } from "./endpoint-check.ts";
 import { keyKept, keyWho, RUNTA_ABOUT, RUNTA_DASHBOARD, runtaKept, type KeyUse } from "./onboarding.ts";

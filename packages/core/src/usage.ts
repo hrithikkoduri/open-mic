@@ -1,5 +1,5 @@
 // Runta llm_usage events → tokens per pair (SPEC §5.5).
-// Runta passes token counts through as each provider reports them (FRICTION #25): OpenAI's input_tokens
+// Runta passes token counts through as each provider reports them: OpenAI's input_tokens
 // includes cached tokens, Anthropic's excludes cache reads and writes. normalizeUsage puts both on one footing.
 import { z } from "zod";
 

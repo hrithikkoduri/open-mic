@@ -1,12 +1,12 @@
 // Setting up our token-counting proxy on the agent computer (SPEC §5.5), and reading what it counted.
-// The proxy itself is `openmic-harness llm-proxy` (packages/harness/src/llm-proxy.ts).
-import type { UsageEvent } from "@openmic/core";
-import { LLM_REQUESTS_FILE } from "@openmic/harness";
+// The proxy itself is `open-mic-harness llm-proxy` (packages/harness/src/llm-proxy.ts).
+import type { UsageEvent } from "@open-mic/core";
+import { LLM_REQUESTS_FILE } from "@open-mic/harness";
 
-export const PROXY_DIR = "/opt/openmic/proxy";
-export const PROXY_LOG = "/var/log/openmic-llm-calls.jsonl";
+export const PROXY_DIR = "/opt/open-mic/proxy";
+export const PROXY_LOG = "/var/log/open-mic-llm-calls.jsonl";
 const SYSTEM_BUNDLE = "/etc/ssl/certs/ca-certificates.crt";
-const MARK = "# openmic counting proxy";
+const MARK = "# open-mic counting proxy";
 
 /** So the agent trusts our certificate whatever its language: the system store plus Python's and Node's own settings. */
 export const TRUST_ENV: Record<string, string> = { SSL_CERT_FILE: SYSTEM_BUNDLE, REQUESTS_CA_BUNDLE: SYSTEM_BUNDLE, CURL_CA_BUNDLE: SYSTEM_BUNDLE, NODE_EXTRA_CA_CERTS: SYSTEM_BUNDLE };
@@ -36,9 +36,9 @@ openssl x509 -req -in ${h}.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 30
 # removed it can still give 127.0.0.1: on a second run the proxy then pointed at itself (seen live, 2026-12-09). It
 # stops reading /etc/hosts (programs still do, through the system's own lookup), and a lookup that comes back as this
 # computer is never accepted.
-if systemctl is-active --quiet systemd-resolved 2>/dev/null && [ ! -f /etc/systemd/resolved.conf.d/openmic.conf ]; then
+if systemctl is-active --quiet systemd-resolved 2>/dev/null && [ ! -f /etc/systemd/resolved.conf.d/open-mic.conf ]; then
   mkdir -p /etc/systemd/resolved.conf.d
-  printf '[Resolve]\\nReadEtcHosts=no\\n' > /etc/systemd/resolved.conf.d/openmic.conf
+  printf '[Resolve]\\nReadEtcHosts=no\\n' > /etc/systemd/resolved.conf.d/open-mic.conf
   systemctl restart systemd-resolved
 fi
 sed -i '/${MARK}/d' /etc/hosts
@@ -56,19 +56,19 @@ real_ips() {
 }
 ${lookups}
 if [ ! -f ca.crt ]; then
-  openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=openmic counting proxy" -keyout ca.key -out ca.crt 2>/dev/null
-  cp ca.crt /usr/local/share/ca-certificates/openmic-proxy.crt && update-ca-certificates >/dev/null
+  openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=open-mic counting proxy" -keyout ca.key -out ca.crt 2>/dev/null
+  cp ca.crt /usr/local/share/ca-certificates/open-mic-proxy.crt && update-ca-certificates >/dev/null
 fi
 ${leaf}
 cat > config.json <<JSON
 {"upstream":{${upstream}},"certs":{${certs}},"logFile":"${PROXY_LOG}","requestsFile":"${LLM_REQUESTS_FILE}","port":443}
 JSON
 touch ${PROXY_LOG}
-systemctl stop openmic-llm-proxy 2>/dev/null || true
-systemctl reset-failed openmic-llm-proxy 2>/dev/null || true
-systemd-run --unit=openmic-llm-proxy --collect node ${harnessPath} llm-proxy --config ${PROXY_DIR}/config.json >/dev/null
+systemctl stop open-mic-llm-proxy 2>/dev/null || true
+systemctl reset-failed open-mic-llm-proxy 2>/dev/null || true
+systemd-run --unit=open-mic-llm-proxy --collect node ${harnessPath} llm-proxy --config ${PROXY_DIR}/config.json >/dev/null
 for i in $(seq 20); do ss -ltn | grep -q ':443 ' && break; sleep 0.5; done
-ss -ltn | grep -q ':443 ' || { journalctl -u openmic-llm-proxy --no-pager -n 20; exit 1; }
+ss -ltn | grep -q ':443 ' || { journalctl -u open-mic-llm-proxy --no-pager -n 20; exit 1; }
 ${hosts.map((h) => `echo "127.0.0.1 ${h} ${MARK}" >> /etc/hosts`).join("\n")}`;
 }
 

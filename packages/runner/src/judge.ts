@@ -1,7 +1,7 @@
 // The judge (SPEC §4.5, §5.4): one LLM call that grades a finished pair against the task's success criteria and
 // blames every failure on the agent, the simulated user, the fake service or the harness. Only "agent" failures
 // are fixed in the agent's code; the others are fixed in the plan.
-import { Verdict, type Goal, type Persona, type ServiceCall, type Task } from "@openmic/core";
+import { Verdict, type Goal, type Persona, type ServiceCall, type Task } from "@open-mic/core";
 
 export interface JudgedTurn {
   role: "user" | "agent" | "step";

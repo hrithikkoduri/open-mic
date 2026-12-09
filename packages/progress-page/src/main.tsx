@@ -2,7 +2,7 @@
 // one recorded run instead (the hosted demo), and only that build carries the recording.
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import type { WatchRun } from "@openmic/core";
+import type { WatchRun } from "@open-mic/core";
 import { App } from "./App.tsx";
 import { Live } from "./live.tsx";
 import "./styles/tokens.css";

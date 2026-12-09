@@ -31,7 +31,7 @@ const quote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 
 /**
  * The systemd-run command that starts a long-running process. The SDK's detached exec is plain exec and
- * times out at 30 s, and `nohup … &` dies with the exec call; systemd-run survives (FRICTION #21).
+ * times out at 30 s, and `nohup … &` dies with the exec call; systemd-run survives.
  * An existing unit of the same name is stopped first, so this is safe to run twice.
  */
 export function systemdRunCommand(unit: string, command: string, { cwd, env = {} }: { cwd?: string; env?: Record<string, string> } = {}) {

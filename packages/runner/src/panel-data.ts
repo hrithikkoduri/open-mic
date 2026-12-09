@@ -1,5 +1,5 @@
-// What the openmic panel's Plan and Rounds tabs show, from the playground's rounds (SPEC §5.10). Pure.
-import type { PlaygroundState } from "@openmic/core";
+// What the open-mic panel's Plan and Rounds tabs show, from the playground's rounds (SPEC §5.10). Pure.
+import type { PlaygroundState } from "@open-mic/core";
 import type { RoundSummary } from "./panel-tabs.ts";
 
 type Rounds = PlaygroundState["rounds"];

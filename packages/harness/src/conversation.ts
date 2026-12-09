@@ -4,7 +4,7 @@ import { LineQueue } from "./lines.ts";
 import { readTurn, type AgentTurn } from "./turn.ts";
 
 export interface ConversationOptions {
-  /** Shell command from openmic.yaml `adapter`. */
+  /** Shell command from open-mic.yaml `adapter`. */
   command: string;
   cwd: string;
   env: Record<string, string>;

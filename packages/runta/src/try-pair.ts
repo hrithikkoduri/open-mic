@@ -1,7 +1,7 @@
 // try_pair (SPEC §5.1): one conversation on the agent computer with scripted user lines, then its tokens and
 // cost from our counting proxy's log (SPEC §5.5), with Runta's usage events as a cross-check. The simulated
 // user replaces the scripted lines in M4.
-import { assignUsage, costUsd, totalTokens, UsageEvent, type FromAdapter, type NormalizedUsage, type PlaygroundRef, type ServiceCall, type Tokens } from "@openmic/core";
+import { assignUsage, costUsd, totalTokens, UsageEvent, type FromAdapter, type NormalizedUsage, type PlaygroundRef, type ServiceCall, type Tokens } from "@open-mic/core";
 import { PROXY_LOG, proxyLogToEvents } from "./counting-proxy.ts";
 import { beforePair, type BeforePairNote } from "./before-pair.ts";
 import { findAgentComputer, readAgentConfig, readPlan, readPrices, type Account } from "./playground.ts";
@@ -36,7 +36,7 @@ export interface TryPairResult {
   agent: TokenLine;
   /** The fake service's own LLM calls, from our counting proxy. */
   fake_service: TokenLine;
-  /** Runta's own count of the agent's calls, when Runta recorded them (Runta gateway machine 153aafa5 records none, FRICTION #26). */
+  /** Runta's own count of the agent's calls, when Runta recorded them (Runta gateway machine 153aafa5 records none). */
   runta_cross_check: { calls: number; tokens: Tokens; matches_ours: boolean } | { calls: 0; note: string };
   /** Calls that couldn't be priced or placed. */
   unplaced: Array<{ event_id: string; reason: string }>;
@@ -149,7 +149,7 @@ export async function tryPair(acct: Account, pg: PlaygroundRef, { task_id, lines
     fake_service: priceLine(fake.byPair.get("all") ?? [], prices, unplaced),
     runta_cross_check: runtaUsages.length
       ? { calls: runtaUsages.length, tokens: runtaTokens, matches_ours: runtaUsages.length === agentLine.calls && JSON.stringify(runtaTokens) === JSON.stringify(agentLine.tokens) }
-      : { calls: 0, note: `Runta recorded no usage for this conversation within ${usage_wait_s} s (Runta gateway machine 153aafa5 records none, FRICTION #26); our count above doesn't depend on it.` },
+      : { calls: 0, note: `Runta recorded no usage for this conversation within ${usage_wait_s} s (Runta gateway machine 153aafa5 records none); our count above doesn't depend on it.` },
     unplaced,
     before_pair,
     ...(process_log && { process_log }),

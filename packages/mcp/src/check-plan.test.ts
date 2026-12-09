@@ -5,13 +5,13 @@ import { describe, expect, it } from "vitest";
 import { checkPlan } from "./check-plan.ts";
 
 async function repoWith(files: Record<string, string>) {
-  const dir = await mkdtemp(join(tmpdir(), "openmic-"));
-  await mkdir(join(dir, ".openmic", "pg"), { recursive: true });
+  const dir = await mkdtemp(join(tmpdir(), "open-mic-"));
+  await mkdir(join(dir, ".open-mic", "pg"), { recursive: true });
   for (const [path, text] of Object.entries(files)) await writeFile(join(dir, path), text);
   return { repo: dir, name: "pg" };
 }
 
-const config = `adapter: node .openmic/adapter.mjs
+const config = `adapter: node .open-mic/adapter.mjs
 llm:
   - { name: openai, kind: openai, key_env: OPENAI_API_KEY }
 `;
@@ -25,11 +25,11 @@ describe("checkPlan", () => {
   });
 
   it("reports schema problems with their path", async () => {
-    const repo = await repoWith({ ".openmic/pg/plan.yaml": "version: 1\ngoals: []\n", "openmic.yaml": config });
+    const repo = await repoWith({ ".open-mic/pg/plan.yaml": "version: 1\ngoals: []\n", "open-mic.yaml": config });
     const { ok, problems } = await checkPlan(repo);
     expect(ok).toBe(false);
     expect(problems.some((p) => p.includes("goals"))).toBe(true);
-    expect(problems.some((p) => p.includes("openmic.yaml"))).toBe(false);
+    expect(problems.some((p) => p.includes("open-mic.yaml"))).toBe(false);
   });
 
   it("adds cross-check results once both files are valid", async () => {
@@ -42,14 +42,14 @@ budget_usd: 1
 simulator: { model: gpt-5.4-mini }
 judge: { model: gpt-5.4-mini }
 `;
-    const result = await checkPlan(await repoWith({ ".openmic/pg/plan.yaml": plan, "openmic.yaml": config }));
+    const result = await checkPlan(await repoWith({ ".open-mic/pg/plan.yaml": plan, "open-mic.yaml": config }));
     expect(result.ok).toBe(true);
     expect(result.core_pairs).toEqual(["t × p"]);
     expect(result.warnings.length).toBeGreaterThan(0);
   });
 
   it("reports invalid YAML instead of throwing", async () => {
-    const repo = await repoWith({ ".openmic/pg/plan.yaml": "goals: [unclosed", "openmic.yaml": config });
+    const repo = await repoWith({ ".open-mic/pg/plan.yaml": "goals: [unclosed", "open-mic.yaml": config });
     const { problems } = await checkPlan(repo);
     expect(problems[0]).toMatch(/not valid YAML/);
   });

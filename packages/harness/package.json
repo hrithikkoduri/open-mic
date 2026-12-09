@@ -1,16 +1,16 @@
 {
-  "name": "@openmic/harness",
+  "name": "@open-mic/harness",
   "private": true,
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@openmic/core": "*",
+    "@open-mic/core": "*",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },
   "bin": {
-    "openmic-harness": "./src/cli.ts"
+    "open-mic-harness": "./src/cli.ts"
   }
 }

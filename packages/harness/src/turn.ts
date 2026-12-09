@@ -1,6 +1,6 @@
 // Read one agent turn from an adapter's stdout: protocol messages until
 // waiting, done or error. Lines that aren't protocol are kept as logs.
-import { endsTurn, parseAdapterLine, type FromAdapter } from "@openmic/core";
+import { endsTurn, parseAdapterLine, type FromAdapter } from "@open-mic/core";
 import type { LineSource } from "./lines.ts";
 
 export interface AgentTurn {

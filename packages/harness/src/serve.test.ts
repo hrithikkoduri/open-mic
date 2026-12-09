@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { harnessRequest } from "./client.ts";
 import type { Harness } from "./daemon.ts";
 import type { ReplyWriter } from "./reply-writer.ts";
-import { recordingsFile } from "@openmic/core";
+import { recordingsFile } from "@open-mic/core";
 import { serve } from "./serve.ts";
 
 const echo = fileURLToPath(new URL("../test-agents/echo.mjs", import.meta.url));
@@ -14,9 +14,9 @@ let harness: Harness | undefined;
 afterEach(() => harness?.close());
 
 function agentRepo(fakePort: number) {
-  const repo = mkdtempSync(join(tmpdir(), "openmic-agent-"));
+  const repo = mkdtempSync(join(tmpdir(), "open-mic-agent-"));
   writeFileSync(
-    join(repo, "openmic.yaml"),
+    join(repo, "open-mic.yaml"),
     [
       `adapter: node ${echo}`,
       "llm:",
@@ -25,9 +25,9 @@ function agentRepo(fakePort: number) {
       `  - { name: orders, env: { ORDERS_API_URL: "http://127.0.0.1:${fakePort}/orders" } }`,
     ].join("\n"),
   );
-  mkdirSync(join(repo, ".openmic", "find-order"), { recursive: true });
+  mkdirSync(join(repo, ".open-mic", "find-order"), { recursive: true });
   writeFileSync(
-    join(repo, ".openmic", "find-order", "plan.yaml"),
+    join(repo, ".open-mic", "find-order", "plan.yaml"),
     `version: 1
 goals: [{ id: find-order, text: Finds an order from what the customer says }]
 personas: [{ id: rushed, name: Rushed customer, clarity: vague, expertise: novice, patience: low, voice: short }]
@@ -48,12 +48,12 @@ judge: { model: gpt-5.4-mini }
   return repo;
 }
 
-describe("openmic-harness serve: harness and fake service together", () => {
+describe("open-mic-harness serve: harness and fake service together", () => {
   it("answers the agent's outside-service call from the task's brief and reports the call on stop", async () => {
     const port = 17000 + (process.pid % 1000);
     const repo = agentRepo(port);
     const writer = vi.fn<ReplyWriter>(async () => ({ status: 200, body: { id: "123", status: "shipped" }, provider_request_id: "req_9" }));
-    const socketPath = `/tmp/openmic-serve-${process.pid}.sock`;
+    const socketPath = `/tmp/open-mic-serve-${process.pid}.sock`;
     harness = await serve({ repoDir: repo, playground: "find-order", socketPath, fakePort: port, writeReply: writer });
 
     const started = (await harnessRequest(socketPath, { op: "start", task_id: "where-is-my-order" })) as unknown as { conversation_id: string };

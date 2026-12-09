@@ -11,7 +11,7 @@ import { createSecureContext } from "node:tls";
 import { apiFor, readUsage, type CountedCall } from "./llm-usage.ts";
 
 /** Where the proxy keeps the requests it forwarded, for replay. On the agent computer only. */
-export const LLM_REQUESTS_FILE = "/var/log/openmic-llm-requests.jsonl";
+export const LLM_REQUESTS_FILE = "/var/log/open-mic-llm-requests.jsonl";
 
 /** Headers that change what a request means; auth headers are left out (the key is "stub" anyway). */
 const KEPT_HEADERS = ["content-type", "anthropic-version", "anthropic-beta", "openai-beta"];
@@ -52,12 +52,12 @@ export function startLlmProxy({ upstream, certs, logFile, requestsFile, port = 4
     const host = (req.headers.host ?? "").split(":")[0];
     const ips = upstream[host];
     if (!ips?.length) {
-      res.writeHead(502).end(`openmic proxy: no upstream for ${host}`);
+      res.writeHead(502).end(`open-mic proxy: no upstream for ${host}`);
       return;
     }
     if (ips[0].startsWith("127.")) {
       // Never forward to ourselves: that only fails with a certificate error that says nothing about the cause.
-      res.writeHead(502).end(`openmic proxy: the address saved for ${host} is this computer's own, so the call can't leave. Run setup_agent_computer again.`);
+      res.writeHead(502).end(`open-mic proxy: the address saved for ${host} is this computer's own, so the call can't leave. Run setup_agent_computer again.`);
       return;
     }
     const path = req.url ?? "/";
@@ -91,7 +91,7 @@ export function startLlmProxy({ upstream, certs, logFile, requestsFile, port = 4
     });
     upstreamReq.on("error", (err) => {
       if (!res.headersSent) res.writeHead(502);
-      res.end(`openmic proxy: ${err.message}`);
+      res.end(`open-mic proxy: ${err.message}`);
       appendFileSync(logFile, JSON.stringify({ at: new Date().toISOString(), host, path, api, status: 502, note: `upstream error: ${err.message}` }) + "\n");
     });
     req.pipe(upstreamReq);

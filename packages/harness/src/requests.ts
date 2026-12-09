@@ -1,4 +1,4 @@
-// What the runner asks the harness, through `openmic-harness` (run with Runta exec) and a Unix socket.
+// What the runner asks the harness, through `open-mic-harness` (run with Runta exec) and a Unix socket.
 import { z } from "zod";
 import { LlmCallRequest } from "./llm-call.ts";
 
@@ -16,4 +16,4 @@ export type HarnessRequest = z.input<typeof HarnessRequest>;
 
 export type HarnessResponse = { ok: true; [key: string]: unknown } | { ok: false; error: string };
 
-export const DEFAULT_SOCKET = "/run/openmic/harness.sock";
+export const DEFAULT_SOCKET = "/run/open-mic/harness.sock";

@@ -6,6 +6,6 @@ cd "$HOME/dev/airline-agent-m5"
 "$HOME/.local/bin/claude" -p \
   --mcp-config "$HOME/dev/agent-playground/probes/m5-mcp.json" --strict-mcp-config \
   --permission-mode acceptEdits \
-  --allowedTools "mcp__openmic__check_plan,Read,Write,Edit,Glob,Grep" \
-  -- "Run the openmic check_plan tool on this repo and fix every problem it reports in .openmic/plan.yaml, keeping each task's meaning: a task's opening says who the user is and what they want, in the third person. Stop when check_plan reports no problems, then say in two lines what you changed." \
+  --allowedTools "mcp__open-mic__check_plan,Read,Write,Edit,Glob,Grep" \
+  -- "Run the open-mic check_plan tool on this repo and fix every problem it reports in .open-mic/plan.yaml, keeping each task's meaning: a task's opening says who the user is and what they want, in the third person. Stop when check_plan reports no problems, then say in two lines what you changed." \
   | tee "$HOME/dev/agent-playground/probes/out/m5-fix.txt"

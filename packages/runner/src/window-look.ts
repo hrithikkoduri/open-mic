@@ -1,4 +1,4 @@
-// How the openmic window looks (SPEC §5.10): a four-row header with the microphone mark, its red live light and
+// How the open-mic window looks (SPEC §5.10): a four-row header with the microphone mark, its red live light and
 // OPEN MIC in a pixel font, all off-white; where Claude Code runs on the right of it; one grey divider; and titled
 // panes: Claude Code, Run view, Commands. Pure, so it can be tested.
 
@@ -34,8 +34,7 @@ export function pixelWord(word: string): string[] {
 
 const BRAND = "colour255"; // off-white: the mark's head and the wordmark
 const STAND = "colour247"; // the mark's cradle, stem and foot
-const LIVE = "colour203"; // the red light: the mic is on. The brand's only colour, and only here
-const YOURS = "colour215"; // amber: where the user's attention goes
+const LIVE = "colour203"; // the red light: the mic is on. The brand's only colour: here, and wherever the panel needs the user's eye
 const MUTED = "colour245";
 const DIVIDER = "colour240";
 const BAR = "colour235";
@@ -71,11 +70,11 @@ export function headerRows(): string[] {
   const light = [`#[fg=${LIVE}]██`, "  ", "  ", "  "]; // top right of the mic, like the light on a camera
   const open = pixelWord("OPEN");
   const mic = pixelWord("MIC");
-  const right = [`#[fg=${MUTED}]CLAUDE CODE ON  `, `#[fg=${YOURS}]● #[fg=colour255,bold]#{@openmic_where}#[nobold]  `, `#[fg=${MUTED}]#{@openmic_title}  `, ""];
+  const right = [`#[fg=${MUTED}]CLAUDE CODE ON  `, `#[fg=${LIVE}]● #[fg=colour255,bold]#{@open_mic_where}#[nobold]  `, `#[fg=${MUTED}]#{@open_mic_title}  `, ""];
   return TEXT_ROWS.map((r) => `#[align=left] ${mark[r]} ${light[r]}  #[fg=${BRAND}]${open[r]}   ${mic[r]}#[align=right]${right[r]}`);
 }
 
-/** Each pane's title: Claude Code (and where it runs), Run view (the panel), Commands (a shell for openmic). */
+/** Each pane's title: Claude Code (and where it runs), Run view (the panel), Commands (a shell for open-mic). */
 // No commas inside the branches: tmux reads a comma there as the end of the branch (so #[fg=x]#[bold], not #[fg=x,bold]).
 // The right side holds two tabs, Run view and Commands: the one showing is in the window, the other waits in a hidden
 // window (swap-pane). The title shows both, the active one bright; a click on it switches.
@@ -85,7 +84,7 @@ const ICON: Record<string, string> = { "Run view": `#[fg=${BRAND}]▂▅▇▃`,
 const tab = (name: string, on: boolean) =>
   on ? `#[bg=colour239]  ${ICON[name]}#[bg=colour239] #[fg=colour255]#[bold]${name}  #[nobold]#[bg=default]` : `#[bg=colour236]  ${ICON[name]}#[bg=colour236] #[fg=${MUTED}]${name}  #[bg=default]`;
 export const PANE_TITLES =
-  `#{?#{==:#{pane_index},0},#[fg=colour240]─#[bg=colour239]  #[fg=colour173]▐▛▜▌#[bg=colour239] #[fg=colour255]#[bold]Claude Code#[nobold] #[fg=colour250]· #{@openmic_where}  #[bg=default],` +
+  `#{?#{==:#{pane_index},0},#[fg=colour240]─#[bg=colour239]  #[fg=colour173]▐▛▜▌#[bg=colour239] #[fg=colour255]#[bold]Claude Code#[nobold] #[fg=colour250]· #{@open_mic_where}  #[bg=default],` +
   `#[fg=colour240]─#{?#{m:*panel*,#{pane_start_command}},${tab("Run view", true)} ${tab("Commands", false)},${tab("Run view", false)} ${tab("Commands", true)}}` +
   ` #[fg=colour240]click a tab to switch }`;
 
@@ -108,7 +107,7 @@ export const WINDOW_STYLE: Array<[string, string]> = [
 
 /** The commands area: a shell in the repo, opening with what can be typed there. */
 export const commandsShell = () =>
-  `printf '\\n  \\033[38;5;245mapl status · openmic list · openmic link · openmic logoff · openmic shutdown\\n  back to the Run view: openmic view or click the title\\033[0m\\n\\n'; exec "\${SHELL:-/bin/zsh}" -l`;
+  `printf '\\n  \\033[38;5;245mapl status · open-mic list · open-mic link · open-mic logoff · open-mic shutdown\\n  back to the Run view: open-mic view or click the title\\033[0m\\n\\n'; exec "\${SHELL:-/bin/zsh}" -l`;
 
 /**
  * Claude Code's sign-in link is 79 characters. In a narrower pane it breaks over two lines, and a terminal that opens

@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { account, CLAUDE_LAUNCH, computerName, PINNED_FILE, sh, type RuntimeLike } from "@openmic/runta";
+import { account, CLAUDE_LAUNCH, computerName, PINNED_FILE, sh, type RuntimeLike } from "@open-mic/runta";
 
 const repo = process.argv[2] ?? `${process.env.HOME}/dev/airline-agent-m5`;
 const playground = process.argv[3] ?? "wrong-booking";
@@ -36,10 +36,10 @@ try {
   log("public link without token", (await fetch(setup.progress_page.replace(/\?t=.*/, ""))).status);
 
   const rt = (await account().runta.runtimes.list(["running"])).find((x) => x.name === computerName("playground", { repo, name: playground })) as unknown as RuntimeLike;
-  log("on the computer", (await sh(rt, `tmux -V; head -6 ${CLAUDE_LAUNCH} | tail -3; ls /root/.claude/projects/; systemctl is-active openmic-progress`)).out.trim().split("\n").join(" | "));
+  log("on the computer", (await sh(rt, `tmux -V; head -6 ${CLAUDE_LAUNCH} | tail -3; ls /root/.claude/projects/; systemctl is-active open-mic-progress`)).out.trim().split("\n").join(" | "));
 
   // The token there reaches only the agent computer.
-  const fennec = (await account().runta.runtimes.list(["running", "suspended"])).find((x) => !x.name.startsWith("openmic-"))?.id ?? "none";
+  const fennec = (await account().runta.runtimes.list(["running", "suspended"])).find((x) => !x.name.startsWith("open-mic-"))?.id ?? "none";
   const code = (path: string) => `echo "${path.replace(/[0-9a-f-]{36}/, "<id>")} $(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer stub' https://api.runta.com${path})"`;
   const agentId = JSON.parse((await sh(rt, `cat ${PINNED_FILE}`)).out).id as string;
   log(
@@ -62,10 +62,10 @@ try {
     .map((m) => JSON.stringify(m))
     .join("\n");
   // Requests go up as a file: quoting JSON through two shells is where this probe broke the first time.
-  const local = join(mkdtempSync(join(tmpdir(), "openmic-rpc-")), "rpc.jsonl");
+  const local = join(mkdtempSync(join(tmpdir(), "open-mic-rpc-")), "rpc.jsonl");
   writeFileSync(local, `${rpc}\n`);
-  await rt.files.upload(local, "/tmp/openmic-rpc.jsonl");
-  const run = "cd /work/* && (cat /tmp/openmic-rpc.jsonl; sleep 240) | timeout 250 node /opt/openmic/dist/openmic-mcp.mjs | grep '\"id\":2'";
+  await rt.files.upload(local, "/tmp/open-mic-rpc.jsonl");
+  const run = "cd /work/* && (cat /tmp/open-mic-rpc.jsonl; sleep 240) | timeout 250 node /opt/open-mic/dist/open-mic-mcp.mjs | grep '\"id\":2'";
   const out = (await sh(rt, `bash -lc '${run.replace(/'/g, `'\\''`)}'`, 300)).out.trim();
   const result = JSON.parse(out) as { result: { content: Array<{ text: string }>; isError?: boolean } };
   log("setup_agent_computer from the playground computer", `${result.result.isError ? "FAILED" : "ok"}: ${result.result.content[0].text.replace(/\s+/g, " ").slice(0, 400)}`);

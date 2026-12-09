@@ -1,5 +1,5 @@
 // The environment the agent runs with on the agent computer (SPEC §3.1, §5.3).
-import type { AgentConfig } from "@openmic/core";
+import type { AgentConfig } from "@open-mic/core";
 
 /**
  * Base env, then fake-service URLs, then every LLM key set to "stub" (Runta's gateway swaps in the real key),
@@ -11,6 +11,6 @@ export function agentEnv(config: Pick<AgentConfig, "llm" | "services" | "env">, 
   Object.assign(env, config.env);
   for (const service of config.services) Object.assign(env, service.env);
   for (const llm of config.llm) env[llm.key_env] = "stub";
-  env.OPENMIC_TASK_ID = taskId;
+  env.OPEN_MIC_TASK_ID = taskId;
   return env;
 }

@@ -1,4 +1,4 @@
-import { AgentConfig, Plan } from "@openmic/core";
+import { AgentConfig, Plan } from "@open-mic/core";
 import { describe, expect, it } from "vitest";
 import { crossCheck } from "./cross-check.ts";
 
@@ -44,9 +44,9 @@ describe("crossCheck", () => {
 
   it("catches a configured service with no brief, and a brief with no configured service", () => {
     const noBrief = crossCheck(Plan.parse({ ...base, services: [], tasks: [{ ...base.tasks[0], service_facts: {} }] }), config);
-    expect(noBrief.problems).toContainEqual(expect.stringContaining('service "orders" is in openmic.yaml but has no brief'));
+    expect(noBrief.problems).toContainEqual(expect.stringContaining('service "orders" is in open-mic.yaml but has no brief'));
     const extra = crossCheck(Plan.parse({ ...base, services: [...base.services, { name: "payments", about: "Charges", reply_format: "{}" }] }), config);
-    expect(extra.problems).toContainEqual(expect.stringContaining('service brief "payments" isn\'t in openmic.yaml'));
+    expect(extra.problems).toContainEqual(expect.stringContaining('service brief "payments" isn\'t in open-mic.yaml'));
   });
 
   it("catches unknown goals, duplicate ids, facts for unbriefed services, and unpriced models", () => {
@@ -78,7 +78,7 @@ describe("crossCheck", () => {
       llm: [{ name: "parasail", kind: "openai-compatible", base_url: "https://api.parasail.io/v1", key_env: "LLM_API_KEY", models: ["parasail-deepseek-v4.1"] }],
     });
     const r = crossCheck(Plan.parse({ ...base, llm: "openrouter" }), withAgent);
-    expect(r.problems).toContain('plan: the plan names the LLM endpoint "openrouter", which openmic.yaml doesn\'t have');
-    expect(r.problems).toContain('plan: agent (parasail) model "parasail-deepseek-v4.1" has no price; add it to .openmic/prices.yaml with its source page');
+    expect(r.problems).toContain('plan: the plan names the LLM endpoint "openrouter", which open-mic.yaml doesn\'t have');
+    expect(r.problems).toContain('plan: agent (parasail) model "parasail-deepseek-v4.1" has no price; add it to .open-mic/prices.yaml with its source page');
   });
 });

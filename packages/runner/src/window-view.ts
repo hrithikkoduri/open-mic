@@ -1,6 +1,6 @@
-// What the openmic window's panel shows, worked out from facts about the repo and Runta (SPEC §5.10). Pure, so every stage
+// What the open-mic window's panel shows, worked out from facts about the repo and Runta (SPEC §5.10). Pure, so every stage
 // can be tested; panel-app.ts gathers the facts.
-import type { Activity, AgentMove, PlaygroundState } from "@openmic/core";
+import type { Activity, AgentMove, PlaygroundState } from "@open-mic/core";
 import type { PanelView, Todo } from "./panel.ts";
 
 export interface WindowFacts {
@@ -43,7 +43,7 @@ const pct = (r?: number) => (r === undefined ? "–" : `${Math.round(r * 100)}%`
 
 /**
  * Everything that is the user's to do now, in order: signing in and the key are both listed while both are pending
- * (Enter runs the first one with an openmic command). Empty when nothing is theirs.
+ * (Enter runs the first one with an open-mic command). Empty when nothing is theirs.
  */
 function todos(f: WindowFacts): Todo[] {
   // Claude Code's welcome asks where to start; the panel points there rather than giving its own words to type.
@@ -54,13 +54,13 @@ function todos(f: WindowFacts): Todo[] {
   // A newer step reported after the move means the user answered, even if Claude Code didn't clear it.
   if (f.agentMove && !(f.activity && f.activity.at > f.agentMove.at)) out.push({ text: f.agentMove.text, why: f.agentMove.why });
   if (f.confirmAsked) out.push({ text: "Confirm the plan in the Plan tab below", why: "Claude Code is waiting for it; change what you like first" });
-  if (f.signedIn === false) out.push({ text: "Sign in to Runta: a free account, $50 in credits", command: "openmic login" });
+  if (f.signedIn === false) out.push({ text: "Sign in to Runta: a free account, $50 in credits", command: "open-mic login" });
   // The key stays listed until it is stored: before the config names the LLM (no command yet), and while it is checked.
-  if (f.missingKeys?.length) out.push({ text: `Add the key for ${f.missingKeys.join(", ")}`, command: "openmic keys" });
+  if (f.missingKeys?.length) out.push({ text: `Add the key for ${f.missingKeys.join(", ")}`, command: "open-mic keys" });
   else if (!f.configWritten) out.push({ text: "Add the key for your agent's LLM, once Claude Code finds which" });
-  else if (f.missingKeys === undefined) out.push({ text: "Add the key for your agent's LLM", command: "openmic keys" });
+  else if (f.missingKeys === undefined) out.push({ text: "Add the key for your agent's LLM", command: "open-mic keys" });
   if (f.remote?.asking) out.push({ text: `Answer Claude Code: ${f.remote.asking}. Keep going or stop?` });
-  // Claude Code moves there by itself after setup; this is for coming back later (reopening openmic on the laptop).
+  // Claude Code moves there by itself after setup; this is for coming back later (reopening open-mic on the laptop).
   if (f.remote?.started && f.where === "your laptop" && !(f.remote.stopped || f.remote.state.status === "done"))
     out.push({ text: "Go back to Claude Code on the playground computer, where the work is", command: "press c" });
   if (f.movedAt && f.where === "the playground computer" && !(f.activity && f.activity.at > f.movedAt)) {
@@ -80,7 +80,7 @@ export function windowView(f: WindowFacts): PanelView {
   if (!f.playground) return { ...base, stage: f.auditDone ? "Plan" : "Audit", headline: f.auditDone ? "audit done" : "not started", waiting: "" };
   if (!f.planWritten || !f.configWritten)
     return { ...base, stage: f.configWritten && todo.length ? "Keys" : "Plan", headline: "reading your agent", waiting: "Claude Code is reading your agent and writing the plan." };
-  if (todo.some((t) => t.command === "openmic login" || t.command === "openmic keys")) return { ...base, stage: "Keys", headline: "plan ready", waiting: "" };
+  if (todo.some((t) => t.command === "open-mic login" || t.command === "open-mic keys")) return { ...base, stage: "Keys", headline: "plan ready", waiting: "" };
   const moving = f.activity?.steps?.some((s) => !s.done);
   if (!f.playgroundComputer || moving)
     return {

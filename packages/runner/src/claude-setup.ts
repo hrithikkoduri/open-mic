@@ -1,4 +1,4 @@
-// `openmic setup`: adds Open Mic to Claude Code as a plugin (SPEC §5.1). The installed package is itself the plugin
+// `open-mic setup`: adds Open Mic to Claude Code as a plugin (SPEC §5.1). The installed package is itself the plugin
 // (.claude-plugin/, .mcp.json, dist/, skills/) and a one-plugin marketplace, so Claude Code reads the MCP server and the
 // skill from it. The plugin is recorded in ~/.claude/settings.json; a server added with `claude mcp add` lives in
 // ~/.claude.json instead, and on 2026-12-08 that entry vanished within minutes of being added.
@@ -7,8 +7,8 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
-export const PLUGIN = "openmic@openmic";
-const MARKETPLACE = "openmic";
+export const PLUGIN = "open-mic@open-mic";
+const MARKETPLACE = "open-mic";
 /** Tools the check expects the server to list: the audit and the start of a playground. */
 const EXPECTED_TOOLS = ["scan_repo", "start_playground"];
 
@@ -33,9 +33,9 @@ export function claudeInstalled(): boolean {
 
 /** Earlier versions added the server with `claude mcp add` and copied the skill to ~/.claude/skills: remove both, so Claude Code doesn't load Open Mic twice. */
 function removeOldInstall() {
-  quietly("mcp", "remove", "-s", "user", "openmic");
-  const skill = join(homedir(), ".claude", "skills", "openmic");
-  if (existsSync(join(skill, "SKILL.md")) && /^name: openmic$/m.test(readFileSync(join(skill, "SKILL.md"), "utf8"))) rmSync(skill, { recursive: true });
+  quietly("mcp", "remove", "-s", "user", "open-mic");
+  const skill = join(homedir(), ".claude", "skills", "open-mic");
+  if (existsSync(join(skill, "SKILL.md")) && /^name: open-mic$/m.test(readFileSync(join(skill, "SKILL.md"), "utf8"))) rmSync(skill, { recursive: true });
 }
 
 /** Installs (or refreshes, after an upgrade) the plugin from the package folder. Throws with Claude Code's own message. */
@@ -65,7 +65,7 @@ export function pluginEnabled(): boolean {
 /** Starts the MCP server the way the plugin does and asks it for its tools (MCP over stdio). */
 export function serverTools(packageRoot: string, timeoutMs = 20_000): Promise<string[]> {
   return new Promise((resolve, reject) => {
-    const server = spawn("node", [join(packageRoot, "dist", "openmic-mcp.mjs")], { stdio: ["pipe", "pipe", "pipe"] });
+    const server = spawn("node", [join(packageRoot, "dist", "open-mic-mcp.mjs")], { stdio: ["pipe", "pipe", "pipe"] });
     const timer = setTimeout(() => finish(new Error(`the MCP server didn't answer within ${timeoutMs / 1000} s`)), timeoutMs);
     let out = "";
     let err = "";
@@ -91,7 +91,7 @@ export function serverTools(packageRoot: string, timeoutMs = 20_000): Promise<st
       }
       out = out.slice(out.lastIndexOf("\n") + 1);
     });
-    send({ id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "openmic-setup", version: "1" } } });
+    send({ id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "open-mic-setup", version: "1" } } });
   });
 }
 

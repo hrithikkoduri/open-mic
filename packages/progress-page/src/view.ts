@@ -1,6 +1,6 @@
 // What the watch page shows at one moment. Pure: the run and a time in, everything on screen out, so a recorded
 // replay (any moment) and a live run (now) draw through the same code.
-import type { ClaudeEvent, WatchCommit, WatchPair, WatchRun, WatchTurn, Where } from "@openmic/core";
+import type { ClaudeEvent, WatchCommit, WatchPair, WatchRun, WatchTurn, Where } from "@open-mic/core";
 
 export const ms = (iso?: string) => (iso ? Date.parse(iso) : Number.NaN);
 
@@ -210,7 +210,7 @@ export const clock = (t: number) => new Date(t).toLocaleTimeString([], { hour: "
 export const money = (usd: number) => `$${usd.toFixed(2)}`;
 
 /** A file the playground wrote for itself, as opposed to the user's agent code. */
-export const isPlaygroundFile = (path: string) => /^\.openmic\/|^openmic\.yaml$|^OPENMIC_REPORT\.md$|^\.gitignore$/.test(path);
+export const isPlaygroundFile = (path: string) => /^\.open-mic\/|^open-mic\.yaml$|^OPEN_MIC_REPORT\.md$|^\.gitignore$/.test(path);
 
 export const commitTitle = (c: WatchCommit) => (c.round ? `Round ${c.round} fixes` : c.subject);
 export const commitBody = (c: WatchCommit) => (c.round ? c.subject.replace(/^.*?\bround \d+:\s*/, "") : "");

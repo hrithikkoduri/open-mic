@@ -1,8 +1,8 @@
 // Before each pair (SPEC §5.4): make sure the agent's own services are up, restarting any that crashed (and
 // saying so, with their log), then reset and prepare as the config and the task say. Anything that can't be
 // healed here fails with the output Claude Code needs to fix it.
-import type { AgentConfig, Task } from "@openmic/core";
-import { agentEnv } from "@openmic/harness";
+import type { AgentConfig, Task } from "@open-mic/core";
+import { agentEnv } from "@open-mic/harness";
 import { REPO_DIR } from "./agent-computer.ts";
 import { TRUST_ENV } from "./counting-proxy.ts";
 import { sh, startUnit, waitUntil, type RuntimeLike } from "./shell.ts";
@@ -22,7 +22,7 @@ export async function beforePair(rt: RuntimeLike, config: AgentConfig, task?: Pi
   for (const proc of config.start) {
     if (!proc.ready) continue;
     if ((await sh(rt, `cd ${REPO_DIR} && ${proc.ready}`, 30)).code === 0) continue;
-    const unit = `openmic-start-${proc.name}`;
+    const unit = `open-mic-start-${proc.name}`;
     const before = (await sh(rt, `journalctl -u ${unit} --no-pager -n 40 2>&1 | tail -40`)).out.trim();
     await startUnit(rt, unit, proc.run, { cwd: REPO_DIR, env });
     try {

@@ -6,7 +6,7 @@ import { claudeLaunchScript, currentConversation, projectsDirName } from "./carr
 
 describe("currentConversation", () => {
   it("finds the newest conversation in the repo's Claude Code projects folder", () => {
-    const home = mkdtempSync(join(tmpdir(), "openmic-home-"));
+    const home = mkdtempSync(join(tmpdir(), "open-mic-home-"));
     const repo = "/Users/someone/dev/airline-agent-m5";
     const dir = join(home, ".claude", "projects", projectsDirName(repo));
     mkdirSync(join(dir, "memory"), { recursive: true });

@@ -2,7 +2,7 @@
 // Claude Code stop and ask the user instead of spending more: the budget left can't cover another round (it asks to
 // raise it), and two rounds in a row brought no progress (it asks whether to keep going). The token-saving check (a
 // round with token saving on, run after the stop) never counts toward them.
-import type { Plan, PlaygroundState } from "@openmic/core";
+import type { Plan, PlaygroundState } from "@open-mic/core";
 
 /**
  * target_met ends the rounds. The others are questions for the user: budget_low (the next round likely won't fit in

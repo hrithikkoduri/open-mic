@@ -1,5 +1,5 @@
 // Thin REST client for the Runta API features the TS SDK 0.2.0 doesn't wrap
-// (events, egress and secret rules via PATCH; FRICTION #7, #9).
+// (events, egress and secret rules via PATCH).
 export type RuntaRest = ReturnType<typeof runtaRest>;
 
 export interface RuntaRestOptions {

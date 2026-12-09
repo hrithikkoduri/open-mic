@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "openmic": {
+    "open-mic": {
       "command": "node",
-      "args": ["${CLAUDE_PLUGIN_ROOT}/dist/openmic-mcp.mjs"]
+      "args": ["${CLAUDE_PLUGIN_ROOT}/dist/open-mic-mcp.mjs"]
     }
   }
 }

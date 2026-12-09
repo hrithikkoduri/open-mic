@@ -1,4 +1,4 @@
-// `openmic panel`: the live panel in the openmic window's right pane (SPEC §5.10). On top, always: YOUR MOVE (everything that is
+// `open-mic panel`: the live panel in the open-mic window's right pane (SPEC §5.10). On top, always: YOUR MOVE (everything that is
 // the user's to do now). Below: the view (Audit, Plan, Rounds), which follows the run on its own: the audit when it is
 // written, the plan when it is, the rounds when they start. Keys: tab or 1–3 views; ↑↓ pick a task or failure; enter
 // opens it in place, under its line (enter or esc folds it); enter on YOUR MOVE opens its first step in place (signing
@@ -6,8 +6,8 @@
 // click a tab, a task, a failure or a step of YOUR MOVE; the wheel and page up/down scroll.
 import { appendFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { handoffFile, writeConfirm } from "@openmic/core";
-import { configDir, editPlan } from "@openmic/runta";
+import { handoffFile, writeConfirm } from "@open-mic/core";
+import { configDir, editPlan } from "@open-mic/runta";
 import { keySteps, loginStep } from "./key-flows.ts";
 import { openInBrowser } from "./onboarding.ts";
 import { renderTop } from "./panel.ts";
@@ -66,7 +66,7 @@ export async function panelApp(repo: string) {
   let tabRanges: ReturnType<typeof tabBar>["ranges"] = [];
 
   const rounds = () => w.facts.remote?.state.rounds ?? [];
-  const hasMove = () => windowView(w.facts).todo.some((t) => t.command?.startsWith("openmic "));
+  const hasMove = () => windowView(w.facts).todo.some((t) => t.command?.startsWith("open-mic "));
   const personaName = (id: string) => w.plan?.personas.find((p) => p.id === id)?.name ?? id;
   const switchTo = (t: Tab) => {
     tab = t;
@@ -162,7 +162,7 @@ export async function panelApp(repo: string) {
     const rows = process.stdout.rows ?? 40;
     const view = windowView(w.facts);
     if (form?.closesAt && Date.now() > form.closesAt) form = undefined;
-    const more = view.todo.some((t) => t.command?.startsWith("openmic ") && t.command !== form?.command);
+    const more = view.todo.some((t) => t.command?.startsWith("open-mic ") && t.command !== form?.command);
     const opened = form && { command: form.command, ...renderForm(form, width - 12, Date.now(), more) };
     const top = renderTop(view, width, opened, focus === "move", Math.floor(Date.now() / 120));
     const bar = tabBar(tab, width);
@@ -220,7 +220,7 @@ export async function panelApp(repo: string) {
   /** Opens a YOUR MOVE step in place, under its line: signing in, or the keys still missing (looked up first). */
   const openForm = (command: string) => {
     if (form?.command === command && !form.closesAt) return void (form = undefined); // a second click closes it
-    if (command === "openmic login") form = newForm(command, [loginStep()]);
+    if (command === "open-mic login") form = newForm(command, [loginStep()]);
     else {
       const f = (form = newForm(command, [], "Checking which keys you still need…"));
       keySteps(repo)
@@ -252,7 +252,7 @@ export async function panelApp(repo: string) {
       });
   };
 
-  /** Moves Claude Code (the window's left pane) to the playground computer: openmic connect in its place. */
+  /** Moves Claude Code (the window's left pane) to the playground computer: open-mic connect in its place. */
   const handOff = (playground = w.pg()?.name) => {
     const left = tmuxOk("list-panes", "-F", "#{pane_index} #{pane_id}")
       ?.split("\n")
@@ -268,7 +268,7 @@ export async function panelApp(repo: string) {
       left,
       `until ${connect}; do printf '\\n  Couldn'"'"'t open Claude Code on the playground computer (the error is above). Press Enter to try again.\\n'; read -r _; done`,
     );
-    tmuxOk("set", "@openmic_where", "the playground computer");
+    tmuxOk("set", "@open_mic_where", "the playground computer");
     tmuxOk("select-pane", "-t", left);
     w.facts.where = "the playground computer";
   };
@@ -284,7 +284,7 @@ export async function panelApp(repo: string) {
     handOff(w.handoff.playground);
     rmSync(handoffFile(repo), { force: true });
     w.facts.movedAt = new Date().toISOString();
-    tmuxOk("set", "@openmic_moved_at", w.facts.movedAt); // kept in the window, so a panel restart remembers it
+    tmuxOk("set", "@open_mic_moved_at", w.facts.movedAt); // kept in the window, so a panel restart remembers it
     w.handoff = undefined;
     moveAt = undefined;
   };
@@ -292,7 +292,7 @@ export async function panelApp(repo: string) {
   const doTodo = (i: number) => {
     const t = windowView(w.facts).todo[i];
     if (t?.url) openInBrowser(t.url);
-    else if (t?.command?.startsWith("openmic ")) {
+    else if (t?.command?.startsWith("open-mic ")) {
       focus = "move";
       openForm(t.command);
     } else if (t?.command === "press c") handOff();
@@ -368,7 +368,7 @@ export async function panelApp(repo: string) {
     else if (k === "\x1b[6~") scroll += room - 2;
     else if (k === "\x1b[C" && list && count && !expanded) toggleItem(selected[list]);
     else if (k === "\r" || k === "\n") {
-      const first = view.todo.findIndex((t) => t.url || t.command?.startsWith("openmic "));
+      const first = view.todo.findIndex((t) => t.url || t.command?.startsWith("open-mic "));
       if (first >= 0 && (focus === "move" || !list || !count)) doTodo(first);
       else if (list && count) toggleItem(selected[list]);
     } else if (k === "c" && view.todo.some((t) => t.command === "press c")) handOff();

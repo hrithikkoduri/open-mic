@@ -1,6 +1,6 @@
 // The token-saving check's numbers (SPEC §5.5): the agent's own LLM requests from the last round, sent again with
 // Runta's token saving off and then on. Same requests, so the difference is what token saving trimmed.
-import { costUsd, findPrice, normalizeUsage, type PriceTable, type ReplaySummary, type UsageEvent } from "@openmic/core";
+import { costUsd, findPrice, normalizeUsage, type PriceTable, type ReplaySummary, type UsageEvent } from "@open-mic/core";
 import type { ReplayedCall } from "./run-pair.ts";
 
 /** Every prompt token, cached or not (normalized so OpenAI and Anthropic count alike). */

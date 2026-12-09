@@ -1,4 +1,4 @@
-// Terminal styling for openmic: colour only on a real terminal (or with FORCE_COLOR), and never when NO_COLOR is set.
+// Terminal styling for open-mic: colour only on a real terminal (or with FORCE_COLOR), and never when NO_COLOR is set.
 import { homedir } from "node:os";
 
 const on = (Boolean(process.stdout.isTTY) || Boolean(process.env.FORCE_COLOR)) && !process.env.NO_COLOR;
@@ -14,14 +14,14 @@ export const yellow = paint(33, 39);
 export const cyan = paint(36, 39);
 
 /**
- * The openmic window's palette, in the 256-colour set (macOS Terminal has no 24-bit colour). Text stays the terminal's own
+ * The open-mic window's palette, in the 256-colour set (macOS Terminal has no 24-bit colour). Text stays the terminal's own
  * colour; only accents are coloured, so light and dark terminals both read well.
  */
 const c256 = (n: number) => (s: string) => (on ? `\x1b[38;5;${n}m${s}\x1b[39m` : s);
 const bg256 = (n: number) => (s: string) => (on ? `\x1b[48;5;${n}m${s}\x1b[49m` : s);
 export const tone = {
   brand: paint(1, 22), // bright, in the terminal's own colour (Open Mic is off-white): steps done, what is happening now, the cursor
-  yours: c256(215), // amber: the user's move
+  yours: c256(203), // the live light's red: the user's move, and whatever else needs their eye
   pass: c256(114),
   fail: c256(203),
   link: c256(117),

@@ -1,16 +1,16 @@
-// Whether Claude Code runs in the openmic window (SPEC §5.10): `openmic` starts it with OPENMIC_WINDOW=1, and the MCP server, its
-// child, sees the same. In the window the panel on the right runs openmic commands, so Claude Code points there instead of
+// Whether Claude Code runs in the open-mic window (SPEC §5.10): `open-mic` starts it with OPEN_MIC_WINDOW=1, and the MCP server, its
+// child, sees the same. In the window the panel on the right runs open-mic commands, so Claude Code points there instead of
 // to "your own terminal".
-export const inWindow = (env = process.env) => env.OPENMIC_WINDOW === "1";
+export const inWindow = (env = process.env) => env.OPEN_MIC_WINDOW === "1";
 
-/** How to ask the user to run an openmic command, in the window or out of it. */
+/** How to ask the user to run an open-mic command, in the window or out of it. */
 export const askToRun = (command: string, env = process.env) =>
   inWindow(env)
     ? `tell the user, in one line: "Your move is in the panel on the right: click it and press Enter." (it runs \`${command}\`; never send them to another terminal)`
     : `ask the user to run \`${command}\` in their own terminal`;
 
 export const WINDOW_NOTE =
-  'The user is in the openmic window: you on the left, the Open Mic panel on the right with tabs Now (their next move), Audit, Plan (goals, tasks, simulated users) and Rounds. When they must run openmic login or openmic keys, say: "Your move is in the panel on the right: click it and press Enter." Never send them to another terminal. The Plan and Rounds tabs show the details, so keep your messages short.';
+  'The user is in the open-mic window: you on the left, the Open Mic panel on the right with tabs Now (their next move), Audit, Plan (goals, tasks, simulated users) and Rounds. When they must run open-mic login or open-mic keys, say: "Your move is in the panel on the right: click it and press Enter." Never send them to another terminal. The Plan and Rounds tabs show the details, so keep your messages short.';
 
 /** How every Open Mic message to the user reads: short, scannable, and decisions as choices to pick. */
 /** Where Claude Code may look while reading the agent (SPEC §5.7): the repo only. */

@@ -5,7 +5,7 @@ import { assembleRun, claudeEvents, commitRound, parsePatch, redact } from "./wa
 const row = (o: object) => JSON.stringify({ timestamp: "2026-12-09T03:00:00.000Z", ...o });
 const assistant = (content: object[]) => row({ type: "assistant", message: { content } });
 const tool = (name: string, input: object) => assistant([{ type: "tool_use", name, input }]);
-const own = (name: string, input: object = {}) => tool(`mcp__plugin_openmic_openmic__${name}`, input);
+const own = (name: string, input: object = {}) => tool(`mcp__plugin_open-mic_open-mic__${name}`, input);
 
 describe("claudeEvents", () => {
   it("turns the session log into what Claude Code said, reported, edited and ran", () => {
@@ -63,7 +63,7 @@ describe("assembleRun", () => {
     const run = assembleRun({
       playground: "wrong-booking",
       repo: "airline",
-      branch: "openmic/wrong-booking",
+      branch: "open-mic/wrong-booking",
       plan,
       state: {
         playground_id: "wrong-booking",
@@ -163,6 +163,6 @@ describe("parsePatch", () => {
       { path: "airline/tools.py", status: "M", added: 2, removed: 1 },
       { path: "airline/checks.py", status: "A", added: 1, removed: 0 },
     ]);
-    expect(commitRound("openmic booking-safety round 2: Add lookup")).toBe(2);
+    expect(commitRound("open-mic booking-safety round 2: Add lookup")).toBe(2);
   });
 });

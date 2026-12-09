@@ -1,6 +1,6 @@
 // Asks a cheap LLM to write one fake-service reply from a service brief (SPEC §5.3).
 // Runs on the agent computer with a "stub" key; Runta's gateway swaps in the real one.
-import type { ServiceBrief } from "@openmic/core";
+import type { ServiceBrief } from "@open-mic/core";
 import type { LlmCaller } from "./llm-call.ts";
 
 export interface ReplyRequest {

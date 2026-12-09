@@ -1,6 +1,6 @@
 // write_report's data (SPEC §5.8): scores per round, cost per task, what still fails, and the token-saving check.
 // Claude Code writes the prose.
-import type { PairSummary, PlaygroundState, Round } from "@openmic/core";
+import type { PairSummary, PlaygroundState, Round } from "@open-mic/core";
 
 export interface TokenSavingReport {
   /** The last regular round (token saving off) and the check round (on), on the same code. */

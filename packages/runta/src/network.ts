@@ -1,7 +1,7 @@
 // Locking down the agent computer's network (SPEC §3.1, §7): allowlist only the LLM hosts, and swap the
 // "stub" key for the real one at Runta's gateway. Never Runta's `environment` secrets: those put the real
-// value inside the computer (FRICTION #12, #18).
-import { hostOf, keySecretName, type LlmEndpoint, type LlmKind } from "@openmic/core";
+// value inside the computer.
+import { hostOf, keySecretName, type LlmEndpoint, type LlmKind } from "@open-mic/core";
 
 /**
  * Runta's token saving (trims large tool outputs before the LLM sees them): every method on, or every method off.
@@ -19,7 +19,7 @@ export interface NetworkPlan {
   secretRules: SecretRule[];
 }
 
-/** How each kind expects its key. `${secret}` is the only placeholder the API accepts (FRICTION #8). */
+/** How each kind expects its key. `${secret}` is the only placeholder the API accepts. */
 const KEY_HEADER: Record<LlmKind, { name: string; value_template: string }> = {
   openai: { name: "Authorization", value_template: "Bearer ${secret}" },
   "openai-compatible": { name: "Authorization", value_template: "Bearer ${secret}" },
@@ -38,7 +38,7 @@ export function networkPlan(endpoints: LlmEndpoint[], secretIds: Record<string, 
   const hosts = new Set<string>();
   for (const e of endpoints) {
     const secret_id = secretIds[e.name];
-    if (!secret_id) throw new Error(`no key stored for the LLM endpoint "${e.name}": run \`openmic keys\` in your agent's repo`);
+    if (!secret_id) throw new Error(`no key stored for the LLM endpoint "${e.name}": run \`open-mic keys\` in your agent's repo`);
     const host = hostOf(e);
     hosts.add(host);
     rules.push({ secret_id, egress_rules: [{ host_pattern: host, action: "header", ...KEY_HEADER[e.kind] }] });

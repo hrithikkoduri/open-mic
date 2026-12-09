@@ -1,34 +1,37 @@
 {
   "name": "open-mic",
-  "version": "0.1.70",
-  "description": "Test your AI agent against simulated users on Runta; fix what fails; open a PR.",
+  "version": "0.1.71",
+  "description": "Break your AI agent before your users do. Open Mic puts it in front of simulated users on Runta, has your own Claude Code fix every failure, and opens a pull request.",
   "keywords": [
     "ai-agents",
-    "testing",
+    "agent-testing",
     "evals",
     "simulated-users",
+    "llm",
     "claude-code",
     "mcp",
-    "runta"
+    "runta",
+    "cli"
   ],
-  "homepage": "https://github.com/hrithikkoduri/openmic",
+  "homepage": "https://github.com/hrithikkoduri/open-mic",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/hrithikkoduri/openmic.git"
+    "url": "git+https://github.com/hrithikkoduri/open-mic.git"
   },
   "author": "Hrithik Koduri",
   "type": "module",
   "bin": {
-    "openmic": "dist/openmic.mjs"
+    "open-mic": "dist/open-mic.mjs"
   },
   "files": [
-    "dist/openmic.mjs",
-    "dist/openmic-mcp.mjs",
-    "dist/openmic-harness.mjs",
+    "dist/open-mic.mjs",
+    "dist/open-mic-mcp.mjs",
+    "dist/open-mic-harness.mjs",
     "skills/",
     ".claude-plugin/",
     ".mcp.json",
-    "README.md"
+    "README.md",
+    "docs/"
   ],
   "workspaces": [
     "packages/*"
@@ -40,8 +43,8 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p packages/progress-page/tsconfig.json",
     "test": "vitest run",
     "mcp": "tsx packages/mcp/src/server.ts",
-    "openmic": "tsx packages/runner/src/openmic.ts",
-    "progress-page": "npm run dev -w @openmic/progress-page",
+    "open-mic": "tsx packages/runner/src/open-mic.ts",
+    "progress-page": "npm run dev -w @open-mic/progress-page",
     "build": "node scripts/build.mjs",
     "prepack": "node scripts/build.mjs"
   },

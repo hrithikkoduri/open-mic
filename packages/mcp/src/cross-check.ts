@@ -1,6 +1,6 @@
 // check_plan's cross-checks (SPEC §5.1): things the schemas alone can't catch, because they span the plan,
 // the agent's config and the price table. Problems block a run; warnings are advice.
-import { corePairs, priceTable, findPrice, playgroundEndpoint, type AgentConfig, type Plan, type PriceTable } from "@openmic/core";
+import { corePairs, priceTable, findPrice, playgroundEndpoint, type AgentConfig, type Plan, type PriceTable } from "@open-mic/core";
 
 export interface CrossCheck {
   problems: string[];
@@ -36,8 +36,8 @@ export function crossCheck(plan: Plan, config: AgentConfig, prices: PriceTable =
 
   const configured = new Set(config.services.map((s) => s.name));
   const briefed = new Set(plan.services.map((s) => s.name));
-  for (const name of configured) if (!briefed.has(name)) problems.push(`service "${name}" is in openmic.yaml but has no brief in the plan, so the fake service would answer 501`);
-  for (const name of briefed) if (!configured.has(name)) problems.push(`service brief "${name}" isn't in openmic.yaml services, so the agent is never pointed at the fake service for it`);
+  for (const name of configured) if (!briefed.has(name)) problems.push(`service "${name}" is in open-mic.yaml but has no brief in the plan, so the fake service would answer 501`);
+  for (const name of briefed) if (!configured.has(name)) problems.push(`service brief "${name}" isn't in open-mic.yaml services, so the agent is never pointed at the fake service for it`);
   for (const t of plan.tasks) for (const s of Object.keys(t.service_facts)) if (!briefed.has(s)) problems.push(`plan: task "${t.id}" has facts for service "${s}", which has no brief`);
 
   try {
@@ -52,7 +52,7 @@ export function crossCheck(plan: Plan, config: AgentConfig, prices: PriceTable =
     try {
       findPrice(prices, model);
     } catch {
-      problems.push(`plan: ${role} model "${model}" has no price; add it to .openmic/prices.yaml with its source page`);
+      problems.push(`plan: ${role} model "${model}" has no price; add it to .open-mic/prices.yaml with its source page`);
     }
   }
 

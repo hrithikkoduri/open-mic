@@ -1,4 +1,4 @@
-import type { PlaygroundState } from "@openmic/core";
+import type { PlaygroundState } from "@open-mic/core";
 import { describe, expect, it } from "vitest";
 import { windowView, type WindowFacts } from "./window-view.ts";
 
@@ -23,16 +23,16 @@ describe("windowView", () => {
 
   it("keeps the key listed after signing in, until it is stored", () => {
     expect(commands(facts({ playground: "pg", signedIn: true }))).toEqual(["Add the key for your agent's LLM, once Claude Code finds which"]);
-    expect(commands(facts({ playground: "pg", signedIn: true, configWritten: true }))).toEqual(["openmic keys"]);
+    expect(commands(facts({ playground: "pg", signedIn: true, configWritten: true }))).toEqual(["open-mic keys"]);
     expect(commands(facts({ playground: "pg", signedIn: true, configWritten: true, missingKeys: [] }))).toEqual([]);
   });
 
   it("lists signing in and the key together while both are pending", () => {
-    expect(commands(facts({ playground: "pg", signedIn: false }))).toEqual(["openmic login", "Add the key for your agent's LLM, once Claude Code finds which"]);
-    expect(commands(facts({ playground: "pg", signedIn: false, configWritten: true }))).toEqual(["openmic login", "openmic keys"]);
+    expect(commands(facts({ playground: "pg", signedIn: false }))).toEqual(["open-mic login", "Add the key for your agent's LLM, once Claude Code finds which"]);
+    expect(commands(facts({ playground: "pg", signedIn: false, configWritten: true }))).toEqual(["open-mic login", "open-mic keys"]);
     expect(windowView(facts({ ...ready, missingKeys: ["parasail"], planWritten: false, agentComputer: false, playgroundComputer: false }))).toMatchObject({
       stage: "Keys",
-      todo: [{ text: "Add the key for parasail", command: "openmic keys" }],
+      todo: [{ text: "Add the key for parasail", command: "open-mic keys" }],
     });
   });
 

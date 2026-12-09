@@ -4,9 +4,9 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { listPlaygrounds, nameProblem, Plan, planFile, playgroundDir, readConfirm, resolvePlayground, samplePairs, writeActivity, writeConfirm, writeMove } from "@openmic/core";
-import { readState } from "@openmic/runner";
-import { account, endpointsFor, keyStatus, loadRuntaToken, readAgentConfig, readPlan } from "@openmic/runta";
+import { listPlaygrounds, nameProblem, Plan, planFile, playgroundDir, readConfirm, resolvePlayground, samplePairs, writeActivity, writeConfirm, writeMove } from "@open-mic/core";
+import { readState } from "@open-mic/runner";
+import { account, endpointsFor, keyStatus, loadRuntaToken, readAgentConfig, readPlan } from "@open-mic/runta";
 import { parse } from "yaml";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, repoArg, text } from "./args.ts";
@@ -27,7 +27,7 @@ function summary(repo: string, name: string) {
   }
 }
 
-/** Has the user signed in to Runta on this computer (openmic login)? Read locally: no network, no account needed. */
+/** Has the user signed in to Runta on this computer (open-mic login)? Read locally: no network, no account needed. */
 const signedIn = () => {
   try {
     loadRuntaToken();
@@ -172,7 +172,7 @@ export function registerPlaygroundTools(server: McpServer) {
     {
       title: "Welcome the user",
       description:
-        'Call this first when the user opens Open Mic (openmic\'s window sends "Start Open Mic" as its first message) or asks what Open Mic is or how to start. Returns the welcome to show: what it is, where they are, the steps, and the question of where to start, with options that fit this repo.',
+        'Call this first when the user opens Open Mic (open-mic\'s window sends "Start Open Mic" as its first message) or asks what Open Mic is or how to start. Returns the welcome to show: what it is, where they are, the steps, and the question of where to start, with options that fit this repo.',
       inputSchema: repoArg,
     },
     async ({ repo }) => {
@@ -236,6 +236,6 @@ export function startPlayground(repo: string, name: string, goal?: string) {
     playground: name,
     exists: false,
     other_playgrounds: Object.fromEntries(others.map((n) => [n, summary(repo, n)])),
-    guide: planningGuide({ playground: name, goal, configExists: existsSync(join(repo, "openmic.yaml")), signedIn: signedIn() }),
+    guide: planningGuide({ playground: name, goal, configExists: existsSync(join(repo, "open-mic.yaml")), signedIn: signedIn() }),
   };
 }

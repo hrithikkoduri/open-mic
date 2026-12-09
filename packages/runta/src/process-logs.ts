@@ -13,6 +13,6 @@ export function cleanProcessLog(raw: string, maxLines = 60, maxChars = 6000): st
 export async function processLogs(rt: RuntimeLike, fromMs: number, toMs: number): Promise<string> {
   const since = Math.floor(fromMs / 1000) - 1;
   const until = Math.ceil(toMs / 1000) + 1;
-  const r = await rt.exec(["sh", "-c", `journalctl -u 'openmic-start-*' --since @${since} --until @${until} --no-pager -o short-iso 2>/dev/null`], { timeoutSecs: 30 });
+  const r = await rt.exec(["sh", "-c", `journalctl -u 'open-mic-start-*' --since @${since} --until @${until} --no-pager -o short-iso 2>/dev/null`], { timeoutSecs: 30 });
   return cleanProcessLog(r.stdoutText);
 }

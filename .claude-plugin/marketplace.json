@@ -1,10 +1,10 @@
 {
-  "name": "openmic",
+  "name": "open-mic",
   "owner": { "name": "Hrithik Koduri" },
   "description": "Open Mic for Claude Code",
   "plugins": [
     {
-      "name": "openmic",
+      "name": "open-mic",
       "description": "Test your AI agent against simulated users on Runta, fix what fails, and open a PR.",
       "source": "./"
     }

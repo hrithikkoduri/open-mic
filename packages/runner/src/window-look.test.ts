@@ -16,8 +16,8 @@ describe("the window's look", () => {
     expect(bottom).toContain("#[bg=colour247]▀#[bg=colour235]"); // the head sitting in its cradle: half of each
     expect(foot).toContain("#[fg=colour247]▄▄█▄▄"); // its stem and foot
     expect(top).toContain("CLAUDE CODE ON");
-    expect(middle).toContain("#{@openmic_where}");
-    expect(bottom).toContain("#{@openmic_title}");
+    expect(middle).toContain("#{@open_mic_where}");
+    expect(bottom).toContain("#{@open_mic_title}");
   });
 
   it("keeps commas out of the pane titles' branches (tmux would end a branch there)", () => {

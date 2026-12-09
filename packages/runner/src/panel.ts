@@ -1,8 +1,8 @@
-// The top of the Open Mic panel beside Claude Code in `openmic`'s window (SPEC §5.10), always on screen: the
+// The top of the Open Mic panel beside Claude Code in `open-mic`'s window (SPEC §5.10), always on screen: the
 // playground and where it is, the step tracker, and YOUR MOVE, listing everything that is the user's to do now (or one
 // quiet line saying what Claude Code is doing), then at most a progress bar, one number and the link. The view below it
 // (audit, plan, rounds) is panel-tabs.ts. Pure, so the mock and the live panel are the same code.
-import type { Activity } from "@openmic/core";
+import type { Activity } from "@open-mic/core";
 import { animatedBox } from "./panel-box.ts";
 import { bold, dim, tone, wrapPlain as wrap } from "./style.ts";
 
@@ -10,7 +10,7 @@ import { bold, dim, tone, wrapPlain as wrap } from "./style.ts";
 export const STAGES = ["Audit", "Plan", "Keys", "Runta", "Rounds", "PR"] as const;
 export type Stage = (typeof STAGES)[number];
 
-/** One thing that is the user's to do: an openmic command (Enter or a click opens it in place, panel-form.ts), a key, or words to say. */
+/** One thing that is the user's to do: an open-mic command (Enter or a click opens it in place, panel-form.ts), a key, or words to say. */
 export interface Todo {
   text: string;
   command?: string;
@@ -36,7 +36,7 @@ export interface PanelView {
   link?: string;
   /** What is happening now and why (show_status, or a setup's checklist). */
   now?: Activity;
-  /** The work runs on the playground computer: the window can be closed, and `openmic` brings it back. */
+  /** The work runs on the playground computer: the window can be closed, and `open-mic` brings it back. */
   closable?: boolean;
 }
 
@@ -49,9 +49,9 @@ export const ownNote = (): string[] => {
   const line = (label: string, command: string, note: string) => `${edge} ${tone.muted(label.padEnd(11))}${bold(command.padEnd(13))}${tone.muted(note)}`;
   return [
     `${edge} ${bold("This runs on its own now.")} No need to stay.`,
-    line("Log off", "openmic logoff", "in the Commands tab"),
-    line("Come back", "openmic", "here: the same run"),
-    line("End it all", "openmic shutdown", "deletes the computers"),
+    line("Log off", "open-mic logoff", "in the Commands tab"),
+    line("Come back", "open-mic", "here: the same run"),
+    line("End it all", "open-mic shutdown", "deletes the computers"),
   ];
 };
 
@@ -68,7 +68,7 @@ function shimmer(text: string, tick: number): string {
  */
 function nowLines(now: Activity, inner: number, tick: number): string[] {
   const w = inner - 5;
-  const spin = tone.yours(SPINNER[tick % SPINNER.length]);
+  const spin = tone.brand(SPINNER[tick % SPINNER.length]);
   const body: string[] = [];
   for (const [i, l] of wrap(now.now, w).entries()) body.push(i === 0 ? shimmer(l, tick) : bold(l));
   if (now.why) for (const l of wrap(now.why, w)) body.push(tone.muted(l));
@@ -83,7 +83,7 @@ function nowLines(now: Activity, inner: number, tick: number): string[] {
 export const visible = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "").length;
 export const padTo = (s: string, n: number) => s + " ".repeat(Math.max(0, n - visible(s)));
 
-/** ●━━━●━━━●───○───○───○ : done in bright, now in amber, next in grey, and the step's name. Glyphs every monospace font has. */
+/** ●━━━●━━━●───○───○───○ : done in bright, now in red, next in grey, and the step's name. Glyphs every monospace font has. */
 function tracker(stage: Stage): string {
   const at = STAGES.indexOf(stage);
   const dots = STAGES.map(
@@ -116,7 +116,7 @@ export function renderTop(view: PanelView, width: number, expanded?: Expanded, f
   let formRow: number | undefined;
 
   if (view.todo.length || expanded) {
-    // YOUR MOVE in an amber box (a bright segment travelling round it), like NOW; rows are counted to map clicks.
+    // YOUR MOVE in a red box (a bright segment travelling round it), like NOW; rows are counted to map clicks.
     const bw = inner - 5;
     const body: string[] = [];
     const todoAt: number[] = [];
@@ -144,7 +144,7 @@ export function renderTop(view: PanelView, width: number, expanded?: Expanded, f
     putForm(); // its step is already gone from the list (done, or Runta not yet re-checked)
     if (expanded) body.push(tone.muted(expanded.hint));
     else if (view.todo.some((t) => t.url)) body.push(tone.muted(focused ? "enter opens the link in your browser · or click it" : "click a step · or ↑ back to here"));
-    else if (view.todo.some((t) => t.command?.startsWith("openmic "))) body.push(tone.muted(focused ? "enter opens the first · or click a step" : "click a step · or ↑ back to here"));
+    else if (view.todo.some((t) => t.command?.startsWith("open-mic "))) body.push(tone.muted(focused ? "enter opens the first · or click a step" : "click a step · or ↑ back to here"));
     const boxTop = lines.length;
     const box = animatedBox(body, inner, ` ${tone.yours(bold("YOUR MOVE"))} `, tone.yours, tone.brand, tick);
     lines.push(...box.map((l) => row(l)));

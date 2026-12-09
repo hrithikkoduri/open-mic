@@ -1,6 +1,6 @@
 // Leaving (SPEC §5.11). Two commands, both safe to type in the window's Commands tab:
-//   openmic logoff     closes the window on this machine; everything on Runta keeps running. `openmic` comes back to it.
-//   openmic shutdown   ends it all: deletes this repo's computers on Runta (any run in progress dies with them), the keys
+//   open-mic logoff     closes the window on this machine; everything on Runta keeps running. `open-mic` comes back to it.
+//   open-mic shutdown   ends it all: deletes this repo's computers on Runta (any run in progress dies with them), the keys
 //                  and sign-in Open Mic stored, and the window.
 // Only this repo's own computers are ever deleted, found by their exact names. Stored keys are shared by every repo's
 // playgrounds, so they go only when no other playground is left in the account.
@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
-import { activityFile, handoffFile, keySecretName, listPlaygrounds, moveFile, playgroundBranch } from "@openmic/core";
+import { activityFile, handoffFile, keySecretName, listPlaygrounds, moveFile, playgroundBranch } from "@open-mic/core";
 import {
   account,
   computerName,
@@ -23,13 +23,13 @@ import {
   sh,
   type Account,
   type RuntimeLike,
-} from "@openmic/runta";
+} from "@open-mic/runta";
 import { bold, dim, ok } from "./style.ts";
-import { openmicTmux, farewellFile, windowSession } from "./window.ts";
+import { openMicTmux, farewellFile, windowSession } from "./window.ts";
 
 function sessionOpen(session: string): boolean {
   try {
-    openmicTmux("has-session", "-t", session);
+    openMicTmux("has-session", "-t", session);
     return true;
   } catch {
     return false;
@@ -37,25 +37,25 @@ function sessionOpen(session: string): boolean {
 }
 const whereIs = (session: string) => {
   try {
-    return openmicTmux("show", "-t", session, "-v", "@openmic_where");
+    return openMicTmux("show", "-t", session, "-v", "@open_mic_where");
   } catch {
     return "";
   }
 };
 
-export const LOGGED_OFF = [`  ${ok("Logged off. The run keeps going on Runta.")}`, `  Come back: run ${bold("openmic")} in this folder. End everything: ${bold("openmic shutdown")}.`, ""].join("\n");
+export const LOGGED_OFF = [`  ${ok("Logged off. The run keeps going on Runta.")}`, `  Come back: run ${bold("open-mic")} in this folder. End everything: ${bold("open-mic shutdown")}.`, ""].join("\n");
 
 export function logoff(repo: string) {
   const session = windowSession(repo);
-  if (!sessionOpen(session)) return console.log(`\n  No Open Mic window is open for this repo. Run ${bold("openmic")} to open it.\n`);
+  if (!sessionOpen(session)) return console.log(`\n  No Open Mic window is open for this repo. Run ${bold("open-mic")} to open it.\n`);
   if (whereIs(session) !== "the playground computer") {
     console.log(`\n  Nothing runs on Runta yet: Claude Code is still on this machine, and closing the window would stop it.`);
-    console.log(`  Log off once the run has moved to the playground computer (the Run view says when). To end everything: ${bold("openmic shutdown")}.\n`);
+    console.log(`  Log off once the run has moved to the playground computer (the Run view says when). To end everything: ${bold("open-mic shutdown")}.\n`);
     process.exitCode = 1;
     return;
   }
   writeFileSync(farewellFile(session), LOGGED_OFF);
-  openmicTmux("kill-session", "-t", session); // the remote tmux keeps Claude Code and the rounds alive
+  openMicTmux("kill-session", "-t", session); // the remote tmux keeps Claude Code and the rounds alive
 }
 
 export interface ShutdownFacts {
@@ -153,7 +153,7 @@ export async function shutdown(repo: string, yes: boolean) {
     }
   }
   for (const file of [handoffFile(repo), activityFile(repo), moveFile(repo)]) rmSync(file, { force: true });
-  const farewell = [...done.map((d) => `  ${ok(d)}`), `  ${ok("Open Mic is shut down for this repo.")}`, `  Start again any time: run ${bold("openmic")} in this folder.`, ""].join("\n");
+  const farewell = [...done.map((d) => `  ${ok(d)}`), `  ${ok("Open Mic is shut down for this repo.")}`, `  Start again any time: run ${bold("open-mic")} in this folder.`, ""].join("\n");
   if (!facts.window) return console.log(`\n${farewell}`);
   // Typed inside the window, this process dies with it: the terminal that opened the window prints the result.
   writeFileSync(farewellFile(session), farewell);
@@ -162,5 +162,5 @@ export async function shutdown(repo: string, yes: boolean) {
   } catch {
     console.log(`\n${farewell}`); // typed from another terminal: say it here too
   }
-  openmicTmux("kill-session", "-t", session);
+  openMicTmux("kill-session", "-t", session);
 }

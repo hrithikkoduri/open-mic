@@ -1,13 +1,13 @@
 // The progress page's link (SPEC §5.6). setup_playground_computer makes a secret token and writes the link to a file
-// on the playground computer, because the runtime id is only known outside it. `openmic link` and rounds_guide read it.
+// on the playground computer, because the runtime id is only known outside it. `open-mic link` and rounds_guide read it.
 import { existsSync, readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
-import type { PlaygroundRef } from "@openmic/core";
+import type { PlaygroundRef } from "@open-mic/core";
 import { computerName, type Account } from "./playground.ts";
 import { sh, type RuntimeLike } from "./shell.ts";
 
 export const PROGRESS_PORT = 8080;
-export const PROGRESS_FILE = "/opt/openmic/progress.json";
+export const PROGRESS_FILE = "/opt/open-mic/progress.json";
 
 export interface ProgressLink {
   playground: string;

@@ -1,7 +1,7 @@
-// The openmic panel's tabs beyond Now (SPEC §5.10): Audit (audit.md, readable), Plan (goals, tasks with their last result
+// The open-mic panel's tabs beyond Now (SPEC §5.10): Audit (audit.md, readable), Plan (goals, tasks with their last result
 // and who plays them, the simulated users) and Rounds (each round's pass rates and failures). Pure renderers, like panel.ts.
 import { flowMap, MAP_MIN_WIDTH, type Where } from "./panel-map.ts";
-import { journey } from "@openmic/core";
+import { journey } from "@open-mic/core";
 import { renderMarkdown } from "./panel-markdown.ts";
 import { bold, tone } from "./style.ts";
 
@@ -114,7 +114,7 @@ export function planTab(plan: PlanSummary | undefined, lastResults: Record<strin
   lines.push("", `  ${tone.muted(`SIMULATED USERS · ${plan.personas.length}`)}`);
   for (const p of plan.personas) {
     const about = p.behaviour ?? p.voice ?? "";
-    lines.push(`  ${tone.yours("●")} ${bold(p.name)}${about ? tone.muted(` · ${about.slice(0, Math.max(0, w - p.name.length - 6))}`) : ""}`);
+    lines.push(`  ${tone.brand("●")} ${bold(p.name)}${about ? tone.muted(` · ${about.slice(0, Math.max(0, w - p.name.length - 6))}`) : ""}`);
   }
   // What changes from round to round, and what is made to fail: the dials the user set in the plan form.
   lines.push("", `  ${tone.muted("BETWEEN ROUNDS")}`);
@@ -168,7 +168,7 @@ const finished = (p: RoundPair) => p.status === "done" || p.status === "error" |
  */
 /**
  * A small chart above the rounds: one bar per round, its pass rate on the repeat tests (green once it reaches the
- * target, amber below), the target marked ┊, and the new tests' rate beside it.
+ * target, red below), the target marked ┊, and the new tests' rate beside it.
  */
 function passChart(rounds: RoundSummary[], width: number, target: number): string[] {
   const done = rounds.filter((r) => r.core !== undefined);
@@ -201,14 +201,14 @@ export function roundsTab(rounds: RoundSummary[], width: number, selected = -1, 
     const waiting = r.pairs.filter((p) => !finished(p) && p.status !== "running").length;
     const done = r.pairs.filter(finished).length;
     // A filled bar per round: which round and its state, then the counts with their marks, then the pass rates.
-    const state = r.running ? tone.yours(bold("running")) : failed ? tone.fail(bold("done")) : tone.pass(bold("done"));
+    const state = r.running ? tone.brand(bold("running")) : failed ? tone.fail(bold("done")) : tone.pass(bold("done"));
     const left = ` ${bold(`ROUND ${r.n}`)}  ${state}`;
     const right = `${done} of ${r.pairs.length} done `;
     lines.push(`  ${tone.headerBg(left + " ".repeat(Math.max(1, w - visible(left) - right.length)) + tone.muted(right))}`);
     const counts = [
       passed && tone.pass(`✓ ${passed} passed`),
       failed && tone.fail(`✗ ${failed} failed`),
-      running && tone.yours(`● ${running} running`),
+      running && tone.brand(`● ${running} running`),
       waiting && tone.muted(`· ${waiting} waiting`),
     ].filter(Boolean);
     lines.push(`  ${counts.join("   ")}`);
@@ -229,7 +229,7 @@ export function roundsTab(rounds: RoundSummary[], width: number, selected = -1, 
       const on = items.length === selected;
       if (on) picked = p;
       items.push(lines.length);
-      const mark = p.pass === true ? tone.pass("✓") : p.pass === false || p.status === "error" ? tone.fail("✗") : p.status === "running" ? tone.yours("●") : tone.line("·");
+      const mark = p.pass === true ? tone.pass("✓") : p.pass === false || p.status === "error" ? tone.fail("✗") : p.status === "running" ? tone.brand("●") : tone.line("·");
       const task = fit(names?.task(p.task_id) ?? p.task_id, taskW);
       lines.push(
         `${on ? tone.brand("▌") : " "} ${bar} ${mark} ${bar} ${on ? bold(task) : task} ${bar} ${fit(userOf(p), userW)} ${bar} ${tone.muted(fit(p.kind === "core" ? "every round" : "this round", runsW))} ${bar}`,

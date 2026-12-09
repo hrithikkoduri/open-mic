@@ -1,4 +1,4 @@
-import { Persona, Task } from "@openmic/core";
+import { Persona, Task } from "@open-mic/core";
 import { describe, expect, it } from "vitest";
 import { describeLanguage, parseSimulatedReply, simulatedUserInput, simulatedUserInstructions } from "./simulated-user.ts";
 

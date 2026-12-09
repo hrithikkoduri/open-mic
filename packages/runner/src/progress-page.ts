@@ -1,5 +1,5 @@
 // The watch page (SPEC §5.6) as one self-contained HTML file. The build (scripts/build.mjs) builds
-// packages/progress-page and puts the result inside openmic.mjs, so the playground computer needs no other file. Run from
+// packages/progress-page and puts the result inside open-mic.mjs, so the playground computer needs no other file. Run from
 // source, it is the page as last built in this checkout.
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";

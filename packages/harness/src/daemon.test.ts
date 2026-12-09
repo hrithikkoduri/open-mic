@@ -10,7 +10,7 @@ import { startHarness, type Harness } from "./daemon.ts";
 
 const echo = fileURLToPath(new URL("../test-agents/echo.mjs", import.meta.url));
 // macOS limits socket paths to ~104 characters, so keep it short.
-const socketPath = `/tmp/openmic-test-${process.pid}.sock`;
+const socketPath = `/tmp/open-mic-test-${process.pid}.sock`;
 const config = { adapter: `node ${echo}`, llm: [{ name: "openai", kind: "openai" as const, key_env: "OPENAI_API_KEY", models: [] }], services: [], env: {} };
 let harness: Harness;
 
@@ -39,11 +39,11 @@ describe("harness over its socket", () => {
   });
 });
 
-describe("openmic-harness command", () => {
-  it("serves from a repo's openmic.yaml and answers one-shot requests", async () => {
-    const repo = mkdtempSync(join(tmpdir(), "openmic-repo-"));
-    writeFileSync(join(repo, "openmic.yaml"), `adapter: node ${echo}\nllm:\n  - { name: openai, kind: openai, key_env: OPENAI_API_KEY }\n`);
-    const sock = `/tmp/openmic-cli-${process.pid}.sock`;
+describe("open-mic-harness command", () => {
+  it("serves from a repo's open-mic.yaml and answers one-shot requests", async () => {
+    const repo = mkdtempSync(join(tmpdir(), "open-mic-repo-"));
+    writeFileSync(join(repo, "open-mic.yaml"), `adapter: node ${echo}\nllm:\n  - { name: openai, kind: openai, key_env: OPENAI_API_KEY }\n`);
+    const sock = `/tmp/open-mic-cli-${process.pid}.sock`;
     const cli = fileURLToPath(new URL("./cli.ts", import.meta.url));
     const server = execFile("npx", ["tsx", cli, "serve", "--repo", repo, "--playground", "pg", "--socket", sock, "--fake-port", "0"]);
     try {
@@ -69,7 +69,7 @@ describe("openmic-harness command", () => {
 
 describe("harness llm request", () => {
   it("makes one LLM call for the runner and returns text, usage and request id", async () => {
-    const sock = `/tmp/openmic-llm-${process.pid}.sock`;
+    const sock = `/tmp/open-mic-llm-${process.pid}.sock`;
     const calls: unknown[] = [];
     const h = await startHarness({
       socketPath: sock,

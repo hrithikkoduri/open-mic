@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { writeState } from "@openmic/runner";
+import { writeState } from "@open-mic/runner";
 import { describe, expect, it } from "vitest";
 import { prSteps, roundsGuide } from "./rounds-guide.ts";
 
@@ -23,9 +23,9 @@ judge: { model: gpt-5.4-mini }
 `;
 
 function playground() {
-  const repo = mkdtempSync(join(tmpdir(), "openmic-rg-"));
-  mkdirSync(join(repo, ".openmic", "wrong-booking"), { recursive: true });
-  writeFileSync(join(repo, ".openmic", "wrong-booking", "plan.yaml"), PLAN);
+  const repo = mkdtempSync(join(tmpdir(), "open-mic-rg-"));
+  mkdirSync(join(repo, ".open-mic", "wrong-booking"), { recursive: true });
+  writeFileSync(join(repo, ".open-mic", "wrong-booking", "plan.yaml"), PLAN);
   return { repo, name: "wrong-booking" };
 }
 
@@ -34,7 +34,7 @@ describe("rounds_guide", () => {
     const g = roundsGuide(playground());
     expect(g).toMatchObject({
       playground: "wrong-booking",
-      branch: "openmic/wrong-booking",
+      branch: "open-mic/wrong-booking",
       goals: ["Never changes the wrong booking"],
       tasks: ["t1: Seat change", "t2: Meal change"],
       stop_rules: { target: "core and fresh pass rates both at least 80%", rounds: "at most 3 (the user's cap)", budget_usd: 4, spent_usd: 0 },
@@ -79,8 +79,8 @@ describe("rounds_guide", () => {
 describe("the PR step", () => {
   it("uses plain git and gh, credits Runta, into the base branch setup recorded", () => {
     const steps = prSteps({ repo: "/work/r", name: "wrong-booking" }, { owner: "o", name: "r", base_branch: "m5-plan" }, "https://8080-x.runta.dev/?t=tok");
-    expect(steps).toContain("git push -u origin openmic/wrong-booking");
-    expect(steps).toContain("gh pr create -R o/r --base m5-plan --head openmic/wrong-booking --label tested-on-runta");
+    expect(steps).toContain("git push -u origin open-mic/wrong-booking");
+    expect(steps).toContain("gh pr create -R o/r --base m5-plan --head open-mic/wrong-booking --label tested-on-runta");
     expect(steps).toContain('--title "<what changed, in a few plain words>"');
     expect(steps).toContain("Tested and fixed on [Runta](https://runta.com) against simulated users.");
     expect(steps).toContain("Every conversation and verdict: https://8080-x.runta.dev/?t=tok");

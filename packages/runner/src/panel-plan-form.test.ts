@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Plan } from "@openmic/core";
+import { Plan } from "@open-mic/core";
 import { planFormEdit, planFormRows, renderPlanForm } from "./panel-plan-form.ts";
 
 const user = (id: string, name: string, behaviour: string) => ({ id, name, behaviour, clarity: "precise", expertise: "familiar", patience: "high", voice: "plain" });

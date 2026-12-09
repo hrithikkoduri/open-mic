@@ -1,6 +1,6 @@
 // One round (SPEC §5.4): the round's core and fresh pairs, one at a time, with the budget enforced before each pair.
 // Writes state.json after every pair, so round_status and the progress page see progress as it happens.
-import { samplePairs, type Plan, type PlaygroundRef, type PriceTable } from "@openmic/core";
+import { samplePairs, type Plan, type PlaygroundRef, type PriceTable } from "@open-mic/core";
 import { runPair, type AgentComputerLink, type ReplayedCall, type RunPairOptions } from "./run-pair.ts";
 import { passRate, readPairRun, readState, runnerAlive, summarize, totalUsd, writeLiveTurns, writePairRun, writeState } from "./state.ts";
 import { summarizeReplay } from "./token-saving.ts";

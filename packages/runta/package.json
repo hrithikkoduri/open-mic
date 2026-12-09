@@ -1,5 +1,5 @@
 {
-  "name": "@openmic/runta",
+  "name": "@open-mic/runta",
   "private": true,
   "type": "module",
   "exports": {
@@ -7,8 +7,8 @@
   },
   "dependencies": {
     "@runta/runta-sdk": "^0.2.0",
-    "@openmic/core": "*",
-    "@openmic/harness": "*",
+    "@open-mic/core": "*",
+    "@open-mic/harness": "*",
     "yaml": "^2.9.1",
     "esbuild": "^0.28.2"
   }

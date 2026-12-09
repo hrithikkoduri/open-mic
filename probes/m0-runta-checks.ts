@@ -7,7 +7,7 @@
 // Run: npx tsx probes/m0-runta-checks.ts
 import { execFileSync } from "node:child_process";
 import { Runta, type Runtime } from "@runta/runta-sdk";
-import { runtaRest } from "@openmic/runta";
+import { runtaRest } from "@open-mic/runta";
 
 process.loadEnvFile(new URL("../.env", import.meta.url));
 const token = process.env.RUNTA_TOKEN;
@@ -30,7 +30,7 @@ async function sh(rt: Runtime, cmd: string, timeoutSecs = 60) {
  * and `nohup setsid … &` dies with the exec call; systemd-run, `setsid -f`, docker -d and a double fork survive. */
 let units = 0;
 async function detach(rt: Runtime, cmd: string) {
-  const r = await rt.exec(["systemd-run", `--unit=openmic-${++units}`, "sh", "-c", cmd]);
+  const r = await rt.exec(["systemd-run", `--unit=open-mic-${++units}`, "sh", "-c", cmd]);
   if (r.exitCode !== 0) throw new Error(`systemd-run failed: ${r.stderrText}`);
 }
 
@@ -91,7 +91,7 @@ try {
   log("#4b", "exec round-trip ms (min / median / max)", `${rtts[0]} / ${rtts[5]} / ${rtts[9]}`);
 
   await sleep(15_000);
-  const beats = (await sh(rt, "wc -l < /tmp/beats; systemctl is-active openmic-1")).out.split("\n");
+  const beats = (await sh(rt, "wc -l < /tmp/beats; systemctl is-active open-mic-1")).out.split("\n");
   log("#4a", "heartbeat lines after ~15 s, daemon", beats.join(", "));
 
   // #4c find the public URL and fetch it, before and after an allowlist
