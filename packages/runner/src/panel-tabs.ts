@@ -95,22 +95,31 @@ export function planTab(plan: PlanSummary | undefined, lastResults: Record<strin
   lines.push("", `  ${tone.muted(`TASKS · ${plan.tasks.length}`)}${tone.line("   ↑↓ enter")}`);
   if (plan.played) lines.push(`  ${tone.line(`every round: each task with its own user (shown)${plan.freshPerRound ? `, plus ${plan.freshPerRound} shuffled` : ""}`)}`);
   const items: number[] = [];
+  // A bordered table, like the rounds': last result, task, the simulated user who brings it, and the goal it tests.
   const goalNumbers = (t: PlanSummary["tasks"][number]) => t.goal_ids.map((g) => plan.goals.findIndex((x) => x.id === g) + 1).join(",");
-  const numberWidth = Math.max(...plan.tasks.map((t) => goalNumbers(t).length));
+  const userOf = (t: PlanSummary["tasks"][number]) => {
+    const user = plan.personas.find((p) => p.id === plan.played?.[t.id]);
+    return (user?.behaviour ? user.name : user?.name.toLowerCase()) ?? ""; // a person's name keeps its capitals
+  };
+  const goalW = Math.max(4, ...plan.tasks.map((t) => goalNumbers(t).length));
+  const userW = Math.min(20, Math.max(14, ...plan.tasks.map((t) => userOf(t).length)));
+  const taskW = Math.max(10, w - 2 - 13 - userW - goalW);
+  const fit = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1)}…` : t.padEnd(n));
+  const rule = (l: string, m: string, r: string) => `  ${tone.line(l + "─".repeat(3) + m + "─".repeat(taskW + 2) + m + "─".repeat(userW + 2) + m + "─".repeat(goalW + 2) + r)}`;
+  const bar = tone.line("│");
+  lines.push(rule("┌", "┬", "┐"));
+  lines.push(`  ${bar}   ${bar} ${tone.muted(fit("Task", taskW))} ${bar} ${tone.muted(fit("Simulated user", userW))} ${bar} ${tone.muted(fit("Goal", goalW))} ${bar}`);
+  lines.push(rule("├", "┼", "┤"));
   plan.tasks.forEach((t, i) => {
     const r = lastResults[t.id];
     const mark = r === true ? tone.pass("✓") : r === false ? tone.fail("✗") : tone.line("·");
-    const user = plan.personas.find((p) => p.id === plan.played?.[t.id]);
-    const who = user?.behaviour ? user.name : user?.name.toLowerCase(); // a person's name keeps its capitals
-    const label = who ? (who.length > 18 ? `${who.slice(0, 17)}…` : who) : "";
-    const numbers = goalNumbers(t);
-    const goals = (label ? `${tone.muted(label)}  ` : "") + " ".repeat(numberWidth - numbers.length) + tone.yours(bold(numbers)); // labels line up; the numbers are the goals', in their red
-    const room = w - 4 - visible(goals);
-    const title = t.title.length > room ? `${t.title.slice(0, room - 1)}…` : t.title;
+    const title = fit(t.title, taskW);
     items.push(lines.length);
-    lines.push(` ${cursor(i === selected)}${mark} ${i === selected ? bold(title) : title}${" ".repeat(Math.max(1, w - 2 - title.length - visible(goals)))}${goals}`);
-    if (i === selected && detail) lines.push(...nested(detail));
+    lines.push(`${cursor(i === selected)} ${bar} ${mark} ${bar} ${i === selected ? bold(title) : title} ${bar} ${fit(userOf(t), userW)} ${bar} ${tone.yours(bold(fit(goalNumbers(t), goalW)))} ${bar}`);
   });
+  lines.push(rule("└", "┴", "┘"));
+  const picked = plan.tasks[selected];
+  if (picked && detail) lines.push("", `  ${bold(picked.title)}  ${tone.muted(`with ${userOf(picked)}`)}`, ...nested(detail));
   lines.push("", `  ${tone.muted(`SIMULATED USERS · ${plan.personas.length}`)}`);
   for (const p of plan.personas) {
     const about = p.behaviour ?? p.voice ?? "";

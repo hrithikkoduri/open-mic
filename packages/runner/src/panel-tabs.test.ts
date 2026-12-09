@@ -48,10 +48,12 @@ describe("panel tabs", () => {
     expect(lines).toContain("  1  Asks before any change"); // up to the colon
     expect(lines.join(" ")).toContain("Changes only the customer's own");
     expect(lines.join(" ")).not.toContain("Never a default"); // the first sentence only
-    expect(lines).toContain("  ✓ Cancel after confirming                1");
-    expect(lines).toContain(' ▌✗ "Cancel my flight", no details       1,2'); // the cursor on the second task
-    expect(lines).toContain("  · Pick the afternoon NY982               2");
-    expect(listing.items.map((i) => lines[i].slice(4, 10))).toEqual(["Cancel", '"Cance', "Pick t"]);
+    // a table with headers, so the goal numbers say what they are
+    expect(lines.find((l) => l.includes("Task"))).toMatch(/│ Task +│ Simulated user +│ Goal +│/);
+    const rows = listing.items.map((i) => lines[i]);
+    expect(rows[0]).toMatch(/^  │ ✓ │ Cancel af… +│ +│ 1 +│$/);
+    expect(rows[1]).toMatch(/^▌ │ ✗ │ "Cancel m… +│ +│ 1,2 +│$/); // the cursor on the second task
+    expect(rows[2]).toMatch(/^  │ · │ Pick the … +│ +│ 2 +│$/);
     expect(lines.slice(-5)).toEqual(["  SIMULATED USERS · 1", "  ● Calm and precise", "", "  BETWEEN ROUNDS", "  0 shuffled tests a round (a task with a user other than its own)"]);
     const played = plain(planTab({ ...plan, played: { "pick-ny982": "calm" }, freshPerRound: 3 }, {}, 66).lines);
     expect(played).toContain("  every round: each task with its own user (shown), plus 3 shuffled");
