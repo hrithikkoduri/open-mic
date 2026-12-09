@@ -57,9 +57,11 @@ export interface ConversationData {
   run: {
     turns?: Array<{ role: "user" | "agent" | "step"; text: string }>;
     verdict?: { pass: boolean; reason: string; blame?: string };
+    service_calls?: Array<{ service: string; method: string; path: string; status: number; answered_by: string; fault?: string; answered?: string }>;
   };
 }
 
+const HOW: Record<string, string> = { pinned: "pinned reply", recorded: "recorded reply", llm: "written reply", no_brief: "no brief for this service" };
 const BLAME: Record<string, string> = { agent: "the agent", simulator: "the simulated user", fake_service: "a fake service", harness: "Open Mic" };
 
 /** A pair's conversation: the verdict on top, then the user (red, with how they behave), the agent (bright) and its tool steps (dim). */
@@ -72,6 +74,22 @@ export function conversationDetail(data: ConversationData | undefined, behaviour
     out.push(`  ${v.pass ? tone.pass(bold("✓ PASSED")) : tone.fail(bold("✗ FAILED"))}${!v.pass && v.blame ? tone.muted(` · blamed on ${BLAME[v.blame] ?? v.blame}`) : ""}`);
     out.push(...wrap(v.reason, w).map((l) => `  ${l}`), "", `  ${tone.line("─".repeat(w))}`);
   } else if (data.live) out.push(`  ${tone.brand("● running")}`, "");
+  // What the simulated services answered: one line per call, and under it the start of the reply.
+  const calls = data.run.service_calls ?? [];
+  if (calls.length) {
+    out.push("", `  ${tone.muted(`OUTSIDE SERVICES · ${calls.length} call${calls.length === 1 ? "" : "s"}, answered by the simulated services`)}`);
+    for (const c of calls) {
+      const how = c.fault
+        ? tone.fail(`made to fail: ${c.fault.replace(/_/g, " ")}`)
+        : c.answered_by === "broken"
+          ? tone.fail("the simulated service broke")
+          : tone.muted(HOW[c.answered_by] ?? c.answered_by);
+      const head = `${c.method} ${c.service}${c.path}`;
+      out.push(`  ${head.length > w - 24 ? `${head.slice(0, w - 25)}…` : head} ${c.status < 400 ? tone.pass(String(c.status)) : tone.fail(String(c.status))} ${how}`);
+      if (c.answered) out.push(`  ${tone.line(`  ↳ ${c.answered.replace(/\s+/g, " ").slice(0, Math.max(20, w - 6))}`)}`);
+    }
+    out.push("", `  ${tone.line("─".repeat(w))}`);
+  }
   for (const t of data.run.turns ?? []) {
     if (t.role === "step") {
       const one = t.text.replace(/\s+/g, " ");
