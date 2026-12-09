@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { WatchPair, WatchRun } from "@open-mic/core";
-import { follow, ms, prepare, reveal, snapshot, wordStops, type PairView } from "./view.ts";
+import { cachedShare, dollars, roundSpend, sent, spendOf, testSpend, tokens } from "./economics.ts";
+import { follow, ms, prepare, reveal, snapshot, wordStops, type PairView, type RoundView } from "./view.ts";
 
 const T = (s: number) => new Date(Date.UTC(2026, 11, 8, 6, 0, s)).toISOString();
 const pair = (over: Partial<WatchPair>): WatchPair => ({ task_id: "t1", persona_id: "curt-impatient", kind: "core", status: "done", turns: [], ...over });
@@ -149,5 +150,40 @@ describe("which test a following page shows", () => {
     const last = view("1:1", "passed");
     const f = follow({ key: "1:1", going: true }, [done, last], last, 5000);
     expect(follow(f, [done, last], last, 60_000).key).toBe("1:1");
+  });
+});
+
+describe("token economics", () => {
+  const cost = (input: number, cached: number, output: number, usd: number) => ({ input, cached, cache_write: 0, output, usd });
+  const test = (costs?: PairView["pair"]["costs"], usd?: number) => ({ pair: { ...pair({}), costs, usd } }) as PairView;
+  const a = test({ agent: cost(10_000, 30_000, 1_000, 0.04), simulated_user: cost(2_000, 0, 300, 0.004), judge: cost(5_000, 0, 400, 0.01) });
+  const b = test({ agent: cost(30_000, 30_000, 3_000, 0.1), simulated_user: cost(2_000, 0, 300, 0.006), fake_service: cost(1_000, 0, 200, 0.002), judge: cost(5_000, 0, 400, 0.01) });
+
+  it("keeps the agent's spending apart from the testing's, and sums both", () => {
+    const spend = spendOf([a, b, test()]);
+    expect(spend).toMatchObject({ counted: 2, tests: 3 });
+    expect(spend.byRole.agent).toEqual(cost(40_000, 60_000, 4_000, 0.14000000000000001));
+    expect(spend.testing.usd).toBeCloseTo(0.032, 10);
+    expect(spend.usd).toBeCloseTo(0.172, 10);
+    expect(sent(spend.byRole.agent)).toBe(100_000);
+    expect(cachedShare(spend.byRole.agent)).toBe(0.6);
+  });
+
+  it("says what one conversation with the agent costs in a round, from the tests whose costs are in", () => {
+    const round = roundSpend({ pairs: [a, b, test()] } as RoundView);
+    expect(round.agentPerTest).toMatchObject({ input: 20_000, cached: 30_000, output: 2_000 });
+    expect(round.agentPerTest?.usd).toBeCloseTo(0.07, 10);
+    expect(roundSpend({ pairs: [test()] } as RoundView).agentPerTest).toBeUndefined();
+  });
+
+  it("keeps an older run's total when the split was never recorded", () => {
+    expect(spendOf([test(undefined, 0.3), test(undefined, 0.2)])).toMatchObject({ counted: 0, usd: 0.5 });
+    expect(testSpend(test(undefined, 0.3))).toMatchObject({ usd: 0.3 });
+    expect(testSpend(a).testing?.usd).toBeCloseTo(0.014, 10);
+  });
+
+  it("writes tokens and small costs so two of them can be told apart", () => {
+    expect([950, 12_430, 251_000, 1_250_000].map(tokens)).toEqual(["950", "12.4k", "251k", "1.25M"]);
+    expect([0, 0.0432, 0.9949, 2.314].map(dollars)).toEqual(["$0", "$0.043", "$0.995", "$2.31"]);
   });
 });

@@ -576,3 +576,235 @@ button.file:hover {
   font-size: 11px;
   color: var(--text-3);
 }
+
+/* Token economics: the run's spending, overall, by round and by test. Numbers line up; colour is kept for results. */
+.budget-more {
+  flex-basis: 100%;
+  margin-top: 9px;
+  text-align: left;
+  font-size: 12px;
+}
+.econ-body {
+  flex: 1;
+  min-height: 0;
+  padding: 18px 20px 36px;
+  overflow-y: auto;
+}
+.econ-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--line);
+  overflow: hidden;
+}
+.econ-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 12px 14px 13px;
+  background: var(--pane);
+}
+.econ-stat span {
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.econ-stat b {
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.econ-stat em {
+  font-family: var(--sans);
+  font-size: 12px;
+  font-style: normal;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+.econ-split {
+  margin-top: 14px;
+}
+.econ-bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+}
+.econ-bar i {
+  min-width: 2px;
+  border-radius: 1px;
+}
+.econ [data-role="agent"] {
+  background: #f2f0ea;
+}
+.econ [data-role="simulated_user"] {
+  background: #a09e97;
+}
+.econ [data-role="fake_service"] {
+  background: #6f6d68;
+}
+.econ [data-role="judge"] {
+  background: #45443f;
+}
+.econ-split ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  margin: 9px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.econ-split li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.econ-split li i {
+  align-self: center;
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+}
+.econ-split li b {
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.econ-split li span {
+  color: var(--text-3);
+}
+.econ h4,
+.econ-h h4 {
+  margin: 26px 0 8px;
+  font: 600 11px var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.econ-h {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 26px 0 8px;
+}
+.econ-h h4 {
+  margin: 0;
+}
+.econ-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.econ-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.econ-table th {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bar);
+  font-weight: 500;
+  font-size: 11px;
+  text-align: left;
+  color: var(--text-3);
+}
+.econ-table th.group {
+  border-left: 1px solid var(--line);
+  text-align: center;
+  color: var(--text-2);
+}
+.econ-table thead tr:first-child th[rowspan] {
+  vertical-align: bottom;
+}
+.econ-table td {
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+}
+.econ-table .num {
+  text-align: right;
+}
+.econ-table td[data-dim] {
+  color: var(--text-3);
+}
+.econ-table tbody tr {
+  cursor: pointer;
+}
+.econ-table tbody tr:hover td,
+.econ-table tbody tr[data-active] td {
+  background: var(--raise);
+}
+.econ-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.econ-table tfoot td {
+  border-top: 1px solid var(--line-2);
+  border-bottom: 0;
+  font-weight: 600;
+}
+.econ-of {
+  color: var(--text-3);
+}
+.econ-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.econ-task {
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-2) !important;
+}
+.econ-result {
+  width: 1%;
+  text-align: center;
+}
+.econ-result svg {
+  width: 12px;
+  height: 12px;
+  vertical-align: -1px;
+}
+.econ-result[data-status="passed"] {
+  color: var(--pass);
+}
+.econ-result[data-status="failed"] {
+  color: var(--fail);
+}
+.econ-wait {
+  font-size: 11px;
+  color: var(--text-3);
+}
+.econ-note,
+.econ-empty,
+.econ-saving {
+  max-width: 78ch;
+  margin: 9px 0 0;
+  font-family: var(--sans);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.econ-saving {
+  margin-top: 0;
+  font-size: 13.5px;
+  color: var(--text);
+}
+.econ-saving b {
+  font-weight: 600;
+}
+@media (max-width: 760px) {
+  .econ-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -8,6 +8,7 @@ import { ClaudePane } from "./panes/ClaudePane.tsx";
 import { Tiles } from "./panes/Tiles.tsx";
 import { Changes } from "./rails/Changes.tsx";
 import { DiffDrawer } from "./rails/DiffDrawer.tsx";
+import { Economics } from "./rails/Economics.tsx";
 import { Scoreboard } from "./rails/Scoreboard.tsx";
 import { useClock } from "./replay.ts";
 import { Timeline } from "./Timeline.tsx";
@@ -29,6 +30,8 @@ export function App({ run, offset }: { run: WatchRun; offset?: number }) {
   const [pinned, setPinned] = useState<string>();
   const [pinnedRound, setPinnedRound] = useState<number>();
   const [diff, setDiff] = useState<{ sha: string; path?: string }>();
+  // ?tokens in the address opens the page on the token economics, so that view can be linked to.
+  const [economics, setEconomics] = useState(() => new URLSearchParams(window.location.search).has("tokens"));
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("claude");
 
   const all = snap.rounds.flatMap((r) => r.pairs);
@@ -99,7 +102,7 @@ export function App({ run, offset }: { run: WatchRun; offset?: number }) {
       </nav>
 
       <aside className="rail left" data-area="score">
-        <Scoreboard snap={snap} model={model} shown={round} onRound={showRound} onPick={pick} />
+        <Scoreboard snap={snap} model={model} shown={round} onRound={showRound} onPick={pick} onEconomics={() => setEconomics(true)} />
       </aside>
 
       <main className="stage">
@@ -113,6 +116,17 @@ export function App({ run, offset }: { run: WatchRun; offset?: number }) {
       </aside>
 
       {clock.recorded && <Timeline clock={clock} model={model} snap={snap} />}
+      {economics && (
+        <Economics
+          snap={snap}
+          model={model}
+          onPick={(p) => {
+            setEconomics(false);
+            pick(p);
+          }}
+          onClose={() => setEconomics(false)}
+        />
+      )}
       {commit && <DiffDrawer commit={commit} path={diff?.path} onPath={(path) => setDiff({ sha: commit.sha, path })} onClose={() => setDiff(undefined)} />}
     </div>
   );

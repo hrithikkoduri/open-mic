@@ -26,7 +26,8 @@ function Column({ round, onRound, active }: { round: RoundView; onRound(n: numbe
   );
 }
 
-export function Scoreboard({ snap, model, shown, onRound, onPick }: { snap: Snapshot; model: Model; shown?: RoundView; onRound(n: number): void; onPick(p: PairView): void }) {
+export function Scoreboard(props: { snap: Snapshot; model: Model; shown?: RoundView; onRound(n: number): void; onPick(p: PairView): void; onEconomics(): void }) {
+  const { snap, model, shown, onRound, onPick } = props;
   const { run } = model;
   // The headline is the latest test round; the token-saving check re-runs the same tests and reads as a note under it.
   const head = snap.rounds.findLast((r) => !r.tokenSaving) ?? snap.current;
@@ -83,6 +84,9 @@ export function Scoreboard({ snap, model, shown, onRound, onPick }: { snap: Snap
           <div className="meter">
             <i style={{ width: `${Math.max(1.5, Math.min(100, (snap.spent / run.budget.limit_usd) * 100))}%` }} />
           </div>
+          <button type="button" className="linkish budget-more" onClick={props.onEconomics} title="Tokens and cost: overall, by round and by test">
+            Token economics
+          </button>
         </div>
       </section>
 
