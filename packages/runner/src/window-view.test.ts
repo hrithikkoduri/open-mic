@@ -12,7 +12,7 @@ const state = (rounds: PlaygroundState["rounds"], status: PlaygroundState["statu
   budget: { limit_usd: 10, spent_usd: 2.1, warned: false },
   rounds,
 });
-const remote = (s: PlaygroundState, stopped = false) => ({ state: s, pairsPerRound: 4, stopped });
+const remote = (s: PlaygroundState, stopped = false) => ({ state: s, pairsPerRound: 4, stopped, started: true });
 const commands = (f: WindowFacts) => windowView(f).todo.map((t) => t.command ?? t.text);
 
 describe("windowView", () => {
@@ -47,6 +47,7 @@ describe("windowView", () => {
   it("offers going back to the playground computer only when reopened on the laptop", () => {
     expect(windowView(facts({ ...ready, remote: remote(state([])) }))).toMatchObject({ stage: "Runta", todo: [{ command: "press c" }] });
     expect(windowView(facts({ ...ready })).todo).toEqual([]); // just created: the window moves Claude Code there by itself
+    expect(windowView(facts({ ...ready, remote: { ...remote(state([])), started: false } })).todo).toEqual([]); // up, but Claude Code never moved there
   });
 
   it("after the move, says to log in once until Claude Code there shows it's working", () => {

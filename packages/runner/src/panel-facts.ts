@@ -124,7 +124,13 @@ export function watchPlayground(repo: string): Watch {
     if (f.where === "the playground computer") f.activity = data.activity;
     w.plan = { goals: data.goals, tasks: data.tasks, personas: data.personas, played: data.played, freshPerRound: data.pairs_per_round.fresh }; // the plan as it is on the playground computer, where the rounds change it
     const over = data.stop?.reason === "target_met" || data.stop?.reason === "max_rounds";
-    f.remote = { state: data.state, pairsPerRound: data.pairs_per_round.core + data.pairs_per_round.fresh, stopped: over, asking: data.stop && !over ? data.stop.detail : undefined };
+    f.remote = {
+      state: data.state,
+      pairsPerRound: data.pairs_per_round.core + data.pairs_per_round.fresh,
+      stopped: over,
+      asking: data.stop && !over ? data.stop.detail : undefined,
+      started: Boolean(data.activity) || data.state.rounds.length > 0,
+    };
   };
   const every = (ms: number, job: () => Promise<void> | void) => {
     const run = () => Promise.resolve(job()).catch(() => undefined); // keep the last facts on a failed check

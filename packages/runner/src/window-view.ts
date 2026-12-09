@@ -23,6 +23,8 @@ export interface WindowFacts {
     stopped: boolean;
     /** The rounds paused on a question for the user (the budget, no progress): what Claude Code is asking about. */
     asking?: string;
+    /** Claude Code there has started (it reported what it's doing, or rounds ran): the work lives there now. */
+    started?: boolean;
   };
   where: PanelView["where"];
   link?: string;
@@ -51,7 +53,7 @@ function todos(f: WindowFacts): Todo[] {
   else if (f.missingKeys === undefined) out.push({ text: "Add the key for your agent's LLM", command: "apl keys" });
   if (f.remote?.asking) out.push({ text: `Answer Claude Code: ${f.remote.asking}. Keep going or stop?` });
   // Claude Code moves there by itself after setup; this is for coming back later (reopening apl on the laptop).
-  if (f.remote && f.where === "your laptop" && !(f.remote.stopped || f.remote.state.status === "done"))
+  if (f.remote?.started && f.where === "your laptop" && !(f.remote.stopped || f.remote.state.status === "done"))
     out.push({ text: "Go back to Claude Code on the playground computer, where the work is", command: "press c" });
   if (f.movedAt && f.where === "the playground computer" && !(f.activity && f.activity.at > f.movedAt))
     out.push({ text: "If Claude Code on the left asks you to log in, type /login: once, so it can use your Claude account on that computer" });
