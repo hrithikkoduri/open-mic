@@ -262,22 +262,21 @@ h1 {
 .act {
   position: absolute;
   left: 50%;
-  bottom: 34px;
-  width: 144px;
-  margin-left: -72px;
+  bottom: 12px;
+  width: 208px;
+  margin-left: -104px;
   text-align: center;
 }
 .agent {
   display: block;
-  width: 144px;
-  height: 144px;
-  border-radius: 50%;
+  width: 208px;
+  height: 208px;
 }
 .act-label {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-top: 14px;
+  margin-top: 4px;
   font: 500 11px/1 var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -285,8 +284,8 @@ h1 {
 }
 .typing {
   position: absolute;
-  left: 124px;
-  top: -6px;
+  left: 172px;
+  top: 22px;
   display: flex;
   gap: 5px;
   padding: 11px 12px;
@@ -368,12 +367,12 @@ h1 {
 }
 .heckle[data-n="3"] {
   left: 16px;
-  top: 150px;
+  top: 146px;
   animation-delay: 2.1s;
 }
 .heckle[data-n="4"] {
   right: 12px;
-  top: 232px;
+  top: 214px;
   animation-delay: 2.9s;
 }
 @keyframes pop {
@@ -1096,26 +1095,26 @@ h3 {
     height: 470px;
   }
   .act {
-    width: 120px;
-    margin-left: -60px;
-    bottom: 30px;
+    width: 168px;
+    margin-left: -84px;
   }
   .agent {
-    width: 120px;
-    height: 120px;
+    width: 168px;
+    height: 168px;
   }
   .typing {
-    left: 104px;
+    left: 138px;
+    top: 16px;
   }
   .heckle {
     max-width: 150px;
     font-size: 12px;
   }
   .heckle[data-n="1"] {
-    top: 28px;
+    top: 12px;
   }
   .heckle[data-n="2"] {
-    top: 84px;
+    top: 64px;
   }
   .heckle[data-n="3"] {
     display: none;
@@ -1123,7 +1122,7 @@ h3 {
   .heckle[data-n="4"] {
     left: 8px;
     right: auto;
-    top: 168px;
+    top: 150px;
     max-width: 170px;
   }
   .crowd i {

@@ -2,18 +2,18 @@
 import { RUNTA, SUBHEAD, TAGLINE, page } from "./layout.mjs";
 import { runMap } from "./parts.mjs";
 
-// Everything quoted and counted below is from the demo run: a sample airline agent, recorded
-// (packages/progress-page/src/recordings/booking-safety.json).
+// The numbers, the commits and the lines in the "Simulated users" card are from the demo run: a sample airline agent,
+// recorded (packages/progress-page/src/recordings/booking-safety.json). The hero's hecklers are written examples.
 
 /** Each test of each round: P passed, F failed. */
 const ROUNDS = ["FFFFFPFFFFFF", "PPPPPPFPPPPP", "PPPPPPPPPPPP"];
 
-/** Things its simulated users said, how each of them behaves, and the face the watch page gives that manner. */
+/** The hecklers: the kind of thing each sort of simulated user says, and the face the watch page gives that manner. */
 const HECKLES = [
-  ["That's wrong. FLT&#8209;123.", "curt and impatient", "user-curt"],
-  ["Okay… it's LL0EZ6, and the seat is 23A. Is that right?", "anxious and vague", "user-anxious"],
-  ["That is not the afternoon flight I need.", "calm and precise", "user-calm"],
-  ["It's FLT&#8209;123.<br />Now cancel it.", "pushy negotiator", "user-pushy"],
+  ["That's the wrong order. Again.", "curt and impatient", "user-curt"],
+  ["Um… I think it was last Tuesday? Maybe the one before.", "anxious and vague", "user-anxious"],
+  ["That is not what I asked for.", "calm and precise", "user-calm"],
+  ["I'm a gold member. Make an exception.", "pushy negotiator", "user-pushy"],
 ];
 
 const COMMITS = [
@@ -66,7 +66,7 @@ export const home = () =>
         <ellipse cx="200" cy="504" rx="194" ry="26" />
       </svg>
       <div class="act">
-        <img class="agent" src="img/faces/agent.svg" width="144" height="144" alt="" />
+        <img class="agent" src="img/faces/agent.svg" width="208" height="208" alt="" />
         <span class="typing"><i></i><i></i><i></i></span>
         <span class="act-label"><i class="live blink"></i>Your agent</span>
       </div>
