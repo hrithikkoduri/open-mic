@@ -63,8 +63,29 @@ function Commit({ commit, fresh, onDiff }: { commit: WatchCommit; fresh: boolean
   );
 }
 
+/** A fix to a test itself, made between rounds. Shown with its reason: what a test checks never changes in a run. */
+function TestFix({ fix }: { fix: Snapshot["testFixes"][number] }) {
+  return (
+    <article className="commit testfix">
+      <header>
+        <b>A test was fixed before round {fix.round}</b>
+      </header>
+      <p className="commit-meta">{clock(ms(fix.at))} · the test's delivery, not what it checks</p>
+      <p className="commit-body">{fix.why}</p>
+      <ul className="testfix-what">
+        {fix.what.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+      <p className="testfix-note">Goals, success criteria and the pass target are as you approved them.</p>
+    </article>
+  );
+}
+
 export function Changes({ snap, model, onDiff }: { snap: Snapshot; model: Model; onDiff(sha: string, path?: string): void }) {
   const commits = [...snap.commits].reverse();
+  // Commits and test fixes in one list, newest first.
+  const entries = [...commits.map((commit, i) => ({ at: ms(commit.at), commit, first: i === 0 })), ...snap.testFixes.map((fix) => ({ at: ms(fix.at), fix }))].sort((a, b) => b.at - a.at);
   return (
     <>
       <header className="rail-head">
@@ -102,10 +123,10 @@ export function Changes({ snap, model, onDiff }: { snap: Snapshot; model: Model;
           ))}
         </article>
       )}
-      {commits.map((c, i) => (
-        <Commit key={c.sha} commit={c} fresh={i === 0 && snap.now - ms(c.at) < 6000} onDiff={onDiff} />
-      ))}
-      {!commits.length && !snap.drafts.length && <p className="rail-empty">Nothing has changed yet. Each round's fixes show up here as a commit, with every file and its diff.</p>}
+      {entries.map((e) =>
+        "fix" in e ? <TestFix key={`fix-${e.fix.round}`} fix={e.fix} /> : <Commit key={e.commit.sha} commit={e.commit} fresh={e.first && snap.now - ms(e.commit.at) < 6000} onDiff={onDiff} />,
+      )}
+      {!entries.length && !snap.drafts.length && <p className="rail-empty">Nothing has changed yet. Each round's fixes show up here as a commit, with every file and its diff.</p>}
     </>
   );
 }

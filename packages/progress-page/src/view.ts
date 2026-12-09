@@ -65,6 +65,8 @@ export interface Snapshot {
   status?: { now: string; why?: string; at: string };
   where: Where;
   commits: WatchCommit[];
+  /** Fixes to a test itself (never to what it checks), each with its reason. */
+  testFixes: NonNullable<WatchRun["test_fixes"]>;
   /** Files Claude Code has written since the last commit. */
   drafts: string[];
   spent: number;
@@ -194,6 +196,7 @@ export function snapshot(model: Model, now: number): Snapshot {
     status: lastStatus?.kind === "status" ? { now: lastStatus.now, why: lastStatus.why, at: lastStatus.at } : undefined,
     where: events.at(-1)?.where ?? "laptop",
     commits,
+    testFixes: (run.test_fixes ?? []).filter((f) => seen(f.at)),
     drafts,
     spent: run.recorded ? rounds.reduce((sum, r) => sum + r.usd, 0) : run.budget.spent_usd,
     pr,

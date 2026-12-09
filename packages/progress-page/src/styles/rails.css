@@ -560,3 +560,19 @@ button.file:hover {
     flex: none;
   }
 }
+
+/* A fix to a test itself: what changed in its delivery and why, and that what it checks did not move. */
+.testfix-what {
+  display: grid;
+  gap: 3px;
+  margin: 8px 6px 0;
+  padding: 0 0 0 14px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.testfix-note {
+  margin: 8px 6px 4px;
+  font-size: 11px;
+  color: var(--text-3);
+}
