@@ -78,7 +78,7 @@ What failures look like, and what to do:
   endpoint and model the agent really uses, ask the user ("Parasail, DeepSeek v4.1") and fill in the exact base URL and
   model id. Never put a real key anywhere: the user runs `apl keys` in the repo, in their own terminal, which checks
   each key and model; never in chat.
-- `services:` every outside service, pointing its base-URL env var at `http://127.0.0.1:7071/<name>`.
+- `services:` every outside service, pointing its base-URL env var at `http://127.0.0.1:7071/<name>`. If the agent hard-codes a service's address instead of reading it from a setting, change that one line to read an env var that falls back to the real address (nothing changes for the user outside the playground), and say so in the PR.
 - `reset:` `none` if conversations share no state; `command` to clear a database between pairs; `checkpoint` to
   restore a snapshot of the whole agent computer (16 s per pair).
 - If check_plan warns that dependencies aren't pinned, tell the user: the agent computer installs the newest

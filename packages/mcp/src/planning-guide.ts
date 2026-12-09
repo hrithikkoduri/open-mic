@@ -36,6 +36,7 @@ llm:     one entry per LLM endpoint the agent calls, exactly these fields:
            key_page: optional, where the user makes a key (apl keys knows OpenAI, Anthropic, OpenRouter, Parasail)
 env:     plain settings the agent reads, not secrets: e.g. { LLM_BASE_URL: https://api.parasail.io/v1, LLM_MODEL: ... }
 services: one entry per outside service: { name, env: { THEIR_URL_VAR: "http://127.0.0.1:7071/<name>" } }
+          If the agent hard-codes a service's address instead of reading it from a setting, change that one line to read an env var that falls back to the real address (nothing changes for the user outside the playground), and say so in the PR.
 sandbox: { mode: none | local | runta | external }
 reset:   how to reset between pairs: { mode: none } if it keeps no state; { mode: command, run: "..." } to clear its
          database; { mode: checkpoint } to restore a snapshot of the whole agent computer (16 s per pair)
