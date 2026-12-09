@@ -4,7 +4,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
-import { assembleRun, commitRound, parsePatch, playgroundBranch, type PlaygroundRef, type WatchCommit, type WatchFile, type WatchPairFile, type WatchRun } from "@open-mic/core";
+import { assembleRun, commitRound, parsePatch, playgroundBranch, readTestFixes, type PlaygroundRef, type WatchCommit, type WatchFile, type WatchPairFile, type WatchRun } from "@open-mic/core";
 import { currentConversation, readPlan } from "@open-mic/runta";
 import { livePath, pairPath, readState } from "./state.ts";
 
@@ -68,5 +68,6 @@ export function watchRun(pg: PlaygroundRef, home?: string): WatchRun {
     },
     claudeLog: log && existsSync(log) ? readFileSync(log, "utf8") : "",
     commits: playgroundCommits(pg.repo, branch),
+    testFixes: readTestFixes(pg),
   });
 }

@@ -106,6 +106,8 @@ export interface WatchRun {
   rounds: WatchRound[];
   claude: ClaudeEvent[];
   commits: WatchCommit[];
+  /** Changes to how tests are delivered, made between rounds to fix a bug in a test, each with its reason. */
+  test_fixes?: Array<{ round: number; at: string; what: string[]; why: string }>;
   pr?: { url: string; number: number };
   /** A finished run saved for replay (the hosted demo), not a live one. */
   recorded?: boolean;
@@ -279,6 +281,7 @@ export interface WatchSources {
   /** Claude Code's session log (jsonl); empty when there is none. */
   claudeLog: string;
   commits: WatchCommit[];
+  testFixes?: Array<{ round: number; at: string; what: string[]; why: string }>;
   recorded?: boolean;
 }
 
@@ -346,6 +349,7 @@ export function assembleRun(src: WatchSources): WatchRun {
     })),
     claude,
     commits: src.commits,
+    ...(src.testFixes?.length && { test_fixes: src.testFixes.map((f) => ({ ...f, what: f.what.map(redact), why: redact(f.why) })) }),
     ...(prUrl && { pr: { url: prUrl, number: Number(prUrl.split("/").at(-1)) } }),
     ...(src.recorded && { recorded: true }),
   };

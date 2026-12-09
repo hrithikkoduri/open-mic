@@ -4,9 +4,9 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { listPlaygrounds, nameProblem, Plan, planFile, playgroundDir, readConfirm, resolvePlayground, samplePairs, writeActivity, writeConfirm, writeMove } from "@open-mic/core";
+import { listPlaygrounds, nameProblem, Plan, planFile, playgroundDir, readConfirm, resolvePlayground, samplePairs, writeActivity, writeApproved, writeConfirm, writeMove } from "@open-mic/core";
 import { readState } from "@open-mic/runner";
-import { account, endpointsFor, keyStatus, loadRuntaToken, readAgentConfig, readPlan } from "@open-mic/runta";
+import { account, endpointsFor, keyStatus, loadRuntaToken, readAgentConfig, readPlan, readWholePlan } from "@open-mic/runta";
 import { parse } from "yaml";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, repoArg, text } from "./args.ts";
@@ -108,6 +108,8 @@ export function registerPlaygroundTools(server: McpServer) {
       if (!answer?.confirmed_at)
         return text({ ok: true, answer: "waiting", next: "The form is still open in the panel. Say in one line that the plan waits for their confirm on the right, then call confirm_plan again." });
       writeConfirm(pg.repo, undefined);
+      // The user's confirm is the approval: from here on what the tests check stays as it is now (approved.ts).
+      writeApproved(pg, readWholePlan(pg));
       const plan = readPlan(pg);
       const { core, fresh } = samplePairs(plan, 1);
       return text({

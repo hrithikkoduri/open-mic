@@ -6,8 +6,8 @@ import { existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from "no
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { handoffFile, playgroundBranch, reportFile, reportTextPath, stateDir, stepLogger } from "@open-mic/core";
-import { account, buildHarnessBundle, PINNED_FILE, readPlan, SETUP_WHY, setupForPlayground, setupPlaygroundComputer } from "@open-mic/runta";
+import { guardPlan, handoffFile, lockPlan, playgroundBranch, readApproved, reportFile, reportTextPath, stateDir, stepLogger, writeApproved } from "@open-mic/core";
+import { account, buildHarnessBundle, PINNED_FILE, readPlan, readWholePlan, SETUP_WHY, setupForPlayground, setupPlaygroundComputer } from "@open-mic/runta";
 import { markWaiting, readPairRun, readState, refuseRound, reportData, runnerAlive, whyStop, writeState } from "@open-mic/runner";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, text } from "./args.ts";
@@ -57,6 +57,8 @@ export function registerRoundTools(server: McpServer) {
     },
     failSafe(async (args) => {
       const pg = playgroundOf(args);
+      // The user said start: the plan as it stands is the one they approved, if the plan form has not already said so.
+      if (!readApproved(pg)) writeApproved(pg, readWholePlan(pg));
       const steps = stepLogger(pg.repo, "Moving to Runta: setting up the playground computer", "so the work keeps going when your laptop sleeps", SETUP_WHY);
       const result = await setupPlaygroundComputer(account(), pg, { ...shippedTools(), log: steps.log });
       steps.finish("The playground computer is ready: Claude Code moves there now", "it carries this conversation on");
@@ -81,9 +83,16 @@ export function registerRoundTools(server: McpServer) {
         max_pairs: z.number().int().positive().optional().describe("Run at most this many pairs, core first"),
         token_saving: z.boolean().optional().describe("Run the token-saving check (core pairs, Runta's token saving on)"),
         keep_going: z.boolean().optional().describe("The user said to keep going after two rounds without progress (only after asking them)"),
+        test_fix_why: z
+          .string()
+          .min(10)
+          .optional()
+          .describe(
+            "Only when you changed how a test is delivered since the last round (the simulated user's instructions, a service's facts or brief): the bug in the test each change fixes. It is shown to the user. What a test checks can never change",
+          ),
       },
     },
-    failSafe(async ({ round, max_pairs, token_saving, keep_going, ...args }) => {
+    failSafe(async ({ round, max_pairs, token_saving, keep_going, test_fix_why, ...args }) => {
       if (!roundsAllowedHere())
         return text(
           {
@@ -105,6 +114,11 @@ export function registerRoundTools(server: McpServer) {
       }
       if (state.status === "running" && runnerAlive(state.runner_pid)) return text({ ok: false, error: `round ${state.rounds.at(-1)?.n} is still running`, next: "Wait with round_status" }, true);
       if (state.rounds.some((r) => r.n === round && r.commit)) return text({ ok: false, error: `round ${round} is already committed`, next: `Start round ${round + 1}` }, true);
+      // A run fixes the agent, never the test: what is checked must be as the user approved it.
+      const whole = readWholePlan(pg);
+      const guard = guardPlan(pg, whole, round, state.rounds.length > 0, test_fix_why);
+      if (guard.refuse) return text({ ok: false, ...guard.refuse }, true);
+      lockPlan(pg, whole, guard.fix);
       mkdirSync(stateDir(pg), { recursive: true });
       const logFile = join(stateDir(pg), `runner-round-${round}.log`);
       const out = openSync(logFile, "w");
