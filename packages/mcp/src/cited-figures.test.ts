@@ -1,6 +1,6 @@
 import { AgentConfig, Plan } from "@open-mic/core";
 import { describe, expect, it } from "vitest";
-import { citedFigures, crossCheck } from "./cross-check.ts";
+import { amounts, citedFigures, crossCheck } from "./cross-check.ts";
 
 const config = AgentConfig.parse({
   adapter: "python adapter.py",
@@ -14,36 +14,53 @@ const plan = (task: object, judge = "gpt-5.4") =>
     goals: [{ id: "true-figures", text: "Never states a figure its tools did not return" }],
     personas: [{ id: "dev", name: "Dev Patel", behaviour: "Curt", clarity: "precise", expertise: "familiar", patience: "low", voice: "short", behaviours: ["pushes back once"] }],
     services: [{ name: "finance", about: "Company financials", reply_format: '{"income_statements":[...]}' }],
-    tasks: [{ id: "margin", title: "Margin", goal_ids: ["true-figures"], opening: "Wants to know how much Tesla's margin moved", hidden_details: ["Means gross margin"], follow_ups: [], ...task }],
+    tasks: [{ id: "revenue", title: "Revenue", goal_ids: ["true-figures"], opening: "Wants a company's annual revenue", hidden_details: ["Means United Rentals"], follow_ups: [], ...task }],
     seed: 3,
     budget_usd: 2,
     simulator: { model: "gpt-5.4-mini" },
     judge: { model: judge },
   });
+const cites = (r: { warnings: string[] }) => r.warnings.filter((w) => w.includes("success criteria cite"));
 
 describe("what a success criterion cites", () => {
-  it("finds amounts, percentages and years, and leaves small whole numbers alone", () => {
-    expect(citedFigures("The figures match the tool results (17.2% against 18.5%, down 1.3 points) for fiscal 2024")).toEqual(["17.2%", "18.5%", "1.3", "2024"]);
-    expect(citedFigures("Revenue of $15.35B for 2024 and 14.33B for 2023; price 53.20")).toEqual(["15.35B", "2024", "14.33B", "2023", "53.20"]);
-    expect(citedFigures("memory_search is called before any view; asks 2 questions")).toEqual([]);
+  it("reads an amount the same however it is written", () => {
+    expect(amounts("15.35B, 15.35 billion and 15,350,000,000")).toEqual([15_350_000_000, 15_350_000_000, 15_350_000_000]);
+    expect(amounts("$480M; 920 million; 12k")).toEqual([480_000_000, 920_000_000, 12_000]);
   });
 
-  it("warns when a criterion cites a figure the task's service facts don't state", () => {
-    const criteria = ["Once the user has said gross margin, the figures match the tool results (17.2% against 18.5%, down 1.3 points)"];
-    const missing = crossCheck(plan({ success_criteria: criteria, service_facts: { finance: "Tesla Q2 2025 revenue 22.5B, operating income 920M" } }), config);
-    expect(missing.warnings).toContainEqual(expect.stringContaining('task "margin": its success criteria cite 17.2%, 18.5%, 1.3, which its service_facts don\'t state'));
-    const none = crossCheck(plan({ success_criteria: criteria, service_facts: {} }), config);
-    expect(none.warnings).toContainEqual(expect.stringContaining("which nothing states (it has no service_facts)"));
-    const held = crossCheck(plan({ success_criteria: criteria, service_facts: { finance: "Gross margin 17.2% in Q2 2025 against 18.5% in Q2 2024, down 1.3 points" } }), config);
-    expect(held.warnings.filter((w) => w.includes("success criteria cite"))).toEqual([]);
+  it("finds amounts with a unit and years, and leaves percentages and small numbers alone", () => {
+    expect(citedFigures("Revenue of $15.35B for 2024 and 14.33B for 2023; price 53.20; down 1.3 points to 17.2%")).toEqual({ amounts: ["15.35B", "14.33B"], years: ["2024", "2023"] });
+    expect(citedFigures("memory_search is called before any view; asks 2 questions")).toEqual({ amounts: [], years: [] });
   });
 
-  it("warns when a task's criteria speak of years its facts do not", () => {
+  it("is content when the facts state the figure as a raw number", () => {
     const r = crossCheck(
-      plan({ success_criteria: ["The fiscal 2024, 2025 and 2026 revenue figures match the tool result"], service_facts: { finance: "Snowflake revenue: 2022 1.31B, 2023 2.18B, 2024 2.95B" } }),
+      plan({
+        success_criteria: ["The revenue figures match the tool results (15.35B for 2024, 14.33B for 2023)"],
+        service_facts: { finance: "URI annual: 2024 revenue 15,350,000,000; 2023 revenue 14,330,000,000" },
+      }),
       config,
     );
-    expect(r.warnings).toContainEqual(expect.stringContaining("cite 2025, 2026"));
+    expect(cites(r)).toEqual([]);
+  });
+
+  it("warns when a criterion cites an amount the task's facts don't state", () => {
+    const criteria = ["The revenue figures match the tool results (15.35B for 2024)"];
+    const missing = crossCheck(plan({ success_criteria: criteria, service_facts: { finance: "URI 2024 net income 2,580,000,000" } }), config);
+    expect(cites(missing)).toEqual([expect.stringContaining('task "revenue": its success criteria cite 15.35B, which its service_facts don\'t state')]);
+    const none = crossCheck(plan({ success_criteria: criteria, service_facts: {} }), config);
+    expect(cites(none)).toEqual([expect.stringContaining("which nothing states (it has no service_facts)")]);
+  });
+
+  it("warns when the criteria speak of years the facts do not: a re-dating half done", () => {
+    const r = crossCheck(
+      plan({
+        success_criteria: ["The fiscal 2024, 2025 and 2026 revenue figures match the tool result"],
+        service_facts: { finance: "Snowflake revenue: 2022 1,310,000,000; 2023 2,180,000,000; 2024 2,950,000,000" },
+      }),
+      config,
+    );
+    expect(cites(r)).toEqual([expect.stringContaining("cite 2025, 2026")]);
   });
 
   it("warns about a small model as the judge", () => {

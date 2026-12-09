@@ -12,18 +12,23 @@ export interface CrossCheck {
 const dupes = (ids: string[]) => [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
 
 /** Lower case, no thousands separators or spaces around units: "15.35 B" and "15.35b" read the same. */
-const normal = (s: string) =>
-  s
-    .toLowerCase()
-    .replace(/(\d),(?=\d{3})/g, "$1")
-    .replace(/\s+/g, " ");
+/** Every amount a text states, as a plain number: "15.35B", "15.35 billion" and "15,350,000,000" are all 15350000000. */
+export function amounts(text: string): number[] {
+  return [...text.matchAll(/(\d[\d,]*(?:\.\d+)?)\s?(billion|million|thousand|bn|[bmk]\b)?/gi)].map((m) => {
+    const unit = (m[2] ?? "").toLowerCase();
+    return Number(m[1].replace(/,/g, "")) * (unit.startsWith("b") ? 1e9 : unit.startsWith("m") ? 1e6 : unit ? 1e3 : 1);
+  });
+}
+const years = (text: string) => [...new Set(text.match(/\b(?:19|20)\d{2}\b/g) ?? [])];
+
 /**
- * The figures a text cites that a tool would have to return: amounts with a decimal point, a percent sign or a unit
- * (15.35B, 7.6%, 53.20, $480M) and years (2024). Small whole numbers (3 follow-ups, 2 quarters) are words, not data.
+ * What a success criterion cites that the simulated world must be able to return: amounts with a unit (15.35B, $480M)
+ * and years. Percentages and plain decimals are left out: they are often worked out (a margin from gross profit and
+ * revenue), so their absence from the facts proves nothing.
  */
-export function citedFigures(text: string): string[] {
-  const found = text.match(/\$?\d[\d,]*\.\d+\s?(?:%|[bmk]\b|bn\b|billion|million)?|\$?\d[\d,]*\s?(?:%|[bmk]\b|bn\b|billion|million)|\b(?:19|20)\d{2}\b/gi) ?? [];
-  return [...new Set(found.map((f) => f.replace(/^\$/, "").trim()))];
+export function citedFigures(text: string): { amounts: string[]; years: string[] } {
+  const found = text.match(/\$?\d[\d,]*(?:\.\d+)?\s?(?:billion|million|thousand|bn|[bmk]\b)/gi) ?? [];
+  return { amounts: [...new Set(found.map((f) => f.replace(/^\$/, "").trim()))], years: years(text) };
 }
 
 export function crossCheck(plan: Plan, config: AgentConfig, prices: PriceTable = priceTable()): CrossCheck {
@@ -84,13 +89,20 @@ export function crossCheck(plan: Plan, config: AgentConfig, prices: PriceTable =
   const pinned = JSON.stringify(plan.services.map((s) => s.pinned_replies));
   for (const t of plan.tasks) {
     const cited = citedFigures(t.success_criteria.join(" "));
-    if (!cited.length) continue;
     const facts = Object.values(t.service_facts).join(" ");
-    const world = normal(`${facts} ${pinned} ${t.opening} ${t.hidden_details.join(" ")}`);
-    const missing = cited.filter((f) => !world.includes(normal(f)));
-    if (missing.length)
+    const world = `${facts} ${pinned} ${t.opening} ${t.hidden_details.join(" ")}`;
+    const held = amounts(world);
+    const missing = cited.amounts.filter((a) => {
+      const [want] = amounts(a);
+      return !held.some((h) => Math.abs(h - want) <= want * 0.01);
+    });
+    // A year the criteria speak of and the facts don't, while the facts do speak of other years: a re-dating half done.
+    const factYears = years(world);
+    const otherYears = factYears.length ? cited.years.filter((y) => !factYears.includes(y)) : [];
+    const gaps = [...missing, ...otherYears];
+    if (gaps.length)
       warnings.push(
-        `task "${t.id}": its success criteria cite ${missing.slice(0, 6).join(", ")}, which ${facts ? "its service_facts don't state" : "nothing states (it has no service_facts)"}. The simulated services can only return what the facts hold: add each figure and year to service_facts in the terms the agent's tool reads, or drop it from the criteria`,
+        `task "${t.id}": its success criteria cite ${gaps.slice(0, 6).join(", ")}, which ${facts ? "its service_facts don't state" : "nothing states (it has no service_facts)"}. The simulated services can only return what the facts hold: add each figure and year to service_facts in the terms the agent's tool reads, or drop it from the criteria`,
       );
   }
   if (/mini|nano|haiku|small|lite|flash/i.test(plan.judge.model))
