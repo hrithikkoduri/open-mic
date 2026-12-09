@@ -30,7 +30,8 @@ export function pixelWord(word: string): [string, string, string] {
       rows[r] += [...top].map((t, i) => (t === "#" && bottom[i] === "#" ? "█" : t === "#" ? "▀" : bottom[i] === "#" ? "▄" : " ")).join("") + " ";
     }
   }
-  return [rows[0].trimEnd(), rows[1].trimEnd(), rows[2].trimEnd()];
+  // Drop only the last separator, never trailing blanks: a shorter row would shift whatever follows it (T's last row ends blank).
+  return rows.map((r) => r.slice(0, -1)) as [string, string, string];
 }
 
 const VIOLET = "colour141";
@@ -78,5 +79,4 @@ export const WINDOW_STYLE: Array<[string, string]> = [
 ];
 
 /** The commands area: a shell in the repo, opening with what can be typed there. */
-export const commandsShell = () =>
-  `printf '\\n  \\033[38;5;245mapl status · apl list · apl link   back: apl view or click the title\\033[0m\\n\\n'; exec "\${SHELL:-/bin/zsh}" -l`;
+export const commandsShell = () => `printf '\\n  \\033[38;5;245mapl status · apl list · apl link   back: apl view or click the title\\033[0m\\n\\n'; exec "\${SHELL:-/bin/zsh}" -l`;

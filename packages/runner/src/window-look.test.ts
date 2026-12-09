@@ -4,7 +4,7 @@ import { headerRows, PANE_TITLES, pixelWord } from "./window-look.ts";
 describe("the window's look", () => {
   it("draws AGENT PLAYGROUND in a two-row pixel font", () => {
     expect(pixelWord("AGENT")).toHaveLength(3); // three text rows
-    expect(pixelWord("AGENT")[0].length).toBe(24); // five letters, four wide, one apart
+    expect(pixelWord("AGENT").map((r) => r.length)).toEqual([24, 24, 24]); // every row the same width, so nothing after it shifts
     expect(() => pixelWord("X")).toThrow("no pixel glyph");
   });
 
