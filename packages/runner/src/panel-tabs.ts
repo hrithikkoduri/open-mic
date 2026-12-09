@@ -61,6 +61,8 @@ export interface PlanSummary {
   played?: Record<string, string>;
   /** New pairs each round, on top of the core pairs. */
   freshPerRound?: number;
+  /** The pass rate the rounds aim for. */
+  target?: number;
 }
 
 /** A tab's lines, and the line each selectable item is on (for the cursor and scrolling). */
@@ -138,14 +140,33 @@ const finished = (p: RoundPair) => p.status === "done" || p.status === "error" |
  * under it), ● running, · waiting; the task, the simulated user, core or new. Each one is selectable; Enter shows its
  * conversation under it (a running one live).
  */
-export function roundsTab(rounds: RoundSummary[], width: number, selected = -1, detail?: string[], names?: RoundNames): Listing {
+/**
+ * A small chart above the rounds: one bar per round, its pass rate on the repeat tests (green once it reaches the
+ * target, amber below), the target marked ┊, and the new tests' rate beside it.
+ */
+function passChart(rounds: RoundSummary[], width: number, target: number): string[] {
+  const done = rounds.filter((r) => r.core !== undefined);
+  if (!done.length) return [];
+  const barW = Math.max(10, width - 30);
+  const mark = Math.min(barW - 1, Math.round(target * barW));
+  const out = [`  ${bold("Pass rate by round")}${" ".repeat(Math.max(2, barW - 6))}${tone.muted(`target ${pct(target)} ┊`)}`];
+  for (const r of done) {
+    const filled = Math.round((r.core ?? 0) * barW);
+    const good = (r.core ?? 0) >= target;
+    const bar = [...Array(barW)].map((_, i) => (i < filled ? (good ? tone.pass("█") : tone.yours("█")) : i === mark ? tone.muted("┊") : tone.line("░"))).join("");
+    out.push(`  ${tone.muted(`Round ${r.n}`.padEnd(9))}${bar} ${bold(pct(r.core).padStart(4))}${tone.muted(`  new ${pct(r.fresh)}`)}`);
+  }
+  return [...out, ""];
+}
+
+export function roundsTab(rounds: RoundSummary[], width: number, selected = -1, detail?: string[], names?: RoundNames, target = 0.9): Listing {
   if (!rounds.length) {
     const text =
       "No round has started yet. On the playground computer, Claude Code first installs your agent, checks it can talk to it and runs one test; the NOW line above says which step. Round 1 shows here when it starts.";
     return { lines: ["", ...wrap(text, width - 4).map((l) => `  ${tone.muted(l)}`)], items: [] };
   }
   const w = width - 4;
-  const lines: string[] = [""];
+  const lines: string[] = ["", ...passChart(rounds, w, target)];
   const items: number[] = [];
   for (const r of [...rounds].reverse()) {
     const passed = r.pairs.filter((p) => p.pass === true).length;

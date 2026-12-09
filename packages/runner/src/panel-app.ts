@@ -120,7 +120,7 @@ export async function panelApp(repo: string) {
     if (tab === "Plan") return planTab(w.plan, Object.fromEntries([...lastPairs(rounds())].map(([id, x]) => [id, x.pass])), width, picked("Plan"), open ? taskDetails(width) : undefined);
     const f = pickedFailure();
     const names = { task: (id: string) => w.plan?.tasks.find((t) => t.id === id)?.title ?? id, persona: personaName };
-    return roundsTab(roundSummaries(rounds()), width, picked("Rounds"), open && f ? conversationDetail(conversation, personaName(f.persona_id), detailWidth(width)) : undefined, names);
+    return roundsTab(roundSummaries(rounds()), width, picked("Rounds"), open && f ? conversationDetail(conversation, personaName(f.persona_id), detailWidth(width)) : undefined, names, w.plan?.target);
   };
 
   let lastFrame = "";

@@ -85,7 +85,7 @@ export function watchPlayground(repo: string): Watch {
     if (f.planWritten && !f.remote) {
       try {
         const plan = readPlan(w.pg()!);
-        w.plan = { ...plan, played: playedBy(plan), freshPerRound: plan.fresh_per_round };
+        w.plan = { ...plan, played: playedBy(plan), freshPerRound: plan.fresh_per_round, target: plan.target_pass_rate };
       } catch {
         // mid-edit or invalid: keep the last plan shown
       }
@@ -128,6 +128,7 @@ export function watchPlayground(repo: string): Watch {
       state: PlaygroundState;
       stop?: { reason: string; detail: string };
       pairs_per_round: { core: number; fresh: number };
+      stop_rules?: { target_pass_rate: number };
       activity?: Activity;
       move?: AgentMove;
     } & PlanSummary;
@@ -135,7 +136,7 @@ export function watchPlayground(repo: string): Watch {
       f.activity = data.activity;
       f.agentMove = data.move;
     }
-    w.plan = { goals: data.goals, tasks: data.tasks, personas: data.personas, played: data.played, freshPerRound: data.pairs_per_round.fresh }; // the plan as it is on the playground computer, where the rounds change it
+    w.plan = { goals: data.goals, tasks: data.tasks, personas: data.personas, played: data.played, freshPerRound: data.pairs_per_round.fresh, target: data.stop_rules?.target_pass_rate }; // the plan as it is on the playground computer, where the rounds change it
     const over = data.stop?.reason === "target_met" || data.stop?.reason === "max_rounds";
     f.remote = {
       state: data.state,

@@ -57,6 +57,21 @@ describe("panel tabs", () => {
     expect(played.find((l) => l.includes("Pick the afternoon"))).toMatch(/calm and precise {4}2$/); // goal numbers right-aligned under the widest ("1,2");
   });
 
+  it("draws a pass-rate bar per finished round, the target marked", () => {
+    const chart = plain(
+      roundsTab(
+        [
+          { n: 1, running: false, core: 0.1, fresh: 0, pairs: [] },
+          { n: 2, running: false, core: 1, fresh: 1, pairs: [] },
+        ],
+        60,
+      ).lines,
+    );
+    expect(chart.some((l) => l.includes("Pass rate by round") && l.includes("target 90% ┊"))).toBe(true);
+    expect(chart.find((l) => l.startsWith("  Round 2"))).toMatch(/█+ 100%  new 100%$/);
+    expect(chart.find((l) => l.startsWith("  Round 1"))).toContain("┊");
+  });
+
   it("shows every test of each round, newest first: how it went, the task, the simulated user, core or new", () => {
     const pair = (task_id: string, status: string, pass?: boolean, reason?: string) => ({ task_id, persona_id: "calm", kind: "core" as const, status, pass, reason });
     const names = { task: (id: string) => ({ t1: "Cancel the right flight", t2: "Seat change" })[id] ?? id, persona: () => "Calm and precise" };
