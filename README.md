@@ -4,8 +4,7 @@
 
 <div align="center">
   <!-- Runs with -->
-  <a href="https://www.npmjs.com/package/open-mic"><img src="https://img.shields.io/npm/v/open-mic?style=for-the-badge&logo=npm&logoColor=white&label=open-mic&color=CB3837" alt="open-mic on npm" /></a>
-  <a href="https://runta.com"><img src="https://img.shields.io/badge/Runta-FF453A?style=for-the-badge" alt="Runta" /></a>
+  <a href="https://github.com/runta-dev"><img src="https://img.shields.io/badge/Runta-111111?style=for-the-badge&logo=data%3Aimage%2Fpng%3Bbase64%2CiVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM%2FrhtAAAAAXNSR0IArs4c6QAAAERlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAAKKADAAQAAAABAAAAKAAAAAB65masAAAGO0lEQVRYCe1XaWxUVRQ%2Bb5mtnWlnptu0U9NpaYGWbiQEJahVVBKgBDAq%2FNGARk2jaKQSGqBK7Q%2BXBDHGYEEiJIoaJQFFMAZpkU0MEpbSUihdbDtLZzpLO%2Fvy3vPcGQuVtPhei%2F7qycy8N%2Ffdc893v7Pc8wCmZZqBaQb%2BHwba6hYU%2FheW6Hux6PBHS97KMWh3jK51%2FZ2qh1rWVmpH%2F0%2FlOmWA9sb561Py8ho4jj59fcsio3%2F%2FukOZatU2n9MemQqwUV129GYy18GG8po004wdvCADm6W32Zhp2JAE4RV9nZ3zlh%2B2BCaz5p06kwY42FDxbFp29se01siEnWbbyu1tV5praaPPZe8o%2FrTrwp2GJvufmYzi4LtVq9JyDPuYFKMcGLlAMTLh%2BWWz9Hwye%2FXMpbPHvmuH8GTWHU%2BHGm%2FwbmOXF0Py7OonLspzZxSBIBeATQKQqyhQyQDCYYj53LZoyP3HyODA14YNLV%2FdbS0xzyS7OLvUVC1XsUUQ8gkAqC5EINx9yQz%2BIKPIzTewaUYDq8uqlrGqxzo3uS4XvX%2B5TQyQieZIcvG3AEzZMtMnbHpGHghYAGh0gIyhnC7Xzh%2FrWlbrtJahZGVkIa3Sy%2BnkDJkmy7i8bmXlnDeXFAnVJVrH3tN9oYmATDQuycX9NYaqnDmzj9NqPQM0LQCjQPfKKafNtlfJwBVFqraGVaYWgiwV1yUbYCncALIcg5C5p6Pj1JEFc%2Fd5PBOBGW9ckov1mWmv0Ro1AzwnAI8eBiQk4Bf0avlzFEsxwAUBvAEBqEEACukl2w%2F6ITzksXiGvEc7%2FWpMHkn4SBCJk94XcuYqU1OXAo9WBS7xJSARCEXTCI6MEdAIi4%2BA4BmGgGv4gtfu3tt21nLg8auAqKWLaIDpBs2rtC5ViSAQRfxDAc0DN%2BTkBX%2FQhWNImcAKFMX5vIGTTqtz1wf73b%2FsBohKh3VbQzRAhqILgMZSwvPIEUWBzws%2Bq6PZ0WXdNnzO3aqYBSpSdHwx4CubwXzbxNTuRAMEDplg0L3hMBWwD7V7BoYajU393wzsWFqprdJX5td8eWJqUMbXFt0sxIIhedRssdvbu2rXbr0416FSnfJ%2BtmaXYUbpuVyD8VDr1oeLxzcxtVGSZ6Lk2irNAq8zNtChDLpWLF38RlJm%2FutsRm46MktqIfj72o%2BdP3%2FxyUd3tvlELShykmgXFx%2F0%2FmapLXiwYmZxszyroBAAa6DXhdmSiElFxLtIz4%2BY0O5VkbZFTRMNkKymikUfkSvpQhixjwLDURIlEWTw5ucVTf1tzu3VL8oycnWY4dyfPf2Hyup%2F6iK6kxVJADmOi0EMq4YMWSNCKg4jUGGL3dHR2ltvqyt9Rp%2Bj3Q3puYibhiJZ0kvX6v1PFTeebE0oSP8VnSSJpXE6YooDSxRlPCm84LY63h4O%2BX3aLP17gHuIuz4QEvDom5lfUna4e%2FP95dKh3bIoQTXeWhCEhEESexwVsA7%2Bnv3h9aZ5D5RvVOhTTRCLCBAexk3g83BEUGjT8nLmlH9%2FY3NlpQRLt6ZKY5BkbPwgidNIcW53xGp21LatzchK0WlfAYE0Bvgs6gXg8JwmRyIBqcs25ZVUHLy2qazslmWRN5IACgJPICbYEaIwYrHtKWzqO5OTl7uF1Wmw5MSEOCgO35dCTjIRYxFBxzhBrr%2FPZJpV8kPn%2BkIMUPEiKUlkyUlFJPixHaDCVof55pW%2BRmKKjYbLIYYuTRyD5CgE8GNvEBnBaoRvn%2FIUnJUkKLVZJrVGRVgcIHpiRDSDravVxWq9bg1QuKeQH1z99ob5R%2F02YiRocx6AMOlFSaeDl9EEimL75bNgh3UTYLgb3R6EFENWfcvTGWqiJ0ZEA9RQsgJGLtOQRX0Wx6nDO3v2jRqw3Rg8EvP48DWTNDQIMt6SkafkoEITJGEiGJe4H8rtpHodDkx1cSLaxRyNTSojAOd28rYec%2F3LY9oow8LZy1idOglIlvN%2F0xhnEQESjIRVEoseN9j7rY3rTpBOV5yIBogedPm7%2By76I9Txoi%2BGfh27PCVXlAYC0Qtg9%2FBUBJvVKBKE9ZAiMUnAIUiB4qlQhG%2FduMf281jdf7sn%2B5MihKNEJv9Ta2yoEEjjCbGFiKdlmoFpBu4pA38BqGF1n1ax9dcAAAAASUVORK5CYII%3D" alt="Built on Runta" /></a>
   <a href="https://claude.com/claude-code"><img src="https://img.shields.io/badge/Claude_Code-D97757?style=for-the-badge&logo=claude&logoColor=white" alt="Claude Code" /></a>
   <img src="https://img.shields.io/badge/MCP-000000?style=for-the-badge&logo=modelcontextprotocol&logoColor=white" alt="Model Context Protocol" />
   <img src="https://img.shields.io/badge/Anthropic-191919?style=for-the-badge&logo=anthropic&logoColor=white" alt="Anthropic" />
@@ -19,6 +18,10 @@
   <img src="https://img.shields.io/badge/Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white" alt="Vitest" />
   <img src="https://img.shields.io/badge/Zod-3E67B1?style=for-the-badge&logo=zod&logoColor=white" alt="Zod" />
   <img src="https://img.shields.io/badge/tmux-1BB91F?style=for-the-badge&logo=tmux&logoColor=white" alt="tmux" />
+
+  <p align="center">
+    Built on <a href="https://runta.com">Runta</a> · <a href="https://github.com/runta-dev">@runta-dev</a>
+  </p>
 </div>
 
 # Overview
@@ -29,6 +32,9 @@ number, a service that times out or answers with a 401. Nothing in it is left to
 
 A judge grades each conversation against the goals you set. Then your own Claude Code fixes what failed, in your
 agent's code, and the world runs again. Every round your agent comes back better, until it holds up.
+
+It all runs on [Runta](https://runta.com) ([@runta-dev](https://github.com/runta-dev)): your agent gets a locked-down
+computer of its own, and its LLM key never goes inside it.
 
 ## The window
 
