@@ -1,14 +1,16 @@
 // The progress page server (SPEC §5.6): runs on the playground computer, on the port Runta makes public, so every
 // request needs the secret token from the link (?t=…, then a cookie). It reads the plan and state files on each
 // request, so it always shows what the runner and Claude Code last wrote.
-import { timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { gzipSync } from "node:zlib";
 import { playedBy, playgroundBranch, readActivity, readMove, samplePairs, type PlaygroundRef } from "@agent-playground/core";
 import { readPlan } from "@agent-playground/runta";
 import { PROGRESS_PAGE } from "./progress-page.ts";
 import { livePath, pairPath, readState } from "./state.ts";
 import { whyStop } from "./stop-rules.ts";
+import { watchRun } from "./watch-data.ts";
 
 /** Everything the page shows except conversations: the plan as written (what the judge checks) and the rounds. */
 export function progressData(pg: PlaygroundRef) {
@@ -44,9 +46,32 @@ export function pairData(pg: PlaygroundRef, round: number, taskId: string, perso
 const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 const cookieToken = (req: IncomingMessage) => /(?:^|;\s*)apl_t=([^;]+)/.exec(req.headers.cookie ?? "")?.[1];
 
+const SAFE = { "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" };
+
 function send(res: ServerResponse, status: number, type: string, body: string, headers: Record<string, string> = {}) {
-  res.writeHead(status, { "content-type": type, "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", ...headers });
+  res.writeHead(status, { "content-type": type, ...SAFE, ...headers });
   res.end(body);
+}
+
+/** A large body (the page, the whole run), compressed when the browser takes it. */
+function sendLarge(req: IncomingMessage, res: ServerResponse, type: string, body: string, headers: Record<string, string> = {}) {
+  if (!/\bgzip\b/.test(String(req.headers["accept-encoding"] ?? ""))) return send(res, 200, type, body, headers);
+  res.writeHead(200, { "content-type": type, "content-encoding": "gzip", vary: "accept-encoding", ...SAFE, ...headers });
+  res.end(gzipSync(body));
+}
+
+/**
+ * The whole run for the watch page. The page asks every couple of seconds, so the reply carries a fingerprint of its
+ * content (ETag): while nothing has changed the page gets a short "not modified" instead of the run again.
+ */
+function sendWatch(req: IncomingMessage, res: ServerResponse, playground: PlaygroundRef) {
+  const body = JSON.stringify(watchRun(playground));
+  const etag = `"${createHash("sha1").update(body).digest("base64url")}"`;
+  if (req.headers["if-none-match"] === etag) {
+    res.writeHead(304, { etag, ...SAFE });
+    return res.end();
+  }
+  return sendLarge(req, res, "application/json", body, { etag });
 }
 
 export function startProgressServer({ playground, token, port, host = "0.0.0.0" }: { playground: PlaygroundRef; token: string; port: number; host?: string }) {
@@ -56,7 +81,8 @@ export function startProgressServer({ playground, token, port, host = "0.0.0.0" 
     const given = url.searchParams.get("t") ?? cookieToken(req) ?? "";
     if (!same(given, token)) return send(res, 401, "text/plain; charset=utf-8", "This page needs the link with its token. Run `apl link` to get it.");
     try {
-      if (url.pathname === "/") return send(res, 200, "text/html; charset=utf-8", PROGRESS_PAGE, { "set-cookie": `apl_t=${token}; HttpOnly; Secure; SameSite=Strict; Path=/` });
+      if (url.pathname === "/") return sendLarge(req, res, "text/html; charset=utf-8", PROGRESS_PAGE(), { "set-cookie": `apl_t=${token}; HttpOnly; Secure; SameSite=Strict; Path=/` });
+      if (url.pathname === "/api/watch") return sendWatch(req, res, playground);
       if (url.pathname === "/api/state") return send(res, 200, "application/json", JSON.stringify(progressData(playground)));
       if (url.pathname === "/api/pair") {
         const round = Number(url.searchParams.get("round"));

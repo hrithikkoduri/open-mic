@@ -35,7 +35,7 @@ async function served() {
 describe("progress page server", () => {
   it("refuses every route without the token", async () => {
     const { get } = await served();
-    for (const path of ["/", "/api/state", "/api/state?t=wrong-token-0123456789", "/api/pair?round=1&task=t1&persona=p1"]) expect((await get(path)).status).toBe(401);
+    for (const path of ["/", "/api/state", "/api/watch", "/api/state?t=wrong-token-0123456789", "/api/pair?round=1&task=t1&persona=p1"]) expect((await get(path)).status).toBe(401);
   });
 
   it("serves the page with the token and sets a cookie that then works alone", async () => {
@@ -69,6 +69,40 @@ describe("progress page server", () => {
     expect(await (await get(pair)).json()).toEqual({ live: true, run: { turns: [{ role: "user", text: "Move me to 12C", at }] } });
     writePairRun(pg, 1, { pair: { task_id: "t1", persona_id: "p1", kind: "core" }, turns: [], verdict: { pass: true, reason: "ok", evidence: [] } } as unknown as PairRun);
     expect(await (await get(pair)).json()).toMatchObject({ live: false, run: { verdict: { pass: true } } });
+  });
+
+  it("gives the watch page the whole run, live turns included, and 'not modified' until something changes", async () => {
+    const { pg, get } = await served();
+    const at = "2026-12-08T06:00:00.000Z";
+    writeState(pg, {
+      playground_id: pg.name,
+      status: "running",
+      budget: { limit_usd: 2, spent_usd: 0.1, warned: false },
+      rounds: [{ n: 1, status: "running", started_at: at, usd: 0, pairs: [{ task_id: "t1", persona_id: "p1", kind: "core", status: "running" }] }],
+    });
+    writeLiveTurns(pg, 1, "t1", "p1", [{ role: "user", text: "Move me to 12C", at }]);
+    const watch = `/api/watch?t=${TOKEN}`;
+    const first = await get(watch);
+    const run = await first.json();
+    expect(run).toMatchObject({
+      playground: "wrong-booking",
+      target: 0.9,
+      budget: { limit_usd: 2, spent_usd: 0.1 },
+      tasks: [{ id: "t1", title: "Seat change" }],
+      rounds: [{ n: 1, status: "running", pairs: [{ status: "running", turns: [{ role: "user", text: "Move me to 12C" }] }] }],
+      commits: [],
+    });
+    expect(run.recorded).toBeUndefined();
+    expect(JSON.stringify(run)).not.toContain("Confirmation LL0EZ6"); // what the simulated user keeps hidden stays off the page
+    const etag = first.headers.get("etag")!;
+    expect((await get(watch, { "if-none-match": etag })).status).toBe(304);
+    writeLiveTurns(pg, 1, "t1", "p1", [
+      { role: "user", text: "Move me to 12C", at },
+      { role: "agent", text: "Which booking?", at },
+    ]);
+    const next = await get(watch, { "if-none-match": etag });
+    expect(next.status).toBe(200);
+    expect((await next.json()).rounds[0].pairs[0].turns).toHaveLength(2);
   });
 
   it("refuses pair names that could leave the state folder", async () => {
