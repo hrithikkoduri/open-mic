@@ -1,6 +1,6 @@
 {
   "name": "agent-playground",
-  "version": "0.1.33",
+  "version": "0.1.34",
   "description": "Test your AI agent against simulated users on Runta, fix what fails, and open a PR. Say \"audit my agent in agent playground\" (no account needed) or \"test my agent in agent playground\".",
   "author": {
     "name": "Hrithik Koduri"
