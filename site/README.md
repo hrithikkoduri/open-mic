@@ -30,6 +30,8 @@ Set one thing in the Vercel project: **Root Directory** = `site`. The rest comes
 | Output Directory | `dist` |
 | Trailing slash | on: `/docs` redirects to `/docs/`, which the pages' relative links rely on |
 
+`www.open-mic.dev` redirects to `open-mic.dev`. That is set on the domain in the Vercel project (Settings → Domains), not in `vercel.json`.
+
 ## Refreshing the demo
 
 The replay under `public/demo/run/` is built from `packages/progress-page` and copied here, so the site builds on its

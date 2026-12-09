@@ -4,18 +4,5 @@
   "installCommand": "npm install",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "trailingSlash": true,
-  "redirects": [
-    {
-      "source": "/:path*",
-      "has": [
-        {
-          "type": "host",
-          "value": "www.open-mic.dev"
-        }
-      ],
-      "destination": "https://open-mic.dev/:path*",
-      "permanent": true
-    }
-  ]
+  "trailingSlash": true
 }
