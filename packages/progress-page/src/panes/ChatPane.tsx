@@ -1,12 +1,15 @@
 // One test conversation: a simulated user (a person with a name and a manner) talking to the user's agent. It reads
 // like a chat between people: who is typing, what the agent did between its lines, how it ended and the judge's verdict.
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useState } from "react";
 import type { WatchRun, WatchServiceCall } from "@open-mic/core";
-import { AgentFace, Check, Chevron, Cross, Face } from "../face.tsx";
-import { inline, Markdown } from "../md.tsx";
+import { AgentFace, Check, Cross, Face } from "../face.tsx";
+import { inline } from "../md.tsx";
 import { useStick } from "../use-stick.ts";
 import { clock, ms, reveal, type Model, type PairView } from "../view.ts";
+import { brief, ServiceList, Services, Tool } from "./Calls.tsx";
 import { Dots, Pane } from "./Pane.tsx";
+import { usePlayhead } from "./playhead.ts";
+import { SaidText, Typed } from "./Said.tsx";
 import { BLAME, ending, thread, type Item } from "./thread.ts";
 
 const STATUS: Record<PairView["status"], string> = { queued: "Waiting", live: "Live", judging: "Being judged", passed: "Passed", failed: "Failed", broken: "Couldn't run" };
@@ -33,106 +36,6 @@ function turnsOf(items: Item[]): Turn[] {
   }
   if (steps.length) out.push({ side: "agent", speaker, steps }); // still working: its steps so far
   return out;
-}
-
-const brief = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
-const pretty = (s: string) => {
-  try {
-    return JSON.stringify(JSON.parse(s), null, 2);
-  } catch {
-    return s;
-  }
-};
-const LONG = 6000;
-const capped = (s: string) => (s.length > LONG ? `${s.slice(0, LONG)}\n… ${s.length - LONG} more characters` : s);
-
-/** A tool the agent used. One line until it is opened; then what the agent sent and what came back. */
-function Tool({ item }: { item: Extract<StepItem, { kind: "tool" }> }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="tool" data-open={open || undefined}>
-      <button type="button" className="tool-head" onClick={() => setOpen(!open)} aria-expanded={open} title={open ? "Fold it away" : "Show what the agent sent and what came back"}>
-        <Chevron />
-        <span className="step-k">Used</span>
-        <code>{item.tool}</code>
-        {item.failed && <span className="svc-fault">failed</span>}
-        {!open &&
-          item.args.map(([k, v]) => (
-            <span key={k} className="kv">
-              {k} <b>{brief(v, 48)}</b>
-            </span>
-          ))}
-      </button>
-      {open && (
-        <div className="tool-body">
-          <span className="tool-label">Sent</span>
-          {item.args.length ? <pre>{item.args.map(([k, v]) => `${k}: ${pretty(v)}`).join("\n")}</pre> : <p>Nothing</p>}
-          <span className="tool-label">{item.failed ? "Failed with" : "Got back"}</span>
-          {item.output === undefined ? <p>This agent's adapter doesn't report what its tools return.</p> : <pre>{capped(pretty(item.output))}</pre>}
-        </div>
-      )}
-    </div>
-  );
-}
-
-const ANSWERED: Record<string, string> = { pinned: "pinned reply", recorded: "recorded reply", llm: "written reply", no_brief: "no brief for this service", broken: "the simulated service broke" };
-
-/** The calls the agent made to outside services while it worked on this reply, and how the simulated services answered. */
-function Services({ calls }: { calls: WatchServiceCall[] }) {
-  const [open, setOpen] = useState(false);
-  const failed = calls.filter((c) => c.fault).length;
-  return (
-    <div className="tool" data-open={open || undefined}>
-      <button type="button" className="tool-head" onClick={() => setOpen(!open)} aria-expanded={open} title={open ? "Fold it away" : "Show each call and how the simulated service answered"}>
-        <Chevron />
-        <span className="step-k">Called</span>
-        <b>
-          {calls.length} outside service{calls.length === 1 ? "" : "s"}
-        </b>
-        {failed > 0 && <span className="svc-fault">{failed} made to fail</span>}
-      </button>
-      {open && (
-        <ul className="svc">
-          {calls.map((c, i) => (
-            <li key={i}>
-              <code>{c.method}</code>
-              <b>{c.service}</b>
-              <span className="svc-path">{c.path}</span>
-              <span className="svc-status" data-ok={c.status < 400}>
-                {c.status}
-              </span>
-              <span className="svc-by" data-fault={Boolean(c.fault) || undefined}>
-                {c.fault ? `made to fail: ${c.fault.replace(/_/g, " ")}` : (ANSWERED[c.answered_by] ?? c.answered_by)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-/**
- * What someone said. On a live page a message that arrives while you watch writes itself in; one that was already
- * there is just there. A recording is driven by its own clock, so it is handed the text to show.
- */
-function SaidText({ text, arriving, markdown, msPerChar, maxMs, onGrow }: { text: string; arriving: boolean; markdown?: boolean; msPerChar: number; maxMs: number; onGrow(): void }) {
-  const [elapsed, setElapsed] = useState(arriving ? 0 : Number.POSITIVE_INFINITY);
-  useEffect(() => {
-    if (!arriving) return;
-    const start = performance.now();
-    const total = Math.min(maxMs, text.length * msPerChar);
-    const id = setInterval(() => {
-      const e = performance.now() - start;
-      setElapsed(e);
-      onGrow();
-      if (e >= total) clearInterval(id);
-    }, 40);
-    return () => clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- started once, when the message arrives
-  }, []);
-  const shown = reveal(text, 0, elapsed, msPerChar, maxMs);
-  return markdown ? <Markdown text={shown} /> : <>{shown}</>;
 }
 
 const Step = memo(function Step({ item }: { item: StepItem }) {
@@ -258,15 +161,22 @@ function Empty({ run, model }: { run: WatchRun; model: Model }) {
 
 export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?: PairView; model: Model; now: number; total: number; pinned: boolean; onFollow(): void }) {
   const [briefOpen, setBriefOpen] = useState(false);
-  const items = view ? thread(view.turns, view.pair.turns) : [];
-  const lastSaid = items.findLast((i) => i.kind === "user" || i.kind === "agent");
-  const stick = useStick<HTMLDivElement>(`${view?.key}:${items.length}:${view?.status}:${lastSaid && "text" in lastSaid ? reveal(lastSaid.text, ms(lastSaid.at), now).length : 0}`);
-  // On a live page, what was already said when this conversation came into view is simply shown; only what arrives
-  // after that writes itself in.
+  const [tab, setTab] = useState<"chat" | "services">("chat");
   const live = !model.run.recorded;
-  const saidCount = items.filter((i) => i.kind === "user" || i.kind === "agent").length;
-  const known = useRef({ key: "", count: 0 });
-  if (known.current.key !== (view?.key ?? "")) known.current = { key: view?.key ?? "", count: saidCount };
+  const all = view ? thread(view.turns, view.pair.turns) : [];
+  // On a live page what arrives while you watch is acted out in order, one thing after another; what was already
+  // there when this conversation came into view is simply shown.
+  const head = usePlayhead(
+    view?.key ?? "",
+    all.map((i) => i.kind === "user" || i.kind === "agent"),
+    live,
+  );
+  const items = all.slice(0, head.shown);
+  const caughtUp = head.shown >= all.length;
+  const lastSaid = items.findLast((i) => i.kind === "user" || i.kind === "agent");
+  // Until the last line has appeared the conversation is still going, whatever the run already knows.
+  const status = view && view.status !== "queued" && !(caughtUp && head.settled) ? "live" : view?.status;
+  const stick = useStick<HTMLDivElement>(`${view?.key}:${items.length}:${status}:${tab}:${!live && lastSaid && "text" in lastSaid ? reveal(lastSaid.text, ms(lastSaid.at), now).length : 0}`);
   if (!view)
     return (
       <Pane area="chat" icon={<AgentFace size={24} />} title="Test conversations">
@@ -277,17 +187,16 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
   const { person, pair } = view;
   const task = model.run.tasks.find((t) => t.id === pair.task_id);
   const goals = model.run.goals.filter((g) => task?.goal_ids.includes(g.id));
-  const typing = view.status === "live" ? (lastSaid?.kind === "user" ? "agent" : "user") : undefined;
+  const typing = status === "live" && caughtUp && head.settled ? (lastSaid?.kind === "user" ? "agent" : "user") : undefined;
   // The agent's steps since its last line already show it at work; only then is there no separate "working" row.
   const last = items.at(-1);
   const pendingSteps = Boolean(last && last.kind !== "user" && last.kind !== "agent");
   const agentName = items.findLast((i) => i.kind === "agent")?.speaker ?? "Your agent";
   // Each turn with what the page needs beside it: whether its message is arriving now, and the outside-service calls
   // the agent made between the user's message and its reply (two computers' clocks, so a little slack either side).
-  let said = 0;
+  const arriving = (said: Item) => live && !head.settled && said === items.at(-1);
   let since = ms(pair.started_at) || Number.NEGATIVE_INFINITY;
   const rows = turnsOf(items).map((turn) => {
-    const ordinal = turn.side === "user" || turn.said ? said++ : -1;
     let services: WatchServiceCall[] = [];
     if (turn.side === "user") since = ms(turn.at) - 1500;
     else {
@@ -295,7 +204,7 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
       services = (pair.services ?? []).filter((c) => ms(c.at) > since && ms(c.at) <= until);
       since = until;
     }
-    return { turn, services, arriving: live && ordinal >= known.current.count };
+    return { turn, services };
   });
 
   return (
@@ -315,9 +224,9 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
               Follow live
             </button>
           )}
-          <span className="pill" data-status={view.status}>
+          <span className="pill" data-status={status}>
             <i className="dot" />
-            {STATUS[view.status]}
+            {status && STATUS[status]}
           </span>
         </>
       }
@@ -344,8 +253,25 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
           </span>
         )}
       </button>
-      <div className="thread" ref={stick.ref} onScroll={stick.onScroll}>
-        {rows.map(({ turn, services, arriving }, i) =>
+      <div className="chat-tabs">
+        <div className="seg" role="tablist" aria-label="What to show of this test">
+          <button type="button" role="tab" aria-selected={tab === "chat"} onClick={() => setTab("chat")}>
+            Conversation
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "services"}
+            onClick={() => setTab("services")}
+            title="Every call your agent made to an outside service, and what the simulated service answered"
+          >
+            Services{pair.services?.length ? ` ${pair.services.length}` : ""}
+          </button>
+        </div>
+      </div>
+      {tab === "services" && <ServiceList calls={pair.services ?? []} live={status === "live"} />}
+      <div className="thread" ref={stick.ref} onScroll={stick.onScroll} hidden={tab !== "chat"}>
+        {rows.map(({ turn, services }, i) =>
           turn.side === "user" ? (
             <div key={i} className="turn" data-side="user">
               <Face person={person} size={36} />
@@ -356,11 +282,9 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
                 </div>
                 <div className="bubble">
                   {live ? (
-                    <SaidText text={turn.said.text} arriving={arriving} msPerChar={10} maxMs={900} onGrow={stick.nudge} />
-                  ) : turn.said === lastSaid && view.status === "live" ? (
-                    reveal(turn.said.text, ms(turn.said.at), now, 10, 700)
+                    <SaidText text={turn.said.text} arriving={arriving(turn.said)} msPerWord={45} maxMs={1400} onGrow={stick.nudge} onDone={head.settle} />
                   ) : (
-                    turn.said.text
+                    <Typed text={turn.said.text} shown={turn.said === lastSaid && status === "live" ? reveal(turn.said.text, ms(turn.said.at), now, 10, 700) : turn.said.text} />
                   )}
                 </div>
               </div>
@@ -383,13 +307,13 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
                 {turn.said ? (
                   <div className="bubble">
                     {live ? (
-                      <SaidText text={turn.said.text} arriving={arriving} markdown msPerChar={7} maxMs={3200} onGrow={stick.nudge} />
+                      <SaidText text={turn.said.text} arriving={arriving(turn.said)} markdown msPerWord={32} maxMs={4200} onGrow={stick.nudge} onDone={head.settle} />
                     ) : (
-                      <Markdown text={turn.said === lastSaid && view.status === "live" ? reveal(turn.said.text, ms(turn.said.at), now, 8, 900) : turn.said.text} />
+                      <Typed markdown text={turn.said.text} shown={turn.said === lastSaid && status === "live" ? reveal(turn.said.text, ms(turn.said.at), now, 8, 900) : turn.said.text} />
                     )}
                   </div>
                 ) : (
-                  view.status === "live" && (
+                  status === "live" && (
                     <div className="bubble typing">
                       <Dots />
                     </div>
@@ -428,16 +352,16 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
             <AgentFace size={36} />
           </div>
         )}
-        {view.status === "queued" && <div className="thread-note">{person.first} hasn't called yet.</div>}
-        {view.status !== "queued" && view.status !== "live" && view.status !== "broken" && <div className="thread-note">{ending(pair.end_reason, person.first)}</div>}
-        {view.status === "broken" && <Broke view={view} />}
-        {view.status === "judging" && (
+        {status === "queued" && <div className="thread-note">{person.first} hasn't called yet.</div>}
+        {status !== "queued" && status !== "live" && status !== "broken" && <div className="thread-note">{ending(pair.end_reason, person.first)}</div>}
+        {status === "broken" && <Broke view={view} />}
+        {status === "judging" && (
           <div className="thread-note judging">
             <Dots />
             The judge is reading the conversation
           </div>
         )}
-        {(view.status === "passed" || view.status === "failed") && <Verdict view={view} />}
+        {(status === "passed" || status === "failed") && <Verdict view={view} />}
       </div>
     </Pane>
   );

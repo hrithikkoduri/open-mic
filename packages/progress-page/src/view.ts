@@ -208,10 +208,61 @@ export function snapshot(model: Model, now: number): Snapshot {
 export function reveal(text: string, at: number, now: number, msPerChar = 14, maxMs = 1600): string {
   const total = Math.min(maxMs, text.length * msPerChar);
   if (!(now - at < total)) return text;
-  let cut = text.slice(0, Math.max(1, Math.floor((text.length * (now - at)) / total)));
+  return closeMarks(text.slice(0, Math.max(1, Math.floor((text.length * (now - at)) / total))));
+}
+
+/** The start of a text with the markdown marks its cut left open closed again. */
+export function closeMarks(cut: string): string {
   if ((cut.match(/\*\*/g)?.length ?? 0) % 2) cut = `${cut.replace(/\*$/, "")}**`;
   if ((cut.match(/`/g)?.length ?? 0) % 2) cut += "`";
   return cut;
+}
+
+/**
+ * Where a text can be cut while it writes itself in: after each word, and for a table row or a line of fenced code
+ * only after the whole line, so a table never grows cell by cell.
+ */
+export function wordStops(text: string): number[] {
+  const out: number[] = [];
+  let at = 0;
+  let fenced = false;
+  for (const line of text.split("\n")) {
+    const end = Math.min(text.length, at + line.length + 1);
+    const fence = line.startsWith("```");
+    if (fence || fenced || /^\s*\|/.test(line)) {
+      if (line.trim()) out.push(end);
+    } else for (const m of line.matchAll(/\S+\s*/g)) out.push(at + m.index + m[0].length);
+    if (fence) fenced = !fenced;
+    at = end;
+  }
+  if (out.length) out[out.length - 1] = text.length;
+  return out;
+}
+
+/** Which test a page that follows the run is showing, and since when that test has been over. */
+export interface Follow {
+  key?: string;
+  /** It was still going when the page last looked. */
+  going?: boolean;
+  /** When the page saw it end (ms). */
+  endedAt?: number;
+}
+
+/** How long a test that just ended stays on screen, so its verdict can be read, before the page moves on. */
+export const HOLD_MS = 9000;
+
+/**
+ * The test to show next. A test that is going stays until it is over; one the page watched end stays `holdMs` longer;
+ * then the page moves to `lead`, the test the run is on now.
+ */
+export function follow(prev: Follow, pairs: PairView[], lead: PairView | undefined, at: number, holdMs = HOLD_MS): Follow {
+  const going = (p?: PairView) => p?.status === "live" || p?.status === "judging";
+  const cur = pairs.find((p) => p.key === prev.key);
+  if (cur && going(cur)) return prev.going ? prev : { key: cur.key, going: true };
+  if (cur && prev.going) return { key: cur.key, endedAt: at };
+  if (cur && prev.endedAt !== undefined && at - prev.endedAt < holdMs) return prev;
+  if (cur && (!lead || lead.key === cur.key)) return prev;
+  return lead ? { key: lead.key, going: going(lead) } : {};
 }
 
 export const clock = (t: number) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });

@@ -1,6 +1,6 @@
 // The watch page (SPEC §5.6): one screen where the whole run can be followed. Claude Code's session and the test
 // conversation side by side, the round's tests below them, the score on the left, the changes on the right.
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { WatchRun } from "@open-mic/core";
 import { Mark, Out } from "./face.tsx";
 import { ChatPane } from "./panes/ChatPane.tsx";
@@ -11,7 +11,7 @@ import { DiffDrawer } from "./rails/DiffDrawer.tsx";
 import { Scoreboard } from "./rails/Scoreboard.tsx";
 import { useClock } from "./replay.ts";
 import { Timeline } from "./Timeline.tsx";
-import { prepare, snapshot, STAGES, type PairView } from "./view.ts";
+import { follow as nextFollow, prepare, snapshot, STAGES, type Follow, type PairView } from "./view.ts";
 
 const TABS = [
   ["claude", "Claude Code"],
@@ -33,8 +33,13 @@ export function App({ run, offset }: { run: WatchRun; offset?: number }) {
 
   const all = snap.rounds.flatMap((r) => r.pairs);
   const picked = pinned ? all.find((p) => p.key === pinned) : undefined;
-  const view = picked ?? snap.live ?? snap.latest;
-  const round = snap.rounds.find((r) => r.n === (picked?.round ?? pinnedRound)) ?? snap.current;
+  // A live page stays on a test that just ended long enough to read its verdict; a replay is driven by its own clock.
+  const followed = useRef<Follow>({});
+  const lead = snap.live ?? snap.latest;
+  if (!clock.recorded) followed.current = nextFollow(followed.current, all, lead, Date.now());
+  const shown = clock.recorded ? lead : (all.find((p) => p.key === followed.current.key) ?? lead);
+  const view = picked ?? shown;
+  const round = snap.rounds.find((r) => r.n === (picked?.round ?? pinnedRound ?? shown?.round)) ?? snap.current;
   const commit = diff && snap.commits.find((c) => c.sha === diff.sha);
 
   const pick = (p: PairView) => {
@@ -99,7 +104,7 @@ export function App({ run, offset }: { run: WatchRun; offset?: number }) {
 
       <main className="stage">
         <ClaudePane snap={snap} model={model} onDiff={(sha) => setDiff({ sha })} />
-        <ChatPane view={view} model={model} now={snap.now} total={round?.pairs.length ?? 0} pinned={Boolean(picked) && picked !== snap.live} onFollow={follow} />
+        <ChatPane view={view} model={model} now={snap.now} total={round?.pairs.length ?? 0} pinned={Boolean(picked) && picked !== shown} onFollow={follow} />
         <Tiles rounds={snap.rounds} round={round} selected={view?.key} onPick={pick} onRound={showRound} />
       </main>
 

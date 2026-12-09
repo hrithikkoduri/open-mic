@@ -514,11 +514,68 @@
   padding: 0;
   list-style: none;
 }
-.svc li {
+.svc .tool-body {
+  margin-left: 19px;
+}
+.svc time {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--text-3);
+}
+/* The conversation's bar keeps its switch and status whole; the user's manner gives way first. */
+.pane[data-area="chat"] .pane-meta {
+  flex: none;
+}
+.pane[data-area="chat"] .pane-tab {
+  overflow: hidden;
+}
+/* The two views of a test: what was said, and what the outside services answered. */
+.chat-tabs {
+  flex: none;
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 1px 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+}
+/* A test's calls to outside services, as a view of their own beside the conversation. */
+.calls {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 14px;
+  overflow-y: auto;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.calls-note {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.calls .svc {
+  gap: 6px;
+  margin: 0;
+}
+.calls .svc li {
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.thread[hidden] {
+  display: none;
+}
+/* The whole message, unseen and with no height: it gives the bubble its final width from the first word. */
+.said-ghost {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+/* A step comes in on its own, after the one before it. */
+.steps > * {
+  animation: rise 0.22s ease-out;
 }
 .svc b {
   font-weight: 500;

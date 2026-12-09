@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WatchPair, WatchRun } from "@open-mic/core";
-import { ms, prepare, reveal, snapshot } from "./view.ts";
+import { follow, ms, prepare, reveal, snapshot, wordStops, type PairView } from "./view.ts";
 
 const T = (s: number) => new Date(Date.UTC(2026, 11, 8, 6, 0, s)).toISOString();
 const pair = (over: Partial<WatchPair>): WatchPair => ({ task_id: "t1", persona_id: "curt-impatient", kind: "core", status: "done", turns: [], ...over });
@@ -97,5 +97,57 @@ describe("reveal", () => {
     expect(reveal(text, 0, 5000)).toBe(text);
     expect(reveal(text, 0, 180)).toBe("The **worst **");
     expect(reveal(text, 0, 420)).toBe("The **worst bug** was `update_`");
+  });
+});
+
+describe("a message writing itself in", () => {
+  const upTo = (text: string) => wordStops(text).map((stop) => text.slice(0, stop));
+
+  it("comes in whole words, and ends on the whole text", () => {
+    expect(upTo("Revenue was **$15.35B** in 2024.")).toEqual(["Revenue ", "Revenue was ", "Revenue was **$15.35B** ", "Revenue was **$15.35B** in ", "Revenue was **$15.35B** in 2024."]);
+    expect(wordStops("")).toEqual([]);
+  });
+
+  it("takes a table row or a line of fenced code whole, so a table never grows cell by cell", () => {
+    const text = "Two years:\n| Year | Revenue |\n| --- | --- |\n| 2024 | 15.35B |\n```\nnet = a - b\n```";
+    expect(upTo(text)).toEqual([
+      "Two ",
+      "Two years:",
+      "Two years:\n| Year | Revenue |\n",
+      "Two years:\n| Year | Revenue |\n| --- | --- |\n",
+      "Two years:\n| Year | Revenue |\n| --- | --- |\n| 2024 | 15.35B |\n",
+      "Two years:\n| Year | Revenue |\n| --- | --- |\n| 2024 | 15.35B |\n```\n",
+      "Two years:\n| Year | Revenue |\n| --- | --- |\n| 2024 | 15.35B |\n```\nnet = a - b\n",
+      text,
+    ]);
+  });
+});
+
+describe("which test a following page shows", () => {
+  const view = (key: string, status: PairView["status"]) => ({ key, status }) as PairView;
+
+  it("stays on a test until it is over, then long enough to read its verdict, then moves on", () => {
+    const a = view("1:0", "live");
+    const b = view("1:1", "live");
+    let f = follow({}, [a, view("1:1", "queued")], a, 0);
+    expect(f).toEqual({ key: "1:0", going: true });
+    // The next test starts while this one is still going: stay.
+    f = follow(f, [a, b], b, 1000);
+    expect(f.key).toBe("1:0");
+    // It ends: its verdict stays up while the next test is already talking.
+    const done = view("1:0", "passed");
+    f = follow(f, [done, b], b, 2000);
+    expect(f).toEqual({ key: "1:0", endedAt: 2000 });
+    expect(follow(f, [done, b], b, 2000 + 8000, 9000).key).toBe("1:0");
+    expect(follow(f, [done, b], b, 2000 + 9000, 9000)).toEqual({ key: "1:1", going: true });
+  });
+
+  it("doesn't hold a test that was over before the page looked, and stays on the last one", () => {
+    const done = view("1:0", "failed");
+    const b = view("1:1", "live");
+    expect(follow({ key: "1:0" }, [done, b], b, 0).key).toBe("1:1");
+    const last = view("1:1", "passed");
+    const f = follow({ key: "1:1", going: true }, [done, last], last, 5000);
+    expect(follow(f, [done, last], last, 60_000).key).toBe("1:1");
   });
 });
