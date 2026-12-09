@@ -1,6 +1,6 @@
 // The map (SPEC §5.10): one labelled picture of where everything runs and how a run flows. Your laptop, then Runta's
 // two computers (the playground computer Claude Code moves to, and the locked-down computer the agent runs on), then
-// GitHub. The box Claude Code is in now is lit. Pure: a width and where Claude Code is in, lines out.
+// GitHub. The boxes and the flow are red; the box Claude Code is in now has heavier lines and a dot. Pure: a width and where Claude Code is in, lines out.
 import { bold, tone, wrapPlain as wrap } from "./style.ts";
 
 type Paint = (s: string) => string;
@@ -38,7 +38,9 @@ export function flowMap(width: number, where: Where, target = 0.9): string[] {
   const here = (on: boolean) => (on ? tone.yours("● ") : tone.line("○ "));
   const step = (n: number) => tone.yours(bold(`${n} `));
   const plain = "  ";
-  const lit = (on: boolean): Paint => (on ? tone.yours : tone.line);
+  // Every box is drawn in the live light's red; the one Claude Code is in has heavier lines and the dot.
+  const red: Paint = tone.yours;
+  const lit = (on: boolean): Paint => (on ? (s) => tone.yours(bold(s)) : red);
   const onLaptop = where === "your laptop";
 
   const laptop = box(
@@ -73,7 +75,7 @@ export function flowMap(width: number, where: Where, target = 0.9): string[] {
       ...row(plain, "It reaches only its LLM. Runta adds your key on the way out, so the key is never on this computer", rin),
     ],
     R,
-    tone.line,
+    red,
   );
   // Between the two computers: a test goes down, what was said comes back up. The up arrow keeps its column on both rows.
   const [down, up] = R >= 70 ? ["each test: one conversation", "every message, for the judge"] : ["a test conversation", "what was said"];
@@ -81,7 +83,7 @@ export function flowMap(width: number, where: Where, target = 0.9): string[] {
   const between = [pad(" ".repeat(6) + tone.yours("│") + " " + tone.muted(down), upAt) + tone.yours("▲") + " " + tone.muted(up), pad(" ".repeat(6) + tone.yours("▼"), upAt) + tone.yours("│")];
   const runta = box("RUNTA", [...playground, ...between, ...agent], W, tone.brand, DOUBLE);
 
-  const github = box("GITHUB", row(plain, "A pull request from your account: the fixes, and a report of every round", inner), W, tone.line);
+  const github = box("GITHUB", row(plain, "A pull request from your account: the fixes, and a report of every round", inner), W, red);
 
   const round = `every task is one conversation → the judge grades it → Claude Code fixes what failed → commits → the next round, until ${Math.round(target * 100)}% pass or the budget ends`;
   return [
