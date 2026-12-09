@@ -177,6 +177,20 @@ function Verdict({ view }: { view: PairView }) {
         <span className="by">the judge</span>
       </div>
       {pair.reason && <p>{inline(pair.reason)}</p>}
+      {pair.test_problem && <p className="test-problem">The test itself: {inline(pair.test_problem)}</p>}
+      {pair.checks?.length ? (
+        <ul className="checks">
+          {pair.checks.map((c, i) => (
+            <li key={i} data-status={c.status} title={c.why}>
+              <span className="check-mark">{c.status === "met" ? <Check /> : c.status === "not_met" ? <Cross /> : <b className="bang">!</b>}</span>
+              <span>
+                {c.rule}
+                {c.status !== "met" && <em>{c.status === "untestable" ? `Couldn't be judged: ${c.why}` : c.why}</em>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {pair.evidence?.length ? (
         <>
           <button type="button" className="linkish" onClick={() => setOpen(!open)}>

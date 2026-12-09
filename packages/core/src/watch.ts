@@ -40,6 +40,10 @@ export interface WatchPair {
   end_reason?: string;
   usd?: number;
   turns: WatchTurn[];
+  /** The judge's answer for each success criterion. untestable: the test itself made it impossible to judge. */
+  checks?: Array<{ rule: string; status: "met" | "not_met" | "untestable"; why: string }>;
+  /** What was wrong with the test itself, when something was. */
+  test_problem?: string;
   /** Known once the conversation is over. */
   services?: WatchServiceCall[];
 }
@@ -252,7 +256,7 @@ export const commitRound = (subject: string): number | undefined => {
 /** What a pair's own file holds that the page shows: the finished run, or just the turns so far while it runs. */
 export interface WatchPairFile {
   turns?: WatchTurn[];
-  verdict?: { evidence?: string[] };
+  verdict?: { evidence?: string[]; checks?: Array<{ rule: string; status: "met" | "not_met" | "untestable"; why: string }>; test_problem?: string };
   started_at?: string;
   ended_at?: string;
   end_reason?: string;
@@ -314,6 +318,8 @@ export function assembleRun(src: WatchSources): WatchRun {
           blame: p.blame,
           reason: reason && redact(reason),
           evidence: file?.verdict?.evidence?.map(redact),
+          ...(file?.verdict?.checks?.length && { checks: file.verdict.checks.map((c) => ({ rule: redact(c.rule), status: c.status, why: redact(c.why) })) }),
+          ...(file?.verdict?.test_problem && { test_problem: redact(file.verdict.test_problem) }),
           started_at: file?.started_at,
           ended_at: file?.ended_at,
           end_reason: file?.end_reason ?? p.end_reason,

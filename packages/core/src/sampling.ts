@@ -68,9 +68,10 @@ export function samplePairs(plan: Sampled, round: number): RoundPairs {
   let fresh: Pair[] = [];
   for (let r = 1; r <= round; r++) {
     const pool = everyPair.filter((p) => !used.has(pairKey(p)));
-    fresh = shuffled(pool, random(roundSeed(plan.seed, r)))
-      .slice(0, plan.fresh_per_round)
-      .map((p) => ({ ...p, kind: "fresh" as const }));
+    // Different tasks first: two shuffled tests of the same task in one round say less than two of different ones.
+    const dealt = shuffled(pool, random(roundSeed(plan.seed, r)));
+    const firstOfTask = dealt.filter((p, i) => dealt.findIndex((q) => q.task_id === p.task_id) === i);
+    fresh = [...firstOfTask, ...dealt.filter((p) => !firstOfTask.includes(p))].slice(0, plan.fresh_per_round).map((p) => ({ ...p, kind: "fresh" as const }));
     for (const p of fresh) used.add(pairKey(p));
   }
   return { core, fresh };

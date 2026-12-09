@@ -68,7 +68,10 @@ export function Tiles(props: { rounds: RoundView[]; round?: RoundView; selected?
                   ) : null}
                 </span>
               </span>
-              <span className="tile-task">{p.title}</span>
+              <span className="tile-task">
+                {p.pair.kind === "fresh" && <i className="tile-tag">shuffled</i>}
+                {p.title}
+              </span>
             </button>
           ))}
         </div>

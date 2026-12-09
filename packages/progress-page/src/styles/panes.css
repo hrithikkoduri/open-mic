@@ -582,6 +582,59 @@
 .verdict[data-pass="true"] .verdict-mark {
   color: var(--pass);
 }
+/* The judge's answer rule by rule: a tick, a cross, or a mark for one the test itself spoiled. */
+.checks {
+  display: grid;
+  gap: 5px;
+  margin: 8px 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.checks li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-family: var(--sans);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.check-mark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  transform: translateY(2px);
+}
+.checks li[data-status="met"] .check-mark {
+  color: var(--pass);
+}
+.checks li[data-status="not_met"] .check-mark {
+  color: var(--fail);
+}
+.checks li[data-status="not_met"] {
+  color: var(--text);
+}
+.checks em {
+  display: block;
+  font-style: normal;
+  color: var(--text-3);
+}
+.test-problem {
+  color: var(--text-2);
+}
+/* A test paired with a user other than its own this round. */
+.tile-tag {
+  margin-right: 6px;
+  padding: 0 4px;
+  border: 1px solid var(--line-2);
+  border-radius: 2px;
+  font-style: normal;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
 /* A test that could not run: neutral, never the red of a failure. */
 .bang {
   display: inline-grid;

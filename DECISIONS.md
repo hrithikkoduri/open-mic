@@ -580,3 +580,40 @@ could not write a reply: Expected ',' or '}' after property value". Writing JSON
 mis-escaped quotes in the text (search results with quoted phrases). Replayed on that request with gpt-5.4-mini: the
 old way gave 6 readable replies of 8, the new way 8 of 8 with no retries. The 502 was logged as an ordinary written
 reply, so nothing told the judge it was ours.
+
+### 72. A test that could not run is not a failure
+Our own LLM calls (simulated user, judge, fake service) retry on overload, rate limits and gateway errors; a test that
+still breaks on our side runs once more; after that it is "couldn't run": its own count beside passed and failed,
+grey, left out of the pass rate, and nothing for Claude Code to fix in the agent.
+**Why:** one 503 from OpenAI ended two tests of the first end-user run (2026-12-09), and the page showed them as
+"Failed · the judge" with the raw error.
+
+### 73. A finished round always reaches Claude Code
+round_status is the only way to wait for a round, and says so each time it returns. When a round ends and nobody is
+waiting in it, the runner types the result into Claude Code. The panel's NOW says the round finished rather than
+repeat an older "running".
+**Why:** on that run Claude Code ended its turn waiting in a shell loop for 14 result files; the two tests that could
+not run wrote none, so the run sat still with a finished round.
+
+### 74. The judge answers per criterion, and checks the test before the agent
+Each success criterion is met, not met (the agent's) or untestable (the simulated user strayed from the task, the
+services never held the data, our setup broke); pass and blame are worked out from that. The judge is told what the
+services hold, so data the agent's own tool dropped is the agent's. The user leaving satisfied is not a criterion.
+The plan's judge should be the strongest model the endpoint has; check_plan warns about a small one.
+**Why:** the first end-user round failed a test where every criterion was met (the last reply was short), and blamed
+the agent where the simulated user had named the company the task hides. Re-judged on that round's twelve
+conversations: with gpt-5.4 the verdicts match a careful reading; gpt-5.4-mini still flipped two.
+
+### 75. The simulated user asks what the task says
+Its first message keeps the task's names, numbers and years; a word in quotes is the word it uses; hidden details
+stay unsaid until asked; nothing is sent twice.
+**Why:** replayed sixteen times on the task that hides which "United" is meant, the old rules named the company in
+the first message 6 times of 16, the new rules never.
+
+### 76. What a criterion cites must be in the simulated world, the open web included
+check_plan warns when a success criterion cites an amount or a year the task's service_facts don't state (amounts
+are compared as numbers, so 15.35B and 15,350,000,000 are the same). The guide tells Claude Code to simulate tools
+that reach the open web through a `web` service, to install a browser tool's browser in setup, and to name in the
+plan summary any tool that is cut off.
+**Why:** in that round 31 web fetches died on a closed socket and 6 browser calls found no browser, and a task had
+been re-dated to 2024 to 2026 while its service still answered for 2022 to 2024.
