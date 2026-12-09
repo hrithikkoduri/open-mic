@@ -1,5 +1,6 @@
 // The apl panel's tabs beyond Now (SPEC §5.10): Audit (audit.md, readable), Plan (goals, tasks with their last result
 // and who plays them, the simulated users) and Rounds (each round's pass rates and failures). Pure renderers, like panel.ts.
+import { journey } from "@agent-playground/core";
 import { renderMarkdown } from "./panel-markdown.ts";
 import { bold, tone } from "./style.ts";
 
@@ -39,7 +40,16 @@ function wrap(text: string, width: number, indent = ""): string[] {
 
 /** audit.md, readable in the panel (panel-markdown.ts). */
 export function auditTab(markdown: string | undefined, width: number): string[] {
-  if (!markdown) return ["", `  ${tone.muted("No audit yet. In Claude Code, say")}`, `  ${tone.muted('"audit my agent in agent playground".')}`];
+  if (!markdown) {
+    // Before the audit: how it all goes, the same five steps as Claude Code's welcome.
+    const out = ["", `  ${tone.brand(bold("How Agent Playground works"))}`, ""];
+    for (const j of journey("In this panel: your move is always at the top")) {
+      out.push(`  ${bold(j.step)}`);
+      for (const l of wrap(j.what, width - 6)) out.push(`    ${l}`);
+      out.push(`    ${tone.muted(`needs: ${j.needs}`)}`);
+    }
+    return [...out, "", `  ${tone.muted("Nothing is spent until you approve a plan and its budget.")}`];
+  }
   return renderMarkdown(markdown, width);
 }
 

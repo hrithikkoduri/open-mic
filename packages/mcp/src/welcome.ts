@@ -3,7 +3,7 @@
 // options that fit where this repo already is (nothing yet, an audit, a playground part-way through).
 import { existsSync } from "node:fs";
 import { basename, join } from "node:path";
-import { listPlaygrounds, playgroundsRoot } from "@agent-playground/core";
+import { journey, listPlaygrounds, playgroundsRoot } from "@agent-playground/core";
 import { PINNED_FILE } from "@agent-playground/runta";
 import { inWindow, MESSAGE_STYLE } from "./window-note.ts";
 
@@ -58,11 +58,7 @@ export function welcomeGuide(f: WelcomeFacts) {
     "",
     "| Step | What happens | Needs |",
     "|---|---|---|",
-    "| 1 Audit | I read your agent: leaked keys, outside hosts, risky tools, what to test | nothing |",
-    "| 2 Plan | Goals, tasks and simulated users, for you to approve | nothing |",
-    `| 3 Sign in + key | ${keys} | a free Runta account ($50 in credits) |`,
-    "| 4 Rounds | Your agent on its own locked-down Runta computer; I fix what fails, round after round, until it passes | the budget you set |",
-    "| 5 Pull request | The fixes and a report | a GitHub repo (optional) |",
+    ...journey(keys).map((j) => `| ${j.step} | ${j.what} | ${j.needs} |`),
     "",
     "Nothing is spent until you approve a plan and its budget.",
     "",
