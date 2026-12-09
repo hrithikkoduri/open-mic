@@ -39,6 +39,30 @@ describe("harness over its socket", () => {
   });
 });
 
+describe("token waste over the socket", () => {
+  it("reads the agent's saved requests where they are kept and sends back only the findings", async () => {
+    const requestsFile = join(mkdtempSync(join(tmpdir(), "open-mic-req-")), "requests.jsonl");
+    const system = "You are a careful agent. ".repeat(260);
+    const body = (calls: number) =>
+      JSON.stringify({ system, tools: [], messages: [{ role: "user", content: "hi" }, ...Array.from({ length: calls }, (_, i) => ({ role: "assistant", content: `step ${i}` }))] });
+    writeFileSync(
+      requestsFile,
+      [0, 1, 2]
+        .map((i) => JSON.stringify({ id: `r${i}`, at: "2026-12-09T10:00:00.000Z", host: "api.anthropic.com", path: "/v1/messages", api: "anthropic_messages", headers: {}, body: body(i) }))
+        .join("\n") + "\n",
+    );
+    const sock = `/tmp/open-mic-waste-${process.pid}.sock`;
+    const h = await startHarness({ socketPath: sock, repoDir: process.cwd(), config, baseEnv: { PATH: process.env.PATH }, requestsFile });
+    try {
+      const reply = await harnessRequest(sock, { op: "waste", conversations: [{ key: "t1 · p1", ids: ["r0", "r1", "r2", "gone"] }] });
+      expect(reply).toMatchObject({ ok: true, report: { conversations: 1, calls: 3, findings: [{ kind: "nothing_cached", safe: true }] } });
+      expect(JSON.stringify(reply)).not.toContain("You are a careful agent");
+    } finally {
+      await h.close();
+    }
+  });
+});
+
 describe("open-mic-harness command", () => {
   it("serves from a repo's open-mic.yaml and answers one-shot requests", async () => {
     const repo = mkdtempSync(join(tmpdir(), "open-mic-repo-"));
