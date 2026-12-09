@@ -1,6 +1,6 @@
 {
   "name": "agent-playground",
-  "version": "0.1.53",
+  "version": "0.1.54",
   "description": "Test your AI agent against simulated users on Runta; fix what fails; open a PR.",
   "private": true,
   "type": "module",
