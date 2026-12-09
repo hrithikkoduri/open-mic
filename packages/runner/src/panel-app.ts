@@ -4,8 +4,9 @@
 // opens it in place, under its line (enter or esc folds it); enter on YOUR MOVE opens its first step in place (signing
 // in, a key: panel-form.ts); c moves Claude Code to the playground computer; l opens the link. The mouse works too:
 // click a tab, a task, a failure or a step of YOUR MOVE; the wheel and page up/down scroll.
-import { appendFileSync } from "node:fs";
+import { appendFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { handoffFile } from "@agent-playground/core";
 import { configDir } from "@agent-playground/runta";
 import { keySteps, loginStep } from "./key-flows.ts";
 import { openInBrowser } from "./onboarding.ts";
@@ -134,7 +135,7 @@ export async function panelApp(repo: string) {
     if (form?.closesAt && Date.now() > form.closesAt) form = undefined;
     const more = view.todo.some((t) => t.command?.startsWith("apl ") && t.command !== form?.command);
     const opened = form && { command: form.command, ...renderForm(form, width - 10, Date.now(), more) };
-    const top = renderTop(view, width, opened, focus === "move");
+    const top = renderTop(view, width, opened, focus === "move", Math.floor(Date.now() / 120));
     const bar = tabBar(tab, width);
     tabRanges = bar.ranges;
     const listing = viewLines(width);
@@ -213,16 +214,31 @@ export async function panelApp(repo: string) {
   };
 
   /** Moves Claude Code (the window's left pane) to the playground computer: apl connect in its place. */
-  const handOff = () => {
+  const handOff = (playground = w.pg()?.name) => {
     const left = tmuxOk("list-panes", "-F", "#{pane_index} #{pane_id}")
       ?.split("\n")
       .find((l) => l.startsWith("0 "))
       ?.split(" ")[1];
-    if (!left || !w.pg()) return;
-    tmuxOk("respawn-pane", "-k", "-t", left, `${process.execPath} ${process.argv[1]} connect ${w.pg()!.name} --in-window`);
+    if (!left || !playground) return;
+    tmuxOk("respawn-pane", "-k", "-t", left, `${process.execPath} ${process.argv[1]} connect ${playground} --in-window`);
     tmuxOk("set", "@apl_where", "the playground computer");
     tmuxOk("select-pane", "-t", left);
     w.facts.where = "the playground computer";
+  };
+  /**
+   * The automatic move: once setup_playground_computer has finished in this window, Claude Code moves to the playground
+   * computer by itself, a few seconds later (time for its last message there to be read). No key to press.
+   */
+  let moveAt: number | undefined;
+  const autoMove = () => {
+    if (!w.handoff || w.facts.where !== "your laptop") return;
+    moveAt ??= Date.now() + 4000;
+    if (Date.now() < moveAt) return;
+    handOff(w.handoff.playground);
+    rmSync(handoffFile(repo), { force: true });
+    w.facts.movedAt = new Date().toISOString();
+    w.handoff = undefined;
+    moveAt = undefined;
   };
   /** Runs one step of YOUR MOVE: signing in or a key opens in place; the hand-off moves Claude Code. */
   const doTodo = (i: number) => {
@@ -312,6 +328,10 @@ export async function panelApp(repo: string) {
   });
   process.stdout.on("resize", draw);
   setInterval(() => (expanded && tab === "Rounds" && conversation?.live ? loadConversation() : undefined), 3000); // a running pair, live
-  setInterval(draw, 1000);
+  setInterval(() => {
+    autoMove();
+    draw();
+  }, 1000);
+  setInterval(() => (w.facts.activity?.steps?.some((s) => !s.done) ? draw() : undefined), 120); // the setup checklist's spinner
   draw();
 }

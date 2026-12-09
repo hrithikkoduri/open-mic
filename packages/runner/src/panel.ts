@@ -2,9 +2,11 @@
 // playground and where it is, the step tracker, and YOUR MOVE, listing everything that is the user's to do now (or one
 // quiet line saying what Claude Code is doing), then at most a progress bar, one number and the link. The view below it
 // (audit, plan, rounds) is panel-tabs.ts. Pure, so the mock and the live panel are the same code.
+import type { Activity } from "@agent-playground/core";
 import { bold, tone, wrapPlain as wrap } from "./style.ts";
 
-export const STAGES = ["Audit", "Plan", "Keys", "Agent computer", "Rounds", "PR"] as const;
+/** Runta: moving there, then installing the agent and its first test on the playground computer. */
+export const STAGES = ["Audit", "Plan", "Keys", "Runta", "Rounds", "PR"] as const;
 export type Stage = (typeof STAGES)[number];
 
 /** One thing that is the user's to do: an apl command (Enter or a click opens it in place, panel-form.ts), a key, or words to say. */
@@ -27,6 +29,24 @@ export interface PanelView {
   metric?: { label: string; value: string; up?: boolean };
   where: "your laptop" | "the playground computer";
   link?: string;
+  /** What is happening now and why (show_status, or a setup's checklist). */
+  now?: Activity;
+}
+
+const SPINNER = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏";
+const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** NOW: what is happening and why, and a setup's steps so far (✓ done, a spinner on the current one), each with its reason. */
+function nowLines(now: Activity, inner: number, tick: number): string[] {
+  const edge = tone.brand("┃");
+  const out = [`${edge} ${tone.brand(bold("NOW"))}  ${bold(now.now)}`];
+  if (now.why) for (const l of wrap(now.why, inner - 7)) out.push(`${edge}      ${tone.muted(l)}`);
+  for (const s of now.steps ?? []) {
+    const mark = s.done ? tone.pass("✓") : tone.yours(SPINNER[tick % SPINNER.length]);
+    out.push(`${edge}   ${mark} ${s.done ? sentence(s.label) : bold(sentence(s.label))}`);
+    if (s.why && !s.done) for (const l of wrap(s.why, inner - 9)) out.push(`${edge}       ${tone.muted(l)}`);
+  }
+  return out;
 }
 
 export const visible = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "").length;
@@ -57,7 +77,7 @@ export interface Expanded {
  * The top lines, the line each YOUR MOVE step is on (a click on it runs it), and where an opened step's lines start.
  * `focused`: Enter opens YOUR MOVE's first step (false while the user picks a task below with ↑↓).
  */
-export function renderTop(view: PanelView, width: number, expanded?: Expanded, focused = true): { lines: string[]; todoRows: number[]; formRow?: number } {
+export function renderTop(view: PanelView, width: number, expanded?: Expanded, focused = true, tick = 0): { lines: string[]; todoRows: number[]; formRow?: number } {
   const inner = width - 4;
   const row = (s = "") => `  ${s}`;
   const lines: string[] = ["", row(padTo(bold(view.playground), inner - visible(view.headline)) + tone.muted(view.headline)), row(tracker(view.stage)), ""];
@@ -90,8 +110,9 @@ export function renderTop(view: PanelView, width: number, expanded?: Expanded, f
     else if (view.todo.some((t) => t.command?.startsWith("apl "))) lines.push(row(`${edge} ${tone.muted(focused ? "enter opens the first · or click a step" : "click a step · or ↑ back to here")}`));
   } else {
     lines.push(row(`${tone.line("┃")} ${tone.muted("YOUR MOVE")}  ${tone.muted("nothing now")}`));
-    for (const l of wrap(view.waiting, inner - 2)) lines.push(row(`${tone.line("┃")} ${tone.muted(l)}`));
+    if (!view.now) for (const l of wrap(view.waiting, inner - 2)) lines.push(row(`${tone.line("┃")} ${tone.muted(l)}`));
   }
+  if (view.now) lines.push("", ...nowLines(view.now, inner, tick).map((l) => row(l)));
   lines.push("");
 
   if (view.progress) {

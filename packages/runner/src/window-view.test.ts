@@ -41,11 +41,22 @@ describe("windowView", () => {
       todo: [],
       waiting: "Claude Code is reading your agent and writing the plan.",
     });
-    expect(windowView(facts({ ...ready, agentComputer: false, playgroundComputer: false }))).toMatchObject({ stage: "Agent computer", todo: [] });
+    expect(windowView(facts({ ...ready, agentComputer: false, playgroundComputer: false }))).toMatchObject({ stage: "Runta", todo: [] });
   });
 
-  it("asks for the hand-off once the playground computer is up", () => {
-    expect(windowView(facts({ ...ready, remote: remote(state([])) }))).toMatchObject({ stage: "Rounds", todo: [{ command: "press c" }] });
+  it("offers going back to the playground computer only when reopened on the laptop", () => {
+    expect(windowView(facts({ ...ready, remote: remote(state([])) }))).toMatchObject({ stage: "Runta", todo: [{ command: "press c" }] });
+    expect(windowView(facts({ ...ready })).todo).toEqual([]); // just created: the window moves Claude Code there by itself
+  });
+
+  it("after the move, says to log in once until Claude Code there shows it's working", () => {
+    const moved = { ...ready, where: "the playground computer" as const, movedAt: "2026-12-08T10:00:00Z" };
+    expect(windowView(facts(moved)).todo[0].text).toMatch("type /login");
+    expect(windowView(facts({ ...moved, activity: { now: "Installing your agent", at: "2026-12-08T10:01:00Z" } })).todo).toEqual([]);
+  });
+
+  it("shows what is happening now and why", () => {
+    expect(windowView(facts({ ...ready, activity: { now: "Reading your agent", why: "to find what to test", at: "2026-12-08T10:00:00Z" } })).now).toMatchObject({ now: "Reading your agent" });
   });
 
   it("shows a running round's pairs and the pass rate since round 1", () => {

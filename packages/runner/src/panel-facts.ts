@@ -3,7 +3,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
-import { nameProblem, planFile, playedBy, playgroundsRoot, type PlaygroundRef, type PlaygroundState } from "@agent-playground/core";
+import { handoffFile, nameProblem, planFile, playedBy, playgroundsRoot, readActivity, type Activity, type PlaygroundRef, type PlaygroundState } from "@agent-playground/core";
 import {
   account,
   computerName,
@@ -41,6 +41,8 @@ function newestPlayground(repo: string): string | undefined {
 
 export interface Watch {
   facts: WindowFacts;
+  /** setup_playground_computer finished in this window: the panel moves Claude Code there. */
+  handoff?: { playground: string; at: string };
   audit?: string;
   plan?: PlanSummary;
   /** The progress page to read live state and conversations from, once the playground computer exists. */
@@ -69,6 +71,12 @@ export function watchPlayground(repo: string): Watch {
     f.auditDone = existsSync(auditFile);
     w.audit = f.auditDone ? readFileSync(auditFile, "utf8") : undefined;
     f.configWritten = existsSync(join(repo, "agent-playground.yaml"));
+    if (f.where === "your laptop") f.activity = readActivity(repo); // on the playground computer, its own (remote) wins
+    try {
+      w.handoff = existsSync(handoffFile(repo)) ? JSON.parse(readFileSync(handoffFile(repo), "utf8")) : undefined;
+    } catch {
+      w.handoff = undefined; // mid-write
+    }
     f.planWritten = Boolean(w.pg() && existsSync(planFile(w.pg()!)));
     if (f.planWritten && !f.remote) {
       try {
@@ -112,7 +120,8 @@ export function watchPlayground(repo: string): Watch {
     if (!w.progress || !w.pg()) return;
     const res = await fetch(`${w.progress.base}/api/state?t=${encodeURIComponent(w.progress.token)}`);
     if (!res.ok) return;
-    const data = (await res.json()) as { state: PlaygroundState; stop?: { reason: string; detail: string }; pairs_per_round: { core: number; fresh: number } } & PlanSummary;
+    const data = (await res.json()) as { state: PlaygroundState; stop?: { reason: string; detail: string }; pairs_per_round: { core: number; fresh: number }; activity?: Activity } & PlanSummary;
+    if (f.where === "the playground computer") f.activity = data.activity;
     w.plan = { goals: data.goals, tasks: data.tasks, personas: data.personas, played: data.played, freshPerRound: data.pairs_per_round.fresh }; // the plan as it is on the playground computer, where the rounds change it
     const over = data.stop?.reason === "target_met" || data.stop?.reason === "max_rounds";
     f.remote = { state: data.state, pairsPerRound: data.pairs_per_round.core + data.pairs_per_round.fresh, stopped: over, asking: data.stop && !over ? data.stop.detail : undefined };

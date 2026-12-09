@@ -4,7 +4,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { playedBy, playgroundBranch, samplePairs, type PlaygroundRef } from "@agent-playground/core";
+import { playedBy, playgroundBranch, readActivity, samplePairs, type PlaygroundRef } from "@agent-playground/core";
 import { readPlan } from "@agent-playground/runta";
 import { PROGRESS_PAGE } from "./progress-page.ts";
 import { livePath, pairPath, readState } from "./state.ts";
@@ -26,6 +26,8 @@ export function progressData(pg: PlaygroundRef) {
     stop_rules: { target_pass_rate: plan.target_pass_rate, max_rounds: plan.max_rounds, budget_usd: plan.budget_usd },
     state,
     stop: whyStop(state, plan),
+    /** What Claude Code is doing now and why (show_status), for the panel and the page. */
+    activity: readActivity(pg.repo),
   };
 }
 

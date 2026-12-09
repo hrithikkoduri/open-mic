@@ -1,6 +1,6 @@
 // What the apl window's panel shows, worked out from facts about the repo and Runta (SPEC §5.10). Pure, so every stage
 // can be tested; panel-app.ts gathers the facts.
-import type { PlaygroundState } from "@agent-playground/core";
+import type { Activity, PlaygroundState } from "@agent-playground/core";
 import type { PanelView, Todo } from "./panel.ts";
 
 export interface WindowFacts {
@@ -26,6 +26,10 @@ export interface WindowFacts {
   };
   where: PanelView["where"];
   link?: string;
+  /** What is happening now and why: the laptop's activity file, or the playground computer's once Claude Code is there. */
+  activity?: Activity;
+  /** When this panel moved Claude Code to the playground computer; it may ask the user to log in there once. */
+  movedAt?: string;
 }
 
 const spend = (f: WindowFacts) => `$${f.remote!.state.budget.spent_usd.toFixed(2)} of $${f.remote!.state.budget.limit_usd.toFixed(0)}`;
@@ -44,24 +48,28 @@ function todos(f: WindowFacts): Todo[] {
   else if (!f.configWritten) out.push({ text: "Add the key for your agent's LLM, once Claude Code finds which" });
   else if (f.missingKeys === undefined) out.push({ text: "Add the key for your agent's LLM", command: "apl keys" });
   if (f.remote?.asking) out.push({ text: `Answer Claude Code: ${f.remote.asking}. Keep going or stop?` });
-  if (f.playgroundComputer && f.where === "your laptop" && !(f.remote?.stopped || f.remote?.state.status === "done"))
-    out.push({ text: "Move Claude Code to the playground computer (this conversation comes with it)", command: "press c" });
+  // Claude Code moves there by itself after setup; this is for coming back later (reopening apl on the laptop).
+  if (f.remote && f.where === "your laptop" && !(f.remote.stopped || f.remote.state.status === "done"))
+    out.push({ text: "Go back to Claude Code on the playground computer, where the work is", command: "press c" });
+  if (f.movedAt && f.where === "the playground computer" && !(f.activity && f.activity.at > f.movedAt))
+    out.push({ text: "If Claude Code on the left asks you to log in, type /login: once, so it can use your Claude account on that computer" });
   return out;
 }
 
 export function windowView(f: WindowFacts): PanelView {
   const todo = todos(f);
-  const base = { playground: f.playground ?? "no playground yet", where: f.where, link: f.link, todo };
+  const base = { playground: f.playground ?? "no playground yet", where: f.where, link: f.link, todo, ...(f.activity && { now: f.activity }) };
   if (!f.playground) return { ...base, stage: f.auditDone ? "Plan" : "Audit", headline: f.auditDone ? "audit done" : "not started", waiting: "" };
   if (!f.planWritten || !f.configWritten)
     return { ...base, stage: f.configWritten && todo.length ? "Keys" : "Plan", headline: "reading your agent", waiting: "Claude Code is reading your agent and writing the plan." };
   if (todo.some((t) => t.command === "apl login" || t.command === "apl keys")) return { ...base, stage: "Keys", headline: "plan ready", waiting: "" };
-  if (!f.playgroundComputer)
+  const moving = f.activity?.steps?.some((s) => !s.done);
+  if (!f.playgroundComputer || moving)
     return {
       ...base,
-      stage: "Agent computer",
-      headline: f.agentComputer ? "trying your agent" : "plan ready",
-      waiting: f.agentComputer ? "Claude Code is trying your agent: a scripted conversation, then one full pair." : "Claude Code sets up your agent's computer once you approve the plan.",
+      stage: "Runta",
+      headline: moving ? "moving to Runta" : "plan ready",
+      waiting: "Once you say start, Claude Code moves to Runta: your agent's computer and the playground computer, about a minute.",
     };
 
   const rounds = f.remote?.state.rounds.filter((r) => !r.token_saving) ?? [];
@@ -98,8 +106,8 @@ export function windowView(f: WindowFacts): PanelView {
   return {
     ...base,
     metric,
-    stage: "Rounds",
-    headline: last ? `round ${last.n} · ${spend(f)}` : "ready to start",
-    waiting: last ? `Claude Code is fixing what round ${last.n} found.` : "Claude Code starts the first round.",
+    stage: last ? "Rounds" : "Runta",
+    headline: last ? `round ${last.n} · ${spend(f)}` : "setting up your agent",
+    waiting: last ? `Claude Code is fixing what round ${last.n} found.` : "Claude Code installs your agent on its computer, checks it can talk to it, runs one test, then starts the rounds.",
   };
 }

@@ -54,7 +54,7 @@ describe("panel tabs", () => {
     expect(lines.slice(-2)).toEqual(["  SIMULATED USERS · 1", "  ● Calm and precise"]);
     const played = plain(planTab({ ...plan, played: { "pick-ny982": "calm" }, freshPerRound: 3 }, {}, 66).lines);
     expect(played).toContain("  each round: each task with the user shown, plus 3 new task + user pairs");
-    expect(played.find((l) => l.includes("Pick the afternoon"))).toMatch(/calm and precise {4}2$/) // goal numbers right-aligned under the widest ("1,2");
+    expect(played.find((l) => l.includes("Pick the afternoon"))).toMatch(/calm and precise {4}2$/); // goal numbers right-aligned under the widest ("1,2");
   });
 
   it("shows rounds newest first, with pass rates and failures", () => {
