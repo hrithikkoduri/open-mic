@@ -55,6 +55,7 @@ function Tool({ item }: { item: Extract<StepItem, { kind: "tool" }> }) {
         <Chevron />
         <span className="step-k">Used</span>
         <code>{item.tool}</code>
+        {item.failed && <span className="svc-fault">failed</span>}
         {!open &&
           item.args.map(([k, v]) => (
             <span key={k} className="kv">
@@ -66,7 +67,7 @@ function Tool({ item }: { item: Extract<StepItem, { kind: "tool" }> }) {
         <div className="tool-body">
           <span className="tool-label">Sent</span>
           {item.args.length ? <pre>{item.args.map(([k, v]) => `${k}: ${pretty(v)}`).join("\n")}</pre> : <p>Nothing</p>}
-          <span className="tool-label">Got back</span>
+          <span className="tool-label">{item.failed ? "Failed with" : "Got back"}</span>
           {item.output === undefined ? <p>This agent's adapter doesn't report what its tools return.</p> : <pre>{capped(pretty(item.output))}</pre>}
         </div>
       )}

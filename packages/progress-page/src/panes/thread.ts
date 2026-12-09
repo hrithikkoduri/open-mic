@@ -6,7 +6,7 @@ export type Item =
   | { kind: "user"; text: string; at: string }
   | { kind: "agent"; text: string; at: string; speaker: string }
   | { kind: "handoff"; to: string }
-  | { kind: "tool"; tool: string; args: Array<[string, string]>; output?: string }
+  | { kind: "tool"; tool: string; args: Array<[string, string]>; output?: string; failed?: boolean }
   | { kind: "memory"; entries: Array<[string, string]> }
   | { kind: "guard"; text: string; why?: string };
 
@@ -39,9 +39,13 @@ export function thread(turns: WatchTurn[], all: WatchTurn[]): Item[] {
       } else if (kind === "tool_call") {
         if (typeof body.agent === "string") speaker = body.agent;
         out.push({ kind: "tool", tool: value(body.tool), args: entries(body.args) });
-      } else if (kind === "tool_result") {
+      } else if (kind === "tool_result" || kind === "tool_error") {
+        // What the tool gave back, or the error it ended in, goes on the call it answers.
         const call = out.findLast((i) => i.kind === "tool" && i.output === undefined);
-        if (call?.kind === "tool") call.output = value(body.output);
+        if (call?.kind === "tool") {
+          call.output = value(body.output ?? body.error ?? body.message ?? body);
+          if (kind === "tool_error") call.failed = true;
+        }
       } else if (kind === "context_update") out.push({ kind: "memory", entries: entries(body) });
       else if (kind === "guardrail_tripped") out.push({ kind: "guard", text: value(body.guardrail ?? body.name ?? "A guardrail"), ...(typeof body.reasoning === "string" && { why: body.reasoning }) });
       else out.push({ kind: "guard", text: t.text });
