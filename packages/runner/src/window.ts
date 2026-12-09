@@ -11,7 +11,7 @@ import { listPlaygrounds } from "@agent-playground/core";
 import { account, CLAUDE_STARTED, computerName, loadRuntaToken, repoHash, sh, type RuntimeLike } from "@agent-playground/runta";
 import { claudeInstalled } from "./claude-setup.ts";
 import { bold, dim } from "./style.ts";
-import { commandsShell, toggleTabArgs, WINDOW_STYLE } from "./window-look.ts";
+import { commandsShell, panelColumns, toggleTabArgs, WINDOW_STYLE } from "./window-look.ts";
 
 const SERVER = ["-L", "apl", "-f", "/dev/null"];
 /** tmux on Agent Playground's own server. */
@@ -31,8 +31,6 @@ export const windowSession = (repo: string) =>
   `apl-${basename(repo)
     .replace(/[^A-Za-z0-9_-]/g, "-")
     .slice(0, 30)}-${repoHash(repo)}`;
-/** The panel's share of the window: half, so the map, the plan form and the rounds table have room beside Claude Code. */
-export const PANEL_WIDTH = "50%";
 /** Claude Code's first message in a new window: Agent Playground answers it with the welcome (the welcome tool). */
 export const OPENING = "Start Agent Playground";
 
@@ -117,7 +115,7 @@ export async function openWindow(repo: string) {
     for (const [option, value] of WINDOW_STYLE) tmux("set", "-t", session, option, value);
     tmux("set", "-t", session, "@apl_where", onRunta ? "the playground computer" : "your laptop");
     tmux("set", "-t", session, "@apl_title", onRunta ? `${onRunta} · ${basename(repo)}` : basename(repo));
-    tmux("split-window", "-h", "-l", PANEL_WIDTH, "-t", session, "-c", repo, panelCommand(repo));
+    tmux("split-window", "-h", "-l", String(panelColumns(Number(cols))), "-t", session, "-c", repo, panelCommand(repo));
     // Commands is the right side's second tab: it waits in a hidden window until a click on the title (or t in the Run
     // view, or apl view in Commands) swaps it in.
     tmux("new-window", "-d", "-t", `${session}:1`, "-n", "commands", "-c", repo, commandsShell());

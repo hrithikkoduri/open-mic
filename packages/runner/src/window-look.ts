@@ -86,3 +86,17 @@ export const WINDOW_STYLE: Array<[string, string]> = [
 /** The commands area: a shell in the repo, opening with what can be typed there. */
 export const commandsShell = () =>
   `printf '\\n  \\033[38;5;245mapl status · apl list · apl link · apl logoff · apl shutdown\\n  back to the Run view: apl view or click the title\\033[0m\\n\\n'; exec "\${SHELL:-/bin/zsh}" -l`;
+
+/**
+ * Claude Code's sign-in link is 79 characters. In a narrower pane it breaks over two lines, and a terminal that opens
+ * it from the text leaves the end off: claude.ai then says the link is not valid.
+ */
+export const CLAUDE_MIN_COLUMNS = 82;
+const PANEL_MIN_COLUMNS = 40;
+
+/** The panel's columns in a window this wide: half, less whatever Claude Code needs to keep its sign-in link whole. */
+export function panelColumns(windowColumns: number): number {
+  const half = Math.floor((windowColumns - 1) / 2); // one column is the border between the two
+  const spare = windowColumns - 1 - CLAUDE_MIN_COLUMNS;
+  return spare >= PANEL_MIN_COLUMNS ? Math.min(half, spare) : half;
+}
