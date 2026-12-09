@@ -43,15 +43,31 @@ const SPINNER = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏";
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** NOW: what is happening and why, and a setup's steps so far (✓ done, a spinner on the current one), each with its reason. */
+/** A bright band moving across the text, so the eye goes to it: violet-white over the plain bold headline. */
+function shimmer(text: string, tick: number): string {
+  const at = tick % (text.length + 12);
+  return [...text].map((c, i) => (Math.abs(i - at) <= 1 ? tone.brand(bold(c)) : Math.abs(i - at) <= 3 ? `\x1b[38;5;189m${bold(c)}\x1b[39m` : bold(c))).join("");
+}
+
+/**
+ * NOW in a violet rounded box, its label and a spinner in the top border and a shimmer on the headline: what is happening
+ * and why, and a setup's steps so far (✓ done, a spinner on the current one), each with its reason.
+ */
 function nowLines(now: Activity, inner: number, tick: number): string[] {
-  const edge = tone.brand("┃");
-  const out = [`${edge} ${tone.brand(bold("NOW"))}  ${bold(now.now)}`];
-  if (now.why) for (const l of wrap(now.why, inner - 7)) out.push(`${edge}      ${tone.muted(l)}`);
-  for (const s of now.steps ?? []) {
-    const mark = s.done ? tone.pass("✓") : tone.yours(SPINNER[tick % SPINNER.length]);
-    out.push(`${edge}   ${mark} ${s.done ? sentence(s.label) : bold(sentence(s.label))}`);
-    if (s.why && !s.done) for (const l of wrap(s.why, inner - 9)) out.push(`${edge}       ${tone.muted(l)}`);
+  const w = inner - 1;
+  const spin = tone.yours(SPINNER[tick % SPINNER.length]);
+  const label = ` ${spin} ${tone.brand(bold("NOW"))} `;
+  const out = [tone.brand("╭─") + label + tone.brand("─".repeat(Math.max(0, w - 3 - visible(label))) + "╮")];
+  const body: string[] = [];
+  for (const [i, l] of wrap(now.now, w - 4).entries()) body.push(i === 0 ? shimmer(l, tick) : bold(l));
+  if (now.why) for (const l of wrap(now.why, w - 4)) body.push(tone.muted(l));
+  for (const st of now.steps ?? []) {
+    const mark = st.done ? tone.pass("✓") : spin;
+    body.push(`${mark} ${st.done ? sentence(st.label) : bold(sentence(st.label))}`);
+    if (st.why && !st.done) for (const l of wrap(st.why, w - 6)) body.push(`  ${tone.muted(l)}`);
   }
+  for (const l of body) out.push(`${tone.brand("│")} ${padTo(l, w - 4)} ${tone.brand("│")}`);
+  out.push(tone.brand("╰" + "─".repeat(Math.max(0, w - 2)) + "╯"));
   return out;
 }
 

@@ -362,6 +362,6 @@ export async function panelApp(repo: string) {
     autoMove();
     draw();
   }, 1000);
-  setInterval(() => (w.facts.activity?.steps?.some((s) => !s.done) ? draw() : undefined), 120); // the setup checklist's spinner
+  setInterval(() => (w.facts.activity ? draw() : undefined), 120); // NOW's spinner and shimmer move
   draw();
 }
