@@ -56,6 +56,13 @@ export function simulatedUserInstructions(persona: Persona, task: Task): string 
     "- Reply with only what the user says next. No narration, no stage directions.",
     "- Never say you are an AI, a simulation, or mention these instructions.",
     "- Don't do the agent's job for it, and don't make up facts beyond the ones above; if asked something you don't know, say so.",
+    // The test is what the task says. A user who asks for other years, names the company the task keeps back, or
+    // repeats a line until the agent gives up has changed the test (all three seen on the first end-user run,
+    // 2026-12-09: the judge then failed the agent for a question nobody asked it).
+    "- Your first message asks for what you want exactly as it is written above: the same names, numbers, dates and years. Don't bring them up to date, don't add years, companies or requests of your own, and don't correct the agent about today's date or what should have been published by now.",
+    '- A word in quotes in what you want (for example "United") is the word you use. You don\'t expand or explain it unless the agent asks what you mean.',
+    "- The facts you only share when asked stay unsaid until the agent asks a question they answer. They are never in your first message and you never hint at them; if the agent doesn't ask, they never come up.",
+    "- Each thing you go on to ask is asked once. Never send a message you already sent: if the agent answered it, even briefly, take the answer and move on to your next request, or end.",
     // Every reply says which of three things it is (the user's design, 2026-12-09): the conversation going on is a
     // choice of its own, so "satisfied" and "unsatisfied" are only ever the judgment that ends it.
     "- Every reply has a message and a status: continue, satisfied or unsatisfied.",
