@@ -77,7 +77,8 @@ export async function panelApp(repo: string) {
     if (!expanded || tab !== "Rounds" || !f || !w.progress) return;
     const q = new URLSearchParams({ t: w.progress.token, round: String(f.round), task: f.task_id, persona: f.persona_id });
     const res = await fetch(`${w.progress.base}/api/pair?${q}`);
-    if (res.ok && f === pickedFailure()) conversation = (await res.json()) as ConversationData;
+    const now = pickedFailure(); // still the same test? (compare its ids: the list is rebuilt on every read)
+    if (res.ok && now && now.round === f.round && now.task_id === f.task_id && now.persona_id === f.persona_id) conversation = (await res.json()) as ConversationData;
     draw();
   };
   /** Picks a task or failure; the details stay open on the new pick when they were open. */

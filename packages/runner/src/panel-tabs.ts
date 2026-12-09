@@ -154,30 +154,46 @@ export function roundsTab(rounds: RoundSummary[], width: number, selected = -1, 
     const waiting = r.pairs.filter((p) => !finished(p) && p.status !== "running").length;
     const done = r.pairs.filter(finished).length;
     lines.push(
-      `  ${bold(`Round ${r.n}`)}${r.running ? tone.yours("  running") : ""}  ${tone.muted(`${done} of ${r.pairs.length} done`)}${" ".repeat(3)}${tone.muted("core")} ${bold(pct(r.core))}  ${tone.muted("new")} ${bold(pct(r.fresh))}`,
+      `  ${bold(`Round ${r.n}`)}${r.running ? tone.yours("  running") : ""}  ${tone.muted(`${done} of ${r.pairs.length} done`)}   ${tone.muted("repeat tests")} ${bold(pct(r.core))}  ${tone.muted("new tests")} ${bold(pct(r.fresh))}`,
     );
     const counts = [passed && tone.pass(`${passed} passed`), failed && tone.fail(`${failed} failed`), running && tone.yours(`${running} running`), waiting && tone.muted(`${waiting} waiting`)].filter(
       Boolean,
     );
     lines.push(`  ${counts.join(tone.line(" · "))}`, "");
-    // A table: result, task, simulated user, core or new. The picked row's reason shows under it; Enter opens the conversation.
+    // A bordered table: result, task, simulated user, how often it runs. The picked test opens below the table.
     const userOf = (p: RoundPair) => names?.persona(p.persona_id) ?? p.persona_id;
-    const userW = Math.min(20, Math.max(4, ...r.pairs.map((p) => userOf(p).length)));
-    const taskW = Math.max(10, w - 3 - userW - 2 - 4 - 2);
+    const runsW = 11;
+    const userW = Math.min(20, Math.max(14, ...r.pairs.map((p) => userOf(p).length)));
+    const taskW = Math.max(10, w - 2 - 13 - userW - runsW);
     const fit = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1)}…` : t.padEnd(n));
-    lines.push(`     ${tone.muted(fit("Task", taskW))}  ${tone.muted(fit("Simulated user", userW))}  ${tone.muted("Kind")}`);
-    lines.push(`     ${tone.line("─".repeat(Math.max(10, w - 3)))}`);
+    const rule = (l: string, m: string, r2: string) => `  ${tone.line(l + "─".repeat(3) + m + "─".repeat(taskW + 2) + m + "─".repeat(userW + 2) + m + "─".repeat(runsW + 2) + r2)}`;
+    const bar = tone.line("│");
+    lines.push(rule("┌", "┬", "┐"));
+    lines.push(`  ${bar}   ${bar} ${tone.muted(fit("Task", taskW))} ${bar} ${tone.muted(fit("Simulated user", userW))} ${bar} ${tone.muted(fit("Runs", runsW))} ${bar}`);
+    lines.push(rule("├", "┼", "┤"));
+    let picked: RoundPair | undefined;
     for (const p of r.pairs) {
       const on = items.length === selected;
+      if (on) picked = p;
       items.push(lines.length);
       const mark = p.pass === true ? tone.pass("✓") : p.pass === false || p.status === "error" ? tone.fail("✗") : p.status === "running" ? tone.yours("●") : tone.line("·");
       const task = fit(names?.task(p.task_id) ?? p.task_id, taskW);
-      lines.push(` ${cursor(on)} ${mark} ${on ? bold(task) : task}  ${tone.muted(fit(userOf(p), userW))}  ${tone.muted(p.kind === "core" ? "core" : "new")}`);
-      if (on && !detail && (p.pass === false || p.status === "error") && p.reason) for (const l of wrap(p.reason.split(/(?<=\.)\s/)[0], w - 6).slice(0, 3)) lines.push(`       ${tone.muted(l)}`);
-      if (on && detail) lines.push(...nested(detail));
+      lines.push(
+        `${on ? tone.brand("▌") : " "} ${bar} ${mark} ${bar} ${on ? bold(task) : task} ${bar} ${fit(userOf(p), userW)} ${bar} ${tone.muted(fit(p.kind === "core" ? "every round" : "this round", runsW))} ${bar}`,
+      );
+    }
+    lines.push(rule("└", "┴", "┘"));
+    lines.push(...wrap("Every round: the same task and user each round, to see progress. This round: a new pairing, to catch fixes that only fit the old tests.", w).map((l) => `  ${tone.line(l)}`));
+    if (picked) {
+      lines.push("", `  ${bold(names?.task(picked.task_id) ?? picked.task_id)}  ${tone.muted(`with ${userOf(picked)}`)}`);
+      if (detail) lines.push(...nested(detail));
+      else if ((picked.pass === false || picked.status === "error") && picked.reason) {
+        for (const l of wrap(picked.reason, w - 2)) lines.push(`  ${tone.muted(l)}`);
+        lines.push(`  ${tone.line("enter shows the conversation")}`);
+      }
     }
     lines.push("");
   }
-  if (items.length) lines.push(`  ${tone.line("↑↓ pick a test · enter shows its conversation under it")}`);
+  if (items.length) lines.push(`  ${tone.line("↑↓ pick a test · enter shows its conversation below the table")}`);
   return { lines, items };
 }

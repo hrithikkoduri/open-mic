@@ -65,17 +65,18 @@ describe("panel tabs", () => {
         { n: 1, running: false, core: 0.5, fresh: 0.4, pairs: [pair("t1", "done", false, "Cancelled PA441 instead of LL0EZ6. More."), pair("t2", "done", true)] },
         { n: 2, running: true, pairs: [pair("t1", "running"), pair("t2", "queued")] },
       ],
-      60,
+      90,
       0,
       undefined,
       names,
     );
     const lines = plain(listing.lines);
-    expect(lines.filter((l) => l.includes("Round"))).toEqual(["  Round 2  running  0 of 2 done   core –  new –", "  Round 1  2 of 2 done   core 50%  new 40%"]);
+    expect(lines.filter((l) => l.includes("Round"))).toEqual(["  Round 2  running  0 of 2 done   repeat tests –  new tests –", "  Round 1  2 of 2 done   repeat tests 50%  new tests 40%"]);
     expect(lines).toContain("  1 running · 1 waiting");
-    expect(lines.find((l) => l.includes("● Cancel the right flight"))).toMatch(/Calm and precise\s+core$/);
-    const picked = plain(roundsTab([{ n: 1, running: false, pairs: [pair("t1", "done", false, "Cancelled PA441 instead of LL0EZ6. More.")] }], 60, 0, undefined, names).lines);
-    expect(picked).toContain("       Cancelled PA441 instead of LL0EZ6."); // only under the picked row
+    expect(lines.some((l) => l.startsWith("  ┌───┬"))).toBe(true);
+    expect(lines.find((l) => l.includes("Cancel the right flight") && l.includes("●"))).toMatch(/│ Calm and precise\s+│ every round │$/);
+    const picked = plain(roundsTab([{ n: 1, running: false, pairs: [pair("t1", "done", false, "Cancelled PA441 instead of LL0EZ6.")] }], 70, 0, undefined, names).lines);
+    expect(picked).toContain("  Cancelled PA441 instead of LL0EZ6."); // below the table, for the picked test
     expect(listing.items).toHaveLength(4);
   });
 });
