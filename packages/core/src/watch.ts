@@ -1,0 +1,314 @@
+// What the watch page shows (SPEC §5.6): one run as data. The live page (the progress server) and a recorded replay
+// build it with the same functions, so they can't drift apart. Pure: text in, data out.
+//   claudeEvents  Claude Code's session log (jsonl) → what it said, did and edited, in order
+//   parsePatch    `git show --patch` → the files a commit changed, with their diffs
+//   redact        strips the progress link's secret token from anything that is shown or saved
+//   assembleRun   the plan, the state and those three → the whole run
+import type { Plan } from "./plan.ts";
+import type { PlaygroundState } from "./results.ts";
+import { playedBy } from "./sampling.ts";
+
+export interface WatchTurn {
+  role: "user" | "agent" | "step";
+  text: string;
+  at: string;
+}
+
+export interface WatchPair {
+  task_id: string;
+  persona_id: string;
+  kind: "core" | "fresh";
+  status: string;
+  pass?: boolean;
+  blame?: string;
+  reason?: string;
+  evidence?: string[];
+  started_at?: string;
+  ended_at?: string;
+  end_reason?: string;
+  usd?: number;
+  turns: WatchTurn[];
+}
+
+export interface WatchRound {
+  n: number;
+  status: string;
+  token_saving?: boolean;
+  started_at: string;
+  ended_at?: string;
+  commit?: string;
+  core_pass_rate?: number;
+  fresh_pass_rate?: number;
+  usd: number;
+  pairs: WatchPair[];
+}
+
+/** Where Claude Code was when it did something: the laptop, or (after the move) the playground computer. */
+export type Where = "laptop" | "playground";
+
+export type ClaudeEvent =
+  | { at: string; where: Where; kind: "say"; text: string }
+  | { at: string; where: Where; kind: "status"; now: string; why?: string }
+  | { at: string; where: Where; kind: "user"; text: string }
+  | { at: string; where: Where; kind: "moved" }
+  | { at: string; where: Where; kind: "tool"; tool: string; title: string; detail?: string; file?: string; added?: number; removed?: number; diff?: string };
+
+export interface WatchFile {
+  path: string;
+  status: "A" | "M" | "D";
+  added: number;
+  removed: number;
+  patch: string;
+}
+
+export interface WatchCommit {
+  sha: string;
+  at: string;
+  subject: string;
+  /** The round whose fixes it holds, when its subject says so. */
+  round?: number;
+  files: WatchFile[];
+}
+
+export interface WatchRun {
+  playground: string;
+  repo: string;
+  branch: string;
+  goals: Array<{ id: string; text: string }>;
+  tasks: Array<{ id: string; title: string; goal_ids: string[]; opening?: string }>;
+  personas: Array<{ id: string; name: string; tone?: string; voice?: string }>;
+  /** Which persona plays each task in its core pair. */
+  played: Record<string, string>;
+  target: number;
+  budget: { limit_usd: number; spent_usd: number };
+  rounds: WatchRound[];
+  claude: ClaudeEvent[];
+  commits: WatchCommit[];
+  pr?: { url: string; number: number };
+  /** A finished run saved for replay (the hosted demo), not a live one. */
+  recorded?: boolean;
+}
+
+/** The progress link's token must never be shown or saved (`?t=…` loses its value), and a home folder shows as `~/`. */
+export const redact = (text: string) => text.replace(/([?&]t=)[A-Za-z0-9_-]{10,}/g, "$1[hidden]").replace(/\/(?:Users|home)\/[^/\s"'`]+\//g, "~/");
+
+const PLAYGROUND_TOOL = /^mcp__.*agent-playground__(.+)$/;
+const short = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+const lines = (s: string) => (s ? s.split("\n").length : 0);
+/** A path as the user knows it: inside the repo, without the folder the computer keeps it in. */
+const repoPath = (p: string) => p.replace(/^\/(?:Users\/[^/]+\/[^/]+|work)\/[^/]+\//, "");
+
+/** A small diff of one edit, from the tool's own old and new text. */
+function editDiff(oldText: string, newText: string, max = 40): string {
+  const out = [...oldText.split("\n").map((l) => `-${l}`), ...newText.split("\n").map((l) => `+${l}`)];
+  return (out.length > max ? [...out.slice(0, max), `… ${out.length - max} more lines`] : out).join("\n");
+}
+
+type Input = Record<string, unknown>;
+const str = (v: unknown) => (typeof v === "string" ? v : "");
+
+/** What an Agent Playground tool call means, in plain words. Undefined: not worth a line (lookups, repeated polls). */
+function playgroundTool(name: string, input: Input): { title: string; detail?: string } | undefined {
+  const round = input.round as number | undefined;
+  switch (name) {
+    case "welcome":
+    case "show_move":
+    case "wait_for_user":
+    case "rounds_guide":
+      return undefined;
+    case "scan_repo":
+      return { title: "Scanned the repo for leaked keys and outside hosts" };
+    case "start_playground":
+      return { title: `Started the playground ${str(input.name)}`, detail: str(input.goal) || undefined };
+    case "check_plan":
+      return { title: "Checked the plan" };
+    case "check_key":
+      return { title: "Checked the sign-in and keys" };
+    case "setup_playground_computer":
+      return { title: "Set up the playground computer on Runta" };
+    case "setup_agent_computer":
+      return { title: "Installed your agent on its own locked-down computer" };
+    case "try_pair":
+      return { title: "Checked it can talk to your agent", detail: (input.lines as string[] | undefined)?.join(" · ") };
+    case "run_pair":
+      return { title: "Ran one full test conversation", detail: `${str(input.task_id)} · ${str(input.persona_id)}` };
+    case "start_round":
+      return { title: input.token_saving ? "Started the token-saving check" : `Started round ${round}` };
+    case "round_status":
+      return { title: `Watching round ${round ?? ""}`.trim() };
+    case "get_result":
+      return { title: "Read a failed conversation", detail: `${str(input.task_id)} · ${str(input.persona_id)}` };
+    case "commit_round":
+      return { title: `Committed round ${round}'s fixes`, detail: str(input.message) || undefined };
+    case "write_report":
+      return { title: "Wrote the report" };
+    case "shutdown_computers":
+      return { title: "Shut the agent's computer down" };
+    default:
+      return { title: name.replace(/_/g, " ") };
+  }
+}
+
+/**
+ * Claude Code's session log as the things worth watching: what it said, the status it reported, what the user typed,
+ * each edit (with a small diff), each command, and each Agent Playground step in plain words. Repeated polls collapse
+ * to one line. The log carries the laptop's part too; everything after the hand-off prompt happened on the playground
+ * computer.
+ */
+export function claudeEvents(jsonl: string): ClaudeEvent[] {
+  const out: ClaudeEvent[] = [];
+  let where: Where = "laptop";
+  const push = (e: ClaudeEvent) => {
+    const last = out.at(-1);
+    if (e.kind === "tool" && last?.kind === "tool" && last.title === e.title && !e.diff) return; // a repeated poll
+    out.push(e);
+  };
+  for (const line of jsonl.split("\n")) {
+    if (!line.trim()) continue;
+    let row: { type?: string; timestamp?: string; isSidechain?: boolean; message?: { content?: unknown } };
+    try {
+      row = JSON.parse(line);
+    } catch {
+      continue; // a line still being written
+    }
+    const at = row.timestamp;
+    if (!at || row.isSidechain) continue;
+    const content = row.message?.content;
+    if (row.type === "user" && typeof content === "string") {
+      if (/setup_playground_computer finished\. You are now Claude Code on the playground computer/.test(content)) {
+        where = "playground";
+        push({ at, where, kind: "moved" });
+      } else if (!content.startsWith("<") && content.trim()) push({ at, where, kind: "user", text: redact(short(content.trim(), 400)) });
+      continue;
+    }
+    if (row.type !== "assistant" || !Array.isArray(content)) continue;
+    for (const block of content as Array<{ type: string; text?: string; name?: string; input?: Input }>) {
+      if (block.type === "text" && block.text?.trim()) push({ at, where, kind: "say", text: redact(block.text.trim()) });
+      if (block.type !== "tool_use" || !block.name) continue;
+      const input = block.input ?? {};
+      const own = PLAYGROUND_TOOL.exec(block.name)?.[1];
+      if (own === "show_status") push({ at, where, kind: "status", now: str(input.now), ...(str(input.why) && { why: str(input.why) }) });
+      else if (own) {
+        const t = playgroundTool(own, input);
+        if (t) push({ at, where, kind: "tool", tool: own, title: t.title, ...(t.detail && { detail: redact(short(t.detail, 300)) }) });
+      } else if (block.name === "Edit" || block.name === "MultiEdit") {
+        const file = repoPath(str(input.file_path));
+        const [o, n] = [str(input.old_string), str(input.new_string)];
+        push({ at, where, kind: "tool", tool: "Edit", title: `Edited ${file}`, file, added: lines(n), removed: lines(o), diff: redact(editDiff(o, n)) });
+      } else if (block.name === "Write") {
+        const file = repoPath(str(input.file_path));
+        const body = str(input.content);
+        push({ at, where, kind: "tool", tool: "Write", title: `Wrote ${file}`, file, added: lines(body), removed: 0, diff: redact(editDiff("", body, 24).replace(/^-\n?/, "")) });
+      } else if (block.name === "Bash") push({ at, where, kind: "tool", tool: "Bash", title: str(input.description) || short(str(input.command), 70), detail: redact(short(str(input.command), 400)) });
+      else if (block.name === "AskUserQuestion") {
+        const q = (input.questions as Array<{ question: string }> | undefined)?.[0]?.question;
+        if (q) push({ at, where, kind: "tool", tool: "Ask", title: `Asked you: ${q}` });
+      }
+    }
+  }
+  return out;
+}
+
+/** `git show --format= --patch <commit>` → each file it changed, with its own diff. */
+export function parsePatch(patch: string): WatchFile[] {
+  const files: WatchFile[] = [];
+  for (const part of patch.split(/^diff --git /m).slice(1)) {
+    const path = /^a\/(.+?) b\/(.+)$/m.exec(part.split("\n")[0])?.[2] ?? "";
+    const body = part.slice(part.indexOf("\n") + 1);
+    const hunks = body.slice(Math.max(0, body.indexOf("@@")));
+    const rows = hunks.split("\n");
+    files.push({
+      path,
+      status: /^new file mode/m.test(body) ? "A" : /^deleted file mode/m.test(body) ? "D" : "M",
+      added: rows.filter((l) => l.startsWith("+") && !l.startsWith("+++")).length,
+      removed: rows.filter((l) => l.startsWith("-") && !l.startsWith("---")).length,
+      patch: redact(hunks),
+    });
+  }
+  return files;
+}
+
+/** The round a commit's subject names: "agent-playground <playground> round 2: …". */
+export const commitRound = (subject: string): number | undefined => {
+  const m = /\bround (\d+):/.exec(subject);
+  return m ? Number(m[1]) : undefined;
+};
+
+/** What a pair's own file holds that the page shows: the finished run, or just the turns so far while it runs. */
+export interface WatchPairFile {
+  turns?: WatchTurn[];
+  verdict?: { evidence?: string[] };
+  started_at?: string;
+  ended_at?: string;
+  end_reason?: string;
+  costs?: Record<string, { usd: number }>;
+}
+
+export interface WatchSources {
+  playground: string;
+  /** The repo's folder name. */
+  repo: string;
+  branch: string;
+  plan: Plan;
+  state: PlaygroundState;
+  /** A pair's file, when it has one yet. */
+  pairFile(round: number, taskId: string, personaId: string): WatchPairFile | undefined;
+  /** Claude Code's session log (jsonl); empty when there is none. */
+  claudeLog: string;
+  commits: WatchCommit[];
+  recorded?: boolean;
+}
+
+const PR_URL = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/;
+
+/** One run as the watch page shows it. The live server and a saved recording both build it here. */
+export function assembleRun(src: WatchSources): WatchRun {
+  const { plan, state } = src;
+  const claude = claudeEvents(src.claudeLog);
+  const prUrl = claude.flatMap((e) => (e.kind === "say" ? (e.text.match(PR_URL) ?? []) : [])).at(-1);
+  return {
+    playground: src.playground,
+    repo: src.repo,
+    branch: src.branch,
+    goals: plan.goals,
+    tasks: plan.tasks.map((t) => ({ id: t.id, title: t.title, goal_ids: t.goal_ids, opening: t.opening })),
+    personas: plan.personas.map((p) => ({ id: p.id, name: p.name, tone: p.tone, voice: p.voice })),
+    played: playedBy(plan),
+    target: plan.target_pass_rate,
+    budget: { limit_usd: plan.budget_usd, spent_usd: state.budget.spent_usd },
+    rounds: state.rounds.map((r) => ({
+      n: r.n,
+      status: r.status,
+      ...(r.token_saving && { token_saving: true }),
+      started_at: r.started_at,
+      ended_at: r.ended_at,
+      commit: r.commit,
+      core_pass_rate: r.core_pass_rate,
+      fresh_pass_rate: r.fresh_pass_rate,
+      usd: r.usd,
+      pairs: r.pairs.map((p): WatchPair => {
+        const file = src.pairFile(r.n, p.task_id, p.persona_id);
+        const reason = p.reason ?? p.error;
+        return {
+          task_id: p.task_id,
+          persona_id: p.persona_id,
+          kind: p.kind,
+          status: p.status,
+          pass: p.pass,
+          blame: p.blame,
+          reason: reason && redact(reason),
+          evidence: file?.verdict?.evidence?.map(redact),
+          started_at: file?.started_at,
+          ended_at: file?.ended_at,
+          end_reason: file?.end_reason ?? p.end_reason,
+          usd: file?.costs ? Object.values(file.costs).reduce((sum, c) => sum + c.usd, 0) : p.usd,
+          turns: (file?.turns ?? []).map((t) => ({ role: t.role, text: redact(t.text), at: t.at })),
+        };
+      }),
+    })),
+    claude,
+    commits: src.commits,
+    ...(prUrl && { pr: { url: prUrl, number: Number(prUrl.split("/").at(-1)) } }),
+    ...(src.recorded && { recorded: true }),
+  };
+}
