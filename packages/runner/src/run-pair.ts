@@ -17,7 +17,7 @@ import {
   type Verdict,
 } from "@agent-playground/core";
 import { JUDGE_INSTRUCTIONS, judgeInput, parseVerdict, verdictSchema, type JudgedTurn } from "./judge.ts";
-import { parseSimulatedReply, simulatedUserInput, simulatedUserInstructions, type Line } from "./simulated-user.ts";
+import { parseSimulatedReply, simulatedUserInput, simulatedUserInstructions, type Line, OPEN_REQUEST_INSTRUCTIONS, OPEN_REQUEST_SCHEMA, readOpenRequest } from "./simulated-user.ts";
 
 /** What run-pair needs from the agent computer; packages/runta implements it over Runta exec. */
 export interface AgentComputerLink {
@@ -124,8 +124,21 @@ export async function runPair(
     }
     // No ending before the agent has said anything: a conversation the agent never joined tests nothing (seen live: a
     // first message with END: satisfied, judged a pass).
-    if (ending && turn > 0) {
-      end_reason = ending === "satisfied" ? "user_satisfied" : "user_gave_up";
+    let finished = ending && turn > 0 ? ending : undefined;
+    if (finished === "satisfied" && message) {
+      // "Satisfied" on a message that still asks for something isn't an ending (simulated-user.ts): the agent answers it.
+      const check = await link.llm({
+        model: plan.simulator.model,
+        instructions: OPEN_REQUEST_INSTRUCTIONS,
+        input: [{ role: "user", content: message }],
+        max_output_tokens: 60,
+        schema: OPEN_REQUEST_SCHEMA,
+      });
+      if (check.provider_request_id) simIds.add(check.provider_request_id);
+      if (readOpenRequest(check.text)) finished = undefined;
+    }
+    if (finished) {
+      end_reason = finished === "satisfied" ? "user_satisfied" : "user_gave_up";
       break;
     }
     const reply = await link.send(conversation, message, Math.max(1, Math.min(turn_timeout_s, (deadline - Date.now()) / 1000)));

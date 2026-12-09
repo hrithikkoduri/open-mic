@@ -102,6 +102,9 @@ describe("parseSimulatedReply", () => {
     });
     expect(parseSimulatedReply("Why bother?\nEND: gave_up")).toEqual({ message: "Why bother?", ending: "gave_up" }); // giving up on a question is still giving up
   });
+  it("drops a marker that names no real ending, so the agent never sees it", () => {
+    expect(parseSimulatedReply("That is not enough.\nEND: not satisfied")).toEqual({ message: "That is not enough." });
+  });
   it("leaves a normal reply alone", () => {
     expect(parseSimulatedReply("LL0EZ6, and I want 23A")).toEqual({ message: "LL0EZ6, and I want 23A" });
   });

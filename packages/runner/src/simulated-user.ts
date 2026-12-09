@@ -71,10 +71,31 @@ export function simulatedUserInput(lines: Line[]): Array<{ role: "user" | "assis
   return input[0].role === "assistant" ? [{ role: "user", content: "(The support chat has just opened.)" }, ...input] : input;
 }
 
+/**
+ * The check on a "satisfied" ending. The model playing the user often marks itself finished on a message that still
+ * asks for something (seen live in 7 of 23 conversations: "NVDA only. Keep TSLA and the weekly digest." + END), which
+ * cut the conversation before the agent could act. So a second, small question decides whether that last message
+ * leaves anything open; if it does, the ending is dropped and the agent gets to answer.
+ */
+export const OPEN_REQUEST_INSTRUCTIONS =
+  "Someone talking to an AI agent wrote the message below as their last one and marked the conversation as finished. Does the message still want something from the agent: a question, an instruction, a correction, a request to do or change something, or a complaint that something is missing or wrong? Answer open_request true if it does. A plain thanks, an acknowledgement, a summary of what they will do themselves, or a goodbye is false.";
+export const OPEN_REQUEST_SCHEMA = {
+  name: "last_message",
+  schema: { type: "object", additionalProperties: false, required: ["open_request"], properties: { open_request: { type: "boolean" } } },
+};
+export const readOpenRequest = (text: string): boolean => {
+  try {
+    return (JSON.parse(text) as { open_request?: unknown }).open_request === true;
+  } catch {
+    return false; // unreadable: keep the ending the user's model chose
+  }
+};
+
 export function parseSimulatedReply(text: string): { message: string; ending?: Ending } {
   // Usually on its own last line, but models also put it at the end of the sentence ("theek hai. END: satisfied").
   const match = text.match(/\bEND:\s*(satisfied|gave_up)\b[\s.!]*$/i);
-  if (!match) return { message: text.trim() };
+  // A marker that names no real ending ("END: not satisfied") is dropped, never shown to the agent.
+  if (!match) return { message: text.replace(/\n?\s*\bEND:[^\n]*$/i, "").trim() };
   const message = text.replace(match[0], "").trim();
   const ending = match[1].toLowerCase() as Ending;
   // Someone still asking hasn't finished: "satisfied" on a message that ends with a question is the model's slip
