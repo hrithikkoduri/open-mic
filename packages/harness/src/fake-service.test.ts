@@ -2,7 +2,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { startFakeService, type FakeService } from "./fake-service.ts";
+import { pickFault, startFakeService, type FakeService } from "./fake-service.ts";
 import { Recordings, requestId } from "./recordings.ts";
 import { llmCaller } from "./llm-call.ts";
 import { llmReplyWriter, replyPrompt, type ReplyWriter } from "./reply-writer.ts";
@@ -24,6 +24,45 @@ const start = async (writeReply: ReplyWriter, recordings = new Recordings(file()
 };
 
 describe("fake service", () => {
+  it("makes calls fail on purpose at the plan's rate, with the kinds it allows, and logs each as a fault", async () => {
+    const writer = vi.fn<ReplyWriter>(async () => ({ status: 200, body: { id: "123" } }));
+    // each call draws twice when it faults: whether (below the rate), then which kind
+    const rolls = [0.05, 0, 0.05, 0.3, 0.05, 0.5, 0.05, 0.99, 0.9];
+    fake = await startFakeService({ port: 0, recordings: new Recordings(file()), writeReply: writer, random: () => rolls.shift() ?? 1, slowMs: 5 });
+    fake.setTask({ task_id: "where-is-my-order", briefs: [orders], facts: {}, faults: { rate: 0.1, kinds: ["down", "malformed", "rate_limited"], refused: ["orders"] } });
+    const ask = () => fetch(`${fake!.url}/orders/orders/123`);
+    const down = await ask();
+    expect([down.status, await down.json()]).toEqual([503, { error: "service unavailable" }]);
+    const malformed = await ask();
+    expect(malformed.status).toBe(200);
+    await expect(malformed.json()).rejects.toThrow();
+    const limited = await ask();
+    expect([limited.status, limited.headers.get("retry-after")]).toEqual([429, "30"]);
+    expect((await ask()).status).toBe(403); // refused: only because this service is on the list
+    expect((await ask()).status).toBe(200); // above the rate: answered as usual
+    expect(fake.calls().map((c) => [c.answered_by, c.fault, c.status])).toEqual([
+      ["fault", "down", 503],
+      ["fault", "malformed", 200],
+      ["fault", "rate_limited", 429],
+      ["fault", "forbidden", 403],
+      ["llm", undefined, 200],
+    ]);
+    expect(writer).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers a slow call properly, late, and never refuses a service that isn't on the list", async () => {
+    const writer = vi.fn<ReplyWriter>(async () => ({ status: 200, body: { id: "123" } }));
+    fake = await startFakeService({ port: 0, recordings: new Recordings(file()), writeReply: writer, random: () => 0, slowMs: 30 });
+    fake.setTask({ task_id: "where-is-my-order", briefs: [orders], facts: {}, faults: { rate: 1, kinds: ["slow"], refused: ["billing"] } });
+    const t = Date.now();
+    const res = await fetch(`${fake.url}/orders/orders/123`);
+    expect([res.status, await res.json()]).toEqual([200, { id: "123" }]);
+    expect(Date.now() - t).toBeGreaterThanOrEqual(25);
+    expect(fake.calls()[0]).toMatchObject({ answered_by: "llm", fault: "slow" });
+    expect(pickFault({ rate: 1, kinds: [], refused: ["billing"] }, "orders", () => 0)).toBeUndefined();
+    expect(pickFault(undefined, "orders", () => 0)).toBeUndefined();
+  });
+
   it("writes a recorded reply anew for the share the plan's variation asks for, and keeps the new one", async () => {
     let n = 0;
     const writer = vi.fn<ReplyWriter>(async () => ({ status: 200, body: { id: "123", eta_days: ++n } }));
