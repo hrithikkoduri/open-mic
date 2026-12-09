@@ -168,7 +168,7 @@ const finished = (p: RoundPair) => p.status === "done" || p.status === "error" |
  */
 /**
  * A small chart above the rounds: one bar per round, its pass rate on the repeat tests (green once it reaches the
- * target, yellow below), the target marked ┊, and the new tests' rate beside it.
+ * target, amber below), the target marked ┊, and the new tests' rate beside it.
  */
 function passChart(rounds: RoundSummary[], width: number, target: number): string[] {
   const done = rounds.filter((r) => r.core !== undefined);

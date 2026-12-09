@@ -62,7 +62,7 @@ export interface ConversationData {
 
 const BLAME: Record<string, string> = { agent: "the agent", simulator: "the simulated user", fake_service: "a fake service", harness: "Open Mic" };
 
-/** A pair's conversation: the verdict on top, then the user (yellow, with how they behave), the agent (bright) and its tool steps (dim). */
+/** A pair's conversation: the verdict on top, then the user (amber, with how they behave), the agent (bright) and its tool steps (dim). */
 export function conversationDetail(data: ConversationData | undefined, behaviour: string, width: number): string[] {
   const w = width - 4;
   const out: string[] = [];

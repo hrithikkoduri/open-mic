@@ -20,8 +20,8 @@ export const cyan = paint(36, 39);
 const c256 = (n: number) => (s: string) => (on ? `\x1b[38;5;${n}m${s}\x1b[39m` : s);
 const bg256 = (n: number) => (s: string) => (on ? `\x1b[48;5;${n}m${s}\x1b[49m` : s);
 export const tone = {
-  brand: paint(1, 22), // bright, in the terminal's own colour: steps done, what is happening now, the cursor
-  yours: c256(221), // spotlight yellow, the one brand colour: the user's move
+  brand: paint(1, 22), // bright, in the terminal's own colour (Open Mic is off-white): steps done, what is happening now, the cursor
+  yours: c256(215), // amber: the user's move
   pass: c256(114),
   fail: c256(203),
   link: c256(117),
@@ -32,8 +32,8 @@ export const tone = {
 export const isColour = on;
 /** A link or a command to copy: cyan, underlined when colour is on. */
 export const link = (s: string) => (on ? `\x1b[4;36m${s}\x1b[24;39m` : s);
-/** The "OPEN MIC" badge: black on spotlight yellow. */
-export const badge = (s: string) => (on ? `\x1b[1;38;5;16;48;5;221m ${s} \x1b[22;39;49m` : `[${s}]`);
+/** The "OPEN MIC" badge: black on off-white. */
+export const badge = (s: string) => (on ? `\x1b[1;38;5;16;48;5;255m ${s} \x1b[22;39;49m` : `[${s}]`);
 
 export const ok = (s: string) => `${green("✓")} ${s}`;
 export const bad = (s: string) => `${red("✗")} ${s}`;

@@ -1,59 +1,78 @@
-// How the openmic window looks (SPEC §5.10): a three-row header with the microphone mark and OPEN MIC in a small
-// pixel font (OPEN white, MIC spotlight yellow), where Claude Code runs on the right of it, one grey divider, and
-// titled panes: Claude Code, Run view, Commands. Pure, so it can be tested.
+// How the openmic window looks (SPEC §5.10): a four-row header with the microphone mark, its red live light and
+// OPEN MIC in a pixel font, all off-white; where Claude Code runs on the right of it; one grey divider; and titled
+// panes: Claude Code, Run view, Commands. Pure, so it can be tested.
 
-/** A 4×5 pixel font (the usual size for readable pixel text), drawn two pixel rows per text row: three text rows. */
+/** A 5×7 pixel font (the dot-matrix size), drawn two pixel rows per text row: four text rows. */
 const FONT: Record<string, string[]> = {
-  A: [".##.", "#..#", "####", "#..#", "#..#"],
-  G: [".###", "#...", "#.##", "#..#", ".###"],
-  E: ["####", "#...", "###.", "#...", "####"],
-  N: ["#..#", "##.#", "#.##", "#..#", "#..#"],
-  T: ["####", ".##.", ".##.", ".##.", ".##."],
-  P: ["###.", "#..#", "#..#", "###.", "#..."], // the loop closes inside one text row, so no line gap splits it
-  L: ["#...", "#...", "#...", "#...", "####"],
-  Y: ["#..#", ".##.", ".##.", ".##.", ".##."], // the arms meet in a V on the first text row
-  R: ["###.", "#..#", "###.", "#.#.", "#..#"],
-  O: [".##.", "#..#", "#..#", "#..#", ".##."],
-  U: ["#..#", "#..#", "#..#", "#..#", ".##."],
-  D: ["###.", "#..#", "#..#", "#..#", "###."],
-  M: ["#...#", "##.##", "#.#.#", "#...#", "#...#"],
-  I: ["###", ".#.", ".#.", ".#.", "###"],
-  C: [".###", "#...", "#...", "#...", ".###"],
+  O: [".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
+  P: ["####.", "#...#", "#...#", "####.", "#....", "#....", "#...."],
+  E: ["#####", "#....", "#....", "####.", "#....", "#....", "#####"],
+  N: ["#...#", "##..#", "##..#", "#.#.#", "#..##", "#..##", "#...#"],
+  M: ["#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#"],
+  I: ["###", ".#.", ".#.", ".#.", ".#.", ".#.", "###"],
+  C: [".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."],
 };
+/** The header's height in text rows: eight pixel rows. */
+export const HEADER_ROWS = 4;
+const TEXT_ROWS = Array.from({ length: HEADER_ROWS }, (_, r) => r);
 
-/** A word in the pixel font: three text rows. */
-export function pixelWord(word: string): [string, string, string] {
-  const rows: [string, string, string] = ["", "", ""];
+/** A word in the pixel font: four text rows. */
+export function pixelWord(word: string): string[] {
+  const rows = TEXT_ROWS.map(() => "");
   for (const ch of word.toUpperCase()) {
     const g = FONT[ch];
     if (!g) throw new Error(`no pixel glyph for "${ch}"`);
-    const px = [...g, "...."]; // six pixel rows: three text rows
-    for (const r of [0, 1, 2] as const) {
+    const px = [...g, ".".repeat(g[0].length)]; // eight pixel rows: four text rows
+    for (const r of TEXT_ROWS) {
       const [top, bottom] = [px[2 * r], px[2 * r + 1]];
       rows[r] += [...top].map((t, i) => (t === "#" && bottom[i] === "#" ? "█" : t === "#" ? "▀" : bottom[i] === "#" ? "▄" : " ")).join("") + " ";
     }
   }
-  // Drop only the last separator, never trailing blanks: a shorter row would shift whatever follows it (T's last row ends blank).
-  return rows.map((r) => r.slice(0, -1)) as [string, string, string];
+  // Drop only the last separator, never trailing blanks: a shorter row would shift whatever follows it.
+  return rows.map((r) => r.slice(0, -1));
 }
 
-const WHITE = "colour255";
-const YELLOW = "colour221"; // a spotlight: the one brand colour
+const BRAND = "colour255"; // off-white: the mark's head and the wordmark
+const STAND = "colour247"; // the mark's cradle, stem and foot
+const LIVE = "colour203"; // the red light: the mic is on. The brand's only colour, and only here
+const YOURS = "colour215"; // amber: where the user's attention goes
 const MUTED = "colour245";
 const DIVIDER = "colour240";
 const BAR = "colour235";
-/**
- * The mark: a microphone across the three title rows, seven cells wide. The yellow head sits in a white cradle (the
- * cells where they meet are half of each), then the stem and the foot.
- */
-const MARK: [string, string, string] = [`#[fg=${WHITE}]▄ #[fg=${YELLOW}]███#[fg=${WHITE}] ▄`, `#[fg=${WHITE}]▀▄#[fg=${YELLOW},bg=${WHITE}]▀▀▀#[fg=${WHITE},bg=${BAR}]▄▀`, `#[fg=${WHITE}] ▄▄█▄▄ `];
 
-/** The header's three rows (tmux status-format): mark and title on the left; where Claude Code runs, and the playground, on the right. */
-export function headerRows(): [string, string, string] {
+/** The microphone, eight pixel rows: h is the head, w the cradle that holds it, the stem and the foot. */
+const MIC = ["...hhh...", "..hhhhh..", "w.hhhhh.w", "w.hhhhh.w", ".w.hhh.w.", "..wwwww..", "....w....", "..wwwww.."];
+
+/**
+ * Pixel art in two or more colours as tmux format rows. A cell is two pixels, one above the other: a half block when
+ * only one is lit or both share a colour, and a top half over a coloured background when they differ.
+ */
+export function pixelArt(px: string[], colours: Record<string, string>): string[] {
+  return TEXT_ROWS.map((r) => {
+    let row = "";
+    let fg = "";
+    for (let i = 0; i < px[0].length; i++) {
+      const [top, bottom] = [colours[px[2 * r][i]], colours[px[2 * r + 1][i]]];
+      if (!top && !bottom) {
+        row += " ";
+        continue;
+      }
+      const colour = top ?? bottom;
+      if (colour !== fg) row += `#[fg=${(fg = colour)}]`;
+      row += top && bottom && top !== bottom ? `#[bg=${bottom}]▀#[bg=${BAR}]` : top && bottom ? "█" : top ? "▀" : "▄";
+    }
+    return row;
+  });
+}
+
+/** The header's four rows (tmux status-format): mark, live light and title on the left; where Claude Code runs, and the playground, on the right. */
+export function headerRows(): string[] {
+  const mark = pixelArt(MIC, { h: BRAND, w: STAND });
+  const light = [`#[fg=${LIVE}]██`, "  ", "  ", "  "]; // top right of the mic, like the light on a camera
   const open = pixelWord("OPEN");
   const mic = pixelWord("MIC");
-  const right = [`#[fg=${MUTED}]CLAUDE CODE ON  `, `#[fg=${YELLOW}]● #[fg=colour255,bold]#{@openmic_where}#[nobold]  `, `#[fg=${MUTED}]#{@openmic_title}  `];
-  return [0, 1, 2].map((r) => `#[align=left] ${MARK[r]}  #[fg=${WHITE}]${open[r]}   #[fg=${YELLOW}]${mic[r]}#[align=right]${right[r]}`) as [string, string, string];
+  const right = [`#[fg=${MUTED}]CLAUDE CODE ON  `, `#[fg=${YOURS}]● #[fg=colour255,bold]#{@openmic_where}#[nobold]  `, `#[fg=${MUTED}]#{@openmic_title}  `, ""];
+  return TEXT_ROWS.map((r) => `#[align=left] ${mark[r]} ${light[r]}  #[fg=${BRAND}]${open[r]}   ${mic[r]}#[align=right]${right[r]}`);
 }
 
 /** Each pane's title: Claude Code (and where it runs), Run view (the panel), Commands (a shell for openmic). */
@@ -61,8 +80,8 @@ export function headerRows(): [string, string, string] {
 // The right side holds two tabs, Run view and Commands: the one showing is in the window, the other waits in a hidden
 // window (swap-pane). The title shows both, the active one bright; a click on it switches.
 // Browser-style tabs: the open one a raised, lighter block with a bright label; the other darker and muted. An icon each.
-// Run view has sound levels (a microphone picking something up); Commands a prompt. Both white and yellow.
-const ICON: Record<string, string> = { "Run view": `#[fg=${WHITE}]▂▅#[fg=${YELLOW}]▇▃`, Commands: `#[fg=${WHITE}]❯❯#[fg=${YELLOW}]▁▁` };
+// Run view has sound levels (a microphone picking something up); Commands a prompt. Both off-white.
+const ICON: Record<string, string> = { "Run view": `#[fg=${BRAND}]▂▅▇▃`, Commands: `#[fg=${BRAND}]❯❯▁▁` };
 const tab = (name: string, on: boolean) =>
   on ? `#[bg=colour239]  ${ICON[name]}#[bg=colour239] #[fg=colour255]#[bold]${name}  #[nobold]#[bg=default]` : `#[bg=colour236]  ${ICON[name]}#[bg=colour236] #[fg=${MUTED}]${name}  #[bg=default]`;
 export const PANE_TITLES =
@@ -75,12 +94,10 @@ export const toggleTabArgs = (session: string) => ["swap-pane", "-d", "-s", `${s
 
 /** The window's tmux options. */
 export const WINDOW_STYLE: Array<[string, string]> = [
-  ["status", "3"],
+  ["status", String(HEADER_ROWS)],
   ["status-position", "top"],
   ["status-style", `bg=${BAR},fg=colour252`],
-  ["status-format[0]", headerRows()[0]],
-  ["status-format[1]", headerRows()[1]],
-  ["status-format[2]", headerRows()[2]],
+  ...headerRows().map((row, r): [string, string] => [`status-format[${r}]`, row]),
   ["pane-border-status", "top"],
   ["pane-border-lines", "single"],
   ["pane-border-style", `fg=${DIVIDER}`],

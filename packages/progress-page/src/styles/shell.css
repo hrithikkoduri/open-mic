@@ -32,7 +32,7 @@
   color: var(--brand-1);
 }
 .word b + b {
-  color: var(--brand-2);
+  color: var(--brand-1);
 }
 .crumb {
   display: flex;

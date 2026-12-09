@@ -319,7 +319,7 @@ computer's files; `VITE_DEMO=1` builds the page with it): a timeline of the whol
 the hosted demo. Live and replay draw through one function (`snapshot(run, now)`), so they can't drift apart.
 
 **Look.** Plain and flat: neutral greys, hairline borders. Colour only where it means something: green pass, red
-fail, amber live. The brand's one colour, a spotlight yellow, appears only in the microphone mark and the OPEN MIC wordmark.
+fail, amber live. The mark and the OPEN MIC wordmark are off-white; the brand's one colour is the red live light on the microphone mark.
 
 ### 5.6.1 Planning from the agent's own data
 
@@ -395,7 +395,7 @@ last result, simulated customers) and **Rounds** (each round's pass rates and fa
 on the right: click it and press Enter", never "your own terminal", and keeps its messages short (the plan as tables).
 
 Now shows only what matters now: a step tracker (Audit, Plan, Keys, Agent computer, Rounds, PR), the user's move
-as a card (yellow when it's theirs, with the command; grey while Claude Code works), and at most a progress bar and one
+as a card (amber when it's theirs, with the command; grey while Claude Code works), and at most a progress bar and one
 number. Below it, the Audit, Plan and Rounds views: ↑↓ picks a task or a failure and Enter opens its details in place, under
 its line (the task's customer, what they hold back, what success means; a failure's conversation), Enter or Esc folds
 them, and ↑ past the first item goes back to YOUR MOVE. `l` opens the link. On YOUR MOVE, Enter

@@ -1,5 +1,5 @@
 // `openmic` in an agent's repo: the Open Mic window (SPEC §5.10). One tmux window: the user's own Claude Code on the
-// left; on the right the Run view (the live panel) over a Commands area (a shell for openmic); a two-row header
+// left; on the right the Run view (the live panel) over a Commands area (a shell for openmic); a four-row header
 // (window-look.ts). Its own tmux server (-L openmic, no user config), so the user's tmux is untouched. Run it again to come
 // back: if the work has moved to the playground computer, Claude Code reopens there.
 import { execFileSync, spawnSync } from "node:child_process";

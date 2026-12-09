@@ -4,7 +4,7 @@
 // (audit, plan, rounds) is panel-tabs.ts. Pure, so the mock and the live panel are the same code.
 import type { Activity } from "@openmic/core";
 import { animatedBox } from "./panel-box.ts";
-import { bold, tone, wrapPlain as wrap } from "./style.ts";
+import { bold, dim, tone, wrapPlain as wrap } from "./style.ts";
 
 /** Runta: moving there, then installing the agent and its first test on the playground computer. */
 export const STAGES = ["Audit", "Plan", "Keys", "Runta", "Rounds", "PR"] as const;
@@ -56,10 +56,10 @@ export const ownNote = (): string[] => {
 };
 
 /** NOW: what is happening and why, and a setup's steps so far (✓ done, a spinner on the current one), each with its reason. */
-/** A bright band moving across the text, so the eye goes to it: yellow over the plain bold headline. */
+/** A soft band moving across the text, so the eye goes to it: a few dimmer letters travelling over the bold headline. */
 function shimmer(text: string, tick: number): string {
   const at = tick % (text.length + 12);
-  return [...text].map((c, i) => (Math.abs(i - at) <= 1 ? tone.yours(bold(c)) : Math.abs(i - at) <= 3 ? `\x1b[38;5;229m${bold(c)}\x1b[39m` : bold(c))).join("");
+  return [...text].map((c, i) => (Math.abs(i - at) <= 1 ? dim(c) : Math.abs(i - at) <= 3 ? c : bold(c))).join("");
 }
 
 /**
@@ -83,7 +83,7 @@ function nowLines(now: Activity, inner: number, tick: number): string[] {
 export const visible = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "").length;
 export const padTo = (s: string, n: number) => s + " ".repeat(Math.max(0, n - visible(s)));
 
-/** ●━━━●━━━●───○───○───○ : done in bright, now in yellow, next in grey, and the step's name. Glyphs every monospace font has. */
+/** ●━━━●━━━●───○───○───○ : done in bright, now in amber, next in grey, and the step's name. Glyphs every monospace font has. */
 function tracker(stage: Stage): string {
   const at = STAGES.indexOf(stage);
   const dots = STAGES.map(
@@ -116,7 +116,7 @@ export function renderTop(view: PanelView, width: number, expanded?: Expanded, f
   let formRow: number | undefined;
 
   if (view.todo.length || expanded) {
-    // YOUR MOVE in an yellow box (a bright segment travelling round it), like NOW; rows are counted to map clicks.
+    // YOUR MOVE in an amber box (a bright segment travelling round it), like NOW; rows are counted to map clicks.
     const bw = inner - 5;
     const body: string[] = [];
     const todoAt: number[] = [];
