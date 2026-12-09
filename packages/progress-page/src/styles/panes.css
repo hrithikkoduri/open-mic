@@ -356,8 +356,8 @@
 }
 .face {
   flex: none;
-  border-radius: 28%;
-  background: #e4e4e4;
+  border-radius: 50%;
+  background: #d3e6ea;
 }
 .bubble {
   min-width: 0;

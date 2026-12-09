@@ -1,20 +1,33 @@
-// Who is on screen. A simulated user is a person with a name and a manner, so each gets a drawn portrait: the name
-// picks the person (the same face every time they appear), the behaviour they play picks the expression. Portraits
-// are Open Peeps (Pablo Stanley, CC0) through DiceBear, drawn in the page with no network. The user's agent is a robot
-// by the same illustrator.
-import { createAvatar } from "@dicebear/core";
-import * as bottts from "@dicebear/bottts";
-import * as openPeeps from "@dicebear/open-peeps";
+// Who is on screen. A simulated user is a person with a name and a manner, so each gets a drawn portrait; the user's
+// agent is a little robot. Both are DiceBear styles (Lorelei by Lisa Wischofsky and Voxel Bot by DiceBear, CC0), drawn
+// in the page with no network, on the soft round grounds Sailor uses for the same sets.
+import { Avatar, Style } from "@dicebear/core";
+import loreleiStyle from "@dicebear/styles/lorelei.json";
+import voxelBotStyle from "@dicebear/styles/voxel-bot.json";
 import type { Mood, Person } from "./view.ts";
 
-type Expression = NonNullable<NonNullable<Parameters<typeof createAvatar<openPeeps.Options>>[1]>["face"]>[number];
-const EXPRESSION: Record<Mood, Expression> = { calm: "smile", curt: "serious", anxious: "concernedFear", pushy: "driven", plain: "calm" };
-const TILE = "e4e4e4";
-const portraits = new Map<string, string>();
+const lorelei = new Style(loreleiStyle as ConstructorParameters<typeof Style>[0]);
+const voxelBot = new Style(voxelBotStyle as ConstructorParameters<typeof Style>[0]);
 
+const GROUNDS = ["d3e6ea", "ecdcae", "e8b7a8", "cfe0de", "dcd0e8", "f2d2b6", "c9e4d2", "bcd6ec"];
+const HAIR = ["1d3540", "8a3b22", "5b3b26", "22303a", "b5652a", "3b2a20", "c9a473", "2a2522"];
+const SKIN = ["f3cfa9", "e0aa7a", "b97a4f", "7a4a2c", "f6dcc2", "d9a06b"];
+/** The behaviour shows in the mouth: easy-going people smile, the others don't. */
+const MOUTH: Record<Mood, string> = { calm: "happy03", pushy: "happy09", plain: "happy01", curt: "sad03", anxious: "sad06" };
+
+const pick = (list: string[], name: string, salt: number) => {
+  let h = salt;
+  for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return [list[h % list.length]];
+};
+const portraits = new Map<string, string>();
 function portrait(name: string, mood: Mood): string {
   const key = `${name}|${mood}`;
-  if (!portraits.has(key)) portraits.set(key, createAvatar(openPeeps, { seed: name, face: [EXPRESSION[mood]], maskProbability: 0, backgroundColor: [TILE] }).toDataUri());
+  if (!portraits.has(key))
+    portraits.set(
+      key,
+      new Avatar(lorelei, { seed: name, backgroundColor: pick(GROUNDS, name, 7), hairColor: pick(HAIR, name, 11), skinColor: pick(SKIN, name, 13), mouthVariant: [MOUTH[mood]] }).toDataUri(),
+    );
   return portraits.get(key)!;
 }
 
@@ -22,20 +35,17 @@ export function Face({ person, size = 30 }: { person: Pick<Person, "mood" | "nam
   return <img className="face" width={size} height={size} src={portrait(person.name, person.mood)} alt={person.name} />;
 }
 
-/** The user's agent: one robot (Bottts, Pablo Stanley), the same every time, so it never reads as one of the people. */
-const ROBOT = createAvatar(bottts, {
-  seed: "agent",
-  baseColor: ["1e88e5"],
-  face: ["square01"],
-  eyes: ["eva"],
-  mouth: ["smile02"],
-  top: ["antenna"],
-  sides: ["square"],
-  textureProbability: 0,
-  mouthProbability: 100,
-  sidesProbability: 100,
+/** The user's agent: one voxel robot, the same every time. */
+const ROBOT = new Avatar(voxelBot, {
+  backgroundColor: ["d3e6ea"],
+  bodyColor: ["44707f"],
+  accentColor: ["f2b45c"],
+  eyesVariant: ["round"],
+  mouthVariant: ["grill"],
+  topVariant: ["antenna"],
+  chestVariant: ["buttons"],
   topProbability: 100,
-  backgroundColor: [TILE],
+  chestProbability: 100,
 }).toDataUri();
 
 export function AgentFace({ size = 30 }: { size?: number }) {

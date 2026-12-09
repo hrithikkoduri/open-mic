@@ -10,9 +10,8 @@
   },
   "dependencies": {
     "@agent-playground/core": "*",
-    "@dicebear/bottts": "^9.4.2",
-    "@dicebear/core": "^9.4.2",
-    "@dicebear/open-peeps": "^9.4.2",
+    "@dicebear/core": "^10.6.1",
+    "@dicebear/styles": "^10.6.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
