@@ -54,8 +54,8 @@ export function headerRows(): [string, string, string] {
 // The right side holds two tabs, Run view and Commands: the one showing is in the window, the other waits in a hidden
 // window (swap-pane). The title shows both, the active one bright; a click on it switches.
 // Browser-style tabs: the open one a raised, lighter block with a bright label; the other darker and muted. An icon each.
-// Run view keeps the Agent Playground mark (violet and amber rhombus); Commands a prompt.
-const ICON: Record<string, string> = { "Run view": `#[fg=${VIOLET}]▗▞#[fg=${AMBER}]▚▖`, Commands: `#[fg=${MUTED}]❯_` };
+// Run view keeps the Agent Playground mark (violet and amber rhombus); Commands a prompt in the same two colours.
+const ICON: Record<string, string> = { "Run view": `#[fg=${VIOLET}]▗▞#[fg=${AMBER}]▚▖`, Commands: `#[fg=${VIOLET}]❯❯#[fg=${AMBER}]▁▁` }; // a prompt and its cursor, the same two colours
 const tab = (name: string, on: boolean) =>
   on
     ? `#[bg=colour239]   ${ICON[name]}#[bg=colour239]  #[fg=colour255]#[bold]${name}   #[nobold]#[bg=default]`
