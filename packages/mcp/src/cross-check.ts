@@ -11,6 +11,21 @@ export interface CrossCheck {
 
 const dupes = (ids: string[]) => [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
 
+/** Lower case, no thousands separators or spaces around units: "15.35 B" and "15.35b" read the same. */
+const normal = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/(\d),(?=\d{3})/g, "$1")
+    .replace(/\s+/g, " ");
+/**
+ * The figures a text cites that a tool would have to return: amounts with a decimal point, a percent sign or a unit
+ * (15.35B, 7.6%, 53.20, $480M) and years (2024). Small whole numbers (3 follow-ups, 2 quarters) are words, not data.
+ */
+export function citedFigures(text: string): string[] {
+  const found = text.match(/\$?\d[\d,]*\.\d+\s?(?:%|[bmk]\b|bn\b|billion|million)?|\$?\d[\d,]*\s?(?:%|[bmk]\b|bn\b|billion|million)|\b(?:19|20)\d{2}\b/gi) ?? [];
+  return [...new Set(found.map((f) => f.replace(/^\$/, "").trim()))];
+}
+
 export function crossCheck(plan: Plan, config: AgentConfig, prices: PriceTable = priceTable()): CrossCheck {
   const problems: string[] = [];
   const warnings: string[] = [];
@@ -63,6 +78,23 @@ export function crossCheck(plan: Plan, config: AgentConfig, prices: PriceTable =
       warnings.push(`task "${t.id}" has no hidden details and no follow-ups, so its test is one question and one answer: give the user something to be asked for, or something to ask next`);
     else if (t.hidden_details.length === 0) warnings.push(`task "${t.id}" has no hidden details, so it can't test whether the agent asks for what it needs`);
   }
+  // What a success criterion cites has to exist in the simulated world, or no agent can pass it (seen on the first
+  // end-user run: a criterion named gross margins no simulated reply ever held, and a task was re-dated to 2024-2026
+  // while its service still answered for 2022-2024).
+  const pinned = JSON.stringify(plan.services.map((s) => s.pinned_replies));
+  for (const t of plan.tasks) {
+    const cited = citedFigures(t.success_criteria.join(" "));
+    if (!cited.length) continue;
+    const facts = Object.values(t.service_facts).join(" ");
+    const world = normal(`${facts} ${pinned} ${t.opening} ${t.hidden_details.join(" ")}`);
+    const missing = cited.filter((f) => !world.includes(normal(f)));
+    if (missing.length)
+      warnings.push(
+        `task "${t.id}": its success criteria cite ${missing.slice(0, 6).join(", ")}, which ${facts ? "its service_facts don't state" : "nothing states (it has no service_facts)"}. The simulated services can only return what the facts hold: add each figure and year to service_facts in the terms the agent's tool reads, or drop it from the criteria`,
+      );
+  }
+  if (/mini|nano|haiku|small|lite|flash/i.test(plan.judge.model))
+    warnings.push(`the judge is "${plan.judge.model}", a small model: every verdict depends on the judge, and it is one call per test. Use the strongest model the endpoint has with a price`);
   for (const p of plan.personas)
     if (p.behaviours.length === 0)
       warnings.push(`simulated user "${p.id}" has no behaviours: without a couple of concrete things they do (ask for the source, change their mind, push back once), every user talks the same way`);

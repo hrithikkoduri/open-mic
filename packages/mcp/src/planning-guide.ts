@@ -95,16 +95,32 @@ order"). One to five goals.
   hold Taylor Lee's booking (a careful agent rightly refuses), so those tasks are never shuffled to another user.
   Simulated users write in English unless the user asks for another language.
 - services: one brief per outside service in open-mic.yaml: what it does and its reply format; per task,
-  service_facts say what is true in that task.
+  service_facts say what is true in that task. The simulated services can only return what the facts hold, so:
+  every figure, name and date a success criterion cites is stated in that task's service_facts, in the terms the
+  agent's tool reads (a criterion about gross margin needs gross profit or gross margin for each period, each
+  period with its year and quarter); dates are written for today's date, so "the latest quarter" is recent; and
+  when you change a task's dates or figures you change its opening, its service_facts, its success criteria and any
+  pinned replies in the same edit, then run check_plan (it warns when a criterion cites a figure the facts lack).
+- tools that reach the open web (a web fetch, a scraper, a browser) have no one address to point at the fake
+  service, and the agent computer reaches no site: left alone they fail with a closed socket and the agent looks
+  broken. Simulate them too. Add a service named web (env: { OPEN_MIC_WEB_URL: "http://127.0.0.1:7071/web" }) and
+  change the tool's one fetch line to go through it when that variable is set: GET
+  <OPEN_MIC_WEB_URL>/?url=<the address, URL-encoded> (nothing changes outside the playground; say so in the PR).
+  Its brief: "the public web: returns the page at the given url as text or simple HTML, with what a real page at
+  that address would say, consistent with the task's facts". A browser tool: add its browser's install to setup
+  (Playwright: npx playwright install --with-deps chromium) and send its navigations the same way. A tool that
+  can't be simulated (it needs a real login, a live socket) is cut off in the playground: say so in the plan
+  summary in those words, and write no task that needs it.
 - fresh_per_round, fake_service.variation and fake_service.faults are the user's dials, set in the plan form (step 6):
   how many extra shuffled tests run each round (a task with a user other than its own), how much of the outside
   services' data changes between rounds, and how often service calls fail on purpose (down, slow, error, garbled, rate
   limited; 401 and 403 on the services they tick). Write fresh_per_round: 3 and leave the other two out unless the user
   already asked for something.
-- simulator, judge: a cheap model with a price. They (and the fake services) call the playground's own endpoint:
-  \`llm\` names one from open-mic.yaml (OpenAI or OpenAI-compatible); unset, it is the agent's first such
-  endpoint, else OpenAI. Pick a model that endpoint has: gpt-5.4-mini on OpenAI, openai/gpt-5.4-mini on OpenRouter, a
-  small model the endpoint lists elsewhere. seed: any integer.
+- judge: the strongest model the endpoint has with a price (gpt-5.4 on OpenAI, openai/gpt-5.4 on OpenRouter). Every
+  verdict depends on it and it is one call per test; a small judge misreads conversations and fails agents for
+  things they did not do. simulator (and fake_service.model, if you set one): a cheap model with a price
+  (gpt-5.4-mini). They all call the playground's own endpoint: \`llm\` names one from open-mic.yaml (OpenAI or
+  OpenAI-compatible); unset, it is the agent's first such endpoint, else OpenAI. seed: any integer.
 - stop rules: target_pass_rate (default 0.9: core and fresh pass rates both at least this) and budget_usd (what the
   user agreed). There is no fixed number of rounds: they go on until the target is met, and you ask the user before the
   budget runs out or after two rounds without progress. Set max_rounds only if the user asks for a cap.

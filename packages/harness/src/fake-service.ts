@@ -85,6 +85,8 @@ export async function startFakeService({
     let fault: string | undefined;
     const send = (status: number, reply: unknown, answered_by: ServiceCall["answered_by"], provider_request_id?: string) => {
       log.push({ service, method, path, answered_by, status, at: new Date().toISOString(), ...(fault && { fault }), ...(provider_request_id && { provider_request_id }) });
+      // A reply that is text (a page from the simulated web) goes out as that text, not as a JSON string.
+      if (typeof reply === "string") return void res.writeHead(status, { "content-type": `${/^\s*</.test(reply) ? "text/html" : "text/plain"}; charset=utf-8` }).end(reply);
       res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(reply));
     };
 

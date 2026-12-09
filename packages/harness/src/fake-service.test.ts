@@ -50,6 +50,21 @@ describe("fake service", () => {
     expect(writer).toHaveBeenCalledTimes(1);
   });
 
+  it("sends a text reply as text: a page from the simulated web is HTML, not a JSON string", async () => {
+    const web = { name: "web", about: "The public web: returns the page at the given url", reply_format: "the page as simple HTML or text", pinned_replies: [] };
+    const pages = ["<html><body><h1>United Rentals reports 2024 results</h1></body></html>", "Revenue was 15.35B in 2024."];
+    fake = await startFakeService({ port: 0, recordings: new Recordings(file()), writeReply: async () => ({ status: 200, body: pages.shift() }) });
+    fake.setTask({ task_id: "which-united", briefs: [web], facts: { web: "United Rentals 2024 revenue 15.35B" } });
+    const html = await fetch(`${fake.url}/web/?url=${encodeURIComponent("https://investors.unitedrentals.com/results")}`);
+    expect([html.status, html.headers.get("content-type"), await html.text()]).toEqual([200, "text/html; charset=utf-8", "<html><body><h1>United Rentals reports 2024 results</h1></body></html>"]);
+    const text = await fetch(`${fake.url}/web/?url=${encodeURIComponent("https://example.com/notes.txt")}`);
+    expect([text.headers.get("content-type"), await text.text()]).toEqual(["text/plain; charset=utf-8", "Revenue was 15.35B in 2024."]);
+    expect(fake.calls().map((c) => [c.service, c.path.slice(0, 12), c.answered_by])).toEqual([
+      ["web", "/?url=https%", "llm"],
+      ["web", "/?url=https%", "llm"],
+    ]);
+  });
+
   it("answers a slow call properly, late, and never refuses a service that isn't on the list", async () => {
     const writer = vi.fn<ReplyWriter>(async () => ({ status: 200, body: { id: "123" } }));
     fake = await startFakeService({ port: 0, recordings: new Recordings(file()), writeReply: writer, random: () => 0, slowMs: 30 });
