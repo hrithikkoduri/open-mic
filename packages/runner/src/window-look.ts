@@ -60,7 +60,7 @@ const ICON: Record<string, string> = { "Run view": `#[fg=${VIOLET}]▗▞#[fg=${
 const tab = (name: string, on: boolean) =>
   on ? `#[bg=colour239]  ${ICON[name]}#[bg=colour239] #[fg=colour255]#[bold]${name}  #[nobold]#[bg=default]` : `#[bg=colour236]  ${ICON[name]}#[bg=colour236] #[fg=${MUTED}]${name}  #[bg=default]`;
 export const PANE_TITLES =
-  `#{?#{==:#{pane_index},0}, #[fg=colour255]#[bold]Claude Code#[nobold] #[fg=${MUTED}]· #{@apl_where} ,` +
+  `#{?#{==:#{pane_index},0},#[fg=colour240]─#[bg=colour239]  #[fg=colour173]▐▛▜▌#[bg=colour239] #[fg=colour255]#[bold]Claude Code#[nobold] #[fg=colour250]· #{@apl_where}  #[bg=default],` +
   `#[fg=colour240]─#{?#{m:*panel*,#{pane_start_command}},${tab("Run view", true)} ${tab("Commands", false)},${tab("Run view", false)} ${tab("Commands", true)}}` +
   ` #[fg=colour240]click a tab to switch }`;
 
