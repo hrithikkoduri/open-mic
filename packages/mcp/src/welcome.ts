@@ -60,7 +60,7 @@ export function welcomeGuide(f: WelcomeFacts) {
     "|---|---|---|",
     ...journey(keys).map((j) => `| ${j.step} | ${j.what} | ${j.needs} |`),
     "",
-    "Nothing is spent until you approve a plan and its budget.",
+    "Nothing is spent until you approve a plan and its budget. And you won't have to sit and watch: once the rounds start I move to Runta with this conversation, so you can log off and come back whenever you like.",
     "",
     `Then ask with AskUserQuestion, question "Where do you want to start?", these options in this order: ${JSON.stringify(options(f))}.`,
     "",

@@ -78,6 +78,7 @@ export function flowMap(width: number, where: Where, target = 0.9): string[] {
     [
       ...row(here(!onLaptop), onLaptop ? "Claude Code moves here and runs the rounds" : bold("Claude Code is here, running the rounds"), rin),
       ...row(plain, "Simulated users talk to your agent; a judge grades every conversation", rin),
+      ...row(plain, "No need to stay: log off, and open-mic brings you back to the same run", rin),
       ...row(plain, 'It holds no keys, so Claude Code may run commands here without asking. That is the "Bypass Permissions" question: say yes', rin),
     ],
     R,

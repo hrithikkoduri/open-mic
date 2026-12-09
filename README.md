@@ -33,6 +33,9 @@ number, a service that times out or answers with a 401. Nothing in it is left to
 A judge grades each conversation against the goals you set. Then your own Claude Code fixes what failed, in your
 agent's code, and the world runs again. Every round your agent comes back better, until it holds up.
 
+And you don't have to sit and watch. Claude Code itself moves to Runta, with the conversation, so once the rounds
+start you can close your laptop. Log off, come back whenever you like, and you are in the same window on the same run.
+
 It all runs on [Runta](https://runta.com) ([@runta-dev](https://github.com/runta-dev)): your agent gets a locked-down
 computer of its own, and its LLM key never goes inside it.
 
@@ -67,6 +70,12 @@ refusing. When a fix goes in, the world that broke the agent is still there to p
 
 ## Key Features
 
+### No babysitting
+- Claude Code moves to a computer on Runta for the rounds, with the conversation it had with you
+- Close your laptop: the tests, the fixes and the commits carry on without it
+- `open-mic logoff` leaves the run going; `open-mic` in the same repo brings you back to it
+- A watch page in the browser shows the run from anywhere, live
+
 ### Simulated users
 - Named people with their own manner: curt and impatient, anxious and vague, pushy
 - Every reply is *continue*, *satisfied* or *unsatisfied*, so a user with a question keeps asking
@@ -98,7 +107,6 @@ refusing. When a fix goes in, the world that broke the agent is still there to p
 - Claude Code beside a live panel that always shows your next move
 - A form to tick, untick and tune the plan before anything runs
 - A watch page for the browser: the run live, or replayed, for anyone you send the link to
-- Leave any time; the run keeps going and `open-mic` comes back to it
 
 ### Keys and cost
 - Keys are typed into a hidden prompt, never into chat, and stored as Runta secrets
