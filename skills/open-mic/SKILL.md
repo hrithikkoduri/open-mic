@@ -49,6 +49,40 @@ What failures look like, and what to do:
 | Verdict `blame: "simulator"` or `"fake_service"` | The test, not the agent, went wrong | Fix the persona, the task or the brief in the plan; don't touch the agent |
 | `runta_cross_check: { calls: 0, note }` | Runta didn't record usage on that computer's gateway | Nothing; our own count is the one that matters |
 
+## Token economics: after the fixes, make a conversation cost less
+
+When the token round is due, `token_findings` gives you measurements of what the agent really sent. They are not
+instructions and there is no checklist. The goal is one thing: a conversation with this agent costs less, and the
+agent says and does what it did. How you get there is your judgement; the user has logged off and expects you to use
+it. Don't ask them.
+
+Look at the whole picture before you change anything. Read the numbers next to the agent's code and work out where
+the money goes: what is sent on every call, how much of it comes from cache, how many calls a conversation takes, how
+long the instructions and the tool descriptions are, what a tool sends back and how long it stays in the conversation.
+The biggest number is not always the best place to cut; the best change is the one that saves the most for the least
+risk to what the agent does.
+
+Things worth knowing while you think:
+
+- A provider can only reuse the start of a prompt that is identical to last time. What never changes belongs first;
+  what changes (the time, this user's data, the newest turn) belongs last. One changing line near the top makes
+  everything after it full price.
+- Anthropic caches only what is marked for it; OpenAI-style providers cache a long steady start by themselves.
+  Reading from cache costs about a tenth, so what is cached matters less than what is not.
+- Words the model reads on every call are paid for on every call: instructions that say a thing twice, examples that
+  teach nothing, a long description of a tool that a sentence would cover, a tool result with fields nobody reads.
+- A result the agent fetched stays in the conversation for every later call. Smaller results, or fewer calls, save more
+  than they look.
+- Shorter is not the aim. An instruction that stops a failure the tests found is worth its tokens.
+
+Keep your hand light. Prefer changes that move or mark text over changes that remove it, and a tighter sentence over
+a missing rule. The tests reach only part of what the agent does, so think about what a change could break that they
+would never show: a tool no test happens to use is still a tool the agent's real users may need.
+
+The token round is the judge. It runs the core tests again on your changes; if the agent passes fewer than before,
+`round_status` tells you to undo them. In the report, say what you changed and why, what you left alone and why, and
+the cost of a conversation before and after.
+
 ## Writing the plan (.open-mic/<playground>/plan.yaml)
 
 - **Exact fields only.** Unknown fields are errors. Task: `id, title, goal_ids, opening, hidden_details,

@@ -37,7 +37,9 @@ export interface TokenFindings {
   calls_per_conversation: number;
   opening_tokens: number;
   cached_share?: number;
-  findings: Array<{ kind: string; title: string; evidence: string[]; tokens_per_conversation: number; fix: string; safe: boolean }>;
+  instruction_tokens?: number;
+  tools?: Array<{ name: string; tokens: number; calls: number }>;
+  findings: Array<{ kind: string; title: string; evidence: string[]; tokens_per_conversation: number }>;
 }
 
 /** What one party spent in a test: tokens sent fresh, read from the cache, written to it, tokens back, and the cost. */
@@ -393,7 +395,7 @@ export function assembleRun(src: WatchSources): WatchRun {
     claude,
     commits: src.commits,
     ...(src.tokenFindings && {
-      token_findings: { ...src.tokenFindings, findings: src.tokenFindings.findings.map((f) => ({ ...f, title: redact(f.title), evidence: f.evidence.map(redact), fix: redact(f.fix) })) },
+      token_findings: { ...src.tokenFindings, findings: src.tokenFindings.findings.map((f) => ({ ...f, title: redact(f.title), evidence: f.evidence.map(redact) })) },
     }),
     ...(src.testFixes?.length && { test_fixes: src.testFixes.map((f) => ({ ...f, what: f.what.map(redact), why: redact(f.why) })) }),
     ...(prUrl && { pr: { url: prUrl, number: Number(prUrl.split("/").at(-1)) } }),

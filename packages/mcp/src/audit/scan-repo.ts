@@ -52,9 +52,9 @@ Then these sections:
    - Big tool outputs: for each tool, what it returns (a big JSON array, logs, search results, a diff, or short text).
      With token_waste, add the estimate by kind and say it is an estimate and an upper bound.
    - How many tools are described to the model on every call.
-   Say these are readings of the code. End with: with "optimize token economics" on in the plan, Open Mic finds the
-   waste in the requests the agent really sends, fixes what is safe to fix after the behaviour fixes, and shows what
-   one conversation costs before and after.
+   Say these are readings of the code. End with: with "optimize token economics" on in the plan, Open Mic measures
+   what the agent really sends, makes a conversation cost less after the behaviour fixes, and shows what one
+   conversation costs before and after.
 ## The agent: where it lives, how it calls the LLM (SDK, framework or plain HTTP), models, tools, entry points, and
    environment variables it reads (names only), each with file:line.
 ## What the playground would test: two to four goals you propose from the code, each with why. Look first at tools that

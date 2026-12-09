@@ -20,7 +20,7 @@ import {
   setupForPlayground,
   setupPlaygroundComputer,
 } from "@open-mic/runta";
-import { markWaiting, readPairRun, readState, refuseRound, reportData, runnerAlive, whyStop, writeState } from "@open-mic/runner";
+import { markWaiting, readPairRun, readState, refuseRound, reportData, runnerAlive, tokenEconomicsReport, whyStop, writeState } from "@open-mic/runner";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, text } from "./args.ts";
 import { stageAgentCode } from "./stage-agent-code.ts";
@@ -197,10 +197,23 @@ export function registerRoundTools(server: McpServer) {
       }
       if (!now.r) return text({ ok: false, error: "no rounds yet", next: "start_round" }, true);
       const stop = now.r.status === "running" ? undefined : whyStop(now.s, plan);
+      // The token round is the judge of the token fixes: if the agent passes fewer of the same tests than before, they go.
+      const effect =
+        now.r.token_saving && now.r.status === "done"
+          ? tokenEconomicsReport(
+              now.s.rounds.filter((r) => !r.token_saving),
+              now.r,
+            )
+          : undefined;
+      const undo =
+        effect?.commit && effect.pass_rate.after < effect.pass_rate.before
+          ? `With the token fixes the agent passes ${Math.round(effect.pass_rate.after * 100)}% of the ${effect.conversations} core tests; before them it passed ${Math.round(effect.pass_rate.before * 100)}%. Undo them: git revert --no-edit ${effect.commit}. Then write the report, and say in it plainly what you tried, that it cost a test, and that it was undone.`
+          : undefined;
       return text({
         status: now.s.status,
         budget: now.s.budget,
         round: now.r,
+        ...(undo && { token_fixes_cost_a_test: undo }),
         ...(now.r.status === "running" &&
           now.r.measuring && {
             measuring: `The token-saving check starts by sending the agent's last ${now.r.measuring.requests} LLM requests again, twice: with Runta's token saving off, then on. Pass ${now.r.measuring.pass === "off" ? "1" : "2"} of 2 is going. It takes a few minutes and no test runs until it is done, so every test still says queued. This is expected: don't check on the runner and don't restart it.`,
@@ -209,9 +222,11 @@ export function registerRoundTools(server: McpServer) {
         next:
           now.r.status === "running"
             ? "The round is still running. Call round_status again now (wait_s 600) and keep calling it until round.status is done. Don't end your turn and don't wait any other way (a shell loop, counting result files): tests that could not run write no result file, so such a wait never ends."
-            : stop
-              ? nextAfterStop(stop, now.s, plan)
-              : "Read failures with get_result, fix them, then commit_round",
+            : undo
+              ? undo
+              : stop
+                ? nextAfterStop(stop, now.s, plan)
+                : "Read failures with get_result, fix them, then commit_round",
       });
     }),
   );
@@ -288,7 +303,7 @@ export function registerRoundTools(server: McpServer) {
     {
       title: "Find token waste in the last round",
       description:
-        "Reads the LLM requests your agent really sent in the last finished round, conversation by conversation, and names the token waste in them: instructions that are never cached or that change between calls, big tool results carried through every later call, tools offered and never used, the same call made twice. Each finding has its evidence, about how many tokens a conversation it costs, the fix, and whether the fix is safe (it leaves what the agent says and does untouched). Call it when round_status says the token round is due. It reads only; nothing is sent to a model.",
+        "Reads the LLM requests your agent really sent in the last finished round, conversation by conversation, and reports what it sees: how big the instructions and each tool's description are and how often each tool was called, how much came from cache, what changes between calls, which tool results are carried through later calls, what was called twice, each with what shows it and roughly what it costs a conversation. It reports; it does not prescribe. Call it when round_status says the token round is due. It reads only; nothing is sent to a model.",
       inputSchema: playgroundArgs,
     },
     failSafe(async (args) => {
@@ -315,20 +330,17 @@ export function registerRoundTools(server: McpServer) {
       const kept = { round: last.n, at: new Date().toISOString(), ...report };
       mkdirSync(stateDir(pg), { recursive: true });
       writeFileSync(tokenFindingsFile(pg), JSON.stringify(kept, null, 2) + "\n");
-      const safe = report.findings.filter((f) => f.safe).length;
       return text({
         ...kept,
-        next: !report.findings.length
-          ? `Nothing worth fixing was found in round ${last.n}'s requests. Say so in one line${plan.token_saving_check ? `, then run the token round all the same (start_round ${last.n + 1} with token_saving: true): the plan asks for Runta's saving to be measured` : ", skip the token round, and go on to write_report"}.`
-          : [
-              `Fix the agent's code for the ${safe} finding${safe === 1 ? "" : "s"} marked safe: they move or mark text, and must leave what the agent says and does exactly as it is.`,
-              report.findings.length > safe
-                ? `The ${report.findings.length - safe} marked not safe change what the model sees or can do: don't touch them on your own. Ask the user with AskUserQuestion, quoting the evidence; if they are away, leave them and name them in the report.`
-                : "",
-              `What the tests check is locked, as always. Then run the agent's own tests, commit with commit_round ${last.n} and token_fixes: true (the token fixes get their own commit), and start_round ${last.n + 1} with token_saving: true: the token round runs the core tests again on the changed code. If a test that passed now fails, the token fix broke it: undo that fix.`,
-            ]
-              .filter(Boolean)
-              .join(" "),
+        next: [
+          `These are measurements of round ${last.n}, not instructions. Your goal: make a conversation with this agent cost less, and leave what it says and does as it is. How is yours to work out: read the agent's code with these numbers beside you and look at the whole of it (what is sent on every call, what could be cached, what is said twice, what the model never needs, how many calls a conversation takes), then make the changes you judge best. The user is away and trusts your judgement: decide, don't ask.`,
+          `Two things hold whatever you choose. What the tests check stays locked. And the token round is the judge: commit your changes with commit_round ${last.n} and token_fixes: true (their own commit, apart from the behaviour fixes), then start_round ${last.n + 1} with token_saving: true. It runs the core tests again on the changed code; if the agent passes fewer of them than before, the changes are undone. The tests reach only part of what the agent does, so weigh what a change could break that they would not show.`,
+          report.findings.length
+            ? ""
+            : `Nothing stood out in the requests. If the code shows nothing worth changing either, say so in one line${plan.token_saving_check ? " and run the token round all the same: the plan asks for Runta's saving to be measured" : ", skip the token round, and go on to write_report"}.`,
+        ]
+          .filter(Boolean)
+          .join(" "),
       });
     }),
   );

@@ -153,7 +153,6 @@ export function Economics({ snap, model, onPick, onClose }: { snap: Snapshot; mo
                       {f.evidence.map((e) => (
                         <p key={e}>{e}</p>
                       ))}
-                      {!f.safe && <em>Changes what the model sees or can do, so it is fixed only with your yes.</em>}
                     </li>
                   ))}
                 </ul>
