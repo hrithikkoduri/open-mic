@@ -73,22 +73,26 @@ order"). One to five goals.
   fake service's facts. Never ask for something that is already true (if seat 23A is already assigned, ask for a
   different seat). Put what the user knows but shouldn't volunteer in hidden_details (that is how we test whether the
   agent asks). Success criteria must be checkable from the transcript and the agent's tool steps.
-  Task fields, exactly (unknown fields are errors): id, title, goal_ids, opening (who the user is and what they
-  want, in the third person: "Taylor Lee, flying SFO to LA today, wants seat 12C"; the persona words it; the user's
-  name, booking or account appear only here and in hidden_details, never in a persona), hidden_details
-  (what they know but give only when asked), success_criteria, service_facts (per service), prepare (optional
-  command), max_turns and timeout_s (optional).
-- personas (3–5): ways of behaving, not people. \`name\` is a short label for the behaviour ("Calm and precise",
-  "Curt and impatient"), never a person's name: who the user is comes from each task, so it matches the agent's data
-  (a persona named Priya holding Taylor Lee's booking is two people, and a careful agent rightly refuses). Vary clarity,
-  expertise, patience and tone (calm, warm, curt, angry, anxious); give each a couple of concrete behaviours and a
-  voice. Simulated users write in English unless the user asks for another language.
+  Task fields, exactly (unknown fields are errors): id, title, goal_ids, opening (what the user wants, in the third
+  person and without a name: "On today's SFO to LA flight FLT-123, wants seat 12C instead of 23A"; the simulated user
+  words it), user (the persona id of the one simulated user who plays this task every round), user_fixed (true when
+  the agent's own data names this task's customer, see personas), hidden_details (what they know but give only when
+  asked), success_criteria, service_facts (per service), prepare (optional command), max_turns and timeout_s (optional).
+- personas (3–5): the simulated users, each a different person. \`name\` is the person's own name ("Priya Shah"), every
+  one different; \`behaviour\` is a short label for how they act ("Curt and impatient"). Vary clarity, expertise,
+  patience and tone (calm, warm, curt, angry, anxious); give each a couple of concrete behaviours and a voice. Every task
+  names its \`user\`: spread the tasks over the users so each behaviour meets several kinds of task.
+  Where the agent's own data names the customer (a booking under Taylor Lee), that person must be one of the simulated
+  users, with that exact name; give them every task on that data and set those tasks' user_fixed: true. Nobody else can
+  hold Taylor Lee's booking (a careful agent rightly refuses), so those tasks are never shuffled to another user.
+  Simulated users write in English unless the user asks for another language.
 - services: one brief per outside service in agent-playground.yaml: what it does and its reply format; per task,
   service_facts say what is true in that task.
-- fake_service.variation (0 to 1, default 0): how much the outside services' replies change between rounds. 0 replays
-  each recorded reply so rounds compare like for like; 0.3 writes about 3 in 10 of them anew each time; 1 writes all of
-  them anew. Leave it at 0 unless the user asks for varied service data, and tell them a higher number makes rounds
-  harder to compare.
+- fresh_per_round, fake_service.variation and fake_service.faults are the user's dials, set in the plan form (step 6):
+  how many extra shuffled tests run each round (a task with a user other than its own), how much of the outside
+  services' data changes between rounds, and how often service calls fail on purpose (down, slow, error, garbled, rate
+  limited; 401 and 403 on the services they tick). Write fresh_per_round: 3 and leave the other two out unless the user
+  already asked for something.
 - simulator, judge: a cheap model with a price. They (and the fake services) call the playground's own endpoint:
   \`llm\` names one from agent-playground.yaml (OpenAI or OpenAI-compatible); unset, it is the agent's first such
   endpoint, else OpenAI. Pick a model that endpoint has: gpt-5.4-mini on OpenAI, openai/gpt-5.4-mini on OpenRouter, a
@@ -104,18 +108,25 @@ order"). One to five goals.
 Run check_plan and fix every problem. Then show the plan in one message, and always these three tables first, before
 any question (the user decides from them):
 | Goal | What it means |               one row per goal, a few words
-| Task | What the user wants | Played | Goal |   one row per task, a few words each; Played: its core pair's persona
-| Simulated user | How they behave |      one row per persona, by its label ("Calm and precise"), never an id
-then one line: "<core> core + <fresh> new pairs a round · rounds until <target>% pass · about $<per round> a round, so the
-$<budget> budget covers about <n> rounds · <model>" (a round's cost: the pairs times a pair's turns and tokens at the
-simulator, judge and agent prices, rough until the first run_pair measures it).
-${inWindow() ? 'Then "The Plan view in the panel shows it too." ' : ""}Then call check_key. If they aren't signed in or a key is
-missing, say in one line what is still theirs to do (${inWindow() ? "it is under YOUR MOVE in the panel" : "the commands"}), and ask
-with AskUserQuestion: "Start once I've signed in and added the key" or "Change the plan"; on the first, call wait_for_user
-(it returns once both are done in the panel, so they never have to tell you), then go on to step 7. Otherwise ask: "Start" (with
-its budget; description: "moves to Runta: your agent's computer and the playground computer, about a minute; then I
-test your agent and run the rounds there, you can watch, and the PR opens from your GitHub account (your gh login)") or "Change the plan". Spend nothing until they say yes;
-if they say start while a key is still missing, check_key again and say what is missing.
+| Task | What the user wants | Played by | Goal |   one row per task, a few words each; Played by: its user's name
+| Simulated user | How they behave |      one row per persona: the person's name, then their behaviour
+then one line: "<core> tests with their own user + <fresh> shuffled a round · rounds until <target>% pass · about
+$<per round> a round, so the $<budget> budget covers about <n> rounds · <model>" (a round's cost: the pairs times a
+pair's turns and tokens at the simulator, judge and agent prices, rough until the first run_pair measures it).
+${
+  inWindow()
+    ? `Then say "Look at the plan in the panel on the right, change what you like, and confirm it there." and call
+confirm_plan. The Plan tab becomes a form: they switch tasks and simulated users on or off and set the dials, and the
+tool returns when they confirm. On change_requested, ask what to change, edit the plan, check_plan, and confirm_plan
+again. On confirmed, say in one line what they chose, then call check_key: if they aren't signed in or a key is
+missing, say in one line that it is under YOUR MOVE in the panel and call wait_for_user (it returns once both are
+done, so they never have to tell you). Then go on to step 7.`
+    : `Then call check_key. If they aren't signed in or a key is
+missing, say in one line what is still theirs to do (the commands), and ask with AskUserQuestion: "Start once I've
+signed in and added the key" or "Change the plan". Otherwise ask: "Start" (with its budget) or "Change the plan".`
+}
+Spend nothing until they have confirmed; the move to Runta (your agent's computer and the playground computer, about a
+minute) starts only then, and the PR at the end opens from their GitHub account (their gh login).
 
 ## 7. Start: move to Runta
 When they say start: check_key (not signed in: ${askToRun("apl login")}; a key missing: ${askToRun("cd <repo> && apl keys")};

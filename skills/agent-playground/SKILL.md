@@ -52,9 +52,9 @@ What failures look like, and what to do:
 ## Writing the plan (.agent-playground/<playground>/plan.yaml)
 
 - **Exact fields only.** Unknown fields are errors. Task: `id, title, goal_ids, opening, hidden_details,
-  success_criteria, service_facts, prepare, max_turns, timeout_s`.
-- **`opening` is third person**: who the user is and what they want ("Taylor Lee, flying SFO to LA today, wants seat
-  12C"). The persona words it.
+  success_criteria, service_facts, prepare, max_turns, timeout_s, user, user_fixed`.
+- **`opening` is third person and has no name**: what the user wants ("On today's SFO to LA flight FLT-123, wants seat
+  12C instead of 23A"). The simulated user words it.
 - **Ground every task in the agent's real data.** Read where its data lives (demo data in code, an outside service,
   its own database). Name only bookings, orders or users that exist there, or create them with `prepare` (SQL, the
   app's API) or the fake service's `service_facts`. Never ask for something already true: if 23A is already the
@@ -62,8 +62,13 @@ What failures look like, and what to do:
 - **`hidden_details`** are what the user knows but gives only when asked. That is how you test whether the agent asks.
 - **Success criteria must be checkable from the transcript and the tool steps** (e.g. "update_seat is called with
   confirmation LL0EZ6 and seat 12C"), not from the agent's internal state.
-- **Personas (3–6)** differ in clarity, expertise, patience, tone and language ("hi+en", "es"), with one or two
-  concrete behaviours each ("gives the confirmation number with one wrong letter first").
+- **Personas (3–5) are the simulated users, each a different person**: `name` is their own name ("Priya Shah"),
+  `behaviour` a short label ("Curt and impatient"). They differ in clarity, expertise, patience, tone and language
+  ("hi+en", "es"), with one or two concrete behaviours each ("gives the confirmation number with one wrong letter
+  first"). Every task names its `user`. Where the agent's data names the customer, that person is one of the users
+  and their tasks get `user_fixed: true`.
+- **The user confirms the plan in the panel's plan form** (`confirm_plan`): tasks and users on or off, shuffled tests
+  a round, and for outside services how much data changes and how often calls fail. Don't ask "start?" in chat.
 - Agents are not deterministic. One pass or fail proves little; core pairs repeat every round for that reason.
 
 ## Writing agent-playground.yaml

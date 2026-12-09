@@ -4,15 +4,16 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { listPlaygrounds, nameProblem, Plan, planFile, playgroundDir, resolvePlayground, writeActivity, writeMove } from "@agent-playground/core";
+import { listPlaygrounds, nameProblem, Plan, planFile, playgroundDir, readConfirm, resolvePlayground, samplePairs, writeActivity, writeConfirm, writeMove } from "@agent-playground/core";
 import { readState } from "@agent-playground/runner";
-import { account, endpointsFor, keyStatus, loadRuntaToken, readAgentConfig } from "@agent-playground/runta";
+import { account, endpointsFor, keyStatus, loadRuntaToken, readAgentConfig, readPlan } from "@agent-playground/runta";
 import { parse } from "yaml";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, repoArg, text } from "./args.ts";
 import { planningGuide } from "./planning-guide.ts";
 import { roundsGuide } from "./rounds-guide.ts";
 import { welcomeFacts, welcomeGuide } from "./welcome.ts";
+import { inWindow } from "./window-note.ts";
 
 /** A short look at an existing playground: its goals, tasks and rounds so far. */
 function summary(repo: string, name: string) {
@@ -77,6 +78,50 @@ export function registerPlaygroundTools(server: McpServer) {
       const dir = repo ?? process.cwd();
       if (done || !move) return text({ ok: true, cleared: !writeMove(dir, undefined) });
       return text({ ok: true, shown: writeMove(dir, { text: move, ...(why && { why }) }) });
+    },
+  );
+
+  server.registerTool(
+    "confirm_plan",
+    {
+      title: "Have the user confirm the plan",
+      description:
+        'Turns the panel\'s Plan tab into a form and waits until the user confirms the plan there. In the form they switch tasks and simulated users on or off and set the dials (shuffled tests a round, how much service data changes, how often service calls fail and how), each with a line saying what it does. Call it once check_plan passes, instead of asking "start?" yourself; first say one line: "Look at the plan in the panel on the right, change what you like, and confirm it there." Returns confirmed with what they chose (the plan file already holds it), or change_requested (ask what to change, edit the plan, check_plan, then confirm_plan again), or waiting (call it again). Only in the Agent Playground window.',
+      inputSchema: { ...playgroundArgs, wait_s: z.number().int().min(10).max(1800).optional() },
+    },
+    async ({ wait_s = 900, ...args }) => {
+      const pg = playgroundOf(args);
+      if (!inWindow())
+        return text({ ok: false, error: "there is no panel here to show the form in", next: 'Show the plan in your message and ask with AskUserQuestion: "Start" or "Change the plan".' }, true);
+      const pending = readConfirm(pg.repo);
+      if (!pending || pending.playground !== pg.name || pending.confirmed_at || pending.change_requested_at) writeConfirm(pg.repo, { playground: pg.name, asked_at: new Date().toISOString() });
+      const deadline = Date.now() + wait_s * 1000;
+      let answer = readConfirm(pg.repo);
+      while (answer && !answer.confirmed_at && !answer.change_requested_at && Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 1500));
+        answer = readConfirm(pg.repo);
+      }
+      if (answer?.change_requested_at) {
+        writeConfirm(pg.repo, undefined);
+        return text({ ok: true, answer: "change_requested", next: "Ask the user what to change, edit the plan, run check_plan, then call confirm_plan again." });
+      }
+      if (!answer?.confirmed_at)
+        return text({ ok: true, answer: "waiting", next: "The form is still open in the panel. Say in one line that the plan waits for their confirm on the right, then call confirm_plan again." });
+      writeConfirm(pg.repo, undefined);
+      const plan = readPlan(pg);
+      const { core, fresh } = samplePairs(plan, 1);
+      return text({
+        ok: true,
+        answer: "confirmed",
+        chosen: {
+          tasks: plan.tasks.map((t) => t.id),
+          simulated_users: plan.personas.map((p) => p.name),
+          tests_a_round: { own_user: core.length, shuffled: fresh.length },
+          ...(plan.services.length && { service_replies_that_change: plan.fake_service?.variation ?? 0, service_faults: plan.fake_service?.faults ?? "none" }),
+          budget_usd: plan.budget_usd,
+        },
+        next: "Say in one line what they confirmed, then go on: check_key (wait_for_user if they still have to sign in or add a key), then the move to Runta.",
+      });
     },
   );
 
