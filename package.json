@@ -1,7 +1,7 @@
 {
   "name": "open-mic",
   "version": "0.1.72",
-  "description": "A tough crowd for your AI agent, before the real one.",
+  "description": "A simulated world for your AI agent: users, tasks and services you control.",
   "keywords": [
     "ai-agents",
     "agent-testing",

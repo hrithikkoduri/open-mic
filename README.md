@@ -1,44 +1,130 @@
 <p align="center">
-  <img src="docs/banner.svg" alt="Open Mic: a tough crowd for your AI agent, before the real one" width="880" />
+  <img src="docs/banner.svg" alt="Open Mic: a simulated world for your AI agent" width="880" />
 </p>
+
+<div align="center">
+  <!-- Runs with -->
+  <a href="https://www.npmjs.com/package/open-mic"><img src="https://img.shields.io/npm/v/open-mic?style=for-the-badge&logo=npm&logoColor=white&label=open-mic&color=CB3837" alt="open-mic on npm" /></a>
+  <a href="https://runta.com"><img src="https://img.shields.io/badge/Runta-FF453A?style=for-the-badge" alt="Runta" /></a>
+  <a href="https://claude.com/claude-code"><img src="https://img.shields.io/badge/Claude_Code-D97757?style=for-the-badge&logo=claude&logoColor=white" alt="Claude Code" /></a>
+  <img src="https://img.shields.io/badge/MCP-000000?style=for-the-badge&logo=modelcontextprotocol&logoColor=white" alt="Model Context Protocol" />
+  <img src="https://img.shields.io/badge/Anthropic-191919?style=for-the-badge&logo=anthropic&logoColor=white" alt="Anthropic" />
+  <img src="https://img.shields.io/badge/OpenAI-412991?style=for-the-badge" alt="OpenAI" />
+
+  <!-- Built with -->
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js" />
+  <img src="https://img.shields.io/badge/React-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React" />
+  <img src="https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite" />
+  <img src="https://img.shields.io/badge/Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white" alt="Vitest" />
+  <img src="https://img.shields.io/badge/Zod-3E67B1?style=for-the-badge&logo=zod&logoColor=white" alt="Zod" />
+  <img src="https://img.shields.io/badge/tmux-1BB91F?style=for-the-badge&logo=tmux&logoColor=white" alt="tmux" />
+
+  <p align="center">
+    <b>Simulated Users | Simulated Tasks | Simulated Services | Controlled Failures</b>
+  </p>
+</div>
+
+# Overview
+
+Open Mic runs your AI agent in a simulated world. The people it talks to, the tasks they bring and the outside
+services it calls are all simulated, so you decide exactly what your agent faces: a curt customer, a mistyped booking
+number, a service that times out or answers with a 401. Nothing in it is left to chance, and every run can be repeated.
+
+A judge grades each conversation against the goals you set. Then your own Claude Code fixes what failed, in your
+agent's code, and the world runs again, round after round, until your agent holds up.
+
+## The window
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/open-mic"><img src="https://img.shields.io/npm/v/open-mic?style=flat-square&label=npm&labelColor=101010&color=f2f0ea" alt="npm version" /></a>
-  <a href="https://runta.com"><img src="https://img.shields.io/badge/runs%20on-Runta-ff453a?style=flat-square&labelColor=101010" alt="Runs on Runta" /></a>
-  <a href="https://claude.com/claude-code"><img src="https://img.shields.io/badge/Claude%20Code-plugin-d97757?style=flat-square&labelColor=101010" alt="Claude Code plugin" /></a>
-  <img src="https://img.shields.io/badge/MCP-server-a09e97?style=flat-square&labelColor=101010" alt="MCP server" />
-  <img src="https://img.shields.io/node/v/open-mic?style=flat-square&labelColor=101010&color=3fb950" alt="Node version" />
+  <img src="docs/window.png" alt="The Open Mic window: Claude Code on the left, the Run view on the right" width="880" />
 </p>
 
-# Open Mic
+> `open-mic` in your agent's repo: your Claude Code on the left, and beside it a panel that always shows the step you are on, your next move, and a map of the run.
 
-**A tough crowd for your AI agent, before the real one.**
+# Motivation
 
-Your agent passes the demo. Then a curt customer gives it a mistyped booking number, an outside service times out, and
-it cancels the wrong flight. Open Mic finds those failures first:
+You cannot test an agent properly in the real world. Real users are never the same twice. Real services cost money,
+change real data and fail on their own schedule, never when you need them to. So most agents are tested on a few
+friendly conversations, and the hard cases are found by customers.
 
-1. It puts your agent in front of **simulated users**: named people with their own manner, each with a task.
-2. A **judge** grades every conversation against the goals you set.
-3. Your own **Claude Code fixes what failed**, in your agent's code, and the tests run again.
-4. You get a **pull request**: one commit per round of fixes, and a report.
-
-It all runs on [Runta](https://runta.com): your agent on a locked-down computer of its own, its LLM key never inside it.
+A simulated world makes the hard cases ordinary. The same difficult users, the same tasks and the same service
+replies come back every round, and failures happen on purpose: you choose how often a service is down, slow or
+refusing. When a fix goes in, the world that broke the agent is still there to prove it.
 
 > On a sample airline agent, with goals such as "never cancel or rebook without explicit confirmation of the right
 > booking": **1 of 12 tests passing, then 11, then 12 of 12** in three rounds, for $1.38 of test LLM spend.
 
+## The watch page
+
 <p align="center">
   <img src="docs/watch-page.png" alt="The watch page: Claude Code working, a simulated user talking to the agent, the tests of the round, and the changes" width="880" />
 </p>
-<p align="center"><sub>The watch page during round 2 of that run: Claude Code's work, the live conversation, the round's tests, and the code changes.</sub></p>
 
-## Quick start
+> The watch page during round 2 of that run: Claude Code's work, the live conversation, the round's tests and the code changes.
+
+## Key Features
+
+### Simulated users
+- Named people with their own manner: curt and impatient, anxious and vague, pushy
+- Every reply is *continue*, *satisfied* or *unsatisfied*, so a user with a question keeps asking
+- Shuffled onto other tasks every round, so a fix cannot lean on one polite customer
+
+### Simulated tasks
+- Situations written from your agent's code and your goals: who is asking, what they want, what they hold back
+- Follow-up requests once the first one is done
+- You tick, untick and tune them in a form before anything runs
+
+### Simulated services
+- Your agent's calls to outside services are answered inside the simulated world, never by the real service
+- Replies you pin, replies recorded earlier, or replies written to match the service
+- A dial for variation: how many recorded replies are written anew each round
+- A dial for failures: down, slow, a 500, a malformed body, a rate limit, and 401 or 403 per service
+
+### A judge
+- Reads the whole conversation and the agent's tool calls against your goals
+- Says who is to blame for a failure: the agent, or the test itself
+- Grades how the agent coped when a service failed on purpose
+
+### Fix rounds
+- Your own Claude Code reads each failure and fixes the agent's code
+- One commit per round, on a branch of its own
+- Stops at your pass target or your budget
+- Ends with a report and a pull request
+
+### The window and the watch page
+- Claude Code beside a live panel that always shows your next move
+- A form to tick, untick and tune the plan before anything runs
+- A watch page for the browser: the run live, or replayed, for anyone you send the link to
+- Leave any time; the run keeps going and `open-mic` comes back to it
+
+### Keys and cost
+- Keys are typed into a hidden prompt, never into chat, and stored as Runta secrets
+- The agent only ever holds a placeholder; the real key is added as the request leaves
+- A dollar budget for the tests; at 100% the run stops
+- A token-saving check at the end: what Runta's token saving would save on your agent
+
+## How a run goes
+
+<p align="center">
+  <img src="docs/architecture.svg" alt="Your laptop, two computers on Runta, and a pull request on GitHub" width="880" />
+</p>
+
+| Step | Where | What happens |
+| --- | --- | --- |
+| **Audit** | your laptop | Claude Code reads your agent: secrets in the code, the outside hosts it calls, where it wastes tokens. |
+| **Plan** | your laptop | It writes goals, tasks and simulated users from your code and your words. You confirm them in a form. |
+| **Runta** | your laptop | You sign in and store your agent's LLM key as a Runta secret. Two computers start. |
+| **Rounds** | Runta | Claude Code moves to the playground computer. Every task plays out in the simulated world; the judge grades; Claude Code fixes what failed; one commit. Again, until the target is met. |
+| **Pull request** | GitHub | A branch with one commit per round, a report of what failed and what changed, and a pull request. |
+
+## Setup
 
 Needs Node 22+ and [Claude Code](https://claude.com/claude-code).
 
 ```bash
 npm install -g open-mic
-open-mic setup        # adds Open Mic to Claude Code as a plugin, then checks it works
+open-mic setup
 ```
 
 Then, in your agent's repo:
@@ -50,68 +136,13 @@ open-mic
 That opens the Open Mic window: your Claude Code on the left, a live panel on the right. Claude Code walks you
 through the rest, one step at a time, starting with a free audit of your agent.
 
-## How a run goes
-
-<p align="center">
-  <img src="docs/architecture.svg" alt="Your laptop, two computers on Runta, and a pull request on GitHub" width="880" />
-</p>
-
-| Step | Where | What happens |
-| --- | --- | --- |
-| **Audit** | your laptop | Claude Code reads your agent: secrets in the code, the outside hosts it calls, where it wastes tokens. |
-| **Plan** | your laptop | It writes goals, tasks and simulated users from your code and your words. You tick, untick and tune them in a form, then confirm. |
-| **Runta** | your laptop | You sign in and store your agent's LLM key as a Runta secret (typed into a hidden prompt, never into chat). Two computers start. |
-| **Rounds** | Runta | Claude Code moves to the playground computer, with the conversation. Every task meets its simulated user; the judge grades; Claude Code fixes what failed; one commit. Again, until the target is met. |
-| **Pull request** | GitHub | A branch with one commit per round, a report of what failed and what changed, and a pull request. |
-
-You can close the laptop once the rounds start. `open-mic logoff` leaves the run going on Runta; `open-mic` in the same
-repo comes back to it.
-
-## What a test is made of
-
-**Simulated users.** Each is a person with a name and a manner ("curt and impatient", "anxious and vague", "pushy
-negotiator"), tied to a task. Every reply they give carries one of three statuses: *continue*, *satisfied* or
-*unsatisfied*. Only the last two end the conversation, so a user who still has a question keeps asking.
-
-**Shuffled pairs.** Every round runs each task with its own user, plus a few tasks paired with a different user, so a
-fix that only works for the polite customer gets caught.
-
-**A judge.** It reads the whole conversation and the agent's tool calls against your goals, and says who is to blame
-for a failure: the agent, or the test itself. Agent failures get fixed in the agent's code; the others in the plan.
-
-**Fake services.** Your agent's calls to outside services are answered on the agent computer, from replies you pin,
-replies recorded earlier, or replies written to match the service. Two dials make them harder:
-
-- **Variation**: how many recorded replies are written anew each round.
-- **Faults**: a share of calls fail on purpose (service down, slow, a 500, a malformed body, a rate limit), and for
-  the services you tick, a 401 or 403. The judge grades how the agent coped, never the fake service.
-
-**A budget.** You set a dollar limit for the tests' LLM spend. At 100% the agent computer loses its route to the LLM
-and the run stops.
-
-**A token-saving check.** After the rounds, the last round's requests are sent again with Runta's token saving off
-and on, so you see what it would save on your agent, and whether your agent still passes with it on.
-
-## The window
-
-<p align="center">
-  <img src="docs/run-view.png" alt="The Run view: your move, and the plan with its goals, tasks and simulated users" width="760" />
-</p>
-<p align="center"><sub>The Run view beside Claude Code: what is yours to do, and the plan it is about to run.</sub></p>
-
-The panel always shows which step you are on and your next move. Four tabs: **Audit**, **Plan**, **Rounds** and
-**Map** (the diagram above, with the box Claude Code is in lit up). It works with the keyboard and the mouse.
-
-`open-mic link` prints the address of the **watch page**: the run in a browser, live, for anyone you send it to. It
-shows Claude Code's work, the conversation happening now, every test of the round and the diff of each commit.
-
 ## Commands
 
 | Command | What it does |
 | --- | --- |
 | `open-mic` | In your agent's repo: opens the window, or comes back to a run that is going. |
 | `open-mic setup` | Adds Open Mic to Claude Code. Run it again after an upgrade. |
-| `open-mic login` | Signs in to Runta: walks you through the account and an API key (hidden input). |
+| `open-mic login` | Signs in to Runta (hidden input). |
 | `open-mic keys [name]` | Stores the LLM keys your agent needs, checked first (hidden input). |
 | `open-mic status` | Whether you are signed in and which keys are stored. Never shows values. |
 | `open-mic list` | Your playgrounds: status, rounds, pass rates, budget. |
@@ -119,18 +150,6 @@ shows Claude Code's work, the conversation happening now, every test of the roun
 | `open-mic link [playground]` | Prints the watch page's link. |
 | `open-mic logoff` | Closes the window; the run keeps going on Runta. |
 | `open-mic shutdown` | Ends everything for this repo: its computers on Runta, the stored keys and sign-in, the window. |
-
-## Keys and safety
-
-- **Keys never go in chat.** You type them into a hidden prompt; they are checked and stored as Runta secrets, not on
-  your disk.
-- **The agent never holds its LLM key.** On the agent computer it has a placeholder; Runta swaps in the real key as the
-  request leaves.
-- **The agent computer is locked down.** It reaches its LLM and nothing else; calls to outside services are answered by
-  the fake service.
-- **The watch page link holds a secret token.** Anyone with the link can watch; nobody without it.
-- **`open-mic shutdown` removes everything**: the computers, the secrets, the sign-in. It lists what it will delete and
-  waits for you to type `shutdown`.
 
 ## What it adds to your repo
 
@@ -140,22 +159,9 @@ shows Claude Code's work, the conversation happening now, every test of the roun
 | `.open-mic/` | The audit, the adapter, and each playground's plan and results. One playground per goal. |
 | `OPEN_MIC_REPORT.md` | The report that goes with the pull request. |
 
-The fixes land on a branch of their own, `open-mic/<playground>`, one commit per round.
+The fixes land on a branch of their own, `open-mic/<playground>`.
 
-## Works with
-
-- **Agents** that can be started with a command and talked to through a small adapter script.
-- **LLMs**: OpenAI, Anthropic, and OpenAI-compatible APIs such as OpenRouter.
-- **You bring** Claude Code, a Runta account, and your agent's LLM key.
-
-## Develop
-
-```bash
-npm install
-npm run build        # dist/: the open-mic command, the MCP server and the harness, as single files
-npm run typecheck
-npm test
-```
+## Architecture
 
 ```
 packages/core            contracts: plan, agent config, adapter protocol, results (zod)
@@ -166,5 +172,16 @@ packages/runner          the open-mic command, the window, the round runner
 packages/progress-page   the watch page (Vite + React)
 ```
 
-In this repository: [SPEC.md](SPEC.md) says what it is and why, decision by decision; [ROADMAP.md](ROADMAP.md) says
-what works and what is next. No credentials are committed; copy `.env.example` to `.env` for local runs.
+[SPEC.md](SPEC.md) says what it is and why, decision by decision. [ROADMAP.md](ROADMAP.md) says what works and what
+is next.
+
+## Development
+
+```bash
+npm install
+npm run build        # dist/: the open-mic command, the MCP server and the harness, as single files
+npm run typecheck
+npm test
+```
+
+No credentials are committed; copy `.env.example` to `.env` for local runs.

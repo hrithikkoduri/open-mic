@@ -53,8 +53,8 @@ function banner() {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Open Mic">
 <rect width="${W}" height="${H}" rx="18" fill="${BG}"/>
 <g transform="translate(${x} 78)">${mark.svg}</g>
-<text x="${W / 2}" y="238" text-anchor="middle" font-family="${MONO}" font-size="24" fill="${INK}">A tough crowd for your AI agent, before the real one.</text>
-<text x="${W / 2}" y="274" text-anchor="middle" font-family="${MONO}" font-size="18" fill="${MUTED}">Simulated users find where it fails. Claude Code fixes it.</text>
+<text x="${W / 2}" y="238" text-anchor="middle" font-family="${MONO}" font-size="24" fill="${INK}">A simulated world for your AI agent.</text>
+<text x="${W / 2}" y="274" text-anchor="middle" font-family="${MONO}" font-size="18" fill="${MUTED}">Simulated users, tasks and services. All under your control.</text>
 </svg>
 `;
 }
@@ -82,7 +82,7 @@ ${box(40, 84, 290, 300, "1 · YOUR LAPTOP", ["Your own Claude Code,", "with the 
 <rect x="450" y="84" width="450" height="430" rx="8" fill="none" stroke="${INK}" stroke-dasharray="5 5"/>
 ${text(470, 114, "2 · RUNTA", { fill: INK, bold: true, size: 14 })}
 ${box(470, 132, 410, 168, "PLAYGROUND COMPUTER", ["Claude Code moves here and runs the rounds.", "Simulated users talk to your agent;", "a judge grades every conversation.", "Serves the live watch page."])}
-${box(470, 332, 410, 158, "AGENT COMPUTER · locked down", ["Your agent, installed from this repo.", "Fake services answer its outside calls.", "It reaches only its LLM. Runta adds the", "key on the way out: never inside."])}
+${box(470, 332, 410, 158, "AGENT COMPUTER · locked down", ["Your agent, installed from this repo.", "Simulated services answer its outside calls.", "It reaches only its LLM. Runta adds the", "key on the way out: never inside."])}
 ${arrow(600, 300, 600, 330, "", 0, 0)}
 ${arrow(750, 330, 750, 302, "", 0, 0)}
 ${text(586, 320, "each test", { size: 12, anchor: "end" })}
