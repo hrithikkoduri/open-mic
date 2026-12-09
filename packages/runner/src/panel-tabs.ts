@@ -10,7 +10,7 @@ export type Tab = (typeof TABS)[number];
 
 const visible = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "").length;
 
-/** The view's tab bar: the open tab in bold bright with an underline, the others grey; and each tab's columns, for clicks. */
+/** The view's tab bar: the open tab in bold bright with a red underline, the others grey; and each tab's columns, for clicks. */
 export function tabBar(open: Tab, width: number): { lines: string[]; ranges: Array<{ tab: Tab; from: number; to: number }> } {
   const ranges: Array<{ tab: Tab; from: number; to: number }> = [];
   let col = 3; // after the two-space margin, 1-based
@@ -20,7 +20,7 @@ export function tabBar(open: Tab, width: number): { lines: string[]; ranges: Arr
     col += label.length + 3;
     return t === open ? tone.brand(bold(t)) + tone.line(` ${i + 1}`) : tone.muted(t) + tone.line(` ${i + 1}`);
   });
-  const under = ranges.map((r) => (r.tab === open ? tone.brand("━".repeat(r.to - r.from + 1)) : tone.line("─".repeat(r.to - r.from + 1)))).join(tone.line("───"));
+  const under = ranges.map((r) => (r.tab === open ? tone.yours("━".repeat(r.to - r.from + 1)) : tone.line("─".repeat(r.to - r.from + 1)))).join(tone.line("───"));
   return { lines: [`  ${parts.join("   ")}`, `  ${under}${tone.line("─".repeat(Math.max(0, width - 4 - visible(under))))}`], ranges };
 }
 
@@ -78,8 +78,8 @@ export interface Listing {
   items: number[];
 }
 
-/** The cursor: a bright bar before the selected row. */
-const cursor = (on: boolean) => (on ? tone.brand("▌") : " ");
+/** The cursor: a red bar before the selected row. */
+const cursor = (on: boolean) => (on ? tone.yours("▌") : " ");
 /** An item's details, opened in place under it: a bright rule down their left edge, then a blank line. */
 const nested = (detail: string[]) => [...detail.map((l) => `  ${tone.brand("│")} ${l}`), ""];
 /** The width the details under an item get. */
@@ -91,7 +91,7 @@ export function planTab(plan: PlanSummary | undefined, lastResults: Record<strin
   const w = width - 4;
   const lines: string[] = ["", `  ${tone.muted("GOALS")}`];
   // Each goal's name: its text up to the first full stop or colon. The panel names the goals; the plan holds their full text.
-  plan.goals.forEach((g, i) => wrap(g.text.split(/(?<=\.)\s|:\s/)[0], w - 3, "   ").forEach((l, j) => lines.push(`  ${j ? "" : tone.brand(`${i + 1}  `)}${l}`)));
+  plan.goals.forEach((g, i) => wrap(g.text.split(/(?<=\.)\s|:\s/)[0], w - 3, "   ").forEach((l, j) => lines.push(`  ${j ? "" : tone.yours(bold(`${i + 1}  `))}${l}`)));
   lines.push("", `  ${tone.muted(`TASKS · ${plan.tasks.length}`)}${tone.line("   ↑↓ enter")}`);
   if (plan.played) lines.push(`  ${tone.line(`every round: each task with its own user (shown)${plan.freshPerRound ? `, plus ${plan.freshPerRound} shuffled` : ""}`)}`);
   const items: number[] = [];
@@ -104,7 +104,7 @@ export function planTab(plan: PlanSummary | undefined, lastResults: Record<strin
     const who = user?.behaviour ? user.name : user?.name.toLowerCase(); // a person's name keeps its capitals
     const label = who ? (who.length > 18 ? `${who.slice(0, 17)}…` : who) : "";
     const numbers = goalNumbers(t);
-    const goals = (label ? `${tone.muted(label)}  ` : "") + " ".repeat(numberWidth - numbers.length) + tone.brand(numbers); // labels line up
+    const goals = (label ? `${tone.muted(label)}  ` : "") + " ".repeat(numberWidth - numbers.length) + tone.yours(bold(numbers)); // labels line up; the numbers are the goals', in their red
     const room = w - 4 - visible(goals);
     const title = t.title.length > room ? `${t.title.slice(0, room - 1)}…` : t.title;
     items.push(lines.length);
@@ -114,22 +114,22 @@ export function planTab(plan: PlanSummary | undefined, lastResults: Record<strin
   lines.push("", `  ${tone.muted(`SIMULATED USERS · ${plan.personas.length}`)}`);
   for (const p of plan.personas) {
     const about = p.behaviour ?? p.voice ?? "";
-    lines.push(`  ${tone.brand("●")} ${bold(p.name)}${about ? tone.muted(` · ${about.slice(0, Math.max(0, w - p.name.length - 6))}`) : ""}`);
+    lines.push(`  ${tone.yours("●")} ${bold(p.name)}${about ? tone.muted(` · ${about.slice(0, Math.max(0, w - p.name.length - 6))}`) : ""}`);
   }
   // What changes from round to round, and what is made to fail: the dials the user set in the plan form.
   lines.push("", `  ${tone.muted("BETWEEN ROUNDS")}`);
-  lines.push(`  ${bold(String(plan.freshPerRound ?? 0))} shuffled test${plan.freshPerRound === 1 ? "" : "s"} a round ${tone.muted("(a task with a user other than its own)")}`);
+  lines.push(`  ${tone.yours(bold(String(plan.freshPerRound ?? 0)))} shuffled test${plan.freshPerRound === 1 ? "" : "s"} a round ${tone.muted("(a task with a user other than its own)")}`);
   if (plan.services?.length) {
     const faults = plan.fake_service?.faults;
     const refused = faults?.refused.length ? `; 401 and 403 on ${faults.refused.join(", ")}` : "";
-    lines.push(`  ${bold(`${Math.round((plan.fake_service?.variation ?? 0) * 100)}%`)} of service replies written fresh each round`);
+    lines.push(`  ${tone.yours(bold(`${Math.round((plan.fake_service?.variation ?? 0) * 100)}%`))} of service replies written fresh each round`);
     for (const l of wrap(
       faults?.rate
         ? `${Math.round(faults.rate * 100)}% of service calls fail on purpose (${faults.kinds.join(", ").replace("rate_limited", "rate limited")}${refused})`
         : "No service calls fail on purpose",
       w,
     ))
-      lines.push(`  ${l}`);
+      lines.push(`  ${l.replace(/^\d+%/, (n) => tone.yours(bold(n)))}`);
   }
   return { lines, items };
 }
@@ -232,7 +232,7 @@ export function roundsTab(rounds: RoundSummary[], width: number, selected = -1, 
       const mark = p.pass === true ? tone.pass("✓") : p.pass === false || p.status === "error" ? tone.fail("✗") : p.status === "running" ? tone.brand("●") : tone.line("·");
       const task = fit(names?.task(p.task_id) ?? p.task_id, taskW);
       lines.push(
-        `${on ? tone.brand("▌") : " "} ${bar} ${mark} ${bar} ${on ? bold(task) : task} ${bar} ${fit(userOf(p), userW)} ${bar} ${tone.muted(fit(p.kind === "core" ? "every round" : "this round", runsW))} ${bar}`,
+        `${on ? tone.yours("▌") : " "} ${bar} ${mark} ${bar} ${on ? bold(task) : task} ${bar} ${fit(userOf(p), userW)} ${bar} ${tone.muted(fit(p.kind === "core" ? "every round" : "this round", runsW))} ${bar}`,
       );
     }
     lines.push(rule("└", "┴", "┘"));
