@@ -178,21 +178,38 @@ function gitRoot(): string | undefined {
 }
 
 const [command, sub] = process.argv.slice(2);
+/** Inside the apl window's Commands area: only commands that show what is going on (SPEC §5.10). */
+const inAplWindow = /\/apl,/.test(process.env.TMUX ?? "") && !process.argv.includes("--in-window") && command !== "panel" && command !== "runner";
+const VIEW_COMMANDS = ["status", "list", "link", "help", "--help", "-h"];
+const windowUsage = [
+  "In this window, apl only shows what is going on (safe while the rounds run):",
+  "",
+  `  ${"status".padEnd(22)} signed in, which keys are stored, the playground computer`,
+  `  ${"list".padEnd(22)} your playgrounds: status, rounds, pass rates, budget`,
+  `  ${"link [playground]".padEnd(22)} the progress page link, to watch every conversation`,
+  "",
+  "Everything else happens in Claude Code on the left and under YOUR MOVE in the Run view.",
+].join("\n");
 try {
-  if (command === "login") await login();
+  if (inAplWindow && !VIEW_COMMANDS.includes(command ?? "")) {
+    console.log(`\n${windowUsage}\n`);
+    process.exitCode = command ? 1 : 0;
+  } else if (inAplWindow && ["help", "--help", "-h"].includes(command)) console.log(`\n${windowUsage}\n`);
+  else if (command === "login") await login();
   else if (command === "status") await status();
   else if (command === "setup") await setup();
   else if (command === "runner") await runner();
   else if (command === "connect") await connect(sub?.startsWith("--") ? undefined : sub, process.argv.includes("--in-window"));
-  else if (command === "list") await list();
+  else if (command === "list")
+    await list(!inAplWindow); // no picker in the window: it would open a second Claude Code
   else if (command === "link") await link(sub);
   else if (command === "progress-page") await progressPage();
   else if (command === "keys") await keysCommand(process.argv.slice(3));
   else if (command === "panel") await panelApp(parseArgs({ args: process.argv.slice(3), options: { repo: { type: "string" } } }).values.repo ?? process.cwd());
   else if (!command && gitRoot() && process.stdout.isTTY) await openWindow(gitRoot()!);
-  else if (!command || command === "help") console.log(command ? usage : `${usage}\n\n  Run ${bold("apl")} in your agent's repo to open the Agent Playground window.`);
+  else if (!command || ["help", "--help", "-h"].includes(command)) console.log(command ? usage : `${usage}\n\n  Run ${bold("apl")} in your agent's repo to open the Agent Playground window.`);
   else {
-    console.error(`apl ${command}: not built yet\n\n${usage}`);
+    console.error(`apl ${command}: no such command\n\n${usage}`);
     process.exitCode = 1;
   }
 } catch (err) {

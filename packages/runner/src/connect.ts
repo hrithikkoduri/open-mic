@@ -90,10 +90,11 @@ export async function connect(name: string | undefined, inWindow = false) {
   await open(await pickPlayground(matches, here, "Connect to which playground?"), inWindow);
 }
 
-export async function list() {
+/** pick: Enter connects to the chosen playground (off in the apl window, where Claude Code is already on the left). */
+export async function list(pick = true) {
   const entries = await listPlaygroundEntries(account());
   if (!entries.length) return console.log(`\n  ${NONE}\n`);
   const here = hereHash();
-  if (!interactive()) return console.log(["", ...rows(sortEntries(entries, here)).map((r) => `  ${r}`), ""].join("\n"));
+  if (!pick || !interactive()) return console.log(["", ...rows(sortEntries(entries, here)).map((r) => `  ${r}`), ""].join("\n"));
   await open(await pickPlayground(entries, here, `${entries.length} playground${entries.length === 1 ? "" : "s"} · type to search, Enter to connect`));
 }
