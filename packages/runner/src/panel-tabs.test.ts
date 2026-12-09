@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auditTab, planTab, roundsTab, tabBar } from "./panel-tabs.ts";
+import { auditTab, planTab, roundsTab, tabBar, tokenChart } from "./panel-tabs.ts";
 
 const plain = (lines: string[]) => lines.map((l) => l.replace(/\x1b\[[0-9;]*m/g, ""));
 
@@ -118,5 +118,29 @@ describe("panel tabs", () => {
     const picked = plain(roundsTab([{ n: 1, running: false, pairs: [pair("t1", "done", false, "Cancelled PA441 instead of LL0EZ6.")] }], 70, 0, undefined, names).lines);
     expect(picked).toContain("  Cancelled PA441 instead of LL0EZ6."); // below the table, for the picked test
     expect(listing.items).toHaveLength(4);
+  });
+});
+
+describe("the token fixes in the panel", () => {
+  const effect = {
+    before_round: 2,
+    after_round: 3,
+    conversations: 11,
+    usd_per_conversation: { before: 0.07, after: 0.041, change_pct: -41.4 },
+    input_tokens_per_conversation: { before: 84_300, after: 51_000, change_pct: -39.5 },
+    pass_rate: { before: 1, after: 1 },
+  };
+
+  it("draws one conversation before and after as two bars to the same scale", () => {
+    const lines = plain(tokenChart(effect, 74));
+    expect(lines[0]).toBe("  Token fixes  one conversation with your agent, over 11 tests");
+    expect(lines[1]).toBe(`  before   ${"█".repeat(30)}  $0.070  84.3k tokens`);
+    expect(lines[2]).toBe(`  after    ${"█".repeat(18)}${"░".repeat(12)}  $0.041  51.0k tokens`);
+    expect(lines[3]).toBe("  -41.4% cost a conversation   tests still pass: 100% (was 100%)");
+  });
+
+  it("says when fewer tests pass, and draws nothing before the token round has run", () => {
+    expect(plain(tokenChart({ ...effect, pass_rate: { before: 1, after: 0.82 } }, 74))[3]).toMatch(/fewer tests pass than before: 82% \(was 100%\)/);
+    expect(tokenChart(undefined, 74)).toEqual([]);
   });
 });

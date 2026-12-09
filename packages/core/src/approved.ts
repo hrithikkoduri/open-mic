@@ -99,6 +99,8 @@ export function checksChanged(approved: Plan, now: Plan): string[] {
   if (approved.fresh_per_round !== now.fresh_per_round) out.push(`shuffled tests a round went from ${approved.fresh_per_round} to ${now.fresh_per_round}`);
   if ((approved.fake_service?.variation ?? 0) !== (now.fake_service?.variation ?? 0)) out.push("how much the services' replies change between rounds changed");
   if (!same(approved.fake_service?.faults, now.fake_service?.faults)) out.push("how often, and how, calls to services are made to fail changed");
+  if (approved.optimize_tokens !== now.optimize_tokens) out.push(`optimizing token economics was switched ${now.optimize_tokens ? "on" : "off"}`);
+  if (approved.token_saving_check !== now.token_saving_check) out.push(`measuring Runta's token saving was switched ${now.token_saving_check ? "on" : "off"}`);
   return out;
 }
 

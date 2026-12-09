@@ -88,8 +88,12 @@ export const Round = z.object({
   core_pass_rate: z.number().min(0).max(1).optional(),
   fresh_pass_rate: z.number().min(0).max(1).optional(),
   usd: z.number().min(0).default(0),
-  /** The token-saving check: the core pairs once more, on the final code, with Runta's token saving on (SPEC §5.5). */
+  /** The token round: the core pairs once more, on the final code, after the token fixes (the name is from when it only measured Runta's saving). */
   token_saving: z.boolean().optional(),
+  /** The token round also ran with Runta's own token saving on, after measuring it (the plan's token_saving_check). */
+  runta_saving: z.boolean().optional(),
+  /** The commit that holds the token fixes made after this round. */
+  token_commit: z.string().optional(),
   /** The token-saving check's replay, once it ran. */
   replay: ReplaySummary.optional(),
   /**

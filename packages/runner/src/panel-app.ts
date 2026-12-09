@@ -4,6 +4,7 @@
 // opens it in place, under its line (enter or esc folds it); enter on YOUR MOVE opens its first step in place (signing
 // in, a key: panel-form.ts); c moves Claude Code to the playground computer; l opens the link. The mouse works too:
 // click a tab, a task, a failure or a step of YOUR MOVE; the wheel and page up/down scroll.
+import { tokenEconomicsReport } from "./report.ts";
 import { appendFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { handoffFile, writeConfirm } from "@open-mic/core";
@@ -66,6 +67,14 @@ export async function panelApp(repo: string) {
   let tabRanges: ReturnType<typeof tabBar>["ranges"] = [];
 
   const rounds = () => w.facts.remote?.state.rounds ?? [];
+  /** What the token round measured against the last test round, once it has run. */
+  const tokenFixes = () =>
+    tokenEconomicsReport(
+      rounds().filter((r) => !r.token_saving),
+      rounds()
+        .filter((r) => r.token_saving)
+        .at(-1),
+    );
   const hasMove = () => windowView(w.facts).todo.some((t) => t.command?.startsWith("open-mic "));
   const personaName = (id: string) => w.plan?.personas.find((p) => p.id === id)?.name ?? id;
   const switchTo = (t: Tab) => {
@@ -144,7 +153,15 @@ export async function panelApp(repo: string) {
     if (tab === "Plan") return planTab(w.plan, Object.fromEntries([...lastPairs(rounds())].map(([id, x]) => [id, x.pass])), width, picked("Plan"), open ? taskDetails(width) : undefined);
     const f = pickedFailure();
     const names = { task: (id: string) => w.plan?.tasks.find((t) => t.id === id)?.title ?? id, persona: personaName };
-    return roundsTab(roundSummaries(rounds()), width, picked("Rounds"), open && f ? conversationDetail(conversation, personaName(f.persona_id), detailWidth(width)) : undefined, names, w.plan?.target);
+    return roundsTab(
+      roundSummaries(rounds()),
+      width,
+      picked("Rounds"),
+      open && f ? conversationDetail(conversation, personaName(f.persona_id), detailWidth(width)) : undefined,
+      names,
+      w.plan?.target,
+      tokenFixes(),
+    );
   };
 
   let lastFrame = "";

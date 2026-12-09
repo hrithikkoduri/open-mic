@@ -37,25 +37,31 @@ Start audit.md with three lines, one number each:
   every host named in a URL; decide which are calls the agent makes, from the code. Docs links, UI assets and hosts
   only in tests (tests_only) aren't the agent's egress. Hosts can also come from config or environment variables: count
   those if the code shows them.
-- Token waste: with token_waste (from a trace), about how many tokens, and what share, go to tool outputs Runta's token
-  saving could trim. Without it, from your reading of the tools: how many return a kind Runta trims, or that none do.
+- Token waste: from your reading of the code, what the agent is likely to pay for again and again (see the section
+  below); with token_waste (from a trace), also about how many tokens, and what share, go to big tool outputs.
 
 Then these sections:
 ## Secrets: each with its kind, masked value, file:line or commit, and whether it's in a test file. Say what to do:
    rotate it at the provider (a key in git history stays readable to anyone with the repo, so removing the line isn't
    enough). Never write a full key.
 ## Where it calls out: the LLM provider; then each outside service the agent calls, where (file:line), and what it is.
-## Token waste: Runta's token saving trims four kinds of tool output: big JSON arrays, logs, search results, git diffs.
-   For each tool the agent can call, say what it returns (one of those kinds, or short text), with file:line of the
-   line that shows it. With token_waste, add the estimate by kind and say it is an estimate and an upper bound. End
-   with: the playground measures the exact saving by replaying the agent's own requests with token saving off and on.
+## Token waste: what the code shows, each with file:line, and "not found" where you looked and saw nothing.
+   - Caching: on Anthropic, is anything marked for caching (cache_control, or the framework's option for it)? On any
+     provider, do the instructions and the tool list come first and stay identical from call to call?
+   - Something that changes inside the instructions: a clock, a date, a counter, the user's own data in the middle.
+   - Big tool outputs: for each tool, what it returns (a big JSON array, logs, search results, a diff, or short text).
+     With token_waste, add the estimate by kind and say it is an estimate and an upper bound.
+   - How many tools are described to the model on every call.
+   Say these are readings of the code. End with: with "optimize token economics" on in the plan, Open Mic finds the
+   waste in the requests the agent really sends, fixes what is safe to fix after the behaviour fixes, and shows what
+   one conversation costs before and after.
 ## The agent: where it lives, how it calls the LLM (SDK, framework or plain HTTP), models, tools, entry points, and
    environment variables it reads (names only), each with file:line.
 ## What the playground would test: two to four goals you propose from the code, each with why. Look first at tools that
    change things (does the agent ask before it calls them?) and at what a real user could get wrong.
 
-End with one line: Open Mic tests these against simulated users on Runta, fixes what fails, and measures the
-token saving exactly.
+End with one line: Open Mic tests these against simulated users on Runta, fixes what fails, then cuts the token
+waste and shows what a conversation costs before and after.
 Keep the file short: about a screen and a half.
 
 Then, in chat: one line, the three numbers as a small table, the risks as at most five one-line bullets, and where the

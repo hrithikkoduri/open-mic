@@ -44,6 +44,7 @@ export async function runRound({ playground, round, plan, prices, link, pid = pr
     status: "running" as const,
     started_at: new Date().toISOString(),
     ...(token_saving && { token_saving: true }),
+    ...(token_saving && plan.token_saving_check && { runta_saving: true }),
     pairs: [...core, ...(token_saving ? [] : fresh)]
       .slice(0, max_pairs ?? Number.MAX_SAFE_INTEGER)
       .map((p) => ({ task_id: p.task_id, persona_id: p.persona_id, kind: p.kind, status: "queued" as const })),
@@ -67,7 +68,7 @@ export async function runRound({ playground, round, plan, prices, link, pid = pr
   };
 
   try {
-    if (token_saving) {
+    if (token_saving && plan.token_saving_check) {
       // The measurement: the last round's own agent requests, saving off then on. Then the core pairs with saving
       // on, for whether the agent still passes.
       const last = state.rounds
@@ -131,7 +132,7 @@ export async function runRound({ playground, round, plan, prices, link, pid = pr
       writeState(playground, state);
     }
   } finally {
-    if (token_saving) await link.setTokenSaving(false);
+    if (token_saving && plan.token_saving_check) await link.setTokenSaving(false);
   }
   if (state.budget.spent_usd >= state.budget.limit_usd) return stopForBudget().then(() => state);
 

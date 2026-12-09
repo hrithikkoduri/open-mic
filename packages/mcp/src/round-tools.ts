@@ -6,8 +6,20 @@ import { existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from "no
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { guardPlan, handoffFile, lockPlan, playgroundBranch, readApproved, reportFile, reportTextPath, stateDir, stepLogger, writeApproved } from "@open-mic/core";
-import { account, buildHarnessBundle, PINNED_FILE, readPlan, readWholePlan, SETUP_WHY, setupForPlayground, setupPlaygroundComputer } from "@open-mic/runta";
+import { guardPlan, handoffFile, lockPlan, playgroundBranch, readApproved, reportFile, reportTextPath, stateDir, stepLogger, tokenFindingsFile, writeApproved } from "@open-mic/core";
+import {
+  account,
+  buildHarnessBundle,
+  findAgentComputer,
+  harnessLink,
+  PINNED_FILE,
+  readAgentConfig,
+  readPlan,
+  readWholePlan,
+  SETUP_WHY,
+  setupForPlayground,
+  setupPlaygroundComputer,
+} from "@open-mic/runta";
 import { markWaiting, readPairRun, readState, refuseRound, reportData, runnerAlive, whyStop, writeState } from "@open-mic/runner";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, text } from "./args.ts";
@@ -45,6 +57,8 @@ export const roundsAllowedHere = (pinnedFile = PINNED_FILE, env = process.env) =
 
 const git = (repo: string, ...args: string[]) => execFileSync("git", args, { cwd: repo, encoding: "utf8" }).trim();
 const roundMarker = (playground: string, n: number) => `open-mic ${playground} round ${n}:`;
+/** The token fixes get a commit of their own, after the last round's, so a reviewer sees them apart from the behaviour fixes. */
+const tokenMarker = (playground: string, n: number) => `open-mic ${playground} tokens after round ${n}:`;
 
 export function registerRoundTools(server: McpServer) {
   server.registerTool(
@@ -219,9 +233,14 @@ export function registerRoundTools(server: McpServer) {
       title: "Commit the round's fixes",
       description:
         "Commits what you changed in the agent's code since the round as one commit for round N on the playground's branch, then uploads the repo to the agent computer and restarts the agent there so the next round tests the fixes. Open Mic's own files (open-mic.yaml, .open-mic/: the plan, the adapter, the seed data) are never committed: they reach the agent computer, and the pull request holds only the agent's fixes. If you changed only those, nothing is committed and the agent computer is still updated. One commit per round: a second commit for the same round is refused.",
-      inputSchema: { ...playgroundArgs, round: z.number().int().positive(), message: z.string().min(3).describe("What you fixed, in one line") },
+      inputSchema: {
+        ...playgroundArgs,
+        round: z.number().int().positive(),
+        message: z.string().min(3).describe("What you fixed, in one line"),
+        token_fixes: z.boolean().optional().describe("This commit holds the token fixes made after the last round (from token_findings), not behaviour fixes. It gets a commit of its own"),
+      },
     },
-    failSafe(async ({ round, message, ...args }) => {
+    failSafe(async ({ round, message, token_fixes, ...args }) => {
       const pg = playgroundOf(args);
       const dir = pg.repo;
       const branch = playgroundBranch(pg.name);
@@ -231,7 +250,9 @@ export function registerRoundTools(server: McpServer) {
       const r = state.rounds.find((x) => x.n === round);
       if (!r) return text({ ok: false, error: `round ${round} hasn't run` }, true);
       if (r.status === "running") return text({ ok: false, error: `round ${round} is still running` }, true);
-      if (r.commit || git(dir, "log", "--oneline", "--fixed-strings", `--grep=${roundMarker(pg.name, round)}`)) return text({ ok: false, error: `round ${round} is already committed` }, true);
+      const marker = token_fixes ? tokenMarker(pg.name, round) : roundMarker(pg.name, round);
+      if ((token_fixes ? r.token_commit : r.commit) || git(dir, "log", "--oneline", "--fixed-strings", `--grep=${marker}`))
+        return text({ ok: false, error: token_fixes ? `the token fixes after round ${round} are already committed` : `round ${round} is already committed` }, true);
       // The commit is the agent's fixes and nothing else.
       if (!stageAgentCode(dir).length) {
         // Only the test setup changed (the plan, the adapter, the seed data): the agent computer still needs it.
@@ -249,15 +270,66 @@ export function registerRoundTools(server: McpServer) {
         dir,
         "commit",
         "-m",
-        `${roundMarker(pg.name, round)} ${message}`,
+        `${marker} ${message}`,
         "-m",
         `Core pass rate ${rate(r.core_pass_rate)}, fresh ${rate(r.fresh_pass_rate)}, ${r.pairs.filter((p) => p.pass).length}/${r.pairs.length} pairs passed, $${r.usd.toFixed(4)}.`,
       );
       const sha = git(dir, "rev-parse", "--short", "HEAD");
-      r.commit = sha;
+      if (token_fixes) r.token_commit = sha;
+      else r.commit = sha;
       writeState(pg, state);
       const sync = await setupForPlayground(account(), pg, await buildHarnessBundle());
       return text({ ok: true, commit: sha, synced_to_agent_computer: sync.runtime_id, next: `start_round ${round + 1}` });
+    }),
+  );
+
+  server.registerTool(
+    "token_findings",
+    {
+      title: "Find token waste in the last round",
+      description:
+        "Reads the LLM requests your agent really sent in the last finished round, conversation by conversation, and names the token waste in them: instructions that are never cached or that change between calls, big tool results carried through every later call, tools offered and never used, the same call made twice. Each finding has its evidence, about how many tokens a conversation it costs, the fix, and whether the fix is safe (it leaves what the agent says and does untouched). Call it when round_status says the token round is due. It reads only; nothing is sent to a model.",
+      inputSchema: playgroundArgs,
+    },
+    failSafe(async (args) => {
+      if (!roundsAllowedHere()) return text({ ok: false, error: "the agent's requests are kept on the agent computer: call this from the playground computer, after a round" }, true);
+      const pg = playgroundOf(args);
+      const plan = readPlan(pg);
+      const state = readState(pg, plan);
+      const last = state.rounds.filter((r) => !r.token_saving && r.status === "done").at(-1);
+      if (!last) return text({ ok: false, error: "no round has finished yet", next: "start_round" }, true);
+      const conversations = last.pairs
+        .filter((p) => p.kind === "core" && p.status === "done")
+        .flatMap((p) => {
+          try {
+            const run = readPairRun(pg, last.n, p.task_id, p.persona_id);
+            const a = run.costs.agent;
+            return [{ key: `${p.task_id} · ${p.persona_id}`, ids: run.agent_call_ids ?? [], sent: a.input + a.cache_read + a.cache_write_5m + a.cache_write_1h, cached: a.cache_read }];
+          } catch {
+            return []; // its result file is gone
+          }
+        });
+      const rt = await findAgentComputer(account(), pg);
+      if (!rt) return text({ ok: false, error: `no agent computer for playground ${pg.name}`, next: "setup_agent_computer" }, true);
+      const report = await harnessLink(rt, readAgentConfig(pg.repo)).waste(conversations);
+      const kept = { round: last.n, at: new Date().toISOString(), ...report };
+      mkdirSync(stateDir(pg), { recursive: true });
+      writeFileSync(tokenFindingsFile(pg), JSON.stringify(kept, null, 2) + "\n");
+      const safe = report.findings.filter((f) => f.safe).length;
+      return text({
+        ...kept,
+        next: !report.findings.length
+          ? `Nothing worth fixing was found in round ${last.n}'s requests. Say so in one line${plan.token_saving_check ? `, then run the token round all the same (start_round ${last.n + 1} with token_saving: true): the plan asks for Runta's saving to be measured` : ", skip the token round, and go on to write_report"}.`
+          : [
+              `Fix the agent's code for the ${safe} finding${safe === 1 ? "" : "s"} marked safe: they move or mark text, and must leave what the agent says and does exactly as it is.`,
+              report.findings.length > safe
+                ? `The ${report.findings.length - safe} marked not safe change what the model sees or can do: don't touch them on your own. Ask the user with AskUserQuestion, quoting the evidence; if they are away, leave them and name them in the report.`
+                : "",
+              `What the tests check is locked, as always. Then run the agent's own tests, commit with commit_round ${last.n} and token_fixes: true (the token fixes get their own commit), and start_round ${last.n + 1} with token_saving: true: the token round runs the core tests again on the changed code. If a test that passed now fails, the token fix broke it: undo that fix.`,
+            ]
+              .filter(Boolean)
+              .join(" "),
+      });
     }),
   );
 

@@ -89,7 +89,7 @@ function afterRound(f: WindowFacts): Activity | undefined {
   const passed = r.pairs.filter((p) => p.status === "done" && p.pass).length;
   const failed = r.pairs.filter((p) => p.status === "done" && !p.pass).length;
   const broke = r.pairs.filter((p) => p.status === "error").length;
-  const what = r.token_saving ? "The token-saving check" : `Round ${r.n}`;
+  const what = r.token_saving ? (r.runta_saving ? "The token-saving check" : "The token round") : `Round ${r.n}`;
   return {
     now: `${what} finished: ${passed} passed, ${failed} did not${broke ? `, ${broke} couldn't run` : ""}`,
     why: "Claude Code reads the results next, then fixes what your agent got wrong",

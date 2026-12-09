@@ -35,6 +35,8 @@ export const reportFile = (pg: PlaygroundRef) => join(playgroundDir(pg), "report
 export const reportTextPath = (name: string) => `.open-mic/${name}/report.md`;
 export const pricesFile = (repo: string) => join(playgroundsRoot(repo), "prices.yaml");
 export const recordingsFile = (repo: string) => join(playgroundsRoot(repo), "recorded-replies.json");
+/** The token waste found in the last round's requests (the token_findings tool writes it). */
+export const tokenFindingsFile = (pg: PlaygroundRef) => join(stateDir(pg), "token-findings.json");
 /** The git branch a playground's round commits go on. */
 export const playgroundBranch = (name: string) => `open-mic/${name}`;
 

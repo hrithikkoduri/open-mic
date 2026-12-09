@@ -17,7 +17,7 @@ export function wakeLine(r: Round): string {
   const failed = r.pairs.filter((p) => p.status === "done" && !p.pass).length;
   const broke = r.pairs.filter((p) => p.status === "error").length;
   const counts = [`${passed} passed`, `${failed} did not`, ...(broke ? [`${broke} could not run`] : [])].join(", ");
-  const what = r.token_saving ? "The token-saving check" : `Round ${r.n}`;
+  const what = r.token_saving ? (r.runta_saving ? "The token-saving check" : "The token round") : `Round ${r.n}`;
   const next = "Call round_status and carry on from what it says.";
   return r.status === "done" ? `${what} has finished: ${counts}. ${next}` : `${what} stopped before it finished (${r.status}). ${next}`;
 }

@@ -56,9 +56,12 @@ export function roundsGuide(pg: PlaygroundRef) {
       spent_usd: state.budget.spent_usd,
       ...(roundCost(state) !== undefined && { round_usd: Math.round(roundCost(state)! * 100) / 100 }),
     },
-    token_saving_check: plan.token_saving_check
-      ? `after the rounds: the agent's LLM requests from the last round are sent again with Runta's token saving off and on (same requests, so the difference is the saving), then the ${core.length} core pairs run with it on to check the agent still passes. Costs about one round of core pairs; the user can skip it`
-      : "off (token_saving_check: false)",
+    after_the_rounds: [
+      plan.optimize_tokens
+        ? `token economics (optimize_tokens): token_findings reads the last round's real requests for waste, you fix what is safe, and the ${core.length} core tests run once more to show what a conversation costs before and after`
+        : "token economics: off (optimize_tokens: false)",
+      ...(plan.token_saving_check ? ["Runta's own token saving is measured in that last round too (token_saving_check): the last requests sent again with it off and on"] : []),
+    ],
     rounds_so_far: state.rounds.map((r) => ({
       n: r.n,
       status: r.status,
@@ -95,7 +98,7 @@ export function roundsGuide(pg: PlaygroundRef) {
     "3. Run the agent's own tests if it has them.",
     "4. commit_round n with one line on what you fixed. It commits the agent's code only (the plan, the adapter and the rest of .open-mic/ are never committed) and syncs the agent computer, so round n+1 tests the fixes. Never run git add or git commit yourself.",
     "5. Back to 1 with n+1. When round_status reports a stop, do what its next says: the target met ends the rounds; the budget running low or two rounds without progress are questions for the user (AskUserQuestion, with the cost), never yours to answer.",
-    "6. If round_status says the token-saving check is due, run it: start_round with the next round number and token_saving: true, then round_status until done. Make no fixes for it.",
+    "6. If round_status says the token round is due (the plan's optimize_tokens): the behaviour fixes are over, now cut what the agent wastes. Call token_findings and do what its next says: fix the safe findings in the agent's code, ask the user about the others, commit them with commit_round and token_fixes: true, then start_round with the next round number and token_saving: true and round_status until done. That round runs the core tests again on the changed code, so the report can say what a conversation cost before and after, and that the agent still passes. If the plan also has token_saving_check, the same round first measures Runta's own token saving; make no fixes for that part.",
     `7. Then write_report, and write the report from it in plain words to ${reportTextPath(pg.name)} (with the token-saving check: the replay's input tokens and cost off vs on, per task, and whether the core pass rate held with saving on). It is the pull request's text and is not committed.`,
     prSteps(pg, github, link?.playground === pg.name ? link.url : undefined),
     "9. Tell the user the result in a few lines, with the PR link. End with: both computers stay up on Runta until they run open-mic shutdown (Commands tab), which deletes them and the stored keys.",

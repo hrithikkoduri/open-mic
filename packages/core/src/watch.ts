@@ -29,6 +29,17 @@ export interface WatchServiceCall {
   answered?: string;
 }
 
+/** Token waste found in a round's requests: what the token_findings tool keeps. */
+export interface TokenFindings {
+  round: number;
+  at: string;
+  conversations: number;
+  calls_per_conversation: number;
+  opening_tokens: number;
+  cached_share?: number;
+  findings: Array<{ kind: string; title: string; evidence: string[]; tokens_per_conversation: number; fix: string; safe: boolean }>;
+}
+
 /** What one party spent in a test: tokens sent fresh, read from the cache, written to it, tokens back, and the cost. */
 export interface WatchCost {
   input: number;
@@ -66,6 +77,8 @@ export interface WatchRound {
   n: number;
   status: string;
   token_saving?: boolean;
+  /** The token round also measured Runta's own token saving and ran with it on. */
+  runta_saving?: boolean;
   started_at: string;
   ended_at?: string;
   commit?: string;
@@ -121,6 +134,8 @@ export interface WatchRun {
   rounds: WatchRound[];
   claude: ClaudeEvent[];
   commits: WatchCommit[];
+  /** The token waste found in the last test round's real requests, before the token fixes. */
+  token_findings?: TokenFindings;
   /** Changes to how tests are delivered, made between rounds to fix a bug in a test, each with its reason. */
   test_fixes?: Array<{ round: number; at: string; what: string[]; why: string }>;
   pr?: { url: string; number: number };
@@ -297,6 +312,7 @@ export interface WatchSources {
   claudeLog: string;
   commits: WatchCommit[];
   testFixes?: Array<{ round: number; at: string; what: string[]; why: string }>;
+  tokenFindings?: TokenFindings;
   recorded?: boolean;
 }
 
@@ -329,6 +345,7 @@ export function assembleRun(src: WatchSources): WatchRun {
       n: r.n,
       status: r.status,
       ...(r.token_saving && { token_saving: true }),
+      ...(r.runta_saving && { runta_saving: true }),
       started_at: r.started_at,
       ended_at: r.ended_at,
       commit: r.commit,
@@ -375,6 +392,9 @@ export function assembleRun(src: WatchSources): WatchRun {
     })),
     claude,
     commits: src.commits,
+    ...(src.tokenFindings && {
+      token_findings: { ...src.tokenFindings, findings: src.tokenFindings.findings.map((f) => ({ ...f, title: redact(f.title), evidence: f.evidence.map(redact), fix: redact(f.fix) })) },
+    }),
     ...(src.testFixes?.length && { test_fixes: src.testFixes.map((f) => ({ ...f, what: f.what.map(redact), why: redact(f.why) })) }),
     ...(prUrl && { pr: { url: prUrl, number: Number(prUrl.split("/").at(-1)) } }),
     ...(src.recorded && { recorded: true }),

@@ -147,3 +147,19 @@ describe("plan form", () => {
     ).toBe("At least one simulated user stays on.");
   });
 });
+
+describe("after the fixes", () => {
+  it("offers token economics as a tick that is on, and Runta's own measurement as one that is off", () => {
+    const options = planFormRows(plan()).filter((r) => r.kind === "option");
+    expect(options).toMatchObject([
+      { key: "optimize_tokens", on: true, label: "Optimize token economics" },
+      { key: "token_saving_check", on: false, label: "Also measure Runta's token saving" },
+    ]);
+    expect(planFormEdit(plan(), options[0], "toggle")).toEqual([{ path: ["optimize_tokens"], value: false }]);
+    expect(planFormEdit(plan(), options[1], "toggle")).toEqual([{ path: ["token_saving_check"], value: true }]);
+    const text = renderPlanForm(plan(), 0, 80)
+      .lines.map((l) => l.replace(/\x1b\[[0-9;]*m/g, ""))
+      .join("\n");
+    expect(text).toMatch(/AFTER THE FIXES[\s\S]*\[x\] Optimize token economics[\s\S]*\[ \] Also measure Runta's token saving/);
+  });
+});

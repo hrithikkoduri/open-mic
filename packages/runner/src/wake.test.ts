@@ -22,7 +22,8 @@ const pg = () => ({ repo: mkdtempSync(join(tmpdir(), "open-mic-wake-")), name: "
 describe("waking Claude Code when a round ends", () => {
   it("says how the round went, with the tests that could not run kept apart from the ones the agent failed", () => {
     expect(wakeLine(round())).toBe("Round 1 has finished: 1 passed, 2 did not, 1 could not run. Call round_status and carry on from what it says.");
-    expect(wakeLine(round({ token_saving: true, pairs: [pair({ pass: true })] }))).toContain("The token-saving check has finished: 1 passed, 0 did not.");
+    expect(wakeLine(round({ token_saving: true, pairs: [pair({ pass: true })] }))).toContain("The token round has finished: 1 passed, 0 did not.");
+    expect(wakeLine(round({ token_saving: true, runta_saving: true, pairs: [pair({ pass: true })] }))).toContain("The token-saving check has finished: 1 passed, 0 did not.");
     expect(wakeLine(round({ status: "stopped" }))).toContain("stopped before it finished");
   });
 

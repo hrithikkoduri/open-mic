@@ -124,9 +124,14 @@ order"). One to five goals.
 - stop rules: target_pass_rate (default 0.9: core and fresh pass rates both at least this) and budget_usd (what the
   user agreed). There is no fixed number of rounds: they go on until the target is met, and you ask the user before the
   budget runs out or after two rounds without progress. Set max_rounds only if the user asks for a cap.
-- token_saving_check (default true): after the rounds, the agent's LLM requests from the last round are sent again with
-  Runta's token saving off and on, and the core pairs run once with it on; the report shows the saving and whether the
-  agent still passes. It costs about one round of core pairs; the user can skip it.
+- optimize_tokens (default true): after the fix rounds, Open Mic reads the LLM requests the agent really sent for token
+  waste (instructions never cached or changing between calls, big tool results carried through every call, tools
+  offered and never used), you fix what is safe to fix, and the core pairs run once more so the report can say what
+  a conversation cost before and after. It costs about one round of core pairs. Ask the user about it when you show
+  the plan, in one line with what the audit found ("The audit saw no prompt caching: optimize token economics
+  after the fixes?"); it is also a tick in the plan form. token_saving_check (default false) adds a measurement of
+  Runta's own token saving to that last round: it costs about as much again, and trims nothing for an agent Runta
+  does not recognise, so leave it off unless the user asks.
 
 ## 6. Check, show, and get a yes before spending
 Run check_plan and fix every problem. Then show the plan in one message, and always these three tables first, before

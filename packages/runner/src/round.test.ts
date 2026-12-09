@@ -6,8 +6,9 @@ import { describe, expect, it } from "vitest";
 import { runRound, type RoundLink } from "./round.ts";
 import { pairPath, statePath, writeState } from "./state.ts";
 
-const plan = (budget = 5) =>
+const plan = (budget = 5, runtaSaving = false) =>
   Plan.parse({
+    token_saving_check: runtaSaving,
     version: 1,
     goals: [{ id: "g", text: "Goal" }],
     personas: [
@@ -118,13 +119,26 @@ describe("runRound", () => {
     const r = repo();
     const { link, saving } = fakeLink();
     await runRound({ playground: r, round: 1, plan: plan(20), prices: PRICES, link });
-    await runRound({ playground: r, round: 2, plan: plan(20), prices: PRICES, link, token_saving: true });
+    await runRound({ playground: r, round: 2, plan: plan(20, true), prices: PRICES, link, token_saving: true });
     const round = state(r).rounds[1];
-    expect(round).toMatchObject({ n: 2, token_saving: true, status: "done" });
+    expect(round).toMatchObject({ n: 2, token_saving: true, runta_saving: true, status: "done" });
     expect(round.pairs.map((p: { kind: string }) => p.kind)).toEqual(["core", "core", "core"]);
     expect(round.replay).toMatchObject({ calls: 3, failed: 0, input_tokens: { off: 3000, on: 2400 } });
     expect(round.replay.input_usd.on / round.replay.input_usd.off).toBeCloseTo(0.8, 6);
     expect(saving).toEqual([false, true, false]);
+  });
+
+  it("the token round on its own runs the core tests once more and leaves Runta's token saving alone", async () => {
+    const r = repo();
+    const { link, saving } = fakeLink();
+    await runRound({ playground: r, round: 1, plan: plan(20), prices: PRICES, link });
+    await runRound({ playground: r, round: 2, plan: plan(20), prices: PRICES, link, token_saving: true });
+    const round = state(r).rounds[1];
+    expect(round).toMatchObject({ n: 2, token_saving: true, status: "done" });
+    expect(round.pairs.map((p: { kind: string }) => p.kind)).toEqual(["core", "core", "core"]);
+    expect(round.replay).toBeUndefined();
+    expect(round.runta_saving).toBeUndefined();
+    expect(saving).toEqual([]);
   });
 
   it("says which measuring pass is going while the agent's requests are sent again, and stops saying it once the tests start", async () => {
@@ -139,7 +153,7 @@ describe("runRound", () => {
         return link.replay(ids);
       },
     };
-    await runRound({ playground: r, round: 2, plan: plan(20), prices: PRICES, link: watched, token_saving: true });
+    await runRound({ playground: r, round: 2, plan: plan(20, true), prices: PRICES, link: watched, token_saving: true });
     expect(seen).toEqual([
       { pass: "off", requests: 3 },
       { pass: "on", requests: 3 },

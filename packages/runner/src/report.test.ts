@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { reportData } from "./report.ts";
+import type { Round } from "@open-mic/core";
+import { reportData, tokenEconomicsReport } from "./report.ts";
 
 const at = "2026-12-08T06:00:00.000Z";
 const pair = (task_id: string, pass: boolean, agent_usd: number, blame?: "agent" | "simulator") => ({
@@ -46,6 +47,7 @@ describe("reportData", () => {
           status: "done",
           started_at: at,
           token_saving: true,
+          runta_saving: true,
           pairs: [core("seat", true), core("cancel", false)],
           usd: 0.06,
           replay: {
@@ -79,5 +81,39 @@ describe("reportData", () => {
     });
     expect(data.still_failing).toEqual([]); // the check round isn't "the latest round" for what still fails
     expect(data.rounds[1]).toMatchObject({ n: 2, token_saving: true });
+  });
+});
+
+describe("what the token fixes changed", () => {
+  const pair = (task_id: string, agent_usd: number, agent_input_tokens: number, pass = true, kind: "core" | "fresh" = "core") => ({
+    task_id,
+    persona_id: "p",
+    kind,
+    status: "done" as const,
+    pass,
+    agent_usd,
+    agent_input_tokens,
+  });
+  const round = (n: number, pairs: ReturnType<typeof pair>[], over: Partial<Round> = {}) => ({ n, status: "done", started_at: "2026-12-09T10:00:00.000Z", usd: 1, pairs, ...over }) as Round;
+
+  it("compares one conversation before and after, on the core tests both rounds ran", () => {
+    const before = round(2, [pair("a", 0.08, 90_000), pair("b", 0.06, 70_000), pair("c", 0.2, 200_000, true, "fresh")], { token_commit: "abc1234" });
+    const after = round(3, [pair("a", 0.05, 60_000), pair("b", 0.04, 60_000)], { token_saving: true });
+    expect(tokenEconomicsReport([round(1, [pair("a", 0.09, 95_000)]), before], after)).toEqual({
+      before_round: 2,
+      after_round: 3,
+      conversations: 2,
+      usd_per_conversation: { before: 0.07, after: 0.045, change_pct: -35.7 },
+      input_tokens_per_conversation: { before: 80_000, after: 60_000, change_pct: -25 },
+      pass_rate: { before: 1, after: 1 },
+      commit: "abc1234",
+    });
+  });
+
+  it("says so when a token fix cost a test, and nothing until the token round is done", () => {
+    const before = round(1, [pair("a", 0.08, 90_000), pair("b", 0.06, 70_000)]);
+    expect(tokenEconomicsReport([before], round(2, [pair("a", 0.05, 60_000), pair("b", 0.04, 50_000, false)], { token_saving: true }))?.pass_rate).toEqual({ before: 1, after: 0.5 });
+    expect(tokenEconomicsReport([before], undefined)).toBeUndefined();
+    expect(tokenEconomicsReport([before], { ...round(2, []), status: "running", token_saving: true } as Round)).toBeUndefined();
   });
 });

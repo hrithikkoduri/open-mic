@@ -29,6 +29,22 @@ export interface ReportData {
   still_failing: Array<{ task_id: string; persona_id: string; blame?: string; reason?: string }>;
   /** The token-saving check, when it ran. */
   token_saving?: TokenSavingReport;
+  /** The token round: the same core tests before and after the token fixes. */
+  token_economics?: TokenEconomicsReport;
+}
+
+export interface TokenEconomicsReport {
+  before_round: number;
+  after_round: number;
+  /** Core tests that ran in both rounds. */
+  conversations: number;
+  /** The agent's cost for one conversation, averaged over those tests. */
+  usd_per_conversation: { before: number; after: number; change_pct: number };
+  /** The agent's input tokens for one conversation (fresh, cached and written to cache). */
+  input_tokens_per_conversation: { before: number; after: number; change_pct: number };
+  pass_rate: { before: number; after: number };
+  /** The commit that holds the token fixes, when there was one. */
+  commit?: string;
 }
 
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
@@ -58,6 +74,32 @@ export function tokenSavingReport(regular: Round[], check: Round | undefined): T
   };
 }
 
+/** The last test round against the token round, on the core tests both ran: what the token fixes changed. */
+export function tokenEconomicsReport(regular: Round[], check: Round | undefined): TokenEconomicsReport | undefined {
+  const before = regular.filter((r) => r.status === "done").at(-1);
+  if (!before || !check || check.status !== "done") return undefined;
+  const was = new Map(before.pairs.filter((p) => p.kind === "core" && p.status === "done").map((p) => [key(p), p]));
+  const matched = check.pairs
+    .filter((p) => p.status === "done" && was.has(key(p)) && p.agent_usd !== undefined && was.get(key(p))!.agent_usd !== undefined)
+    .map((after) => ({ before: was.get(key(after))!, after }));
+  if (!matched.length) return undefined;
+  const side = (s: "before" | "after") => ({
+    usd: avg(matched.map((m) => m[s].agent_usd ?? 0)),
+    tokens: Math.round(avg(matched.map((m) => m[s].agent_input_tokens ?? 0))),
+    pass: matched.filter((m) => m[s].pass).length / matched.length,
+  });
+  const [b, a] = [side("before"), side("after")];
+  return {
+    before_round: before.n,
+    after_round: check.n,
+    conversations: matched.length,
+    usd_per_conversation: { before: b.usd, after: a.usd, change_pct: change(b.usd, a.usd) },
+    input_tokens_per_conversation: { before: b.tokens, after: a.tokens, change_pct: change(b.tokens, a.tokens) },
+    pass_rate: { before: b.pass, after: a.pass },
+    ...(before.token_commit && { commit: before.token_commit }),
+  };
+}
+
 export function reportData(state: PlaygroundState): ReportData {
   const all = [...state.rounds].sort((a, b) => a.n - b.n);
   const rounds = all.filter((r) => !r.token_saving);
@@ -70,7 +112,9 @@ export function reportData(state: PlaygroundState): ReportData {
         perTask.set(p.task_id, byRound);
       }
   const latest = rounds.at(-1);
-  const saving = tokenSavingReport(rounds, all.filter((r) => r.token_saving).at(-1));
+  const tokenRound = all.filter((r) => r.token_saving).at(-1);
+  const saving = tokenRound?.runta_saving ? tokenSavingReport(rounds, tokenRound) : undefined;
+  const economics = tokenEconomicsReport(rounds, tokenRound);
   return {
     playground: state.playground_id,
     budget: { limit_usd: state.budget.limit_usd, spent_usd: state.budget.spent_usd },
@@ -93,5 +137,6 @@ export function reportData(state: PlaygroundState): ReportData {
       .filter((p) => p.status !== "done" || !p.pass)
       .map((p) => ({ task_id: p.task_id, persona_id: p.persona_id, ...(p.blame && { blame: p.blame }), reason: p.reason ?? p.error })),
     ...(saving && { token_saving: saving }),
+    ...(economics && { token_economics: economics }),
   };
 }

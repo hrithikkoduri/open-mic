@@ -100,8 +100,14 @@ export const Plan = z.strictObject({
   /** Stop rules (SPEC §5.4): rounds go on until a round's core and fresh pass rates both reach the target. Before the
    * budget runs out, or after two rounds without progress, Claude Code asks the user instead of going on. */
   target_pass_rate: z.number().min(0).max(1).default(0.9),
-  /** After the rounds, run the core pairs once more with Runta's token saving on and report the saving (SPEC §5.5). */
-  token_saving_check: z.boolean().default(true),
+  /**
+   * After the fix rounds, cut the agent's token waste: find it in the last round's real requests (an opening that is
+   * never cached, a prompt that keeps changing, big tool results carried through every call), fix what is safe to fix,
+   * and run the core pairs once more to show what a conversation costs before and after, and that the agent still passes.
+   */
+  optimize_tokens: z.boolean().default(true),
+  /** In that last round also measure Runta's own token saving: the last requests sent again with it off and on (SPEC §5.5). */
+  token_saving_check: z.boolean().default(false),
   /** A cap on rounds, only when the user asks for one; unset, the budget is the limit. */
   max_rounds: z.number().int().positive().optional(),
   budget_usd: z.number().positive(),

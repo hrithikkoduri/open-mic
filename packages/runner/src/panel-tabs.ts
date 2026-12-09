@@ -1,5 +1,6 @@
 // The open-mic panel's tabs beyond Now (SPEC §5.10): Audit (audit.md, readable), Plan (goals, tasks with their last result
 // and who plays them, the simulated users) and Rounds (each round's pass rates and failures). Pure renderers, like panel.ts.
+import type { TokenEconomicsReport } from "./report.ts";
 import { flowMap, MAP_MIN_WIDTH, type Where } from "./panel-map.ts";
 import { journey } from "@open-mic/core";
 import { renderMarkdown } from "./panel-markdown.ts";
@@ -194,14 +195,37 @@ function passChart(rounds: RoundSummary[], width: number, target: number): strin
   return [...out, ""];
 }
 
-export function roundsTab(rounds: RoundSummary[], width: number, selected = -1, detail?: string[], names?: RoundNames, target = 0.9): Listing {
+/** What the token fixes changed: one conversation with the agent, before and after, as two bars to the same scale. */
+export function tokenChart(e: TokenEconomicsReport | undefined, width: number): string[] {
+  if (!e || !e.usd_per_conversation.before) return [];
+  const usd = (x: number) => (x < 0.995 ? `$${x.toFixed(3)}` : `$${x.toFixed(2)}`);
+  const k = (n: number) => (n < 1000 ? String(n) : `${(n / 1000).toFixed(n < 99_950 ? 1 : 0)}k`);
+  const barW = Math.max(10, width - 44);
+  const most = Math.max(e.usd_per_conversation.before, e.usd_per_conversation.after);
+  const bar = (x: number, paint: (s: string) => string) => {
+    const filled = Math.max(1, Math.round((x / most) * barW));
+    return paint("█".repeat(filled)) + tone.line("░".repeat(barW - filled));
+  };
+  const pct = e.usd_per_conversation.change_pct;
+  const less = pct < 0;
+  const still = e.pass_rate.after >= e.pass_rate.before;
+  return [
+    `  ${bold("Token fixes")}  ${tone.muted(`one conversation with your agent, over ${e.conversations} tests`)}`,
+    `  ${tone.muted("before".padEnd(9))}${bar(e.usd_per_conversation.before, tone.muted)} ${bold(usd(e.usd_per_conversation.before).padStart(7))}${tone.muted(`  ${k(e.input_tokens_per_conversation.before)} tokens`)}`,
+    `  ${tone.muted("after".padEnd(9))}${bar(e.usd_per_conversation.after, less ? tone.pass : tone.yours)} ${bold(usd(e.usd_per_conversation.after).padStart(7))}${tone.muted(`  ${k(e.input_tokens_per_conversation.after)} tokens`)}`,
+    `  ${(less ? tone.pass : tone.yours)(bold(`${pct > 0 ? "+" : ""}${pct}% cost a conversation`))}${tone.muted(`   ${still ? "tests still pass" : "fewer tests pass than before"}: ${Math.round(e.pass_rate.after * 100)}% (was ${Math.round(e.pass_rate.before * 100)}%)`)}`,
+    "",
+  ];
+}
+
+export function roundsTab(rounds: RoundSummary[], width: number, selected = -1, detail?: string[], names?: RoundNames, target = 0.9, tokens?: TokenEconomicsReport): Listing {
   if (!rounds.length) {
     const text =
       "No round has started yet. On the playground computer, Claude Code first installs your agent, checks it can talk to it and runs one test; the NOW line above says which step. Round 1 shows here when it starts.";
     return { lines: ["", ...wrap(text, width - 4).map((l) => `  ${tone.muted(l)}`)], items: [] };
   }
   const w = width - 4;
-  const lines: string[] = ["", ...passChart(rounds, w, target)];
+  const lines: string[] = ["", ...passChart(rounds, w, target), ...tokenChart(tokens, w)];
   const items: number[] = [];
   for (const r of [...rounds].reverse()) {
     const passed = r.pairs.filter((p) => p.pass === true).length;

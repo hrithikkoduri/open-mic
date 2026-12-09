@@ -4,7 +4,20 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
-import { assembleRun, commitRound, parsePatch, playgroundBranch, readTestFixes, type PlaygroundRef, type WatchCommit, type WatchFile, type WatchPairFile, type WatchRun } from "@open-mic/core";
+import {
+  assembleRun,
+  commitRound,
+  parsePatch,
+  playgroundBranch,
+  readTestFixes,
+  tokenFindingsFile,
+  type PlaygroundRef,
+  type TokenFindings,
+  type WatchCommit,
+  type WatchFile,
+  type WatchPairFile,
+  type WatchRun,
+} from "@open-mic/core";
 import { currentConversation, readPlan } from "@open-mic/runta";
 import { livePath, pairPath, readState } from "./state.ts";
 
@@ -36,6 +49,14 @@ export function playgroundCommits(repo: string, branch: string): WatchCommit[] {
       return { sha: sha.slice(0, 7), at, subject: subject.join("\t"), round: commitRound(subject.join("\t")), files: commitFiles.get(sha) ?? [] };
     });
 }
+
+const tokenFindings = (pg: PlaygroundRef): TokenFindings | undefined => {
+  try {
+    return existsSync(tokenFindingsFile(pg)) ? (JSON.parse(readFileSync(tokenFindingsFile(pg), "utf8")) as TokenFindings) : undefined;
+  } catch {
+    return undefined; // being written
+  }
+};
 
 const readJson = (path: string): WatchPairFile | undefined => {
   try {
@@ -69,5 +90,6 @@ export function watchRun(pg: PlaygroundRef, home?: string): WatchRun {
     claudeLog: log && existsSync(log) ? readFileSync(log, "utf8") : "",
     commits: playgroundCommits(pg.repo, branch),
     testFixes: readTestFixes(pg),
+    tokenFindings: tokenFindings(pg),
   });
 }

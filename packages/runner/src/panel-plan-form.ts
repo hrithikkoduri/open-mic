@@ -11,6 +11,7 @@ export type FormRow =
   | { kind: "dial"; key: "shuffle" | "variation" | "faults"; value: number; max: number; label: string; shown: string }
   | { kind: "fault"; fault: FaultKind; on: boolean; label: string }
   | { kind: "refuse"; service: string; on: boolean; label: string }
+  | { kind: "option"; key: "optimize_tokens" | "token_saving_check"; on: boolean; label: string; note: string }
   | { kind: "button"; action: "confirm" | "change"; label: string };
 
 const FAULT_LABEL: Record<FaultKind, string> = { down: "Down (503)", slow: "Slow (answers after 8 s)", error: "Server error (500)", malformed: "Garbled reply", rate_limited: "Rate limited (429)" };
@@ -41,6 +42,10 @@ export function planFormRows(plan: Plan): FormRow[] {
     for (const fault of FAULT_KINDS) rows.push({ kind: "fault", fault, on: faults.kinds.includes(fault), label: FAULT_LABEL[fault] });
     for (const s of plan.services) rows.push({ kind: "refuse", service: s.name, on: faults.refused.includes(s.name), label: s.name });
   }
+  rows.push(
+    { kind: "option", key: "optimize_tokens", on: plan.optimize_tokens, label: "Optimize token economics", note: "about one more round" },
+    { kind: "option", key: "token_saving_check", on: plan.token_saving_check, label: "Also measure Runta's token saving", note: "about one more round" },
+  );
   rows.push({ kind: "button", action: "confirm", label: "Confirm and start" }, { kind: "button", action: "change", label: "Ask Claude Code to change it" });
   return rows;
 }
@@ -50,6 +55,7 @@ export type FormAction = "toggle" | "less" | "more" | { set: number };
 /** The change an action on a row makes to the plan file, or a line saying why it can't be made. Buttons make none. */
 export function planFormEdit(plan: Plan, row: FormRow, action: FormAction): PlanEdit[] | string {
   const faults = faultsOf(plan);
+  if (row.kind === "option") return action === "toggle" ? [{ path: [row.key], value: !row.on }] : [];
   if (row.kind === "task") {
     if (action !== "toggle") return [];
     if (row.on && activePlan(plan).tasks.length === 1 && !plan.tasks[row.index].skip) return "At least one task stays on.";
@@ -162,6 +168,12 @@ export function renderPlanForm(plan: Plan, cursor: number, width: number, flash?
     lines.push(`  ${tone.muted("Also refuse calls as unauthorized or forbidden (401, 403) on:")}`);
     for (const r of rows) if (r.kind === "refuse") check(r, r.label);
   }
+
+  head("AFTER THE FIXES");
+  say(
+    "Token economics: Open Mic reads what your agent really sent for waste (nothing cached, a prompt that keeps changing, big tool results sent again and again), fixes what is safe to fix, and runs the tests once more to show what a conversation costs before and after.",
+  );
+  for (const r of rows) if (r.kind === "option") check(r, r.label, r.on ? r.note : "");
 
   const shuffled = Math.min(plan.fresh_per_round, shuffleRoom(plan));
   head(`EACH ROUND · ${active.tasks.length + shuffled} tests`);

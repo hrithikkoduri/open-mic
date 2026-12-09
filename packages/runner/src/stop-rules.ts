@@ -18,7 +18,7 @@ export interface Stop {
   round_usd?: number;
 }
 
-type Rules = Pick<Plan, "target_pass_rate" | "budget_usd"> & Partial<Pick<Plan, "max_rounds" | "token_saving_check">>;
+type Rules = Pick<Plan, "target_pass_rate" | "budget_usd"> & Partial<Pick<Plan, "max_rounds" | "token_saving_check" | "optimize_tokens">>;
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const money = (x: number) => `$${x.toFixed(2)}`;
@@ -79,7 +79,7 @@ export function whyStop(state: PlaygroundState, plan: Rules, keepGoingFrom = sta
 export function tokenSavingDue(state: PlaygroundState, plan: Rules): boolean {
   const stop = whyStop(state, plan);
   const over = stop?.reason === "target_met" || stop?.reason === "max_rounds" || stop?.reason === "no_progress";
-  return Boolean(plan.token_saving_check) && over && state.budget.spent_usd < plan.budget_usd && !state.rounds.some((r) => r.token_saving && r.status === "done");
+  return Boolean(plan.optimize_tokens || plan.token_saving_check) && over && state.budget.spent_usd < plan.budget_usd && !state.rounds.some((r) => r.token_saving && r.status === "done");
 }
 
 /**
@@ -89,9 +89,9 @@ export function tokenSavingDue(state: PlaygroundState, plan: Rules): boolean {
 export function refuseRound(state: PlaygroundState, plan: Rules, n: number, tokenSaving = false, keepGoing = false): string | undefined {
   const next = Math.max(0, ...state.rounds.map((r) => r.n)) + 1;
   if (tokenSaving) {
-    if (!plan.token_saving_check) return "the plan has token_saving_check: false";
-    if (!tokenSavingDue(state, plan)) return "the token-saving check runs once, after the rounds are over, with budget left";
-    if (n !== next) return `the token-saving check is round ${next}`;
+    if (!plan.optimize_tokens && !plan.token_saving_check) return "the plan has optimize_tokens and token_saving_check both off";
+    if (!tokenSavingDue(state, plan)) return "the token round runs once, after the rounds are over, with budget left";
+    if (n !== next) return `the token round is round ${next}`;
     return undefined;
   }
   const stop = whyStop(state, plan);

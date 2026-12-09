@@ -1,7 +1,7 @@
 // The runner's line to the agent computer: each call runs `open-mic-harness <op>` there through Runta exec.
 // Big requests (an LLM call carrying a whole conversation) go in on stdin.
 import type { AgentConfig, FromAdapter, ServiceCall, Task, UsageEvent } from "@open-mic/core";
-import type { ReplayResult as ReplayedCall } from "@open-mic/harness";
+import type { ReplayResult as ReplayedCall, WasteConversation, WasteReport } from "@open-mic/harness";
 import { beforePair } from "./before-pair.ts";
 import { HARNESS_PATH, HARNESS_SOCKET } from "./agent-computer.ts";
 import { PROXY_LOG, proxyLogToEvents } from "./counting-proxy.ts";
@@ -29,6 +29,8 @@ export function harnessLink(rt: RuntimeLike, config: AgentConfig, patchRuntime?:
   return {
     /** Send the agent's saved LLM requests again, as they were (the token-saving check's measurement). */
     replay: async (ids: string[]) => (await call<{ results: ReplayedCall[] }>(rt, "replay", { ids })).results,
+    /** The token waste in the agent's saved requests, read on the agent computer (waste.ts). */
+    waste: async (conversations: WasteConversation[]) => (await call<{ report: WasteReport }>(rt, "waste", { conversations })).report,
     /** Runta's token saving on or off for the agent computer (the token-saving check). */
     setTokenSaving: async (on: boolean) => {
       if (!patchRuntime) throw new Error("this link can't change token saving");

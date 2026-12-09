@@ -95,6 +95,9 @@ describe("the token-saving check", () => {
     expect(tokenSavingDue(withRounds([done(1)]), plan)).toBe(true);
     expect(tokenSavingDue(withRounds([done(1)], 10), plan)).toBe(false);
     expect(tokenSavingDue(withRounds([done(1)]), { ...plan, token_saving_check: false })).toBe(false);
+    // Optimizing token economics asks for the same last round, with or without Runta's own measurement.
+    expect(tokenSavingDue(withRounds([done(1)]), { ...plan, token_saving_check: false, optimize_tokens: true })).toBe(true);
+    expect(refuseRound(withRounds([done(1)]), { ...plan, token_saving_check: false, optimize_tokens: false }, 2, true)).toMatch(/both off/);
     expect(tokenSavingDue(withRounds([done(1), done(2, { token_saving: true })]), plan)).toBe(false);
   });
 
