@@ -65,7 +65,7 @@ Each key is checked before it is saved, and stored as a Runta secret, not on you
 
 Claude Code starts two computers on Runta and moves there, with the conversation. On the way it asks one thing: Claude Code's own "Bypass Permissions" question. It is safe to accept there, because that computer holds no keys.
 
-Then it shows you the goals, the numbers and the stop rules, and asks once whether to start. After your yes it runs on its own: test, judge, fix, commit, again. When your agent passes, one last round cuts its token waste and shows what a conversation costs before and after.
+Then it shows you the goals, the numbers and the stop rules, and asks once whether to start. After your yes it runs on its own: test, judge, fix, commit, again. When your agent passes, one last round makes a conversation with it cost less, and shows the cost before and after.
 
 You can close the laptop now:
 

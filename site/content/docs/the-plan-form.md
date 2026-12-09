@@ -14,7 +14,7 @@ Before anything is spent, Claude Code stops and asks you to confirm the plan. Th
 | **Replies that change** | How many of the outside services' recorded replies are written anew each round. Only shown when your agent calls outside services. | `fake_service.variation` |
 | **Calls that fail** | How many calls to outside services fail on purpose, and in which ways. | `fake_service.faults` |
 | **May refuse** | Per service: whether its calls may also come back 401 or 403. | `fake_service.faults.refused` |
-| **Optimize token economics** | Under "After the fixes", on by default: a last round that cuts token waste and shows what a conversation costs before and after. | `optimize_tokens` |
+| **Optimize token economics** | Under "After the fixes", on by default: a last round that makes a conversation cost less and shows the cost before and after. A change stays only if the tests still pass. | `optimize_tokens` |
 | **Also measure Runta's token saving** | Off by default: measures, in that same round, what Runta's own token saving would do for your agent. | `token_saving_check` |
 
 ## Keys and mouse

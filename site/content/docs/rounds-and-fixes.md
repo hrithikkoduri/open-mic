@@ -61,23 +61,22 @@ Claude Code's own usage is yours, on your own Claude subscription or key. It is 
 
 ## The token round
 
-Once your agent behaves, Open Mic goes after what it costs. This is on by default (`optimize_tokens`; the tick "Optimize token economics" in [the plan form](docs:the-plan-form)).
+Once your agent behaves, Open Mic makes a conversation with it cost less. This is on by default (`optimize_tokens`; the tick "Optimize token economics" in [the plan form](docs:the-plan-form)). Nothing in it waits for you: you may well have logged off by now, and that is fine.
 
-After the fix rounds, it reads the LLM requests your agent really sent in the last round and names the waste:
+**Open Mic measures.** After the fix rounds, it looks at the LLM requests your agent really sent in the last round and reports:
 
-- instructions that are never cached;
-- a part of the instructions that changes between calls;
-- something per user sitting in the middle of them;
-- a conversation sent at full price behind a cached opening;
-- big tool results carried through every later call;
-- tools offered and never used;
-- the same call made twice.
+- what is cached, and what is not;
+- what changes between calls;
+- how big the instructions are, and each tool's description, with how often each tool was actually called;
+- which tool results are carried through every later call.
 
-Each finding comes with its evidence and a rough cost per conversation.
+It reports; it does not prescribe.
 
-Claude Code fixes the ones that only move or mark text. The ones that change what the model sees or can do need your yes first. The token fixes get a commit of their own, apart from the behaviour fixes.
+**Claude Code decides.** It gets those numbers and one goal: a conversation costs less, and your agent says and does what it did. What to change is its call, looking at the whole agent. The token changes get a commit of their own, apart from the behaviour fixes.
 
-Then the last round, the **token round**, runs the regular tests again. The report, [the watch page](docs:the-watch-page#token-economics) and the Run view's Rounds tab show one conversation before and after, and whether your agent still passes.
+**The token round is the judge.** The last round runs the regular tests again. Two things are enforced: what the tests check stays locked, and if your agent passes fewer of those tests than before, the token changes are undone. A change stays only if the tests still pass.
+
+The report, [the watch page](docs:the-watch-page#token-economics) and the Run view's Rounds tab show one conversation before and after, and whether your agent still passes.
 
 ### Measuring Runta's token saving
 

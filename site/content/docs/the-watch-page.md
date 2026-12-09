@@ -32,7 +32,7 @@ Under **Spent**, in the score column, "Token economics" opens a drawer. Adding `
 - your agent's spending, kept apart from the testing's own (the simulated users, the simulated services, the judge);
 - what one conversation with your agent costs, round by round;
 - every test, with the tokens sent, the share that came from cache, the tokens back and the cost;
-- after the token round: two before-and-after bars for one conversation, and the list of what was found;
+- after the token round: two before-and-after bars for one conversation, and the list of what was measured;
 - the result of Runta's token-saving measurement, if you opted in to it.
 
 The number that carries over to production is what one conversation with your agent costs. The testing's cost stays behind with the tests.

@@ -45,7 +45,7 @@ Every round, each task is played by its simulated user, plus a few shuffled pair
 
 The rounds stop when the pass rate reaches your target, or when your budget is spent. See [rounds and fixes](docs:rounds-and-fixes).
 
-Then comes one last round, the **token round**. Open Mic reads what your agent really sent to its LLM, names the waste, fixes what is safe to fix, and runs the tests again to show what a conversation costs before and after. See [the token round](docs:rounds-and-fixes#the-token-round).
+Then comes one last round, the **token round**. Open Mic measures what your agent really sent to its LLM, Claude Code decides what to change so a conversation costs less, and the tests run again to show the cost before and after. A change stays only if the tests still pass. See [the token round](docs:rounds-and-fixes#the-token-round).
 
 While it runs, [the watch page](docs:the-watch-page) shows everything in a browser.
 
