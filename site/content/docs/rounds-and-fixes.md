@@ -16,7 +16,7 @@ Then the [judge](docs:the-judge) grades each conversation.
 
 ## The fix
 
-Claude Code reads every failure and fixes by blame: your agent's code when the agent was at fault, the plan when the test was. It commits once per round:
+Claude Code reads every failure and fixes your agent's code where your agent was at fault. It commits once per round:
 
 ```text
 open-mic booking-safety round 1: Fix handoff crash; mutating tools verify the confirmation number
@@ -25,6 +25,16 @@ open-mic booking-safety round 1: Fix handoff crash; mutating tools verify the co
 The commit holds only the changes to your agent's code. Open Mic's own files (the plan, the adapter, the results) are never committed, so a round that changed only the test setup commits nothing.
 
 Then the next round runs against the fixed agent. The tests each task shares with its own user are the same every round, so the score is comparable; the shuffled pairs are new, so a fix cannot just target the tests it has seen.
+
+## It fixes the agent, never the test
+
+A run could cheat by making its tests easier. This one cannot.
+
+Once you approve the plan, **what the tests check is locked**: the goals, the success criteria, the pass target, which tasks and users are in, and the dials. A round refuses to start if any of them differs from the plan you approved, and names each difference. There is no way to approve such a change from inside a run.
+
+**How a test is delivered** may still change: the simulated user's instructions, a service's facts or its brief. That is allowed for one reason only, a bug in the test itself, and only with the bug stated. Every such fix shows on [the watch page](docs:the-watch-page), in the Changes column, with its reason.
+
+So when the score goes up, it is because your agent got better.
 
 ## When the rounds stop
 

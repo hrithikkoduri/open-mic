@@ -22,7 +22,19 @@ The link holds a secret token. Anyone with the link can watch; nobody without it
 | **Middle left** | Claude Code's work, as it happens: what it said, what it ran, what it committed. |
 | **Middle right** | The conversation: the simulated user and your agent, turn by turn, with your agent's tool steps and the verdict. A **Services** tab beside it lists every call your agent made to an outside service in that test: what was sent, and what the simulated service answered. |
 | **Below** | The round's tests, one card each. Click any of them to read that conversation. |
-| **Right** | The changes: each round's commit, the files it touched, and the diff. |
+| **Right** | The changes: each round's commit, the files it touched, and the diff. A fix to a test itself shows here too, with its reason. |
+
+## Token economics
+
+Under **Spent**, in the score column, "Token economics" opens a drawer. Adding `?tokens` to the page's address opens it too. It shows:
+
+- what the run has spent;
+- your agent's spending, kept apart from the testing's own (the simulated users, the simulated services, the judge);
+- what one conversation with your agent costs, round by round;
+- every test, with the tokens sent, the share that came from cache, the tokens back and the cost;
+- the result of Runta's token-saving check.
+
+The number that carries over to production is what one conversation with your agent costs. The testing's cost stays behind with the tests.
 
 ## Live and replay
 

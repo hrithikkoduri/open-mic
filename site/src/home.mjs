@@ -142,7 +142,7 @@ export const home = () =>
           <p class="num">02 · Plan</p>
           <h3>Then it books the crowd.</h3>
           <p>Goals, tasks and simulated users, written from your code and from what you said must never go wrong. You tick, untick and tune them in a form.</p>
-          <p class="fine">Nothing runs, and nothing is spent, until you confirm.</p>
+          <p class="fine">Nothing runs, and nothing is spent, until you confirm. Then what the tests check is locked.</p>
         </div>
         ${frame("term", "open-mic · the Plan tab", `<img src="img/tui-plan.png" alt="The Run view's Plan tab: three goals, nine tasks each with its simulated user, and four simulated users" width="1808" height="1568" loading="lazy" />`)}
       </li>
@@ -151,7 +151,7 @@ export const home = () =>
           <p class="num">03 · Rounds</p>
           <h3>Your agent goes on. It bombs.</h3>
           <p>On Runta, every task meets its simulated user. A judge grades each conversation, Claude Code fixes what failed, commits, and sends your agent back out. Again, until it holds up or the budget says stop.</p>
-          <p class="fine">Close the laptop. Anyone with the link can watch from a browser.</p>
+          <p class="fine">It fixes the agent, never the test. Close the laptop; anyone with the link can watch from a browser.</p>
           <p><a class="more" href="demo/">Watch the demo run</a></p>
         </div>
         ${frame("web", "open-mic.dev/demo", `<a class="play" href="demo/"><img src="img/watch-page.png" alt="The watch page during round 2 of the demo run: Claude Code's work, a simulated user talking to the agent, the round's tests and the code changes" width="2400" height="1500" loading="lazy" /><span class="btn">Play the demo run</span></a>`)}
