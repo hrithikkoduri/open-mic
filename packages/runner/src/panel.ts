@@ -13,6 +13,8 @@ export type Stage = (typeof STAGES)[number];
 export interface Todo {
   text: string;
   command?: string;
+  /** A page to open: Enter or a click opens it in the browser; the address shows so it can be copied. */
+  url?: string;
 }
 
 export interface PanelView {
@@ -103,10 +105,12 @@ export function renderTop(view: PanelView, width: number, expanded?: Expanded, f
         const left = `${edge} ${j ? "   " : tone.yours(`${i + 1}  `)}${open ? bold(l) : l}`;
         lines.push(row(j === 0 && command ? padTo(left, inner - visible(command)) + command : left));
       });
+      if (t.url) for (let k = 0; k < t.url.length; k += inner - 5) lines.push(row(`${edge}    ${tone.link(t.url.slice(k, k + inner - 5))}`)); // whole, to copy
       if (open) putForm();
     });
     putForm(); // its step is already gone from the list (done, or Runta not yet re-checked)
     if (expanded) lines.push(row(`${edge} ${tone.muted(expanded.hint)}`));
+    else if (view.todo.some((t) => t.url)) lines.push(row(`${edge} ${tone.muted(focused ? "enter opens the link in your browser · or click it" : "click a step · or ↑ back to here")}`));
     else if (view.todo.some((t) => t.command?.startsWith("apl "))) lines.push(row(`${edge} ${tone.muted(focused ? "enter opens the first · or click a step" : "click a step · or ↑ back to here")}`));
   } else {
     lines.push(row(`${tone.line("┃")} ${tone.muted("YOUR MOVE")}  ${tone.muted("nothing now")}`));

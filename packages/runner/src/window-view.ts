@@ -46,6 +46,7 @@ function todos(f: WindowFacts): Todo[] {
   if (!f.playground)
     return [{ text: f.auditDone ? "In Claude Code, pick what to test, or say what must never go wrong" : "Answer Claude Code's question on the left: where to start (the audit is free, no account)" }];
   const out: Todo[] = [];
+  if (f.activity?.link) out.push({ text: f.activity.link.text, command: "open link", url: f.activity.link.url });
   if (f.signedIn === false) out.push({ text: "Sign in to Runta: a free account, $50 in credits", command: "apl login" });
   // The key stays listed until it is stored: before the config names the LLM (no command yet), and while it is checked.
   if (f.missingKeys?.length) out.push({ text: `Add the key for ${f.missingKeys.join(", ")}`, command: "apl keys" });

@@ -26,7 +26,7 @@ export function registerGithubTools(server: McpServer) {
       const pg = playgroundOf(args);
       const acct = account();
       if (request_id) {
-        writeActivity(pg.repo, { now: "Waiting for you: connect GitHub in your browser", why: "so the fixes come back to you as a pull request; the link is in Claude Code" });
+        // The link stays under YOUR MOVE (written with it on the first call) while this waits.
         const deadline = Date.now() + wait_s * 1000;
         let status = await githubRequestStatus(acct, request_id);
         while (status === "pending" && Date.now() < deadline) {
@@ -59,7 +59,11 @@ export function registerGithubTools(server: McpServer) {
           next: `Tell the user that in two lines. Ask with AskUserQuestion: "Go on without a pull request" (setup_playground_computer with without_pr: true; the fixes stay on the agent-playground branch on the playground computer) or "Try connecting again" (connect_github without request_id: on GitHub, remove the repo from the Runta app and add it back).`,
         });
       const { link, request_id: id } = await githubConnectRequest(acct, access.repo);
-      writeActivity(pg.repo, { now: "Waiting for you: connect GitHub in your browser", why: "so the fixes come back to you as a pull request; the link is in Claude Code" });
+      writeActivity(pg.repo, {
+        now: "Waiting for you: connect GitHub in your browser",
+        why: "so the fixes come back to you as a pull request",
+        link: { text: `Connect GitHub: in your own browser, pick only ${access.repo.owner}/${access.repo.name}`, url: link },
+      });
       return text({
         ok: false,
         connect: true,

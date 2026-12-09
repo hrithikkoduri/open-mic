@@ -243,7 +243,8 @@ export async function panelApp(repo: string) {
   /** Runs one step of YOUR MOVE: signing in or a key opens in place; the hand-off moves Claude Code. */
   const doTodo = (i: number) => {
     const t = windowView(w.facts).todo[i];
-    if (t?.command?.startsWith("apl ")) {
+    if (t?.url) openInBrowser(t.url);
+    else if (t?.command?.startsWith("apl ")) {
       focus = "move";
       openForm(t.command);
     } else if (t?.command === "press c") handOff();
@@ -285,7 +286,7 @@ export async function panelApp(repo: string) {
     else if (k === "\x1b[6~") scroll += room - 2;
     else if (k === "\x1b[C" && list && count && !expanded) toggleItem(selected[list]);
     else if (k === "\r" || k === "\n") {
-      const first = view.todo.findIndex((t) => t.command?.startsWith("apl "));
+      const first = view.todo.findIndex((t) => t.url || t.command?.startsWith("apl "));
       if (first >= 0 && (focus === "move" || !list || !count)) doTodo(first);
       else if (list && count) toggleItem(selected[list]);
     } else if (k === "c" && view.todo.some((t) => t.command === "press c")) handOff();

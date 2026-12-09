@@ -10,6 +10,8 @@ export interface Activity {
   now: string;
   /** Why, in one short line: "it runs locked down, with only its LLM reachable". */
   why?: string;
+  /** A page the user must open now (connecting GitHub): the panel puts it under YOUR MOVE, so a condensed message can't hide it. */
+  link?: { text: string; url: string };
   /** A multi-step job (setting up a computer): each step, its reason, and whether it is done. */
   steps?: Array<{ label: string; why?: string; done: boolean }>;
   at: string;
