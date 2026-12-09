@@ -14,7 +14,7 @@ Claude Code reads your agent's repo and writes `.open-mic/audit.md`. It leads wi
 | --- | --- |
 | Leaked secrets | Key formats in the files git would commit, the whole git history, and `.env` files git does not ignore. Always shown masked. |
 | Outside hosts | Every host your agent really calls, apart from its LLM. |
-| Token waste | Tool outputs of the kinds Runta's token saving trims: big JSON arrays, logs, search results, git diffs. |
+| Token waste | What the code says about cost: whether instructions are cached, whether something changes inside them, big tool outputs, and how many tools are offered. |
 
 Every claim comes with a file and a line. The audit ends with two to four goals the tests could cover.
 
@@ -44,6 +44,8 @@ Before any round, it checks the setup in three small steps: it installs your age
 Every round, each task is played by its simulated user, plus a few shuffled pairs. The [judge](docs:the-judge) grades each conversation. Claude Code reads every failure, fixes what was your agent's fault in your agent's code, and commits. Then the next round runs.
 
 The rounds stop when the pass rate reaches your target, or when your budget is spent. See [rounds and fixes](docs:rounds-and-fixes).
+
+Then comes one last round, the **token round**. Open Mic reads what your agent really sent to its LLM, names the waste, fixes what is safe to fix, and runs the tests again to show what a conversation costs before and after. See [the token round](docs:rounds-and-fixes#the-token-round).
 
 While it runs, [the watch page](docs:the-watch-page) shows everything in a browser.
 

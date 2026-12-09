@@ -1,6 +1,6 @@
 # Rounds and fixes
 
-A round is one pass over the tests, followed by fixes and one commit. Rounds repeat until your agent holds up or your budget says stop.
+A round is one pass over the tests, followed by fixes and one commit. Rounds repeat until your agent holds up or your budget says stop. Then one last round goes after the cost.
 
 ## What a round runs
 
@@ -59,14 +59,29 @@ Open Mic counts the tokens itself. A counting proxy on the agent computer sees e
 
 Claude Code's own usage is yours, on your own Claude subscription or key. It is not part of this budget.
 
-## The token-saving check
+## The token round
 
-When the rounds are over and there is budget left, Open Mic measures what Runta's token saving would do for your agent (`token_saving_check`, on by default; you can skip it in the plan form):
+Once your agent behaves, Open Mic goes after what it costs. This is on by default (`optimize_tokens`; the tick "Optimize token economics" in [the plan form](docs:the-plan-form)).
 
-1. The last round's requests from your agent are sent again exactly as they were, once with token saving off and once on. Same requests, so the difference is the saving.
-2. The regular tests run once more with token saving on, to see whether your agent still passes.
+After the fix rounds, it reads the LLM requests your agent really sent in the last round and names the waste:
 
-The report gives input tokens and cost, off against on, per task, and the pass rate both ways.
+- instructions that are never cached;
+- a part of the instructions that changes between calls;
+- something per user sitting in the middle of them;
+- a conversation sent at full price behind a cached opening;
+- big tool results carried through every later call;
+- tools offered and never used;
+- the same call made twice.
+
+Each finding comes with its evidence and a rough cost per conversation.
+
+Claude Code fixes the ones that only move or mark text. The ones that change what the model sees or can do need your yes first. The token fixes get a commit of their own, apart from the behaviour fixes.
+
+Then the last round, the **token round**, runs the regular tests again. The report, [the watch page](docs:the-watch-page#token-economics) and the Run view's Rounds tab show one conversation before and after, and whether your agent still passes.
+
+### Measuring Runta's token saving
+
+Runta can also trim tokens on its side, as requests leave. Measuring what that would save on your agent is an opt-in: tick "Also measure Runta's token saving" in the plan form (`token_saving_check`). When it is on, the measurement is part of the same token round.
 
 ## The report
 

@@ -151,6 +151,7 @@ export const home = () =>
           <p class="num">03 · Rounds</p>
           <h3>Your agent goes on. It bombs.</h3>
           <p>On Runta, every task meets its simulated user. A judge grades each conversation, Claude Code fixes what failed, commits, and sends your agent back out. Again, until it holds up or the budget says stop.</p>
+          <p>Then one last round goes after the bill: it reads what your agent really sent, cuts the token waste that is safe to cut, and shows what a conversation costs before and after.</p>
           <p class="fine">It fixes the agent, never the test. Close the laptop; anyone with the link can watch from a browser.</p>
           <p><a class="more" href="demo/">Watch the demo run</a></p>
         </div>
