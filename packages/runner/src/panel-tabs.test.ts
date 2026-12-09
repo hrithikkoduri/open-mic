@@ -57,18 +57,24 @@ describe("panel tabs", () => {
     expect(played.find((l) => l.includes("Pick the afternoon"))).toMatch(/calm and precise {4}2$/); // goal numbers right-aligned under the widest ("1,2");
   });
 
-  it("shows rounds newest first, with pass rates and failures", () => {
+  it("shows every test of each round, newest first: how it went, the task, the simulated user, core or new", () => {
+    const pair = (task_id: string, status: string, pass?: boolean, reason?: string) => ({ task_id, persona_id: "calm", kind: "core" as const, status, pass, reason });
+    const names = { task: (id: string) => ({ t1: "Cancel the right flight", t2: "Seat change" })[id] ?? id, persona: () => "Calm and precise" };
     const listing = roundsTab(
       [
-        { n: 1, running: false, core: 0.42, fresh: 0.4, failures: [{ task_id: "t", persona_id: "p", reason: "Cancelled PA441 instead of LL0EZ6." }] },
-        { n: 2, running: true, core: 0.7, failures: [] },
+        { n: 1, running: false, core: 0.5, fresh: 0.4, pairs: [pair("t1", "done", false, "Cancelled PA441 instead of LL0EZ6. More."), pair("t2", "done", true)] },
+        { n: 2, running: true, pairs: [pair("t1", "running"), pair("t2", "queued")] },
       ],
-      46,
+      60,
       0,
+      undefined,
+      names,
     );
     const lines = plain(listing.lines);
-    expect(lines.filter((l) => l.includes("Round"))).toEqual(["  Round 2  running    core 70%   new –", "  Round 1    core 42%   new 40%"]);
-    expect(lines).toContain(" ▌✗ Cancelled PA441 instead of LL0EZ6.");
-    expect(listing.items).toHaveLength(1);
+    expect(lines.filter((l) => l.includes("Round"))).toEqual(["  Round 2  running    core –   new –", "  Round 1    core 50%   new 40%"]);
+    expect(lines).toContain("  1 running · 1 waiting");
+    expect(lines.find((l) => l.includes("Cancel the right flight") && l.includes("●"))).toMatch(/calm and precise · core$/);
+    expect(lines).toContain("    Cancelled PA441 instead of LL0EZ6.");
+    expect(listing.items).toHaveLength(4);
   });
 });

@@ -14,7 +14,7 @@ import { renderTop } from "./panel.ts";
 import { clip } from "./panel-clip.ts";
 import { mouseOf, splitKeys } from "./panel-keys.ts";
 import { newForm, renderForm, submit, typeInto, type Form } from "./panel-form.ts";
-import { failureList, lastPairs, roundSummaries } from "./panel-data.ts";
+import { lastPairs, pairList, roundSummaries } from "./panel-data.ts";
 import { tmuxOk, watchPlayground } from "./panel-facts.ts";
 import { auditTab, detailWidth, planTab, roundsTab, tabBar, TABS, type Listing, type Tab } from "./panel-tabs.ts";
 import { conversationDetail, taskDetail, type ConversationData } from "./panel-views.ts";
@@ -71,7 +71,7 @@ export async function panelApp(repo: string) {
     }
   };
 
-  const pickedFailure = () => failureList(rounds())[selected.Rounds];
+  const pickedFailure = () => pairList(rounds())[selected.Rounds];
   const loadConversation = async () => {
     const f = pickedFailure();
     if (!expanded || tab !== "Rounds" || !f || !w.progress) return;
@@ -117,7 +117,8 @@ export async function panelApp(repo: string) {
     const open = expanded && picked(tab) >= 0;
     if (tab === "Plan") return planTab(w.plan, Object.fromEntries([...lastPairs(rounds())].map(([id, x]) => [id, x.pass])), width, picked("Plan"), open ? taskDetails(width) : undefined);
     const f = pickedFailure();
-    return roundsTab(roundSummaries(rounds()), width, picked("Rounds"), open && f ? conversationDetail(conversation, personaName(f.persona_id), detailWidth(width)) : undefined);
+    const names = { task: (id: string) => w.plan?.tasks.find((t) => t.id === id)?.title ?? id, persona: personaName };
+    return roundsTab(roundSummaries(rounds()), width, picked("Rounds"), open && f ? conversationDetail(conversation, personaName(f.persona_id), detailWidth(width)) : undefined, names);
   };
 
   let lastFrame = "";
@@ -282,7 +283,7 @@ export async function panelApp(repo: string) {
     if (form) return onFormKey(form, k);
     const view = windowView(w.facts);
     const list = tab === "Plan" || tab === "Rounds" ? tab : undefined;
-    const count = tab === "Plan" ? (w.plan?.tasks.length ?? 0) : failureList(rounds()).length;
+    const count = tab === "Plan" ? (w.plan?.tasks.length ?? 0) : pairList(rounds()).length;
     if (k === "\t" || k === "\x1b[Z") switchTo(TABS[(TABS.indexOf(tab) + (k === "\t" ? 1 : TABS.length - 1)) % TABS.length]);
     else if (/^[1-3]$/.test(k)) switchTo(TABS[Number(k) - 1]);
     else if (expanded && (k === "\x1b" || k === "\x1b[D" || k === "\x7f" || k === "q")) {

@@ -1,6 +1,6 @@
 import type { PlaygroundState } from "@agent-playground/core";
 import { describe, expect, it } from "vitest";
-import { failureList, lastPairs } from "./panel-data.ts";
+import { lastPairs, pairList } from "./panel-data.ts";
 import { conversationDetail, taskDetail } from "./panel-views.ts";
 
 const plain = (lines: string[]) => lines.map((l) => l.replace(/\x1b\[[0-9;]*m/g, ""));
@@ -58,15 +58,17 @@ describe("panel views", () => {
     expect(plain(conversationDetail(undefined, "Priya", 46))).toContain("  Loading the conversation…");
   });
 
-  it("lists failures newest round first, and each task's last core result", () => {
+  it("lists every test newest round first, and each task's last core result", () => {
     const pair = (task_id: string, pass: boolean, reason?: string) => ({ task_id, persona_id: "p", kind: "core" as const, status: "done" as const, pass, reason });
     const rounds: PlaygroundState["rounds"] = [
       { n: 1, status: "done", started_at: "2026-12-08T10:00:00Z", usd: 0, pairs: [pair("a", false, "One. Two."), pair("b", true)] },
       { n: 2, status: "done", started_at: "2026-12-08T11:00:00Z", usd: 0, pairs: [pair("a", true), pair("b", false, "Three.")] },
     ];
-    expect(failureList(rounds).map((f) => [f.round, f.task_id, f.reason])).toEqual([
-      [2, "b", "Three."],
-      [1, "a", "One."],
+    expect(pairList(rounds).map((f) => [f.round, f.task_id, f.pass])).toEqual([
+      [2, "a", true],
+      [2, "b", false],
+      [1, "a", false],
+      [1, "b", true],
     ]);
     expect([...lastPairs(rounds)].map(([id, x]) => [id, x.pass])).toEqual([
       ["a", true],

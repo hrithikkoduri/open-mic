@@ -106,10 +106,14 @@ export function planTab(plan: PlanSummary | undefined, lastResults: Record<strin
   return { lines, items };
 }
 
-export interface RoundFailure {
+/** One test in a round: which task, which simulated user, core or new, and how it went. */
+export interface RoundPair {
   task_id: string;
   persona_id: string;
-  reason: string;
+  kind: "core" | "fresh";
+  status: string;
+  pass?: boolean;
+  reason?: string;
 }
 
 export interface RoundSummary {
@@ -117,13 +121,24 @@ export interface RoundSummary {
   running: boolean;
   core?: number;
   fresh?: number;
-  failures: RoundFailure[];
+  pairs: RoundPair[];
+}
+
+/** Names for the Rounds view: a task's title and a simulated user's label. */
+export interface RoundNames {
+  task: (id: string) => string;
+  persona: (id: string) => string;
 }
 
 const pct = (r?: number) => (r === undefined ? "–" : `${Math.round(r * 100)}%`);
+const finished = (p: RoundPair) => p.status === "done" || p.status === "error" || p.status === "skipped";
 
-/** Each round, newest first: its pass rates, then its failures, each one selectable. */
-export function roundsTab(rounds: RoundSummary[], width: number, selected = -1, detail?: string[]): Listing {
+/**
+ * Each round, newest first: its counts and pass rates, then every test in it: ✓ passed, ✗ failed (the judge's reason
+ * under it), ● running, · waiting; the task, the simulated user, core or new. Each one is selectable; Enter shows its
+ * conversation under it (a running one live).
+ */
+export function roundsTab(rounds: RoundSummary[], width: number, selected = -1, detail?: string[], names?: RoundNames): Listing {
   if (!rounds.length) {
     const text =
       "No round has started yet. On the playground computer, Claude Code first installs your agent, checks it can talk to it and runs one test; the NOW line above says which step. Round 1 shows here when it starts.";
@@ -133,15 +148,34 @@ export function roundsTab(rounds: RoundSummary[], width: number, selected = -1, 
   const lines: string[] = [""];
   const items: number[] = [];
   for (const r of [...rounds].reverse()) {
+    const passed = r.pairs.filter((p) => p.pass === true).length;
+    const failed = r.pairs.filter((p) => p.pass === false || p.status === "error").length;
+    const running = r.pairs.filter((p) => p.status === "running").length;
+    const waiting = r.pairs.filter((p) => !finished(p) && p.status !== "running").length;
     lines.push(`  ${bold(`Round ${r.n}`)}${r.running ? tone.yours("  running") : ""}${" ".repeat(4)}${tone.muted("core")} ${bold(pct(r.core))}   ${tone.muted("new")} ${bold(pct(r.fresh))}`);
-    for (const f of r.failures) {
+    const counts = [passed && tone.pass(`${passed} passed`), failed && tone.fail(`${failed} failed`), running && tone.yours(`${running} running`), waiting && tone.muted(`${waiting} waiting`)].filter(
+      Boolean,
+    );
+    lines.push(`  ${counts.join(tone.line(" · "))}`);
+    for (const p of r.pairs) {
       const on = items.length === selected;
       items.push(lines.length);
-      wrap(f.reason, w - 3, "   ").forEach((l, i) => lines.push(` ${cursor(on)}${i ? "  " : tone.fail("✗ ")}${on ? bold(l.trimStart()) : l.trimStart()}`));
+      const mark = p.pass === true ? tone.pass("✓") : p.pass === false || p.status === "error" ? tone.fail("✗") : p.status === "running" ? tone.yours("●") : tone.line("·");
+      const who = `${(names?.persona(p.persona_id) ?? p.persona_id).toLowerCase()} · ${p.kind === "core" ? "core" : "new"}`;
+      const room = Math.max(10, w - 5 - who.length);
+      const raw = names?.task(p.task_id) ?? p.task_id;
+      const title = raw.length > room ? `${raw.slice(0, room - 1)}…` : raw;
+      lines.push(` ${cursor(on)}${mark} ${on ? bold(title) : title}${" ".repeat(Math.max(1, w - 2 - title.length - who.length))}${tone.muted(who)}`);
+      if ((p.pass === false || p.status === "error") && p.reason && !(on && detail)) {
+        const why = p.reason.split(/(?<=\.)\s/)[0];
+        wrap(why, w - 4)
+          .slice(0, 2)
+          .forEach((l, i, all) => lines.push(`    ${tone.muted(i === 1 && all.length === 2 && why.length > l.length * 2 ? `${l}…` : l)}`));
+      }
       if (on && detail) lines.push(...nested(detail));
     }
     lines.push("");
   }
-  if (items.length) lines.push(`  ${tone.line("↑↓ pick a failure · enter shows the conversation under it")}`);
+  if (items.length) lines.push(`  ${tone.line("↑↓ pick a test · enter shows its conversation under it")}`);
   return { lines, items };
 }

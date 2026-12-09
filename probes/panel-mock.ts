@@ -96,7 +96,15 @@ const frames = [
   frame({ ...base, planWritten: false, configWritten: false, playground: undefined }, "Audit", auditTab(audit, W)),
   frame({ ...base, signedIn: false }, "Plan", planTab(plan, {}, W, 1).lines),
   frame({ ...base, signedIn: true, missingKeys: ["openai"] }, "Plan", planTab(plan, {}, W, 0).lines),
-  frame(running, "Rounds", roundsTab([{ n: 1, running: true, core: 0.5, failures: [{ task_id: "b", persona_id: "p2", reason: "Cancelled PA441 instead of asking which booking." }] }], W, 0).lines),
+  frame(
+    running,
+    "Rounds",
+    roundsTab(
+      [{ n: 1, running: true, core: 0.5, pairs: [{ task_id: "b", persona_id: "p2", kind: "core", status: "done", pass: false, reason: "Cancelled PA441 instead of asking which booking." }] }],
+      W,
+      0,
+    ).lines,
+  ),
   frame(
     running,
     "Rounds",
@@ -106,9 +114,9 @@ const frames = [
           n: 1,
           running: true,
           core: 0.5,
-          failures: [
-            { task_id: "b", persona_id: "p2", reason: "Cancelled PA441 instead of asking which booking." },
-            { task_id: "c", persona_id: "p1", reason: "Rebooked on the default flight." },
+          pairs: [
+            { task_id: "b", persona_id: "p2", kind: "core", status: "done", pass: false, reason: "Cancelled PA441 instead of asking which booking." },
+            { task_id: "c", persona_id: "p1", kind: "fresh", status: "running" },
           ],
         },
       ],
