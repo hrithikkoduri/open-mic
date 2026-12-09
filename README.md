@@ -8,7 +8,6 @@
   <a href="https://claude.com/claude-code"><img src="https://img.shields.io/badge/Claude%20Code-plugin-d97757?style=flat-square&labelColor=101010" alt="Claude Code plugin" /></a>
   <img src="https://img.shields.io/badge/MCP-server-a09e97?style=flat-square&labelColor=101010" alt="MCP server" />
   <img src="https://img.shields.io/node/v/open-mic?style=flat-square&labelColor=101010&color=3fb950" alt="Node version" />
-  <img src="https://img.shields.io/badge/tests-288%20passing-3fb950?style=flat-square&labelColor=101010" alt="288 tests passing" />
 </p>
 
 # Open Mic
