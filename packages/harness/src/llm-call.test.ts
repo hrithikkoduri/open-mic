@@ -83,4 +83,25 @@ describe("llmCaller", () => {
     expect(retry.response_format).toEqual({ type: "json_object" });
     expect(retry.messages[0].content).toContain('Answer with only a JSON object matching this JSON schema:\n{"type":"object"}');
   });
+
+  it("waits out a provider's bad moment: an overloaded or rate-limited call is tried again, a refused one is not", async () => {
+    const waits: number[] = [];
+    const sleep = async (ms: number) => void waits.push(ms);
+    const twice = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response('{"error":{"code":"server_is_overloaded"}}', { status: 503 }))
+      .mockResolvedValueOnce(new Response("slow down", { status: 429, headers: { "retry-after": "3" } }))
+      .mockResolvedValueOnce(chatReply('{"pass":true}', { "x-request-id": "req_3" }));
+    const r = await llmCaller({ kind: "openai-compatible", base_url: "https://api.parasail.io/v1" }, { fetchFn: twice, sleep })(call);
+    expect(r.text).toBe('{"pass":true}');
+    expect(waits).toEqual([1500, 3000]); // its own first wait, then what the provider asked for
+
+    const down = vi.fn<typeof fetch>(async () => new Response("overloaded", { status: 503 }));
+    await expect(llmCaller({ kind: "openai" }, { fetchFn: down, sleep })(call)).rejects.toThrow("OpenAI 503");
+    expect(down).toHaveBeenCalledTimes(4); // the call and three more tries
+
+    const refused = vi.fn<typeof fetch>(async () => new Response("bad key", { status: 401 }));
+    await expect(llmCaller({ kind: "openai" }, { fetchFn: refused, sleep })(call)).rejects.toThrow("OpenAI 401");
+    expect(refused).toHaveBeenCalledTimes(1);
+  });
 });

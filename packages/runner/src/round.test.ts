@@ -127,6 +127,35 @@ describe("runRound", () => {
     expect(saving).toEqual([false, true, false]);
   });
 
+  it("gives a test that broke on our side one more go, and only then marks it as one that could not run", async () => {
+    // The LLM provider fails our own call once (overloaded): the test runs again and counts as usual.
+    const once = fakeLink();
+    let failures = 1;
+    const llm = once.link.llm;
+    once.link.llm = async (req) => {
+      if (failures-- > 0) throw new Error("harness llm: OpenAI 503: overloaded");
+      return llm(req);
+    };
+    const r1 = repo();
+    const done = await runRound({ playground: r1, round: 1, plan: plan(50), prices: PRICES, link: once.link, max_pairs: 1, retry_pause_ms: 0 });
+    expect(done.rounds[0].pairs[0]).toMatchObject({ status: "done", pass: true });
+    // It keeps failing: the test could not run. That is not a result, so it is left out of the pass rate.
+    const always = fakeLink();
+    const stopped: string[] = [];
+    always.link.llm = async () => {
+      throw new Error("harness llm: OpenAI 503: overloaded");
+    };
+    always.link.stop = async (id) => {
+      stopped.push(id);
+      return { stderr_tail: "", service_calls: [] };
+    };
+    const r2 = repo();
+    const broke = await runRound({ playground: r2, round: 1, plan: plan(50), prices: PRICES, link: always.link, max_pairs: 1, retry_pause_ms: 0 });
+    expect(broke.rounds[0].pairs[0]).toMatchObject({ status: "error", error: "harness llm: OpenAI 503: overloaded" });
+    expect(broke.rounds[0].core_pass_rate).toBeUndefined();
+    expect(stopped).toHaveLength(2); // each broken try still closed its conversation on the agent computer
+  });
+
   it("refuses a round that is already committed", async () => {
     const r = repo();
     writeState(r, {

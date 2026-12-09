@@ -28,9 +28,11 @@ export interface RoundOptions extends RunPairOptions {
   max_pairs?: number;
   /** The token-saving check: the core pairs only, with Runta's token saving on (SPEC §5.5). */
   token_saving?: boolean;
+  /** How long to wait before a test that broke on our side gets its second go. */
+  retry_pause_ms?: number;
 }
 
-export async function runRound({ playground, round, plan, prices, link, pid = process.pid, max_pairs, token_saving, ...pairOptions }: RoundOptions) {
+export async function runRound({ playground, round, plan, prices, link, pid = process.pid, max_pairs, token_saving, retry_pause_ms = 8000, ...pairOptions }: RoundOptions) {
   const state = readState(playground, plan);
   const wasCutOff = state.status === "over_budget"; // the last round hit the budget; the user has raised it since
   if (state.status === "running" && runnerAlive(state.runner_pid) && state.runner_pid !== pid) throw new Error(`round ${state.rounds.at(-1)?.n} is still running (process ${state.runner_pid})`);
@@ -94,18 +96,28 @@ export async function runRound({ playground, round, plan, prices, link, pid = pr
       if (state.budget.spent_usd >= state.budget.limit_usd) return stopForBudget().then(() => state);
       summary.status = "running";
       writeState(playground, state);
-      try {
-        const run = await runPair(link, plan, { task_id: summary.task_id, persona_id: summary.persona_id, kind: summary.kind }, prices, {
-          ...pairOptions,
-          onTurns: (turns) => writeLiveTurns(playground, round, summary.task_id, summary.persona_id, turns),
-        });
-        writePairRun(playground, round, run);
-        Object.assign(summary, summarize(run));
-        const usd = totalUsd(run);
-        state.budget.spent_usd += usd;
-        current().usd += usd;
-      } catch (err) {
-        Object.assign(summary, { status: "error", error: (err as Error).message.slice(0, 2000) });
+      // A test that breaks on our side (the LLM provider failing our own calls, the link to the agent computer) is
+      // not a result: it gets one more go before it is marked as one that could not run.
+      for (let attempt = 1; ; attempt++) {
+        try {
+          const run = await runPair(link, plan, { task_id: summary.task_id, persona_id: summary.persona_id, kind: summary.kind }, prices, {
+            ...pairOptions,
+            onTurns: (turns) => writeLiveTurns(playground, round, summary.task_id, summary.persona_id, turns),
+          });
+          writePairRun(playground, round, run);
+          Object.assign(summary, summarize(run));
+          const usd = totalUsd(run);
+          state.budget.spent_usd += usd;
+          current().usd += usd;
+          break;
+        } catch (err) {
+          if (attempt === 1) {
+            await new Promise((r) => setTimeout(r, retry_pause_ms));
+            continue;
+          }
+          Object.assign(summary, { status: "error", error: (err as Error).message.slice(0, 2000) });
+          break;
+        }
       }
       if (!state.budget.warned && state.budget.spent_usd >= 0.8 * state.budget.limit_usd) state.budget.warned = true;
       writeState(playground, state);

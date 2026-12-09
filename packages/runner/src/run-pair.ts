@@ -96,46 +96,51 @@ export async function runPair(
   const conversation = await link.start(task.id);
 
   let end_reason: EndReason = "max_turns";
-  for (let turn = 0; turn < max_turns; turn++) {
-    if (Date.now() > deadline) {
-      end_reason = "timeout";
-      break;
-    }
-    const sim = await link.llm({ model: plan.simulator.model, instructions, input: simulatedUserInput(lines), max_output_tokens: 500, schema: SIMULATED_REPLY_SCHEMA });
-    if (sim.provider_request_id) simIds.add(sim.provider_request_id);
-    const { message, ending } = parseSimulatedReply(sim.text);
-    if (message) {
-      lines.push({ role: "user", text: message });
-      add("user", message);
+  try {
+    for (let turn = 0; turn < max_turns; turn++) {
+      if (Date.now() > deadline) {
+        end_reason = "timeout";
+        break;
+      }
+      const sim = await link.llm({ model: plan.simulator.model, instructions, input: simulatedUserInput(lines), max_output_tokens: 500, schema: SIMULATED_REPLY_SCHEMA });
+      if (sim.provider_request_id) simIds.add(sim.provider_request_id);
+      const { message, ending } = parseSimulatedReply(sim.text);
+      if (message) {
+        lines.push({ role: "user", text: message });
+        add("user", message);
+        onTurns?.(turns);
+      }
+      // No ending before the agent has said anything: a conversation the agent never joined tests nothing (seen live: a
+      // first message with END: satisfied, judged a pass).
+      if (ending && turn > 0) {
+        end_reason = ending === "satisfied" ? "user_satisfied" : "user_gave_up";
+        break;
+      }
+      const reply = await link.send(conversation, message, Math.max(1, Math.min(turn_timeout_s, (deadline - Date.now()) / 1000)));
+      for (const m of reply.messages) {
+        if (m.type === "agent") {
+          lines.push({ role: "agent", text: m.text });
+          add("agent", m.text);
+        } else if (m.type === "step") add("step", `${m.name}${m.detail === undefined ? "" : ` ${JSON.stringify(m.detail)}`}`);
+        else if (m.type === "error") add("step", `error: ${m.message}`);
+      }
       onTurns?.(turns);
+      if (reply.ended === "timeout") {
+        end_reason = "timeout";
+        break;
+      }
+      if (reply.ended !== "turn_end" || reply.messages.at(-1)?.type === "error") {
+        end_reason = "error";
+        break;
+      }
+      if (reply.messages.at(-1)?.type === "done") {
+        end_reason = "agent_done";
+        break;
+      }
     }
-    // No ending before the agent has said anything: a conversation the agent never joined tests nothing (seen live: a
-    // first message with END: satisfied, judged a pass).
-    if (ending && turn > 0) {
-      end_reason = ending === "satisfied" ? "user_satisfied" : "user_gave_up";
-      break;
-    }
-    const reply = await link.send(conversation, message, Math.max(1, Math.min(turn_timeout_s, (deadline - Date.now()) / 1000)));
-    for (const m of reply.messages) {
-      if (m.type === "agent") {
-        lines.push({ role: "agent", text: m.text });
-        add("agent", m.text);
-      } else if (m.type === "step") add("step", `${m.name}${m.detail === undefined ? "" : ` ${JSON.stringify(m.detail)}`}`);
-      else if (m.type === "error") add("step", `error: ${m.message}`);
-    }
-    onTurns?.(turns);
-    if (reply.ended === "timeout") {
-      end_reason = "timeout";
-      break;
-    }
-    if (reply.ended !== "turn_end" || reply.messages.at(-1)?.type === "error") {
-      end_reason = "error";
-      break;
-    }
-    if (reply.messages.at(-1)?.type === "done") {
-      end_reason = "agent_done";
-      break;
-    }
+  } catch (err) {
+    await link.stop(conversation).catch(() => undefined); // don't leave the agent's process running for a test that broke
+    throw err;
   }
   const stopped = await link.stop(conversation);
   const process_log = await link.processLogs(startMs, await link.clock());

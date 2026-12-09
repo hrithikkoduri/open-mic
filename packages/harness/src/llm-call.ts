@@ -43,6 +43,32 @@ const usageOf = (u?: {
     cache_creation_input_tokens: 0,
   };
 
+/**
+ * A provider's bad moment (overloaded, rate limited, a gateway error, a dropped connection) is waited out: up to three
+ * more tries, a few seconds apart, or as long as the provider's retry-after says (twenty seconds at most). Without
+ * this, one 503 from OpenAI ended a test (two in the first end-user run, 2026-12-09).
+ */
+const RETRY_STATUS = new Set([408, 409, 429, 500, 502, 503, 504, 529]);
+const RETRY_WAITS_MS = [1500, 4000, 10_000];
+export type Sleep = (ms: number) => Promise<void>;
+const realSleep: Sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function patient(fetchFn: typeof fetch, sleep: Sleep): typeof fetch {
+  return async (input, init) => {
+    for (let attempt = 0; ; attempt++) {
+      const wait = RETRY_WAITS_MS[attempt];
+      try {
+        const res = await fetchFn(input, init);
+        if (wait === undefined || !RETRY_STATUS.has(res.status)) return res;
+        const asked = Number(res.headers.get("retry-after")) * 1000;
+        await sleep(Number.isFinite(asked) && asked > 0 ? Math.min(asked, 20_000) : wait);
+      } catch (err) {
+        if (wait === undefined) throw err;
+        await sleep(wait);
+      }
+    }
+  };
+}
+
 /** OpenAI's Responses API, with a strict JSON schema when asked. */
 function responsesCaller(baseUrl: string, apiKey: string, fetchFn: typeof fetch): LlmCaller {
   return async ({ model, instructions, input, max_output_tokens, schema, json }) => {
@@ -98,7 +124,11 @@ function chatCaller(baseUrl: string, apiKey: string, fetchFn: typeof fetch): Llm
 }
 
 /** The caller for the playground's own models, at its LLM endpoint (playgroundEndpoint); the key is "stub", swapped in by Runta. */
-export function llmCaller(endpoint: Pick<LlmEndpoint, "kind" | "base_url">, { apiKey = "stub", fetchFn = fetch }: { apiKey?: string; fetchFn?: typeof fetch } = {}): LlmCaller {
+export function llmCaller(
+  endpoint: Pick<LlmEndpoint, "kind" | "base_url">,
+  { apiKey = "stub", fetchFn = fetch, sleep = realSleep }: { apiKey?: string; fetchFn?: typeof fetch; sleep?: Sleep } = {},
+): LlmCaller {
   if (endpoint.kind === "anthropic") throw new Error("the playground's own models need an OpenAI or OpenAI-compatible endpoint");
-  return endpoint.kind === "openai" ? responsesCaller(baseUrlOf(endpoint), apiKey, fetchFn) : chatCaller(baseUrlOf(endpoint), apiKey, fetchFn);
+  const fetching = patient(fetchFn, sleep);
+  return endpoint.kind === "openai" ? responsesCaller(baseUrlOf(endpoint), apiKey, fetching) : chatCaller(baseUrlOf(endpoint), apiKey, fetching);
 }
