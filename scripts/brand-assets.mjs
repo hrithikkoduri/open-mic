@@ -36,7 +36,7 @@ function wordmark(x0, y0, s) {
   x += 4 * s;
   for (const word of ["OPEN", "MIC"]) {
     for (const ch of word) {
-      out += pixels(FONT[ch], x, y0, s, INK);
+      out += pixels(FONT[ch], x, y0, s, word === "MIC" ? LIVE : INK);
       x += (FONT[ch][0].length + 1) * s;
     }
     x += 2 * s;

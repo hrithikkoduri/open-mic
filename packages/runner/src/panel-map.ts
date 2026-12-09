@@ -24,7 +24,8 @@ function row(lead: string, text: string, width: number): string[] {
 }
 
 /** An arrow between two boxes, with its step number and what it carries. */
-const arrow = (n: number, label: string): string[] => [" ".repeat(8) + tone.brand("│"), " ".repeat(8) + tone.brand("▼") + " " + tone.brand(String(n)) + " " + tone.muted(label)];
+// The flow is drawn in the live light's red: the arrows between the boxes and the numbers of the steps.
+const arrow = (n: number, label: string): string[] => [" ".repeat(8) + tone.yours("│"), " ".repeat(8) + tone.yours("▼") + " " + tone.yours(bold(String(n))) + " " + tone.muted(label)];
 
 export type Where = "your laptop" | "the playground computer";
 
@@ -35,7 +36,7 @@ export function flowMap(width: number, where: Where, target = 0.9): string[] {
   const W = Math.min(width - 4, 78);
   const inner = W - 4; // text room inside a box
   const here = (on: boolean) => (on ? tone.yours("● ") : tone.line("○ "));
-  const step = (n: number) => tone.brand(`${n} `);
+  const step = (n: number) => tone.yours(bold(`${n} `));
   const plain = "  ";
   const lit = (on: boolean): Paint => (on ? tone.yours : tone.line);
   const onLaptop = where === "your laptop";
@@ -77,7 +78,7 @@ export function flowMap(width: number, where: Where, target = 0.9): string[] {
   // Between the two computers: a test goes down, what was said comes back up. The up arrow keeps its column on both rows.
   const [down, up] = R >= 70 ? ["each test: one conversation", "every message, for the judge"] : ["a test conversation", "what was said"];
   const upAt = R - 4 - (2 + up.length);
-  const between = [pad(" ".repeat(6) + tone.brand("│") + " " + tone.muted(down), upAt) + tone.brand("▲") + " " + tone.muted(up), pad(" ".repeat(6) + tone.brand("▼"), upAt) + tone.brand("│")];
+  const between = [pad(" ".repeat(6) + tone.yours("│") + " " + tone.muted(down), upAt) + tone.yours("▲") + " " + tone.muted(up), pad(" ".repeat(6) + tone.yours("▼"), upAt) + tone.yours("│")];
   const runta = box("RUNTA", [...playground, ...between, ...agent], W, tone.brand, DOUBLE);
 
   const github = box("GITHUB", row(plain, "A pull request from your account: the fixes, and a report of every round", inner), W, tone.line);
@@ -89,7 +90,7 @@ export function flowMap(width: number, where: Where, target = 0.9): string[] {
     "",
     ...[...laptop, ...arrow(4, "Claude Code moves, with this conversation"), ...runta, ...arrow(5, "the fixes and a report"), ...github].map((l) => `  ${l}`),
     "",
-    ...wrap(round, W - 9).map((l, i) => `  ${i ? " ".repeat(9) : `${bold("A round")}  `}${tone.muted(l)}`),
+    ...wrap(round, W - 9).map((l, i) => `  ${i ? " ".repeat(9) : `${bold("A round")}  `}${l.split("→").map(tone.muted).join(tone.yours("→"))}`),
     "",
     ...wrap(
       "Needs: a free Runta account ($50 in credits) at step 3, and for the pull request gh signed in on this laptop (optional). Nothing is spent until you confirm the plan and its budget.",

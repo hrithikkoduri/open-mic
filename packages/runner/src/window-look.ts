@@ -1,5 +1,5 @@
 // How the open-mic window looks (SPEC §5.10): a four-row header with the microphone mark, its red live light and
-// OPEN MIC in a pixel font, all off-white; where Claude Code runs on the right of it; one grey divider; and titled
+// OPEN MIC in a pixel font (OPEN off-white, MIC in the live light's red); where Claude Code runs on the right of it; one grey divider; and titled
 // panes: Claude Code, Run view, Commands. Pure, so it can be tested.
 
 /** A 5×7 pixel font (the dot-matrix size), drawn two pixel rows per text row: four text rows. */
@@ -71,7 +71,7 @@ export function headerRows(): string[] {
   const open = pixelWord("OPEN");
   const mic = pixelWord("MIC");
   const right = [`#[fg=${MUTED}]CLAUDE CODE ON  `, `#[fg=${LIVE}]● #[fg=colour255,bold]#{@open_mic_where}#[nobold]  `, `#[fg=${MUTED}]#{@open_mic_title}  `, ""];
-  return TEXT_ROWS.map((r) => `#[align=left] ${mark[r]} ${light[r]}  #[fg=${BRAND}]${open[r]}   ${mic[r]}#[align=right]${right[r]}`);
+  return TEXT_ROWS.map((r) => `#[align=left] ${mark[r]} ${light[r]}  #[fg=${BRAND}]${open[r]}   #[fg=${LIVE}]${mic[r]}#[align=right]${right[r]}`);
 }
 
 /** Each pane's title: Claude Code (and where it runs), Run view (the panel), Commands (a shell for open-mic). */
