@@ -63,6 +63,20 @@ function shimmer(text: string, tick: number): string {
 }
 
 /**
+ * The same band on the step that is the user's to do now, in the live light's red. `from` and `of` carry it across the
+ * step's wrapped lines as one run of text.
+ */
+function glint(line: string, tick: number, from: number, of: number): string {
+  const at = tick % (of + 12);
+  return [...line]
+    .map((c, i) => {
+      const d = Math.abs(from + i - at);
+      return d <= 1 ? tone.yours(bold(c)) : d <= 3 ? c : bold(c);
+    })
+    .join("");
+}
+
+/**
  * NOW in a bright rounded box, its label and a spinner in the top border and a shimmer on the headline: what is happening
  * and why, and a setup's steps so far (✓ done, a spinner on the current one), each with its reason.
  */
@@ -133,8 +147,12 @@ export function renderTop(view: PanelView, width: number, expanded?: Expanded, f
       const open = expanded?.command === t.command;
       const command = t.command ? (open ? tone.yours("▾ open") : `${tone.yours("›")} ${bold(t.command)}`) : "";
       const textWidth = bw - 3 - (t.command ? t.command.length + 4 : 0);
+      let from = 0;
       wrap(t.text, Math.max(16, textWidth)).forEach((l, j) => {
-        const left = `${j ? "   " : tone.yours(`${i + 1}  `)}${open ? bold(l) : l}`;
+        // The first step is the one to act on now: a red glint runs along it, like the shimmer on NOW's headline.
+        const text = open ? bold(l) : i === 0 ? glint(l, tick, from, t.text.length) : l;
+        from += l.length + 1;
+        const left = `${j ? "   " : tone.yours(`${i + 1}  `)}${text}`;
         body.push(j === 0 && command ? padTo(left, bw - visible(command)) + command : left);
       });
       if (t.url) for (let k = 0; k < t.url.length; k += bw - 3) body.push(`   ${tone.link(t.url.slice(k, k + bw - 3))}`); // whole, to copy
