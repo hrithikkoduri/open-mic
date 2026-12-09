@@ -71,8 +71,9 @@ describe("panel tabs", () => {
       names,
     );
     const lines = plain(listing.lines);
-    expect(lines.filter((l) => l.includes("Round"))).toEqual(["  Round 2  running  0 of 2 done   repeat tests –  new tests –", "  Round 1  2 of 2 done   repeat tests 50%  new tests 40%"]);
-    expect(lines).toContain("  1 running · 1 waiting");
+    expect(lines.filter((l) => l.includes("ROUND")).map((l) => l.replace(/\s+/g, " ").trim())).toEqual(["ROUND 2 running 0 of 2 done", "ROUND 1 done 2 of 2 done"]);
+    expect(lines).toContain("  ● 1 running   · 1 waiting");
+    expect(lines).toContain("  repeat tests 50%   new tests 40%");
     expect(lines.some((l) => l.startsWith("  ┌───┬"))).toBe(true);
     expect(lines.find((l) => l.includes("Cancel the right flight") && l.includes("●"))).toMatch(/│ Calm and precise\s+│ every round │$/);
     const picked = plain(roundsTab([{ n: 1, running: false, pairs: [pair("t1", "done", false, "Cancelled PA441 instead of LL0EZ6.")] }], 70, 0, undefined, names).lines);

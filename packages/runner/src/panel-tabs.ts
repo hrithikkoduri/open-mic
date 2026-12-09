@@ -153,13 +153,19 @@ export function roundsTab(rounds: RoundSummary[], width: number, selected = -1, 
     const running = r.pairs.filter((p) => p.status === "running").length;
     const waiting = r.pairs.filter((p) => !finished(p) && p.status !== "running").length;
     const done = r.pairs.filter(finished).length;
-    lines.push(
-      `  ${bold(`Round ${r.n}`)}${r.running ? tone.yours("  running") : ""}  ${tone.muted(`${done} of ${r.pairs.length} done`)}   ${tone.muted("repeat tests")} ${bold(pct(r.core))}  ${tone.muted("new tests")} ${bold(pct(r.fresh))}`,
-    );
-    const counts = [passed && tone.pass(`${passed} passed`), failed && tone.fail(`${failed} failed`), running && tone.yours(`${running} running`), waiting && tone.muted(`${waiting} waiting`)].filter(
-      Boolean,
-    );
-    lines.push(`  ${counts.join(tone.line(" · "))}`, "");
+    // A filled bar per round: which round and its state, then the counts with their marks, then the pass rates.
+    const state = r.running ? tone.yours(bold("running")) : failed ? tone.fail(bold("done")) : tone.pass(bold("done"));
+    const left = ` ${bold(`ROUND ${r.n}`)}  ${state}`;
+    const right = `${done} of ${r.pairs.length} done `;
+    lines.push(`  ${tone.headerBg(left + " ".repeat(Math.max(1, w - visible(left) - right.length)) + tone.muted(right))}`);
+    const counts = [
+      passed && tone.pass(`✓ ${passed} passed`),
+      failed && tone.fail(`✗ ${failed} failed`),
+      running && tone.yours(`● ${running} running`),
+      waiting && tone.muted(`· ${waiting} waiting`),
+    ].filter(Boolean);
+    lines.push(`  ${counts.join("   ")}`);
+    lines.push(`  ${tone.muted("repeat tests")} ${bold(pct(r.core))}   ${tone.muted("new tests")} ${bold(pct(r.fresh))}${r.running ? tone.muted("   (rates when the round ends)") : ""}`, "");
     // A bordered table: result, task, simulated user, how often it runs. The picked test opens below the table.
     const userOf = (p: RoundPair) => names?.persona(p.persona_id) ?? p.persona_id;
     const runsW = 11;
