@@ -582,6 +582,33 @@
 .verdict[data-pass="true"] .verdict-mark {
   color: var(--pass);
 }
+/* A test that could not run: neutral, never the red of a failure. */
+.bang {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--text-3);
+  border-radius: 50%;
+  font: 600 10px/1 var(--mono);
+  color: var(--text-2);
+}
+.verdict[data-broke] .verdict-head b:not(.bang) {
+  color: var(--text);
+}
+.broke-error {
+  max-height: 160px;
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--bg);
+  font: 11.5px/1.5 var(--mono);
+  color: var(--text-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .blame {
   color: var(--text-2);
 }

@@ -9,7 +9,7 @@ import { clock, ms, reveal, type Model, type PairView } from "../view.ts";
 import { Dots, Pane } from "./Pane.tsx";
 import { BLAME, ending, thread, type Item } from "./thread.ts";
 
-const STATUS: Record<PairView["status"], string> = { queued: "Waiting", live: "Live", judging: "Being judged", passed: "Passed", failed: "Failed" };
+const STATUS: Record<PairView["status"], string> = { queued: "Waiting", live: "Live", judging: "Being judged", passed: "Passed", failed: "Failed", broken: "Couldn't run" };
 
 type Said<K extends "user" | "agent"> = Extract<Item, { kind: K }>;
 type StepItem = Exclude<Item, { kind: "user" | "agent" }>;
@@ -191,6 +191,37 @@ function Verdict({ view }: { view: PairView }) {
           )}
         </>
       ) : null}
+    </div>
+  );
+}
+
+/** Why a test could not run, in plain words; the error itself is one click away. */
+const whyBroke = (error: string) =>
+  /\b(408|429|500|502|503|504|529)\b|overloaded|rate.?limit/i.test(error)
+    ? "The LLM provider was overloaded or turning calls away when the simulated user or the judge needed it."
+    : /timed? ?out/i.test(error)
+      ? "Something on our side took too long to answer."
+      : "Something on our side broke before the test could finish.";
+
+function Broke({ view }: { view: PairView }) {
+  const [open, setOpen] = useState(false);
+  const error = view.pair.reason ?? "";
+  return (
+    <div className="verdict" data-broke>
+      <div className="verdict-head">
+        <b className="bang">!</b>
+        <b>Couldn't run</b>
+        <span className="by">not your agent's result</span>
+      </div>
+      <p>{whyBroke(error)} It doesn't count for or against your agent.</p>
+      {error && (
+        <>
+          <button type="button" className="linkish" onClick={() => setOpen(!open)}>
+            {open ? "Hide the error" : "Show the error"}
+          </button>
+          {open && <pre className="broke-error">{error}</pre>}
+        </>
+      )}
     </div>
   );
 }
@@ -384,7 +415,8 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
           </div>
         )}
         {view.status === "queued" && <div className="thread-note">{person.first} hasn't called yet.</div>}
-        {view.status !== "queued" && view.status !== "live" && <div className="thread-note">{ending(pair.end_reason, person.first)}</div>}
+        {view.status !== "queued" && view.status !== "live" && view.status !== "broken" && <div className="thread-note">{ending(pair.end_reason, person.first)}</div>}
+        {view.status === "broken" && <Broke view={view} />}
         {view.status === "judging" && (
           <div className="thread-note judging">
             <Dots />

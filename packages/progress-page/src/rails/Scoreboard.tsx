@@ -9,7 +9,7 @@ const Cell = ({ p, onPick }: { p: PairView; onPick?(p: PairView): void }) => (
 
 /** A round as a column of its tests: passes stack from the bottom, failures sit on top, the rest are still to run. */
 function Column({ round, onRound, active }: { round: RoundView; onRound(n: number): void; active: boolean }) {
-  const order = { passed: 0, live: 1, judging: 1, queued: 2, failed: 3 } as const;
+  const order = { passed: 0, live: 1, judging: 1, queued: 2, broken: 2, failed: 3 } as const;
   const cells = [...round.pairs].sort((a, b) => order[a.status] - order[b.status]);
   return (
     <button type="button" className="col" data-active={active || undefined} data-running={round.running || undefined} onClick={() => onRound(round.n)}>

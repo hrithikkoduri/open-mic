@@ -238,6 +238,9 @@
 .tl-bar i[data-status="failed"] {
   background: var(--fail);
 }
+.tl-bar i[data-status="broken"] {
+  background: var(--text-3);
+}
 .tl-bar i[data-status="live"],
 .tl-bar i[data-status="judging"] {
   background: var(--live);

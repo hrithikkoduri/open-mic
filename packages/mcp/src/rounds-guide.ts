@@ -88,6 +88,7 @@ export function roundsGuide(pg: PlaygroundRef) {
     'Run the rounds on your own; don\'t ask between rounds. Call show_status at the start of each step ("Round 2: 7 of 12 tests", "Fixing what round 1 found: the agent cancels without asking").',
     "1. start_round n (n starts at 1), then round_status until the round is done.",
     "2. For each failed pair, get_result and read the whole run. Fix by blame: agent → the agent's code or prompts; simulator or fake_service → the plan (persona, task, brief); harness → tell the user, it is our bug.",
+    "   A pair with status error could not run (the LLM provider failed our own calls, or our setup broke): it is not a result. Say 'N tests couldn't run' and why, never count it as the agent failing, and change nothing in the agent for it.",
     "3. Run the agent's own tests if it has them.",
     "4. commit_round n with one line on what you fixed. It syncs the agent computer, so round n+1 tests the fixes.",
     "5. Back to 1 with n+1. When round_status reports a stop, do what its next says: the target met ends the rounds; the budget running low or two rounds without progress are questions for the user (AskUserQuestion, with the cost), never yours to answer.",

@@ -15,7 +15,8 @@ export interface Person {
   behaviour: string;
 }
 
-export type PairStatus = "queued" | "live" | "judging" | "passed" | "failed";
+/** "broken": the test could not run (something on our side, or the LLM provider). Not a result, so never a failure. */
+export type PairStatus = "queued" | "live" | "judging" | "passed" | "failed" | "broken";
 
 export interface PairView {
   key: string;
@@ -38,6 +39,8 @@ export interface RoundView {
   pairs: PairView[];
   passed: number;
   failed: number;
+  /** Tests that could not run. */
+  broken: number;
   done: number;
   usd: number;
 }
@@ -115,7 +118,7 @@ export function snapshot(model: Model, now: number): Snapshot {
   const { run } = model;
   const live = !run.recorded;
   // A recording shows what had happened by `now`. A live run is all of it, whatever the viewer's clock says.
-  const liveStatus = (pair: WatchPair): PairStatus => (pair.status === "running" ? "live" : pair.status === "done" ? (pair.pass ? "passed" : "failed") : pair.status === "error" ? "failed" : "queued");
+  const liveStatus = (pair: WatchPair): PairStatus => (pair.status === "running" ? "live" : pair.status === "done" ? (pair.pass ? "passed" : "failed") : pair.status === "error" ? "broken" : "queued");
   const seen = (iso?: string) => {
     if (live) return true;
     const t = ms(iso);
@@ -129,19 +132,23 @@ export function snapshot(model: Model, now: number): Snapshot {
         const turns = pair.turns.filter((t) => seen(t.at));
         const status: PairStatus = live
           ? liveStatus(pair)
-          : !seen(pair.started_at)
-            ? "queued"
-            : seen(pair.ended_at)
-              ? pair.pass
-                ? "passed"
-                : "failed"
-              : pair.turns.length > 0 && turns.length === pair.turns.length
-                ? "judging"
-                : "live";
+          : pair.status === "error"
+            ? seen(r.ended_at)
+              ? "broken"
+              : "queued"
+            : !seen(pair.started_at)
+              ? "queued"
+              : seen(pair.ended_at)
+                ? pair.pass
+                  ? "passed"
+                  : "failed"
+                : pair.turns.length > 0 && turns.length === pair.turns.length
+                  ? "judging"
+                  : "live";
         return { key: `${r.n}:${index}`, round: r.n, index, pair, status, turns, person: model.person(pair.task_id, pair.persona_id), title: model.title(pair.task_id) };
       });
       const running = live ? r.status === "running" : !seen(r.ended_at);
-      const finished = pairs.filter((p) => p.status === "passed" || p.status === "failed");
+      const finished = pairs.filter((p) => p.status === "passed" || p.status === "failed" || p.status === "broken");
       return {
         n: r.n,
         label: r.token_saving ? "Token-saving check" : `Round ${r.n}`,
@@ -151,6 +158,7 @@ export function snapshot(model: Model, now: number): Snapshot {
         pairs,
         passed: pairs.filter((p) => p.status === "passed").length,
         failed: pairs.filter((p) => p.status === "failed").length,
+        broken: pairs.filter((p) => p.status === "broken").length,
         done: finished.length,
         usd: running && !live ? finished.reduce((sum, p) => sum + (p.pair.usd ?? 0), 0) : r.usd,
       };

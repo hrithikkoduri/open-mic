@@ -110,6 +110,9 @@ code {
 .pill[data-status="failed"] .dot {
   background: var(--fail);
 }
+.pill[data-status="broken"] .dot {
+  background: var(--text-3);
+}
 .pill[data-status="passed"],
 .pill[data-status="failed"],
 .pill[data-status="live"] {

@@ -10,6 +10,7 @@ function foot(p: PairView) {
   if (p.status === "queued") return "Waiting to run";
   if (p.status === "judging") return "The judge is reading";
   if (p.status === "passed") return "Passed";
+  if (p.status === "broken") return "Couldn't run: not your agent's result";
   // A failure is the agent's unless it says otherwise; only the exceptions need the extra words.
   if (p.status === "failed") return p.pair.blame && p.pair.blame !== "agent" ? `Failed · ${(BLAME[p.pair.blame] ?? p.pair.blame).toLowerCase()}` : "Failed";
   const last = p.turns.findLast((t) => t.role !== "step");
@@ -26,6 +27,7 @@ export function Tiles(props: { rounds: RoundView[]; round?: RoundView; selected?
           <span className="tally">
             <span className="pass">{round.passed} passed</span>
             <span className="fail">{round.failed} failed</span>
+            {round.broken > 0 && <span title="Something on our side, or the LLM provider, broke. Not a result.">{round.broken} couldn't run</span>}
             {round.pairs.length - round.done > 0 && <span>{round.pairs.length - round.done} to go</span>}
           </span>
         )}
@@ -54,7 +56,17 @@ export function Tiles(props: { rounds: RoundView[]; round?: RoundView; selected?
               <span className="tile-top">
                 <Face person={p.person} size={22} />
                 <b>{p.person.name}</b>
-                <span className="tile-state">{p.status === "passed" ? <Check /> : p.status === "failed" ? <Cross /> : p.status === "live" || p.status === "judging" ? <Dots /> : null}</span>
+                <span className="tile-state">
+                  {p.status === "passed" ? (
+                    <Check />
+                  ) : p.status === "failed" ? (
+                    <Cross />
+                  ) : p.status === "broken" ? (
+                    <b className="bang">!</b>
+                  ) : p.status === "live" || p.status === "judging" ? (
+                    <Dots />
+                  ) : null}
+                </span>
               </span>
               <span className="tile-task">{p.title}</span>
             </button>

@@ -124,6 +124,9 @@
 .cell[data-status="failed"] {
   background: var(--fail);
 }
+.cell[data-status="broken"] {
+  background: var(--text-3);
+}
 .cell:is([data-status="live"], [data-status="judging"]) {
   background: var(--live);
   animation: pulse 1.2s ease-in-out infinite;

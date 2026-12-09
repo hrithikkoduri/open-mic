@@ -84,7 +84,8 @@ describe("snapshot of a live run", () => {
       pr: { url: "https://github.com/someone/airline/pull/7", number: 7 },
     });
     const snap = snapshot(prepare(live), ms(T(0))); // a browser clock behind the server's
-    expect(snap.rounds[0]).toMatchObject({ running: true, passed: 1, failed: 1, done: 2, pairs: [{ status: "passed" }, { status: "live" }, { status: "queued" }, { status: "failed" }] });
+    // A test that could not run is not a failure: it has its own count.
+    expect(snap.rounds[0]).toMatchObject({ running: true, passed: 1, failed: 0, broken: 1, done: 2, pairs: [{ status: "passed" }, { status: "live" }, { status: "queued" }, { status: "broken" }] });
     expect(snap.live?.turns).toHaveLength(2);
     expect(snap).toMatchObject({ spent: 1.2, phase: { key: "done" }, pr: { number: 7 } });
   });
