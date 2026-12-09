@@ -6,11 +6,21 @@ Open Mic was built so that your agent can be tested hard without anything of you
 
 No key is ever pasted into Claude Code. `open-mic login` and `open-mic keys` read from your terminal with hidden input, check each key before saving it, and tell you how it is kept.
 
+## Which keys you need
+
+- **Your agent's LLM key**, whatever it runs on.
+- **An OpenAI key, or a key for an OpenAI-compatible API** such as OpenRouter. For now the simulated users, the simulated services and the judge run on it.
+
+Often that is one key, not two: if your agent already uses an OpenAI or OpenAI-compatible key, Open Mic uses the same one. If your agent runs on Anthropic, you are asked for an OpenAI key as well.
+
+Both are typed into the same hidden prompt (`open-mic keys`), never into chat.
+
 ## Where each key lives
 
 | Key | Where it is kept | Who can use it |
 | --- | --- | --- |
 | Your agent's LLM key | A Runta secret. Never on your disk, never on either computer. | Added to your agent's LLM requests as they leave the agent computer. |
+| The key for Open Mic's own models | The same way: a Runta secret. It is the same key as your agent's when that one is OpenAI or OpenAI-compatible. | Added to the simulated users', the simulated services' and the judge's requests as they leave. |
 | Your Runta sign-in | A file only you can read, on your laptop (`~/.config/open-mic/credentials.json`). | Your laptop. |
 | The playground computer's access to Runta | A Runta secret. The computer holds only a placeholder. | Limited to that playground's own agent computer, and nothing else in your account. |
 | Your GitHub sign-in | A Runta secret, read once from `gh` on your laptop. The computer holds only a placeholder. | `gh`, and `git` for this one repo. |

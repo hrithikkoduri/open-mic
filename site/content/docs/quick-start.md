@@ -9,7 +9,10 @@ From nothing to a first audit takes a few minutes and no account. The full run n
 | Everything | Node 22 or newer, and [Claude Code](https://claude.com/claude-code) signed in. |
 | The window | `tmux`. If it is missing, Open Mic offers to install it. |
 | The full run | A free [Runta](https://runta.com) account (it comes with $50 in credits) and the key for your agent's LLM. |
+| Open Mic's own models | An OpenAI key, or a key for an OpenAI-compatible API such as OpenRouter. For now the simulated users, the simulated services and the judge run on it. |
 | The pull request | `gh` signed in on your laptop. Without it the rounds still run; you just get no pull request. |
+
+If your agent already uses an OpenAI or OpenAI-compatible key, Open Mic uses the same one and asks for nothing more. If your agent runs on Anthropic, you are asked for an OpenAI key as well.
 
 ## Install
 
@@ -53,6 +56,8 @@ The Run view tells you when it is your move. Both commands ask in a hidden promp
 open-mic login     # your Runta account
 open-mic keys      # the key for your agent's LLM
 ```
+
+`open-mic keys` asks for every key the run needs: your agent's, and an OpenAI or OpenAI-compatible one for the simulated users, the simulated services and the judge, unless your agent's key already is one.
 
 Each key is checked before it is saved, and stored as a Runta secret, not on your disk. See [keys and safety](docs:keys-and-safety).
 

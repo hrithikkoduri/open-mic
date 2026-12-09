@@ -20,7 +20,7 @@ The link holds a secret token. Anyone with the link can watch; nobody without it
 | --- | --- |
 | **Left** | The score: tests passing this round and every round before it, the spend against your budget, each goal with its tests, and the two computers. |
 | **Middle left** | Claude Code's work, as it happens: what it said, what it ran, what it committed. |
-| **Middle right** | The conversation: the simulated user and your agent, turn by turn, with your agent's tool steps and the verdict. |
+| **Middle right** | The conversation: the simulated user and your agent, turn by turn, with your agent's tool steps and the verdict. A **Services** tab beside it lists every call your agent made to an outside service in that test: what was sent, and what the simulated service answered. |
 | **Below** | The round's tests, one card each. Click any of them to read that conversation. |
 | **Right** | The changes: each round's commit, the files it touched, and the diff. |
 

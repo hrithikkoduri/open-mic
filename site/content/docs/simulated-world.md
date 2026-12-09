@@ -20,7 +20,7 @@ personas:
     voice: Short fragments, no greetings.
 ```
 
-A cheap LLM plays each one. It writes the opening message in that person's own words, and after every reply from your agent it answers with one of three statuses:
+A cheap LLM plays each one (see [which keys you need](docs:keys-and-safety#which-keys-you-need)). It writes the opening message in that person's own words, and after every reply from your agent it answers with one of three statuses:
 
 | Status | Meaning |
 | --- | --- |
