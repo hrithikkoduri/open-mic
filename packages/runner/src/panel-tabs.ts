@@ -205,7 +205,8 @@ export function roundsTab(rounds: RoundSummary[], width: number, selected = -1, 
   const items: number[] = [];
   for (const r of [...rounds].reverse()) {
     const passed = r.pairs.filter((p) => p.pass === true).length;
-    const failed = r.pairs.filter((p) => p.pass === false || p.status === "error").length;
+    const failed = r.pairs.filter((p) => p.status === "done" && p.pass === false).length;
+    const broke = r.pairs.filter((p) => p.status === "error").length; // could not run: not a result
     const running = r.pairs.filter((p) => p.status === "running").length;
     const waiting = r.pairs.filter((p) => !finished(p) && p.status !== "running").length;
     const done = r.pairs.filter(finished).length;
@@ -217,6 +218,7 @@ export function roundsTab(rounds: RoundSummary[], width: number, selected = -1, 
     const counts = [
       passed && tone.pass(`✓ ${passed} passed`),
       failed && tone.fail(`✗ ${failed} failed`),
+      broke && tone.muted(`! ${broke} couldn't run`),
       running && tone.brand(`● ${running} running`),
       waiting && tone.muted(`· ${waiting} waiting`),
     ].filter(Boolean);
@@ -238,7 +240,7 @@ export function roundsTab(rounds: RoundSummary[], width: number, selected = -1, 
       const on = items.length === selected;
       if (on) picked = p;
       items.push(lines.length);
-      const mark = p.pass === true ? tone.pass("✓") : p.pass === false || p.status === "error" ? tone.fail("✗") : p.status === "running" ? tone.brand("●") : tone.line("·");
+      const mark = p.pass === true ? tone.pass("✓") : p.status === "error" ? tone.muted("!") : p.pass === false ? tone.fail("✗") : p.status === "running" ? tone.brand("●") : tone.line("·");
       const task = fit(names?.task(p.task_id) ?? p.task_id, taskW);
       lines.push(
         `${on ? tone.yours("▌") : " "} ${bar} ${mark} ${bar} ${on ? bold(task) : task} ${bar} ${fit(userOf(p), userW)} ${bar} ${tone.muted(fit(p.kind === "core" ? "every round" : "this round", runsW))} ${bar}`,

@@ -67,6 +67,23 @@ export function passRate(pairs: PairSummary[], kind: "core" | "fresh"): number |
   return done.length ? done.filter((p) => p.pass).length / done.length : undefined;
 }
 
+/**
+ * Claude Code waits for a round with round_status. While it does, it leaves a mark here every few seconds, so the
+ * runner knows at the end whether anyone is listening (wake.ts).
+ */
+export const waitingFile = (pg: PlaygroundRef) => join(stateDir(pg), "waiting");
+export function markWaiting(pg: PlaygroundRef): void {
+  mkdirSync(stateDir(pg), { recursive: true });
+  writeFileSync(waitingFile(pg), String(Date.now()));
+}
+export function waitedRecently(pg: PlaygroundRef, withinMs = 20_000, now = Date.now()): boolean {
+  try {
+    return now - Number(readFileSync(waitingFile(pg), "utf8")) < withinMs;
+  } catch {
+    return false;
+  }
+}
+
 /** Is a background runner process still alive? */
 export function runnerAlive(pid: number | undefined): boolean {
   if (!pid) return false;

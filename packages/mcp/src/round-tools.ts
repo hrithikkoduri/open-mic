@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { ACTIVITY_IGNORE, CONFIRM_IGNORE, HANDOFF_IGNORE, handoffFile, MOVE_IGNORE, playgroundBranch, reportFile, STATE_IGNORE, stateDir, stepLogger } from "@open-mic/core";
 import { account, buildHarnessBundle, PINNED_FILE, readPlan, SETUP_WHY, setupForPlayground, setupPlaygroundComputer } from "@open-mic/runta";
-import { readPairRun, readState, refuseRound, reportData, runnerAlive, whyStop, writeState } from "@open-mic/runner";
+import { markWaiting, readPairRun, readState, refuseRound, reportData, runnerAlive, whyStop, writeState } from "@open-mic/runner";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, text } from "./args.ts";
 import { nextAfterStop } from "./stop-next.ts";
@@ -157,6 +157,7 @@ export function registerRoundTools(server: McpServer) {
       const deadline = Date.now() + wait_s * 1000;
       const startDone = now.done;
       while (now.r?.status === "running" && now.done === startDone && Date.now() < deadline) {
+        markWaiting(pg); // someone is listening: the runner need not wake Claude Code when the round ends
         await new Promise((res) => setTimeout(res, 5000));
         now = snapshot();
         if (now.r?.status === "running" && !runnerAlive(now.s.runner_pid)) {
@@ -172,7 +173,12 @@ export function registerRoundTools(server: McpServer) {
         budget: now.s.budget,
         round: now.r,
         ...(stop && { stop }),
-        next: now.r.status === "running" ? "Call round_status again" : stop ? nextAfterStop(stop, now.s, plan) : "Read failures with get_result, fix them, then commit_round",
+        next:
+          now.r.status === "running"
+            ? "The round is still running. Call round_status again now (wait_s 600) and keep calling it until round.status is done. Don't end your turn and don't wait any other way (a shell loop, counting result files): tests that could not run write no result file, so such a wait never ends."
+            : stop
+              ? nextAfterStop(stop, now.s, plan)
+              : "Read failures with get_result, fix them, then commit_round",
       });
     }),
   );

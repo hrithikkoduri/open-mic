@@ -79,10 +79,28 @@ function todos(f: WindowFacts): Todo[] {
   return out;
 }
 
+/**
+ * What Claude Code last said it was doing can be older than the round's end (it is reading the results, or its turn
+ * ended): the panel then says what is true now, never "running" over a round that is done.
+ */
+function afterRound(f: WindowFacts): Activity | undefined {
+  const r = f.remote?.state.rounds.at(-1);
+  if (!r?.ended_at || r.status === "running" || !f.activity?.at || Date.parse(f.activity.at) >= Date.parse(r.ended_at)) return undefined;
+  const passed = r.pairs.filter((p) => p.status === "done" && p.pass).length;
+  const failed = r.pairs.filter((p) => p.status === "done" && !p.pass).length;
+  const broke = r.pairs.filter((p) => p.status === "error").length;
+  const what = r.token_saving ? "The token-saving check" : `Round ${r.n}`;
+  return {
+    now: `${what} finished: ${passed} passed, ${failed} did not${broke ? `, ${broke} couldn't run` : ""}`,
+    why: "Claude Code reads the results next, then fixes what your agent got wrong",
+    at: r.ended_at,
+  };
+}
+
 export function windowView(f: WindowFacts): PanelView {
   const todo = todos(f);
   const closable = f.where === "the playground computer" && Boolean(f.remote?.started);
-  const base = { playground: f.playground ?? "no playground yet", where: f.where, link: f.link, todo, closable, ...(f.activity && { now: f.activity }) };
+  const base = { playground: f.playground ?? "no playground yet", where: f.where, link: f.link, todo, closable, ...(f.activity && { now: afterRound(f) ?? f.activity }) };
   if (!f.playground) return { ...base, stage: f.auditDone ? "Plan" : "Audit", headline: f.auditDone ? "audit done" : "not started", waiting: "" };
   if (!f.planWritten || !f.configWritten)
     return { ...base, stage: f.configWritten && todo.length ? "Keys" : "Plan", headline: "reading your agent", waiting: "Claude Code is reading your agent and writing the plan." };

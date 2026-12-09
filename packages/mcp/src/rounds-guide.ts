@@ -86,7 +86,7 @@ export function roundsGuide(pg: PlaygroundRef) {
       ].join("\n");
   const loop = [
     'Run the rounds on your own; don\'t ask between rounds. Call show_status at the start of each step ("Round 2: 7 of 12 tests", "Fixing what round 1 found: the agent cancels without asking").',
-    "1. start_round n (n starts at 1), then round_status until the round is done.",
+    "1. start_round n (n starts at 1), then round_status (wait_s 600) again and again until its round.status is done. That is the only way to wait: stay in your turn, never tell the user you'll pick up later, and never wait with a shell command or by counting result files (a test that could not run writes none, so such a wait never ends). Between calls, one short line on progress is enough.",
     "2. For each failed pair, get_result and read the whole run. Fix by blame: agent → the agent's code or prompts; simulator or fake_service → the plan (persona, task, brief); harness → tell the user, it is our bug.",
     "   A pair with status error could not run (the LLM provider failed our own calls, or our setup broke): it is not a result. Say 'N tests couldn't run' and why, never count it as the agent failing, and change nothing in the agent for it.",
     "3. Run the agent's own tests if it has them.",

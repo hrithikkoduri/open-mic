@@ -13,6 +13,7 @@ import { keysCommand } from "./keys-command.ts";
 import { askForKey, RUNTA_DASHBOARD, runtaScreen } from "./onboarding.ts";
 import { panelApp } from "./panel-app.ts";
 import { runRound } from "./round.ts";
+import { wakeClaude } from "./wake.ts";
 import { openWindow } from "./window.ts";
 import { toggleTabArgs } from "./window-look.ts";
 import { bad, bold, link as linkText, next, ok, optional, spin, table, tilde } from "./style.ts";
@@ -149,6 +150,7 @@ async function runner() {
   });
   const r = state.rounds.find((x) => x.n === Number(values.round))!;
   console.log(`round ${r.n} ${r.status}: core ${r.core_pass_rate ?? "-"}, fresh ${r.fresh_pass_rate ?? "-"}, $${r.usd.toFixed(4)}`);
+  if (wakeClaude(pg, r)) console.log("nobody was waiting on the round: told Claude Code it is over");
 }
 
 /** The progress page link: read on the playground computer itself, or fetched from it when run on the laptop. */
