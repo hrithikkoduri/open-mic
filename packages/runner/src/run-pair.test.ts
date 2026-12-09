@@ -22,7 +22,11 @@ const event = (id: string, at: number, input: number, output: number): UsageEven
   payload: { model: "gpt-5.4-mini", provider_request_id: id, attributes: { api: "openai_responses" }, usage: { input_tokens: input, output_tokens: output, cache_read_input_tokens: 0 } },
 });
 
-function fakeLink(simReplies: string[], agentReplies: FromAdapter[][], verdict = '{"pass":true,"reason":"ok","blame":"none","evidence":[]}') {
+function fakeLink(
+  simReplies: string[],
+  agentReplies: FromAdapter[][],
+  verdict = '{"test":{"problem":"none","why":""},"checks":[{"rule":"done","status":"met","cause":"none","why":"ok"}],"reason":"ok","evidence":[]}',
+) {
   let sim = 0;
   let agent = 0;
   const sent: string[] = [];
@@ -68,7 +72,7 @@ describe("runPair", () => {
     expect(run.end_reason).toBe("user_satisfied");
     expect(run.turns.map((t) => t.role)).toEqual(["user", "agent", "user", "step", "agent", "user"]);
     expect(run.turns.at(-1)!.text).toBe("great, thanks!");
-    expect(run.verdict).toEqual({ pass: true, reason: "ok", evidence: [] });
+    expect(run.verdict).toEqual({ pass: true, reason: "ok", evidence: [], checks: [{ rule: "done", status: "met", why: "ok" }] });
     expect(run.costs.agent).toMatchObject({ input: 1100, output: 90 });
     expect(run.costs.simulated_user).toMatchObject({ input: 220, output: 22 });
     expect(run.costs.judge).toMatchObject({ input: 900, output: 60 });

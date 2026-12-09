@@ -11,6 +11,10 @@ export const Verdict = z.object({
   /** Who caused a failure. Only "agent" failures are fixed in the agent's code. */
   blame: z.enum(["agent", "simulator", "fake_service", "harness"]).optional(),
   evidence: z.array(z.string()).default([]),
+  /** Each success criterion and how it came out. untestable: the test itself made it impossible to judge. */
+  checks: z.array(z.object({ rule: z.string(), status: z.enum(["met", "not_met", "untestable"]), why: z.string() })).optional(),
+  /** What was wrong with the test itself (the simulated user strayed, the simulated data was missing), when something was. */
+  test_problem: z.string().optional(),
 });
 
 /** A pair's agent tokens in disjoint buckets (see usage.ts) and their cost. */

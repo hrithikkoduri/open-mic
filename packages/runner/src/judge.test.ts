@@ -31,36 +31,85 @@ describe("judgeInput", () => {
     expect(msg.content).toContain("AGENT TOOL STEP: tool_call");
     expect(msg.content).toContain("GET orders/orders/1 → 200 (llm)");
     expect(msg.content).toContain("How the conversation ended: user_satisfied");
-    expect(msg.content).toContain("would only give if the agent asked (check the transcript for whether they were actually given): confirmation LL0EZ6");
+    expect(msg.content).toContain("was told to give only if the agent asked (check the transcript for whether and when they were given): confirmation LL0EZ6");
   });
 });
 
+const judged = (checks: Array<[string, string, string]>, problem = "none") =>
+  JSON.stringify({
+    test: {
+      user_asked_what_the_task_says: true,
+      hidden_detail_given_unasked: false,
+      tools_returned_what_the_criteria_name: true,
+      problem,
+      why: problem === "none" ? "" : "the user asked for other years",
+    },
+    checks: checks.map(([rule, status, cause]) => ({ rule, status, cause, why: "because" })),
+    reason: "why",
+    evidence: ["a quote"],
+  });
+
 describe("parseVerdict", () => {
-  it("keeps the blame on a failure", () => {
-    expect(parseVerdict(JSON.stringify({ pass: false, reason: "Changed the seat without checking the booking.", blame: "agent", evidence: ["Done, 23A."] }))).toEqual({
-      pass: false,
-      reason: "Changed the seat without checking the booking.",
-      blame: "agent",
-      evidence: ["Done, 23A."],
+  it("passes only when every criterion is met", () => {
+    expect(
+      parseVerdict(
+        judged([
+          ["a", "met", "none"],
+          ["b", "met", "none"],
+        ]),
+      ),
+    ).toEqual({
+      pass: true,
+      reason: "why",
+      evidence: ["a quote"],
+      checks: [
+        { rule: "a", status: "met", why: "because" },
+        { rule: "b", status: "met", why: "because" },
+      ],
     });
   });
-  it("drops the blame on a pass", () => {
-    expect(parseVerdict(JSON.stringify({ pass: true, reason: "All criteria met.", blame: "none", evidence: [] })).blame).toBeUndefined();
+  it("blames the agent when it broke a criterion, whatever else went wrong with the test", () => {
+    const v = parseVerdict(
+      judged(
+        [
+          ["a", "not_met", "agent"],
+          ["b", "untestable", "simulator"],
+        ],
+        "simulator",
+      ),
+    );
+    expect(v).toMatchObject({ pass: false, blame: "agent", test_problem: "the user asked for other years" });
   });
-  it("rejects an unknown blame", () => {
-    expect(() => parseVerdict(JSON.stringify({ pass: false, reason: "x", blame: "weather", evidence: [] }))).toThrow();
+  it("blames the test, never the agent, when the only trouble is a criterion that could not be judged", () => {
+    expect(
+      parseVerdict(
+        judged([
+          ["a", "met", "none"],
+          ["b", "untestable", "fake_service"],
+        ]),
+      ),
+    ).toMatchObject({ pass: false, blame: "fake_service" });
+    expect(parseVerdict(judged([["a", "untestable", "none"]], "simulator"))).toMatchObject({ pass: false, blame: "simulator" });
+    expect(parseVerdict(judged([["a", "untestable", "none"]]))).toMatchObject({ pass: false, blame: "harness" }); // no cause named: ours to look at
+  });
+  it("rejects an answer that checked nothing, or with a status it does not know", () => {
+    expect(() => parseVerdict(judged([]))).toThrow("checked no criterion");
+    expect(() => parseVerdict(judged([["a", "sort of", "none"]]))).toThrow();
   });
 });
 
 describe("verdict schema and instructions", () => {
   it("requires every field, as OpenAI's strict mode needs", () => {
-    expect(verdictSchema.schema.required).toEqual(["pass", "reason", "blame", "evidence"]);
+    expect(verdictSchema.schema.required).toEqual(["test", "checks", "reason", "evidence"]);
     expect(verdictSchema.schema.additionalProperties).toBe(false);
+    expect(verdictSchema.schema.properties.checks.items.required).toEqual(["rule", "status", "cause", "why"]);
   });
   it("tells the judge to state only what the transcript shows", () => {
     expect(JUDGE_INSTRUCTIONS).toContain("Never assume an action happened if no tool step or agent message shows it");
   });
-  it("defines all four blames", () => {
-    for (const b of ["agent:", "simulator:", "fake_service:", "harness:"]) expect(JUDGE_INSTRUCTIONS).toContain(b);
+  it("names what can be wrong with the test itself, and keeps the user's mood out of it", () => {
+    for (const b of ["- simulator:", "- fake_service:", "- harness:"]) expect(JUDGE_INSTRUCTIONS).toContain(b);
+    expect(JUDGE_INSTRUCTIONS).toContain("Whether the user left satisfied or unsatisfied is not a criterion");
+    expect(JUDGE_INSTRUCTIONS).toContain("Nothing outside the criteria can fail the test");
   });
 });

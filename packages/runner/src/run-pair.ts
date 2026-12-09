@@ -148,7 +148,7 @@ export async function runPair(
   const caseForJudge = { task, goals: plan.goals, persona, turns, end_reason, service_calls: stopped.service_calls, stderr_tail: stopped.stderr_tail, process_log };
   let verdict: Verdict | undefined;
   for (let attempt = 0; attempt < 2 && !verdict; attempt++) {
-    const judged = await link.llm({ model: plan.judge.model, instructions: JUDGE_INSTRUCTIONS, input: judgeInput(caseForJudge), max_output_tokens: 1500, schema: verdictSchema });
+    const judged = await link.llm({ model: plan.judge.model, instructions: JUDGE_INSTRUCTIONS, input: judgeInput(caseForJudge), max_output_tokens: 3000, schema: verdictSchema });
     if (judged.provider_request_id) judgeIds.add(judged.provider_request_id);
     try {
       verdict = parseVerdict(judged.text);
