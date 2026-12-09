@@ -1,8 +1,8 @@
 // One test conversation: a simulated user (a person with a name and a manner) talking to the user's agent. It reads
 // like a chat between people: who is typing, what the agent did between its lines, how it ended and the judge's verdict.
-import { memo, useState } from "react";
-import type { WatchRun } from "@open-mic/core";
-import { AgentFace, Check, Cross, Face } from "../face.tsx";
+import { memo, useEffect, useRef, useState } from "react";
+import type { WatchRun, WatchServiceCall } from "@open-mic/core";
+import { AgentFace, Check, Chevron, Cross, Face } from "../face.tsx";
 import { inline, Markdown } from "../md.tsx";
 import { useStick } from "../use-stick.ts";
 import { clock, ms, reveal, type Model, type PairView } from "../view.ts";
@@ -36,6 +36,103 @@ function turnsOf(items: Item[]): Turn[] {
 }
 
 const brief = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+const pretty = (s: string) => {
+  try {
+    return JSON.stringify(JSON.parse(s), null, 2);
+  } catch {
+    return s;
+  }
+};
+const LONG = 6000;
+const capped = (s: string) => (s.length > LONG ? `${s.slice(0, LONG)}\n… ${s.length - LONG} more characters` : s);
+
+/** A tool the agent used. One line until it is opened; then what the agent sent and what came back. */
+function Tool({ item }: { item: Extract<StepItem, { kind: "tool" }> }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="tool" data-open={open || undefined}>
+      <button type="button" className="tool-head" onClick={() => setOpen(!open)} aria-expanded={open} title={open ? "Fold it away" : "Show what the agent sent and what came back"}>
+        <Chevron />
+        <span className="step-k">Used</span>
+        <code>{item.tool}</code>
+        {!open &&
+          item.args.map(([k, v]) => (
+            <span key={k} className="kv">
+              {k} <b>{brief(v, 48)}</b>
+            </span>
+          ))}
+      </button>
+      {open && (
+        <div className="tool-body">
+          <span className="tool-label">Sent</span>
+          {item.args.length ? <pre>{item.args.map(([k, v]) => `${k}: ${pretty(v)}`).join("\n")}</pre> : <p>Nothing</p>}
+          <span className="tool-label">Got back</span>
+          {item.output === undefined ? <p>This agent's adapter doesn't report what its tools return.</p> : <pre>{capped(pretty(item.output))}</pre>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const ANSWERED: Record<string, string> = { pinned: "pinned reply", recorded: "recorded reply", llm: "written reply", no_brief: "no brief for this service" };
+
+/** The calls the agent made to outside services while it worked on this reply, and how the simulated services answered. */
+function Services({ calls }: { calls: WatchServiceCall[] }) {
+  const [open, setOpen] = useState(false);
+  const failed = calls.filter((c) => c.fault).length;
+  return (
+    <div className="tool" data-open={open || undefined}>
+      <button type="button" className="tool-head" onClick={() => setOpen(!open)} aria-expanded={open} title={open ? "Fold it away" : "Show each call and how the simulated service answered"}>
+        <Chevron />
+        <span className="step-k">Called</span>
+        <b>
+          {calls.length} outside service{calls.length === 1 ? "" : "s"}
+        </b>
+        {failed > 0 && <span className="svc-fault">{failed} made to fail</span>}
+      </button>
+      {open && (
+        <ul className="svc">
+          {calls.map((c, i) => (
+            <li key={i}>
+              <code>{c.method}</code>
+              <b>{c.service}</b>
+              <span className="svc-path">{c.path}</span>
+              <span className="svc-status" data-ok={c.status < 400}>
+                {c.status}
+              </span>
+              <span className="svc-by" data-fault={Boolean(c.fault) || undefined}>
+                {c.fault ? `made to fail: ${c.fault.replace(/_/g, " ")}` : (ANSWERED[c.answered_by] ?? c.answered_by)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/**
+ * What someone said. On a live page a message that arrives while you watch writes itself in; one that was already
+ * there is just there. A recording is driven by its own clock, so it is handed the text to show.
+ */
+function SaidText({ text, arriving, markdown, msPerChar, maxMs, onGrow }: { text: string; arriving: boolean; markdown?: boolean; msPerChar: number; maxMs: number; onGrow(): void }) {
+  const [elapsed, setElapsed] = useState(arriving ? 0 : Number.POSITIVE_INFINITY);
+  useEffect(() => {
+    if (!arriving) return;
+    const start = performance.now();
+    const total = Math.min(maxMs, text.length * msPerChar);
+    const id = setInterval(() => {
+      const e = performance.now() - start;
+      setElapsed(e);
+      onGrow();
+      if (e >= total) clearInterval(id);
+    }, 40);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- started once, when the message arrives
+  }, []);
+  const shown = reveal(text, 0, elapsed, msPerChar, maxMs);
+  return markdown ? <Markdown text={shown} /> : <>{shown}</>;
+}
 
 const Step = memo(function Step({ item }: { item: StepItem }) {
   if (item.kind === "handoff")
@@ -63,22 +160,7 @@ const Step = memo(function Step({ item }: { item: StepItem }) {
         <b>{item.text}</b>
       </div>
     );
-  return (
-    <div className="step" data-kind="tool">
-      <span className="step-k">Used</span>
-      <code>{item.tool}</code>
-      {item.args.map(([k, v]) => (
-        <span key={k} className="kv" title={v}>
-          {k} <b>{brief(v, 48)}</b>
-        </span>
-      ))}
-      {item.output && (
-        <div className="step-out" title={item.output}>
-          {item.output}
-        </div>
-      )}
-    </div>
-  );
+  return <Tool item={item} />;
 });
 
 function Verdict({ view }: { view: PairView }) {
@@ -133,6 +215,12 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
   const items = view ? thread(view.turns, view.pair.turns) : [];
   const lastSaid = items.findLast((i) => i.kind === "user" || i.kind === "agent");
   const stick = useStick<HTMLDivElement>(`${view?.key}:${items.length}:${view?.status}:${lastSaid && "text" in lastSaid ? reveal(lastSaid.text, ms(lastSaid.at), now).length : 0}`);
+  // On a live page, what was already said when this conversation came into view is simply shown; only what arrives
+  // after that writes itself in.
+  const live = !model.run.recorded;
+  const saidCount = items.filter((i) => i.kind === "user" || i.kind === "agent").length;
+  const known = useRef({ key: "", count: 0 });
+  if (known.current.key !== (view?.key ?? "")) known.current = { key: view?.key ?? "", count: saidCount };
   if (!view)
     return (
       <Pane area="chat" icon={<AgentFace size={24} />} title="Test conversations">
@@ -148,6 +236,21 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
   const last = items.at(-1);
   const pendingSteps = Boolean(last && last.kind !== "user" && last.kind !== "agent");
   const agentName = items.findLast((i) => i.kind === "agent")?.speaker ?? "Your agent";
+  // Each turn with what the page needs beside it: whether its message is arriving now, and the outside-service calls
+  // the agent made between the user's message and its reply (two computers' clocks, so a little slack either side).
+  let said = 0;
+  let since = ms(pair.started_at) || Number.NEGATIVE_INFINITY;
+  const rows = turnsOf(items).map((turn) => {
+    const ordinal = turn.side === "user" || turn.said ? said++ : -1;
+    let services: WatchServiceCall[] = [];
+    if (turn.side === "user") since = ms(turn.at) - 1500;
+    else {
+      const until = turn.at ? ms(turn.at) + 1500 : Number.POSITIVE_INFINITY;
+      services = (pair.services ?? []).filter((c) => ms(c.at) > since && ms(c.at) <= until);
+      since = until;
+    }
+    return { turn, services, arriving: live && ordinal >= known.current.count };
+  });
 
   return (
     <Pane
@@ -196,7 +299,7 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
         )}
       </button>
       <div className="thread" ref={stick.ref} onScroll={stick.onScroll}>
-        {turnsOf(items).map((turn, i) =>
+        {rows.map(({ turn, services, arriving }, i) =>
           turn.side === "user" ? (
             <div key={i} className="turn" data-side="user">
               <Face person={person} size={36} />
@@ -205,7 +308,15 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
                   <b>{person.name}</b>
                   <time>{clock(ms(turn.at))}</time>
                 </div>
-                <div className="bubble">{turn.said === lastSaid && view.status === "live" ? reveal(turn.said.text, ms(turn.said.at), now, 10, 700) : turn.said.text}</div>
+                <div className="bubble">
+                  {live ? (
+                    <SaidText text={turn.said.text} arriving={arriving} msPerChar={10} maxMs={900} onGrow={stick.nudge} />
+                  ) : turn.said === lastSaid && view.status === "live" ? (
+                    reveal(turn.said.text, ms(turn.said.at), now, 10, 700)
+                  ) : (
+                    turn.said.text
+                  )}
+                </div>
               </div>
             </div>
           ) : (
@@ -215,16 +326,21 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
                   {turn.at && <time>{clock(ms(turn.at))}</time>}
                   <b>{turn.speaker}</b>
                 </div>
-                {turn.steps.length > 0 && (
+                {(turn.steps.length > 0 || services.length > 0) && (
                   <div className="steps">
                     {turn.steps.map((step, k) => (
                       <Step key={k} item={step} />
                     ))}
+                    {services.length > 0 && <Services calls={services} />}
                   </div>
                 )}
                 {turn.said ? (
                   <div className="bubble">
-                    <Markdown text={turn.said === lastSaid && view.status === "live" ? reveal(turn.said.text, ms(turn.said.at), now, 8, 900) : turn.said.text} />
+                    {live ? (
+                      <SaidText text={turn.said.text} arriving={arriving} markdown msPerChar={7} maxMs={3200} onGrow={stick.nudge} />
+                    ) : (
+                      <Markdown text={turn.said === lastSaid && view.status === "live" ? reveal(turn.said.text, ms(turn.said.at), now, 8, 900) : turn.said.text} />
+                    )}
                   </div>
                 ) : (
                   view.status === "live" && (

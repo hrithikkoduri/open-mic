@@ -14,6 +14,18 @@ export interface WatchTurn {
   at: string;
 }
 
+/** One call the agent made to an outside service during a test, and how the simulated service answered. */
+export interface WatchServiceCall {
+  service: string;
+  method: string;
+  path: string;
+  status: number;
+  answered_by: string;
+  /** The failure made on purpose for this call, when there was one. */
+  fault?: string;
+  at: string;
+}
+
 export interface WatchPair {
   task_id: string;
   persona_id: string;
@@ -28,6 +40,8 @@ export interface WatchPair {
   end_reason?: string;
   usd?: number;
   turns: WatchTurn[];
+  /** Known once the conversation is over. */
+  services?: WatchServiceCall[];
 }
 
 export interface WatchRound {
@@ -243,6 +257,7 @@ export interface WatchPairFile {
   ended_at?: string;
   end_reason?: string;
   costs?: Record<string, { usd: number }>;
+  service_calls?: WatchServiceCall[];
 }
 
 export interface WatchSources {
@@ -304,6 +319,17 @@ export function assembleRun(src: WatchSources): WatchRun {
           end_reason: file?.end_reason ?? p.end_reason,
           usd: file?.costs ? Object.values(file.costs).reduce((sum, c) => sum + c.usd, 0) : p.usd,
           turns: (file?.turns ?? []).map((t) => ({ role: t.role, text: redact(t.text), at: t.at })),
+          ...(file?.service_calls?.length && {
+            services: file.service_calls.map((c) => ({
+              service: c.service,
+              method: c.method,
+              path: redact(c.path),
+              status: c.status,
+              answered_by: c.answered_by,
+              ...(c.fault && { fault: c.fault }),
+              at: c.at,
+            })),
+          }),
         };
       }),
     })),

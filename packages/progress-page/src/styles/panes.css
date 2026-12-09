@@ -440,18 +440,102 @@
 .kv {
   overflow-wrap: anywhere;
 }
-.step-out {
-  display: -webkit-box;
-  flex-basis: 100%;
-  overflow: hidden;
-  font-size: 11.5px;
-  color: var(--text-3);
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+/* A tool the agent used, or its calls to outside services: one line, opened to read what went out and came back. */
+.tool {
+  min-width: 0;
 }
-.step-out::before {
-  content: "→ ";
+.tool-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1px 8px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tool-head:hover code,
+.tool-head:hover b {
+  color: #fff;
+}
+.tool-head svg {
+  align-self: center;
+  flex: none;
+  width: 11px;
+  height: 11px;
+  color: var(--text-3);
+}
+.tool[data-open] > .tool-head svg {
+  transform: rotate(90deg);
+}
+.tool-head b {
+  font-weight: 500;
+  color: var(--text);
+}
+.tool-body {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 4px 19px;
+}
+.tool-label {
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.tool-body pre {
+  max-height: 260px;
+  margin: 0 0 4px;
+  padding: 8px 10px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--bg);
+  font: 11.5px/1.5 var(--mono);
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tool-body p {
+  margin: 0 0 4px;
+  color: var(--text-3);
+}
+.svc-fault {
+  color: var(--fail);
+}
+.svc {
+  display: grid;
+  gap: 3px;
+  margin: 6px 0 4px 19px;
+  padding: 0;
+  list-style: none;
+}
+.svc li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1px 8px;
+}
+.svc b {
+  font-weight: 500;
+  color: var(--text);
+}
+.svc-path {
+  overflow-wrap: anywhere;
+}
+.svc-status[data-ok="true"] {
+  color: var(--pass);
+}
+.svc-status[data-ok="false"],
+.svc-by[data-fault] {
+  color: var(--fail);
+}
+.svc-by {
+  color: var(--text-3);
 }
 .step[data-kind="guard"] b {
   color: var(--fail);

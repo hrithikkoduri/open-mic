@@ -52,9 +52,12 @@ name it lists.
 ## 3. Write the adapter (.open-mic/adapter.<ext>, in the agent's own language)
 JSON Lines on stdin/stdout, one process per conversation:
 - in:  {"type":"user","text":"..."}
-- out: {"type":"agent","text":"..."} for each reply, {"type":"step","name":"tool_call","detail":{...}} for each tool
-       call or result you can see, then {"type":"waiting"} when its turn is over, {"type":"done"} if it finished the
-       task, or {"type":"error","message":"..."} on failure.
+- out: {"type":"agent","text":"..."} for each reply; for each tool the agent uses, two lines, as they happen:
+       {"type":"step","name":"tool_call","detail":{"tool":"<name>","args":{...}}} when it calls the tool, and
+       {"type":"step","name":"tool_result","detail":{"tool":"<name>","output":<what the tool returned, cut to 4000
+       characters>}} when the tool answers (the watch page shows both, so the user can open a call and read what
+       came back; the judge reads them too). Then {"type":"waiting"} when its turn is over, {"type":"done"} if it
+       finished the task, or {"type":"error","message":"..."} on failure.
 Drive the agent the way its own UI or server does (same agents, same state between turns). Don't change the agent.`;
 
 const REUSE_CONFIG = `## 1–3. The agent is already set up

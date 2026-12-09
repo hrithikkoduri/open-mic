@@ -12,5 +12,10 @@ export function useStick<T extends HTMLElement>(dep: unknown) {
     const el = ref.current;
     if (el) stuck.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
   };
-  return { ref, onScroll };
+  /** For content that grows without `dep` changing (a message typing itself in): stay at the newest line. */
+  const nudge = () => {
+    const el = ref.current;
+    if (el && stuck.current) el.scrollTop = el.scrollHeight;
+  };
+  return { ref, onScroll, nudge };
 }
