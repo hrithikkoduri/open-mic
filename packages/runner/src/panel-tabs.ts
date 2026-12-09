@@ -152,24 +152,28 @@ export function roundsTab(rounds: RoundSummary[], width: number, selected = -1, 
     const failed = r.pairs.filter((p) => p.pass === false || p.status === "error").length;
     const running = r.pairs.filter((p) => p.status === "running").length;
     const waiting = r.pairs.filter((p) => !finished(p) && p.status !== "running").length;
-    lines.push(`  ${bold(`Round ${r.n}`)}${r.running ? tone.yours("  running") : ""}${" ".repeat(4)}${tone.muted("core")} ${bold(pct(r.core))}   ${tone.muted("new")} ${bold(pct(r.fresh))}`);
+    const done = r.pairs.filter(finished).length;
+    lines.push(
+      `  ${bold(`Round ${r.n}`)}${r.running ? tone.yours("  running") : ""}  ${tone.muted(`${done} of ${r.pairs.length} done`)}${" ".repeat(3)}${tone.muted("core")} ${bold(pct(r.core))}  ${tone.muted("new")} ${bold(pct(r.fresh))}`,
+    );
     const counts = [passed && tone.pass(`${passed} passed`), failed && tone.fail(`${failed} failed`), running && tone.yours(`${running} running`), waiting && tone.muted(`${waiting} waiting`)].filter(
       Boolean,
     );
-    lines.push(`  ${counts.join(tone.line(" · "))}`);
+    lines.push(`  ${counts.join(tone.line(" · "))}`, "");
+    // A table: result, task, simulated user, core or new. The picked row's reason shows under it; Enter opens the conversation.
+    const userOf = (p: RoundPair) => names?.persona(p.persona_id) ?? p.persona_id;
+    const userW = Math.min(20, Math.max(4, ...r.pairs.map((p) => userOf(p).length)));
+    const taskW = Math.max(10, w - 3 - userW - 2 - 4 - 2);
+    const fit = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1)}…` : t.padEnd(n));
+    lines.push(`     ${tone.muted(fit("Task", taskW))}  ${tone.muted(fit("Simulated user", userW))}  ${tone.muted("Kind")}`);
+    lines.push(`     ${tone.line("─".repeat(Math.max(10, w - 3)))}`);
     for (const p of r.pairs) {
       const on = items.length === selected;
       items.push(lines.length);
       const mark = p.pass === true ? tone.pass("✓") : p.pass === false || p.status === "error" ? tone.fail("✗") : p.status === "running" ? tone.yours("●") : tone.line("·");
-      const who = `${names?.persona(p.persona_id) ?? p.persona_id} · ${p.kind === "core" ? "core test, every round" : "new this round"}`;
-      wrap(names?.task(p.task_id) ?? p.task_id, w - 3, "   ").forEach((l, i) => lines.push(` ${cursor(on)}${i ? "  " : `${mark} `}${on ? bold(l.trimStart()) : l.trimStart()}`));
-      lines.push(`    ${tone.muted(who)}`);
-      if ((p.pass === false || p.status === "error") && p.reason && !(on && detail)) {
-        const why = p.reason.split(/(?<=\.)\s/)[0];
-        wrap(why, w - 4)
-          .slice(0, 2)
-          .forEach((l, i, all) => lines.push(`    ${tone.muted(i === 1 && all.length === 2 && why.length > l.length * 2 ? `${l}…` : l)}`));
-      }
+      const task = fit(names?.task(p.task_id) ?? p.task_id, taskW);
+      lines.push(` ${cursor(on)} ${mark} ${on ? bold(task) : task}  ${tone.muted(fit(userOf(p), userW))}  ${tone.muted(p.kind === "core" ? "core" : "new")}`);
+      if (on && !detail && (p.pass === false || p.status === "error") && p.reason) for (const l of wrap(p.reason.split(/(?<=\.)\s/)[0], w - 6).slice(0, 3)) lines.push(`       ${tone.muted(l)}`);
       if (on && detail) lines.push(...nested(detail));
     }
     lines.push("");
