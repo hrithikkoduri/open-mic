@@ -1449,6 +1449,9 @@ h3 {
 .doc td:first-child {
   color: var(--ink);
 }
+.doc td:first-child code {
+  white-space: nowrap;
+}
 .doc .map {
   margin-top: 26px;
   grid-template-columns: minmax(0, 1fr);
