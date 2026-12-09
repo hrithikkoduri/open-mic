@@ -3,7 +3,9 @@
 // (window-look.ts). Its own tmux server (-L apl, no user config), so the user's tmux is untouched. Run it again to come
 // back: if the work has moved to the playground computer, Claude Code reopens there.
 import { execFileSync, spawnSync } from "node:child_process";
-import { basename } from "node:path";
+import { existsSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { listPlaygrounds } from "@agent-playground/core";
 import { account, CLAUDE_STARTED, computerName, loadRuntaToken, repoHash, sh, type RuntimeLike } from "@agent-playground/runta";
@@ -12,7 +14,23 @@ import { bold, dim } from "./style.ts";
 import { commandsShell, toggleTabArgs, WINDOW_STYLE } from "./window-look.ts";
 
 const SERVER = ["-L", "apl", "-f", "/dev/null"];
-const tmux = (...args: string[]) => execFileSync("tmux", [...SERVER, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+/** tmux on Agent Playground's own server. */
+export const aplTmux = (...args: string[]) => execFileSync("tmux", [...SERVER, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+const tmux = aplTmux;
+/** A note apl logoff or apl shutdown leaves for the terminal that opened the window, which prints it once the window is gone. */
+export const farewellFile = (session: string) => join(tmpdir(), `${session}.farewell`);
+function takeFarewell(session: string): string | undefined {
+  const file = farewellFile(session);
+  if (!existsSync(file)) return undefined;
+  const text = readFileSync(file, "utf8");
+  rmSync(file, { force: true });
+  return text;
+}
+/** The repo's window: one tmux session per repo, found again by name. */
+export const windowSession = (repo: string) =>
+  `apl-${basename(repo)
+    .replace(/[^A-Za-z0-9_-]/g, "-")
+    .slice(0, 30)}-${repoHash(repo)}`;
 /** The panel's share of the window: room for the full audit and plan beside Claude Code. */
 export const PANEL_WIDTH = "42%";
 /** Claude Code's first message in a new window: Agent Playground answers it with the welcome (the welcome tool). */
@@ -76,9 +94,7 @@ export async function openWindow(repo: string) {
     console.log(`\n  Agent Playground runs inside Claude Code, and it isn't installed here. Install it from ${bold("https://claude.com/claude-code")}, then run ${bold("apl")} again.\n`);
     return;
   }
-  const session = `apl-${basename(repo)
-    .replace(/[^A-Za-z0-9_-]/g, "-")
-    .slice(0, 30)}-${repoHash(repo)}`;
+  const session = windowSession(repo);
   let exists = true;
   try {
     tmux("has-session", "-t", session);
@@ -90,6 +106,7 @@ export async function openWindow(repo: string) {
     const rows = String(process.stdout.rows ?? 45);
     console.log(dim("  Checking whether this repo's playground is already running on Runta…"));
     const onRunta = await runningOnRunta(repo).catch(() => undefined);
+    if (onRunta) console.log(dim(`  It is: opening ${onRunta} where you left it.`));
     const left = onRunta ? `${JSON.stringify(process.execPath)} ${JSON.stringify(process.argv[1])} connect ${onRunta} --in-window` : `claude "${OPENING}"`;
     // APL_WINDOW tells Claude Code's Agent Playground tools that the panel runs apl commands (window-note.ts)
     tmux("new-session", "-d", "-s", session, "-x", cols, "-y", rows, "-c", repo, "-e", "APL_WINDOW=1", left);
@@ -109,4 +126,6 @@ export async function openWindow(repo: string) {
   }
   if (process.env.TMUX) spawnSync("tmux", [...SERVER, "switch-client", "-t", session], { stdio: "inherit" });
   else spawnSync("tmux", [...SERVER, "attach", "-t", session], { stdio: "inherit" });
+  const farewell = takeFarewell(session); // apl logoff or apl shutdown closed the window: say what happened
+  if (farewell) console.log(`\n${farewell}`);
 }

@@ -25,6 +25,8 @@ const commands: Record<string, string> = {
   list: "your playgrounds: status, rounds, pass rates, budget; type to search, Enter to connect",
   "connect [playground]": "open Claude Code on a playground's playground computer (picks if there are several)",
   "link [playground]": "print a playground's progress page link (it holds the secret token)",
+  logoff: "close the window; the run keeps going on Runta, and apl here comes back to it",
+  shutdown: "end everything for this repo: delete its computers on Runta, the stored keys and sign-in, the window",
 };
 // Run by Agent Playground itself, never by you, so they stay out of the help:
 //   apl panel --repo <dir>   the live panel in the window's right pane
@@ -181,14 +183,16 @@ function gitRoot(): string | undefined {
 const [command, sub] = process.argv.slice(2);
 /** Inside the apl window's Commands area: only commands that show what is going on (SPEC §5.10). */
 const inAplWindow = /\/apl,/.test(process.env.TMUX ?? "") && !process.argv.includes("--in-window") && command !== "panel" && command !== "runner";
-const VIEW_COMMANDS = ["status", "list", "link", "view", "help", "--help", "-h"];
+const VIEW_COMMANDS = ["status", "list", "link", "view", "logoff", "shutdown", "help", "--help", "-h"];
 const windowUsage = [
-  "In this window, apl only shows what is going on (safe while the rounds run):",
+  "In this window, apl shows what is going on and lets you leave:",
   "",
   `  ${"status".padEnd(22)} signed in, which keys are stored, the playground computer`,
   `  ${"list".padEnd(22)} your playgrounds: status, rounds, pass rates, budget`,
   `  ${"link [playground]".padEnd(22)} the progress page link, to watch every conversation`,
   `  ${"view".padEnd(22)} back to the Run view tab (or click the title)`,
+  `  ${"logoff".padEnd(22)} close this window; the run keeps going on Runta. Come back: apl in this folder`,
+  `  ${"shutdown".padEnd(22)} end everything: delete the computers on Runta, the stored keys and sign-in`,
   "",
   "Everything else happens in Claude Code on the left and under YOUR MOVE in the Run view.",
 ].join("\n");
@@ -208,7 +212,13 @@ try {
   else if (command === "list")
     await list(!inAplWindow); // no picker in the window: it would open a second Claude Code
   else if (command === "link") await link(sub);
-  else if (command === "progress-page") await progressPage();
+  else if (command === "logoff" || command === "shutdown") {
+    const repo = gitRoot();
+    if (!repo) throw new Error(`run apl ${command} in your agent's repo`);
+    const leave = await import("./leave.ts");
+    if (command === "logoff") leave.logoff(repo);
+    else await leave.shutdown(repo, process.argv.includes("--yes"));
+  } else if (command === "progress-page") await progressPage();
   else if (command === "keys") await keysCommand(process.argv.slice(3));
   else if (command === "panel") await panelApp(parseArgs({ args: process.argv.slice(3), options: { repo: { type: "string" } } }).values.repo ?? process.cwd());
   else if (!command && gitRoot() && process.stdout.isTTY) await openWindow(gitRoot()!);
