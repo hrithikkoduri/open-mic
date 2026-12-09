@@ -1,10 +1,11 @@
 // The apl panel's tabs beyond Now (SPEC §5.10): Audit (audit.md, readable), Plan (goals, tasks with their last result
 // and who plays them, the simulated users) and Rounds (each round's pass rates and failures). Pure renderers, like panel.ts.
+import { flowMap, MAP_MIN_WIDTH, type Where } from "./panel-map.ts";
 import { journey } from "@agent-playground/core";
 import { renderMarkdown } from "./panel-markdown.ts";
 import { bold, tone } from "./style.ts";
 
-export const TABS = ["Audit", "Plan", "Rounds"] as const;
+export const TABS = ["Audit", "Plan", "Rounds", "Map"] as const;
 export type Tab = (typeof TABS)[number];
 
 const visible = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "").length;
@@ -39,7 +40,9 @@ function wrap(text: string, width: number, indent = ""): string[] {
 }
 
 /** audit.md, readable in the panel (panel-markdown.ts). */
-export function auditTab(markdown: string | undefined, width: number): string[] {
+export function auditTab(markdown: string | undefined, width: number, where: Where = "your laptop"): string[] {
+  // Before the audit: the map of how a run goes. In a pane too narrow for its boxes, the same steps as a list.
+  if (!markdown && width >= MAP_MIN_WIDTH + 4) return flowMap(width, where);
   if (!markdown) {
     // Before the audit: how it all goes, the same five steps as Claude Code's welcome.
     const out = ["", `  ${tone.brand(bold("How Agent Playground works"))}`, ""];

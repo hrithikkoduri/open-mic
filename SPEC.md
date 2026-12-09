@@ -407,6 +407,14 @@ out from facts (`window-view.ts`, pure and tested): the repo's files every secon
 once the playground computer exists, the live state its progress page serves, every 3 seconds.
 
 
+### 5.10.0 The map
+
+The Run view's first screen, and its Map tab (4) afterwards: a labelled diagram of the run. Your laptop (audit, plan,
+sign-in), an arrow for the move, Runta holding the playground computer and the locked-down agent computer with the
+test conversations going between them, an arrow for the fixes, and GitHub. The box Claude Code is in is lit. It also
+says what a round is, what is needed, and why the "Bypass Permissions" question on the playground computer is safe.
+In a pane too narrow for the boxes it falls back to the same steps as a list. The window gives the panel half its width.
+
 ### 5.10.1 The plan form
 
 Before anything is spent, Claude Code calls `confirm_plan` and waits. The panel's Plan tab becomes a form (keys or

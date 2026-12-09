@@ -6,11 +6,12 @@ const plain = (lines: string[]) => lines.map((l) => l.replace(/\x1b\[[0-9;]*m/g,
 describe("panel tabs", () => {
   it("names every view with its number key, and where each sits for clicks", () => {
     const bar = tabBar("Plan", 40);
-    expect(plain(bar.lines)[0]).toBe("  Audit 1   Plan 2   Rounds 3");
+    expect(plain(bar.lines)[0]).toBe("  Audit 1   Plan 2   Rounds 3   Map 4");
     expect(bar.ranges).toEqual([
       { tab: "Audit", from: 3, to: 9 },
       { tab: "Plan", from: 13, to: 18 },
       { tab: "Rounds", from: 22, to: 29 },
+      { tab: "Map", from: 33, to: 37 },
     ]);
   });
 

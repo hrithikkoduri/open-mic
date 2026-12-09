@@ -31,8 +31,8 @@ export const windowSession = (repo: string) =>
   `apl-${basename(repo)
     .replace(/[^A-Za-z0-9_-]/g, "-")
     .slice(0, 30)}-${repoHash(repo)}`;
-/** The panel's share of the window: room for the full audit and plan beside Claude Code. */
-export const PANEL_WIDTH = "42%";
+/** The panel's share of the window: half, so the map, the plan form and the rounds table have room beside Claude Code. */
+export const PANEL_WIDTH = "50%";
 /** Claude Code's first message in a new window: Agent Playground answers it with the welcome (the welcome tool). */
 export const OPENING = "Start Agent Playground";
 

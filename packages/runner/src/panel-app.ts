@@ -13,6 +13,7 @@ import { openInBrowser } from "./onboarding.ts";
 import { renderTop } from "./panel.ts";
 import { clip } from "./panel-clip.ts";
 import { mouseOf, splitKeys } from "./panel-keys.ts";
+import { flowMap, MAP_MIN_WIDTH } from "./panel-map.ts";
 import { DIAL_CELLS, planFormEdit, planFormRows, renderPlanForm, type FormAction } from "./panel-plan-form.ts";
 import { newForm, renderForm, submit, typeInto, type Form } from "./panel-form.ts";
 import { lastPairs, pairList, roundSummaries } from "./panel-data.ts";
@@ -38,7 +39,7 @@ const MOUSE_OFF = "\x1b[?1000l\x1b[?1006l";
 /** What a click on a screen row does. */
 type RowAction = { kind: "todo"; i: number } | { kind: "tabs" } | { kind: "item"; i: number } | { kind: "page" } | { kind: "watch" };
 /** Keys that still do their usual thing while the plan form is open: the tabs, the Commands tab, paging, quitting. */
-const PASS_THROUGH = /^(\t|\x1b\[Z|[1-3]|t|\u0003|\x1b\[5~|\x1b\[6~)$/;
+const PASS_THROUGH = /^(\t|\x1b\[Z|[1-4]|t|\u0003|\x1b\[5~|\x1b\[6~)$/;
 
 export async function panelApp(repo: string) {
   process.on("uncaughtException", note);
@@ -131,7 +132,8 @@ export async function panelApp(repo: string) {
     return taskDetail(task, w.plan, last && { pass: Boolean(last.pass), reason: last.reason, persona: personaName(last.persona_id) }, detailWidth(width));
   };
   const viewLines = (width: number): Listing => {
-    if (tab === "Audit") return { lines: auditTab(w.audit, width), items: [] };
+    if (tab === "Audit") return { lines: auditTab(w.audit, width, w.facts.where), items: [] };
+    if (tab === "Map") return { lines: width >= MAP_MIN_WIDTH + 4 ? flowMap(width, w.facts.where, w.plan?.target) : auditTab(undefined, width), items: [] };
     if (tab === "Plan" && confirming()) {
       const form = renderPlanForm(w.wholePlan!, planCursor, width, planFlash);
       planDials = form.dialFrom;
@@ -346,7 +348,7 @@ export async function panelApp(repo: string) {
     const list = tab === "Plan" || tab === "Rounds" ? tab : undefined;
     const count = tab === "Plan" ? (w.plan?.tasks.length ?? 0) : pairList(rounds()).length;
     if (k === "\t" || k === "\x1b[Z") switchTo(TABS[(TABS.indexOf(tab) + (k === "\t" ? 1 : TABS.length - 1)) % TABS.length]);
-    else if (/^[1-3]$/.test(k)) switchTo(TABS[Number(k) - 1]);
+    else if (/^[1-4]$/.test(k)) switchTo(TABS[Number(k) - 1]);
     else if (expanded && (k === "\x1b" || k === "\x1b[D" || k === "\x7f" || k === "q")) {
       expanded = false;
       reveal = true;
