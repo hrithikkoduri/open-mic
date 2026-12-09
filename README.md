@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.svg" alt="Open Mic: a simulated world for your AI agent" width="880" />
+  <img src="docs/banner.svg" alt="Open Mic: run your AI agent through a simulated world" width="880" />
 </p>
 
 <div align="center">
@@ -21,13 +21,13 @@
   <img src="https://img.shields.io/badge/tmux-1BB91F?style=for-the-badge&logo=tmux&logoColor=white" alt="tmux" />
 
   <p align="center">
-    <b>Simulated Users | Simulated Tasks | Simulated Services | Controlled Failures</b>
+    <b>Simulated Users | Simulated Tasks | Simulated Services | Tested, Fixed, Improved</b>
   </p>
 </div>
 
 # Overview
 
-Open Mic runs your AI agent in a simulated world. The people it talks to, the tasks they bring and the outside
+Open Mic runs your AI agent through a simulated world, and it comes out tested, fixed and better. The people it talks to, the tasks they bring and the outside
 services it calls are all simulated, so you decide exactly what your agent faces: a curt customer, a mistyped booking
 number, a service that times out or answers with a 401. Nothing in it is left to chance, and every run can be repeated.
 

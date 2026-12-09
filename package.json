@@ -1,7 +1,7 @@
 {
   "name": "open-mic",
   "version": "0.1.72",
-  "description": "A simulated world for your AI agent: users, tasks and services you control.",
+  "description": "Run your AI agent through a simulated world of users, tasks and services. It comes out tested, fixed and better.",
   "keywords": [
     "ai-agents",
     "agent-testing",
