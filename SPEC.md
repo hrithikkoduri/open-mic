@@ -407,6 +407,26 @@ out from facts (`window-view.ts`, pure and tested): the repo's files every secon
 once the playground computer exists, the live state its progress page serves, every 3 seconds.
 
 
+### 5.10.1 The plan form
+
+Before anything is spent, Claude Code calls `confirm_plan` and waits. The panel's Plan tab becomes a form (keys or
+mouse), and every part says what it does:
+
+- **Tasks** and **simulated users** tick on and off (`skip` in the plan; at least one of each stays on). A simulated
+  user is a person: a name of their own (`name`) and a way of behaving (`behaviour`). Each task names the one user who
+  plays it every round (`user`). Where the agent's own data names the customer, that person is one of the users and
+  their tasks are `user_fixed`: never dealt to anyone else, and that user can't be switched off while they are on.
+- **Shuffled tests a round** (`fresh_per_round`): extra tests where a task is played by a user other than its own,
+  new pairs each round.
+- With outside services: **replies that change** (`fake_service.variation`) and **calls that fail**
+  (`fake_service.faults`: a rate, the kinds allowed — down 503, slow, error 500, garbled, rate limited 429 — and the
+  services that may also refuse with 401 or 403). A failed call is logged as a fault and the judge is told it was on
+  purpose: it grades how the agent handled it (said so, invented nothing), never blames the fake service for it.
+- **Confirm and start** answers Claude Code, which carries on; **Ask Claude Code to change it** sends it back to ask.
+
+Each change is written to the plan file at once, in place. After the confirm the Plan tab shows the same choices
+under "Between rounds".
+
 ### 5.11 Leaving and coming back
 
 Once the run is on the playground computer it needs nobody watching, and the Run view says so, with the two commands
