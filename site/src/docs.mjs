@@ -23,7 +23,7 @@ export const DOCS = [
     pages: [
       { slug: "simulated-world", title: "Users, tasks and services", summary: "The three things your agent meets, and the dials that make them harder." },
       { slug: "the-judge", title: "The judge", summary: "How a conversation is graded, and how blame decides what gets fixed." },
-      { slug: "rounds-and-fixes", title: "Rounds and fixes", summary: "What a round runs, when the rounds stop, the budget and the token-saving check." },
+      { slug: "rounds-and-fixes", title: "Rounds and fixes", summary: "What a round runs, when the rounds stop, the budget and the token round." },
     ],
   },
   {
