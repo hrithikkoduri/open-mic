@@ -118,8 +118,8 @@ async function setup() {
     return;
   }
   console.log(ok(`Added Open Mic ${version()} to Claude Code, and checked it: the plugin is on and its tools answer`));
-  console.log(`\n  Next: in your agent's repo, run ${bold("open-mic")}. It opens your Claude Code beside the Open Mic panel.`);
-  console.log(`  Then say ${bold('"audit my agent with open mic"')} (no account needed) or ${bold('"test my agent with open mic"')}.\n`);
+  console.log(`\n  Next: in your agent's repo, run ${bold("open-mic")}. It opens your Claude Code beside the Open Mic panel,`);
+  console.log(`  and Claude Code walks you through from there, starting with a free audit.\n`);
 }
 
 /** One round in this process; start_round launches it in the background and round_status reads its progress. */

@@ -48,7 +48,13 @@ const pct = (r?: number) => (r === undefined ? "–" : `${Math.round(r * 100)}%`
 function todos(f: WindowFacts): Todo[] {
   // Claude Code's welcome asks where to start; the panel points there rather than giving its own words to type.
   if (!f.playground)
-    return [{ text: f.auditDone ? "In Claude Code, pick what to test, or say what must never go wrong" : "Answer Claude Code's question on the left: where to start (the audit is free, no account)" }];
+    return [
+      {
+        text: f.auditDone
+          ? "In Claude Code, pick what to test, or say what must never go wrong"
+          : "Answer Claude Code on the left: where to start (the audit is free, no account). In a new folder it first asks whether you trust it",
+      },
+    ];
   const out: Todo[] = [];
   if (f.activity?.link) out.push({ text: f.activity.link.text, command: "open link", url: f.activity.link.url });
   // A newer step reported after the move means the user answered, even if Claude Code didn't clear it.

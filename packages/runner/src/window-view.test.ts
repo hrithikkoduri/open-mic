@@ -17,7 +17,7 @@ const commands = (f: WindowFacts) => windowView(f).todo.map((t) => t.command ?? 
 
 describe("windowView", () => {
   it("starts by pointing at the welcome's question in Claude Code", () => {
-    expect(windowView(facts({})).todo).toEqual([{ text: "Answer Claude Code's question on the left: where to start (the audit is free, no account)" }]);
+    expect(windowView(facts({})).todo).toEqual([{ text: "Answer Claude Code on the left: where to start (the audit is free, no account). In a new folder it first asks whether you trust it" }]);
     expect(windowView(facts({ auditDone: true }))).toMatchObject({ stage: "Plan", headline: "audit done" });
   });
 

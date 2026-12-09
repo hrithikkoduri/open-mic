@@ -79,8 +79,9 @@ export function headerRows(): string[] {
 // The right side holds two tabs, Run view and Commands: the one showing is in the window, the other waits in a hidden
 // window (swap-pane). The title shows both, the active one bright; a click on it switches.
 // Browser-style tabs: the open one a raised, lighter block with a bright label; the other darker and muted. An icon each.
-// Run view has sound levels (a microphone picking something up); Commands a prompt. Both off-white.
-const ICON: Record<string, string> = { "Run view": `#[fg=${BRAND}]▂▅▇▃`, Commands: `#[fg=${BRAND}]❯❯▁▁` };
+// Run view has sound levels (a microphone picking something up); Commands a prompt. Each in the two tones:
+// off-white, then the live light's red.
+const ICON: Record<string, string> = { "Run view": `#[fg=${BRAND}]▂▅#[fg=${LIVE}]▇▃`, Commands: `#[fg=${BRAND}]❯❯#[fg=${LIVE}]▁▁` };
 const tab = (name: string, on: boolean) =>
   on ? `#[bg=colour239]  ${ICON[name]}#[bg=colour239] #[fg=colour255]#[bold]${name}  #[nobold]#[bg=default]` : `#[bg=colour236]  ${ICON[name]}#[bg=colour236] #[fg=${MUTED}]${name}  #[bg=default]`;
 export const PANE_TITLES =
