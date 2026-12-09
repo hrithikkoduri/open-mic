@@ -690,3 +690,15 @@ or pass rate could not be put down to either. **Shown (2026-12-09), on Dexter's 
 tools were described on every call and never used (about 7,700 tokens a call), and the user's memory sits in the
 middle of the instructions with about 2,400 unchanging tokens after it; caching was already at 89%, and the finder
 reported no caching problem.
+
+### 85. Token fixes are Claude Code's judgement; the token round is the judge
+`token_findings` reports measurements and prescribes nothing: no fix per finding, no "safe" mark, nothing that waits
+for the user. Claude Code is given the numbers (what is cached, what changes between calls, the size of the
+instructions and of every tool's description with how often each tool was called, the tool results carried through
+later calls) and one goal: a conversation costs less and the agent says and does what it did. How is its own call,
+across the whole agent; the skill has a section on how to think about it, not a checklist. Two things are enforced:
+what the tests check stays locked, and if the agent passes fewer core tests in the token round than before, round_status
+says to undo the token commit.
+**Why:** the user will have logged off, which is the point of running on Runta, so nothing may wait for a yes; and
+"don't give it hard rules, let Claude navigate and find the most optimized solution". This replaces the fix texts and
+the safe/not-safe split of decision 84.
