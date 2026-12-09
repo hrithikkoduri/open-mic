@@ -119,6 +119,7 @@ export async function panelApp(repo: string) {
     return roundsTab(roundSummaries(rounds()), width, picked("Rounds"), open && f ? conversationDetail(conversation, personaName(f.persona_id), detailWidth(width)) : undefined);
   };
 
+  let lastFrame = "";
   const draw = () => {
     try {
       drawNow();
@@ -175,7 +176,13 @@ export async function panelApp(repo: string) {
           : picking
             ? "↑↓ pick · enter opens it here · tab views"
             : "tab views · ↑↓ scroll · click a tab";
-    process.stdout.write(`\x1b[H\x1b[2J${[...top.lines, ...bar.lines, ...shown].join("\n")}\n  ${dim(hints)}${below}`);
+    // No flicker: skip an unchanged frame; otherwise overwrite in place (each line cleared to its end, then everything
+    // below), inside a synchronized update, never wiping the whole screen first.
+    const frame = [...top.lines, ...bar.lines, ...shown, `  ${dim(hints)}${below}`];
+    const text = frame.map((l) => `${l}\x1b[K`).join("\n");
+    if (text === lastFrame) return;
+    lastFrame = text;
+    process.stdout.write(`\x1b[?2026h\x1b[H${text}\x1b[J\x1b[?2026l`);
   };
 
   /** Opens a YOUR MOVE step in place, under its line: signing in, or the keys still missing (looked up first). */
@@ -327,7 +334,11 @@ export async function panelApp(repo: string) {
       else if (!k.startsWith("\x1b[<") && !(form && !form.closesAt)) onKey(k);
     }
   });
-  process.stdout.on("resize", draw);
+  process.stdout.on("resize", () => {
+    lastFrame = ""; // a resize needs a full redraw
+    process.stdout.write("\x1b[2J");
+    draw();
+  });
   setInterval(() => (expanded && tab === "Rounds" && conversation?.live ? loadConversation() : undefined), 3000); // a running pair, live
   setInterval(() => {
     autoMove();

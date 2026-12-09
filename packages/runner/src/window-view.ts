@@ -63,7 +63,8 @@ function todos(f: WindowFacts): Todo[] {
 
 export function windowView(f: WindowFacts): PanelView {
   const todo = todos(f);
-  const base = { playground: f.playground ?? "no playground yet", where: f.where, link: f.link, todo, ...(f.activity && { now: f.activity }) };
+  const closable = f.where === "the playground computer" && Boolean(f.remote?.started);
+  const base = { playground: f.playground ?? "no playground yet", where: f.where, link: f.link, todo, closable, ...(f.activity && { now: f.activity }) };
   if (!f.playground) return { ...base, stage: f.auditDone ? "Plan" : "Audit", headline: f.auditDone ? "audit done" : "not started", waiting: "" };
   if (!f.planWritten || !f.configWritten)
     return { ...base, stage: f.configWritten && todo.length ? "Keys" : "Plan", headline: "reading your agent", waiting: "Claude Code is reading your agent and writing the plan." };

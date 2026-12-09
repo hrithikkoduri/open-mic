@@ -33,6 +33,8 @@ export interface PanelView {
   link?: string;
   /** What is happening now and why (show_status, or a setup's checklist). */
   now?: Activity;
+  /** The work runs on the playground computer: the window can be closed, and `apl` brings it back. */
+  closable?: boolean;
 }
 
 const SPINNER = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏";
@@ -117,6 +119,7 @@ export function renderTop(view: PanelView, width: number, expanded?: Expanded, f
     if (!view.now) for (const l of wrap(view.waiting, inner - 2)) lines.push(row(`${tone.line("┃")} ${tone.muted(l)}`));
   }
   if (view.now) lines.push("", ...nowLines(view.now, inner, tick).map((l) => row(l)));
+  if (view.closable) lines.push("", ...wrap("You can close this window: the work keeps going on Runta. To come back, run apl in this folder.", inner).map((l) => row(tone.muted(l))));
   lines.push("");
 
   if (view.progress) {

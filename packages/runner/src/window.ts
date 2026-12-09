@@ -1,12 +1,15 @@
 // `apl` in an agent's repo: the Agent Playground window (SPEC §5.10). One tmux window: the user's own Claude Code on the
-// left, the live panel on the right, a header with the Agent Playground mark. Its own tmux server (-L apl, no user
-// config), so the user's tmux is untouched and the window always looks the same. Run it again to come back to it.
+// left; on the right the Run view (the live panel) over a Commands area (a shell for apl); a two-row header
+// (window-look.ts). Its own tmux server (-L apl, no user config), so the user's tmux is untouched. Run it again to come
+// back: if the work has moved to the playground computer, Claude Code reopens there.
 import { execFileSync, spawnSync } from "node:child_process";
 import { basename } from "node:path";
 import { createInterface } from "node:readline/promises";
-import { repoHash } from "@agent-playground/runta";
+import { listPlaygrounds } from "@agent-playground/core";
+import { account, CLAUDE_STARTED, computerName, loadRuntaToken, repoHash, sh, type RuntimeLike } from "@agent-playground/runta";
 import { claudeInstalled } from "./claude-setup.ts";
-import { bold } from "./style.ts";
+import { bold, dim } from "./style.ts";
+import { commandsShell, COMMANDS_LINES, WINDOW_STYLE } from "./window-look.ts";
 
 const SERVER = ["-L", "apl", "-f", "/dev/null"];
 const tmux = (...args: string[]) => execFileSync("tmux", [...SERVER, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
@@ -44,23 +47,25 @@ async function getTmux(): Promise<boolean> {
   return spawnSync("brew", ["install", "tmux"], { stdio: "inherit" }).status === 0;
 }
 
-/** The window's look: a header bar, titled pane borders, the Agent Playground violet on the active pane. */
-const STYLE: Array<[string, string]> = [
-  ["status-position", "top"],
-  ["status-style", "bg=colour236,fg=colour252"],
-  ["status-left-length", "120"],
-  ["status-right-length", "60"],
-  ["status-left", " #[fg=colour141]◆ #[fg=colour255,bold]Agent Playground#[nobold]   #[fg=colour245]#{@apl_title} "],
-  ["status-right", "#[fg=colour245]Claude Code on #[fg=colour252]#{@apl_where}  "],
-  ["window-status-format", ""],
-  ["window-status-current-format", ""],
-  ["pane-border-status", "top"],
-  ["pane-border-lines", "single"],
-  ["pane-border-style", "fg=colour240"],
-  ["pane-active-border-style", "fg=colour141"],
-  ["pane-border-format", "#{?#{==:#{pane_index},0}, #[bold]Claude Code#[nobold] #[fg=colour245]· #{@apl_where} , #[fg=colour141]◆ #[fg=colour252,bold]Playground#[nobold] }"],
-  ["mouse", "on"],
-];
+/**
+ * The playground whose Claude Code already runs on its playground computer, if any: reopening the window then puts the
+ * user back there instead of starting a new conversation on the laptop.
+ */
+async function runningOnRunta(repo: string): Promise<string | undefined> {
+  try {
+    loadRuntaToken();
+  } catch {
+    return undefined; // not signed in: nothing of theirs can be running
+  }
+  const names = listPlaygrounds(repo);
+  if (!names.length) return undefined;
+  const computers = await account().runta.runtimes.list(["running", "suspended", "paused"]);
+  for (const name of names) {
+    const rt = computers.find((r) => r.name === computerName("playground", { repo, name })) as unknown as RuntimeLike | undefined;
+    if (rt && (await sh(rt, `test -e ${CLAUDE_STARTED}`, 30)).code === 0) return name;
+  }
+  return undefined;
+}
 
 /** The panel, restarted if it ever exits, so the window never loses it. */
 export const panelCommand = (repo: string) => `while true; do ${JSON.stringify(process.execPath)} ${JSON.stringify(process.argv[1])} panel --repo ${JSON.stringify(repo)}; sleep 1; done`;
@@ -83,16 +88,20 @@ export async function openWindow(repo: string) {
   if (!exists) {
     const cols = String(process.stdout.columns ?? 160);
     const rows = String(process.stdout.rows ?? 45);
+    console.log(dim("  Checking whether this repo's playground is already running on Runta…"));
+    const onRunta = await runningOnRunta(repo).catch(() => undefined);
+    const left = onRunta ? `${JSON.stringify(process.execPath)} ${JSON.stringify(process.argv[1])} connect ${onRunta} --in-window` : `claude "${OPENING}"`;
     // APL_WINDOW tells Claude Code's Agent Playground tools that the panel runs apl commands (window-note.ts)
-    tmux("new-session", "-d", "-s", session, "-x", cols, "-y", rows, "-c", repo, "-e", "APL_WINDOW=1", `claude "${OPENING}"`);
+    tmux("new-session", "-d", "-s", session, "-x", cols, "-y", rows, "-c", repo, "-e", "APL_WINDOW=1", left);
     tmux("set", "-s", "escape-time", "10"); // Claude Code interrupts on Esc: no delay
     tmux("set", "-s", "default-terminal", "tmux-256color");
     tmux("set", "-s", "focus-events", "on"); // Claude Code asks for it
     tmux("set", "-as", "terminal-features", ",*:hyperlinks"); // keep Claude Code's file links clickable
-    for (const [option, value] of STYLE) tmux("set", "-t", session, option, value);
-    tmux("set", "-t", session, "@apl_where", "your laptop");
-    tmux("set", "-t", session, "@apl_title", basename(repo));
-    tmux("split-window", "-h", "-l", PANEL_WIDTH, "-t", session, "-c", repo, panelCommand(repo));
+    for (const [option, value] of WINDOW_STYLE) tmux("set", "-t", session, option, value);
+    tmux("set", "-t", session, "@apl_where", onRunta ? "the playground computer" : "your laptop");
+    tmux("set", "-t", session, "@apl_title", onRunta ? `${onRunta} · ${basename(repo)}` : basename(repo));
+    const panel = tmux("split-window", "-h", "-P", "-F", "#{pane_id}", "-l", PANEL_WIDTH, "-t", session, "-c", repo, panelCommand(repo));
+    tmux("split-window", "-v", "-l", String(COMMANDS_LINES), "-t", panel, "-c", repo, commandsShell());
     tmux("select-pane", "-t", `${session}:.{left}`);
   }
   if (process.env.TMUX) spawnSync("tmux", [...SERVER, "switch-client", "-t", session], { stdio: "inherit" });

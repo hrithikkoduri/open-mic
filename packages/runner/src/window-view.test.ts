@@ -61,6 +61,11 @@ describe("windowView", () => {
     expect(windowView(facts({ ...ready, activity: { now: "Waiting for you", link, at: "2026-12-08T10:00:00Z" } })).todo[0]).toEqual({ text: link.text, command: "open link", url: link.url });
   });
 
+  it("says the window can be closed once the work runs on the playground computer", () => {
+    expect(windowView(facts({ ...ready, where: "the playground computer", remote: remote(state([])) })).closable).toBe(true);
+    expect(windowView(facts({ ...ready })).closable).toBe(false);
+  });
+
   it("shows what is happening now and why", () => {
     expect(windowView(facts({ ...ready, activity: { now: "Reading your agent", why: "to find what to test", at: "2026-12-08T10:00:00Z" } })).now).toMatchObject({ now: "Reading your agent" });
   });
