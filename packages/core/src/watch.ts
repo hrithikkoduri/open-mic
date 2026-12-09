@@ -29,6 +29,15 @@ export interface WatchServiceCall {
   answered?: string;
 }
 
+/** What one party spent in a test: tokens sent fresh, read from the cache, written to it, tokens back, and the cost. */
+export interface WatchCost {
+  input: number;
+  cached: number;
+  cache_write: number;
+  output: number;
+  usd: number;
+}
+
 export interface WatchPair {
   task_id: string;
   persona_id: string;
@@ -42,6 +51,8 @@ export interface WatchPair {
   ended_at?: string;
   end_reason?: string;
   usd?: number;
+  /** Who spent it: the user's agent, and the three parties that only exist in a test. Known once the test has finished. */
+  costs?: Partial<Record<"agent" | "simulated_user" | "fake_service" | "judge", WatchCost>>;
   turns: WatchTurn[];
   /** The judge's answer for each success criterion. untestable: the test itself made it impossible to judge. */
   checks?: Array<{ rule: string; status: "met" | "not_met" | "untestable"; why: string }>;
@@ -61,6 +72,8 @@ export interface WatchRound {
   core_pass_rate?: number;
   fresh_pass_rate?: number;
   usd: number;
+  /** The token-saving check's measurement: the agent's requests sent again with Runta's token saving off, then on. */
+  replay?: { calls: number; input_tokens: { off: number; on: number }; input_usd: { off: number; on: number } };
   pairs: WatchPair[];
 }
 
@@ -265,7 +278,7 @@ export interface WatchPairFile {
   started_at?: string;
   ended_at?: string;
   end_reason?: string;
-  costs?: Record<string, { usd: number }>;
+  costs?: Record<string, { usd: number; input?: number; cache_read?: number; cache_write_5m?: number; cache_write_1h?: number; output?: number }>;
   service_calls?: WatchServiceCall[];
 }
 
@@ -286,6 +299,14 @@ export interface WatchSources {
 }
 
 const PR_URL = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/;
+
+const costOf = (c: NonNullable<WatchPairFile["costs"]>[string]): WatchCost => ({
+  input: c.input ?? 0,
+  cached: c.cache_read ?? 0,
+  cache_write: (c.cache_write_5m ?? 0) + (c.cache_write_1h ?? 0),
+  output: c.output ?? 0,
+  usd: c.usd,
+});
 
 /** One run as the watch page shows it. The live server and a saved recording both build it here. */
 export function assembleRun(src: WatchSources): WatchRun {
@@ -312,6 +333,7 @@ export function assembleRun(src: WatchSources): WatchRun {
       core_pass_rate: r.core_pass_rate,
       fresh_pass_rate: r.fresh_pass_rate,
       usd: r.usd,
+      ...(r.replay && { replay: { calls: r.replay.calls, input_tokens: r.replay.input_tokens, input_usd: r.replay.input_usd } }),
       pairs: r.pairs.map((p): WatchPair => {
         const file = src.pairFile(r.n, p.task_id, p.persona_id);
         const reason = p.reason ?? p.error;
@@ -330,6 +352,7 @@ export function assembleRun(src: WatchSources): WatchRun {
           ended_at: file?.ended_at,
           end_reason: file?.end_reason ?? p.end_reason,
           usd: file?.costs ? Object.values(file.costs).reduce((sum, c) => sum + c.usd, 0) : p.usd,
+          ...(file?.costs && { costs: Object.fromEntries(Object.entries(file.costs).map(([who, c]) => [who, costOf(c)])) }),
           turns: (file?.turns ?? []).map((t) => ({ role: t.role, text: redact(t.text), at: t.at })),
           ...(file?.service_calls?.length && {
             services: file.service_calls.map((c) => ({

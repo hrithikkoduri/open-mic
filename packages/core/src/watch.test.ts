@@ -85,7 +85,7 @@ describe("assembleRun", () => {
         started_at: at,
         ended_at: at,
         end_reason: "user_satisfied",
-        costs: { agent: { usd: 0.3 }, judge: { usd: 0.1 } },
+        costs: { agent: { input: 9000, cache_read: 21000, cache_write_5m: 400, cache_write_1h: 100, output: 1200, usd: 0.3 }, judge: { usd: 0.1 } },
       }),
       claudeLog: assistant([{ type: "text", text: "The fixes are in https://github.com/someone/airline/pull/7" }]),
       commits: [],
@@ -106,6 +106,8 @@ describe("assembleRun", () => {
               evidence: ["AGENT: done"],
               end_reason: "user_satisfied",
               usd: 0.4,
+              // Who spent it, with the tokens: what the token economics are drawn from. An older file has only the cost.
+              costs: { agent: { input: 9000, cached: 21000, cache_write: 500, output: 1200, usd: 0.3 }, judge: { input: 0, cached: 0, cache_write: 0, output: 0, usd: 0.1 } },
               turns: [{ role: "user", text: "See https://8080-x.runta.dev/?t=[hidden]" }],
             },
           ],
