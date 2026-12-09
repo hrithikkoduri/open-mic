@@ -3,6 +3,7 @@
 // quiet line saying what Claude Code is doing), then at most a progress bar, one number and the link. The view below it
 // (audit, plan, rounds) is panel-tabs.ts. Pure, so the mock and the live panel are the same code.
 import type { Activity } from "@agent-playground/core";
+import { animatedBox } from "./panel-box.ts";
 import { bold, tone, wrapPlain as wrap } from "./style.ts";
 
 /** Runta: moving there, then installing the agent and its first test on the playground computer. */
@@ -54,21 +55,17 @@ function shimmer(text: string, tick: number): string {
  * and why, and a setup's steps so far (✓ done, a spinner on the current one), each with its reason.
  */
 function nowLines(now: Activity, inner: number, tick: number): string[] {
-  const w = inner - 1;
+  const w = inner - 5;
   const spin = tone.yours(SPINNER[tick % SPINNER.length]);
-  const label = ` ${spin} ${tone.brand(bold("NOW"))} `;
-  const out = [tone.brand("╭─") + label + tone.brand("─".repeat(Math.max(0, w - 3 - visible(label))) + "╮")];
   const body: string[] = [];
-  for (const [i, l] of wrap(now.now, w - 4).entries()) body.push(i === 0 ? shimmer(l, tick) : bold(l));
-  if (now.why) for (const l of wrap(now.why, w - 4)) body.push(tone.muted(l));
+  for (const [i, l] of wrap(now.now, w).entries()) body.push(i === 0 ? shimmer(l, tick) : bold(l));
+  if (now.why) for (const l of wrap(now.why, w)) body.push(tone.muted(l));
   for (const st of now.steps ?? []) {
     const mark = st.done ? tone.pass("✓") : spin;
     body.push(`${mark} ${st.done ? sentence(st.label) : bold(sentence(st.label))}`);
-    if (st.why && !st.done) for (const l of wrap(st.why, w - 6)) body.push(`  ${tone.muted(l)}`);
+    if (st.why && !st.done) for (const l of wrap(st.why, w - 2)) body.push(`  ${tone.muted(l)}`);
   }
-  for (const l of body) out.push(`${tone.brand("│")} ${padTo(l, w - 4)} ${tone.brand("│")}`);
-  out.push(tone.brand("╰" + "─".repeat(Math.max(0, w - 2)) + "╯"));
-  return out;
+  return animatedBox(body, inner, ` ${spin} ${tone.brand(bold("NOW"))} `, tone.brand, tone.yours, tick);
 }
 
 export const visible = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "").length;
@@ -105,34 +102,42 @@ export function renderTop(view: PanelView, width: number, expanded?: Expanded, f
   const lines: string[] = ["", row(padTo(bold(view.playground), inner - visible(view.headline)) + tone.muted(view.headline)), row(tracker(view.stage)), ""];
   const todoRows: number[] = [];
   let formRow: number | undefined;
-  const edge = tone.yours("┃");
-  const putForm = () => {
-    if (!expanded || formRow !== undefined) return;
-    lines.push(row(edge));
-    formRow = lines.length;
-    for (const l of expanded.lines) lines.push(row(`${edge}    ${l}`));
-    lines.push(row(edge));
-  };
 
   if (view.todo.length || expanded) {
-    lines.push(row(`${edge} ${tone.yours(bold("YOUR MOVE"))}`));
+    // YOUR MOVE in an amber box (a violet segment travelling round it), like NOW; rows are counted to map clicks.
+    const bw = inner - 5;
+    const body: string[] = [];
+    const todoAt: number[] = [];
+    let formAt: number | undefined;
+    const putForm = () => {
+      if (!expanded || formAt !== undefined) return;
+      body.push("");
+      formAt = body.length;
+      for (const l of expanded.lines) body.push(`   ${l}`);
+      body.push("");
+    };
     view.todo.forEach((t, i) => {
-      todoRows.push(lines.length);
+      todoAt.push(body.length);
       const open = expanded?.command === t.command;
       const command = t.command ? (open ? tone.yours("▾ open") : `${tone.yours("›")} ${bold(t.command)}`) : "";
-      const textWidth = inner - 6 - (t.command ? t.command.length + 4 : 0);
+      const textWidth = bw - 3 - (t.command ? t.command.length + 4 : 0);
       wrap(t.text, Math.max(16, textWidth)).forEach((l, j) => {
-        const left = `${edge} ${j ? "   " : tone.yours(`${i + 1}  `)}${open ? bold(l) : l}`;
-        lines.push(row(j === 0 && command ? padTo(left, inner - visible(command)) + command : left));
+        const left = `${j ? "   " : tone.yours(`${i + 1}  `)}${open ? bold(l) : l}`;
+        body.push(j === 0 && command ? padTo(left, bw - visible(command)) + command : left);
       });
-      if (t.url) for (let k = 0; k < t.url.length; k += inner - 5) lines.push(row(`${edge}    ${tone.link(t.url.slice(k, k + inner - 5))}`)); // whole, to copy
-      if (t.why) for (const l of wrap(t.why, inner - 6)) lines.push(row(`${edge}    ${tone.muted(l)}`));
+      if (t.url) for (let k = 0; k < t.url.length; k += bw - 3) body.push(`   ${tone.link(t.url.slice(k, k + bw - 3))}`); // whole, to copy
+      if (t.why) for (const l of wrap(t.why, bw - 3)) body.push(`   ${tone.muted(l)}`);
       if (open) putForm();
     });
     putForm(); // its step is already gone from the list (done, or Runta not yet re-checked)
-    if (expanded) lines.push(row(`${edge} ${tone.muted(expanded.hint)}`));
-    else if (view.todo.some((t) => t.url)) lines.push(row(`${edge} ${tone.muted(focused ? "enter opens the link in your browser · or click it" : "click a step · or ↑ back to here")}`));
-    else if (view.todo.some((t) => t.command?.startsWith("apl "))) lines.push(row(`${edge} ${tone.muted(focused ? "enter opens the first · or click a step" : "click a step · or ↑ back to here")}`));
+    if (expanded) body.push(tone.muted(expanded.hint));
+    else if (view.todo.some((t) => t.url)) body.push(tone.muted(focused ? "enter opens the link in your browser · or click it" : "click a step · or ↑ back to here"));
+    else if (view.todo.some((t) => t.command?.startsWith("apl "))) body.push(tone.muted(focused ? "enter opens the first · or click a step" : "click a step · or ↑ back to here"));
+    const boxTop = lines.length;
+    const box = animatedBox(body, inner, ` ${tone.yours(bold("YOUR MOVE"))} `, tone.yours, tone.brand, tick);
+    lines.push(...box.map((l) => row(l)));
+    for (const a of todoAt) todoRows.push(boxTop + 1 + a);
+    if (formAt !== undefined) formRow = boxTop + 1 + formAt;
   } else {
     lines.push(row(`${tone.line("┃")} ${tone.muted("YOUR MOVE")}  ${tone.muted("nothing now")}`));
     if (!view.now) for (const l of wrap(view.waiting, inner - 2)) lines.push(row(`${tone.line("┃")} ${tone.muted(l)}`));

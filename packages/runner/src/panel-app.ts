@@ -139,7 +139,7 @@ export async function panelApp(repo: string) {
     const view = windowView(w.facts);
     if (form?.closesAt && Date.now() > form.closesAt) form = undefined;
     const more = view.todo.some((t) => t.command?.startsWith("apl ") && t.command !== form?.command);
-    const opened = form && { command: form.command, ...renderForm(form, width - 10, Date.now(), more) };
+    const opened = form && { command: form.command, ...renderForm(form, width - 12, Date.now(), more) };
     const top = renderTop(view, width, opened, focus === "move", Math.floor(Date.now() / 120));
     const bar = tabBar(tab, width);
     tabRanges = bar.ranges;
@@ -362,6 +362,6 @@ export async function panelApp(repo: string) {
     autoMove();
     draw();
   }, 1000);
-  setInterval(() => (w.facts.activity ? draw() : undefined), 120); // NOW's spinner and shimmer move
+  setInterval(() => (w.facts.activity || windowView(w.facts).todo.length ? draw() : undefined), 120); // the boxes' travelling segments, NOW's spinner and shimmer
   draw();
 }
