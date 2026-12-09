@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.svg" alt="Open Mic: a simulated world that's tough to please, where your AI agent bombs until it wins it over" width="880" />
+  <img src="docs/banner.svg" alt="Open Mic: a tough world to please, built for your AI agent to get better in" width="880" />
 </p>
 
 <div align="center">
@@ -19,10 +19,6 @@
   <img src="https://img.shields.io/badge/Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white" alt="Vitest" />
   <img src="https://img.shields.io/badge/Zod-3E67B1?style=for-the-badge&logo=zod&logoColor=white" alt="Zod" />
   <img src="https://img.shields.io/badge/tmux-1BB91F?style=for-the-badge&logo=tmux&logoColor=white" alt="tmux" />
-
-  <p align="center">
-    <b>Simulated Users | Simulated Tasks | Simulated Services | Better Every Round</b>
-  </p>
 </div>
 
 # Overview

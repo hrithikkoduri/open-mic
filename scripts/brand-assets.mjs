@@ -53,8 +53,8 @@ function banner() {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Open Mic">
 <rect width="${W}" height="${H}" rx="18" fill="${BG}"/>
 <g transform="translate(${x} 78)">${mark.svg}</g>
-<text x="${W / 2}" y="238" text-anchor="middle" font-family="${MONO}" font-size="24" fill="${INK}">A simulated world that's tough to please,</text>
-<text x="${W / 2}" y="272" text-anchor="middle" font-family="${MONO}" font-size="24" fill="${INK}">where your AI agent bombs until it wins it over.</text>
+<text x="${W / 2}" y="238" text-anchor="middle" font-family="${MONO}" font-size="24" fill="${INK}">A tough world to please, built for your AI agent to get better in.</text>
+<text x="${W / 2}" y="274" text-anchor="middle" font-family="${MONO}" font-size="17" fill="${MUTED}">Simulated users, tasks and services where your agent can bomb its way to reliability.</text>
 </svg>
 `;
 }
