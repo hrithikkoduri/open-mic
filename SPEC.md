@@ -271,7 +271,7 @@ After the round: put Runta's usage events on pairs and price them; have the judg
 round it shows the user the goals, the numbers (tasks, personas, core and fresh pairs per round), the stop rules and
 the progress page link, and asks once: "Start the rounds, or change something first?" After the yes it loops without
 asking: start_round → round_status → get_result for each failure → fix by blame → commit_round → next round, until a
-stop rule; then write_report and `OPEN_MIC_REPORT.md`. Once rounds have run, it reports where things stand and
+stop rule; then write_report and the report in plain words (`.open-mic/<name>/report.md`, the pull request's text). Once rounds have run, it reports where things stand and
 carries on.
 
 ### 5.5 Budget and tokens
@@ -347,8 +347,8 @@ a free Runta account; the playground guide reads `audit.md` first.
 
 ### 5.8 Final report and PR
 
-Branch `open-mic/<playground>`. Commits: the plan, adapter and config; one per round (`open-mic <playground> round <n>: …`); the report.
-The PR body and `OPEN_MIC_REPORT.md` give the score per round (core and fresh), tokens and cost per task before and after, remaining failures with their blame, suggestions, and a link to the progress page. The plan stays in the repo, so a re-run is one command.
+Branch `open-mic/<playground>`. Commits: one per round (`open-mic <playground> round <n>: …`), holding the changes to the agent's code and nothing else. Open Mic's own files (`open-mic.yaml`, `.open-mic/`: the plan, the adapter, the seed data, the report) are never committed: git ignores them through `.git/info/exclude`, and the repo's `.gitignore` is not touched.
+The PR body gives the score per round (core and fresh), tokens and cost per task before and after, remaining failures with their blame, suggestions, and a link to the progress page. The plan stays in the user's folder, so a re-run is one command.
 
 **How the PR is opened: the user's own GitHub login, plain `git` and `gh`.** Setup reads the laptop's `gh auth token`
 and stores it as Runta secrets; Runta's gateway adds it to the playground computer's requests to `api.github.com`
@@ -372,8 +372,9 @@ each playground has its own:
 | What | Where |
 |---|---|
 | Plan | `.open-mic/<name>/plan.yaml` |
-| Rounds (gitignored) | `.open-mic/<name>/state/` |
+| Rounds | `.open-mic/<name>/state/` |
 | Report data | `.open-mic/<name>/report.json` |
+| Report, in plain words | `.open-mic/<name>/report.md` |
 | Git branch | `open-mic/<name>` |
 | Computers | `open-mic-agent-<repo>-<hash>--<name>`, `open-mic-playground-<repo>-<hash>--<name>` |
 

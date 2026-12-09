@@ -127,7 +127,7 @@ refusing. When a fix goes in, the world that broke the agent is still there to p
 | **Plan** | your laptop | It writes goals, tasks and simulated users from your code and your words. You confirm them in a form. |
 | **Runta** | your laptop | You sign in and store your agent's LLM key as a Runta secret. Two computers start. |
 | **Rounds** | Runta | Claude Code moves to the playground computer. Every task plays out in the simulated world; the judge grades; Claude Code fixes what failed; one commit. Again, until the target is met. |
-| **Pull request** | GitHub | A branch with one commit per round, a report of what failed and what changed, and a pull request. |
+| **Pull request** | GitHub | A branch with one commit per round, holding the fixes to your agent and nothing else. The report of what failed and what changed is the pull request's text. |
 
 ## Setup
 
@@ -168,13 +168,17 @@ through the rest, one step at a time, starting with a free audit of your agent.
 | `open-mic logoff` | Closes the window; the run keeps going on Runta. |
 | `open-mic shutdown` | Ends everything for this repo: its computers on Runta, the stored keys and sign-in, the window. |
 
-## What it adds to your repo
+## What it leaves in your repo
+
+Nothing you have to merge. The pull request holds the fixes to your agent's code and nothing else.
+
+Open Mic keeps its own files in your folder, and git never sees them: it ignores them through `.git/info/exclude`,
+so your `.gitignore` is not touched either.
 
 | Path | What it is |
 | --- | --- |
 | `open-mic.yaml` | How to install, start and talk to your agent. |
-| `.open-mic/` | The audit, the adapter, and each playground's plan and results. One playground per goal. |
-| `OPEN_MIC_REPORT.md` | The report that goes with the pull request. |
+| `.open-mic/` | The audit, the adapter, and each playground's plan, seed data, results and report. One playground per goal. |
 
 The fixes land on a branch of their own, `open-mic/<playground>`.
 

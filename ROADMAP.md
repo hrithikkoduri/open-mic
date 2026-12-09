@@ -18,7 +18,7 @@ What Open Mic does today, and what comes next. [SPEC.md](SPEC.md) has the detail
 | Watch page | The run in a browser, live and as a replay: Claude Code's work, the conversation, the tests, each commit's diff. |
 | The window | Claude Code beside a live panel (Audit, Plan, Rounds, Map), keyboard and mouse. |
 | Leaving and coming back | `open-mic logoff` leaves the run going; `open-mic` returns to it; `open-mic shutdown` removes every computer, secret and sign-in. |
-| Pull request | A branch with one commit per round, a report, and a pull request when `gh` is signed in. |
+| Pull request | A branch with one commit per round, the agent's fixes only, and a pull request with the report as its text when `gh` is signed in. |
 | Install | `npm install -g open-mic`, then `open-mic setup` adds the plugin to Claude Code. |
 
 ## Next
