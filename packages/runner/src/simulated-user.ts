@@ -106,7 +106,9 @@ export function parseSimulatedReply(text: string): { message: string; ending?: E
   try {
     const reply = JSON.parse(text) as { message?: unknown; status?: unknown };
     if (typeof reply.message === "string" && typeof reply.status === "string") {
-      const message = reply.message.trim();
+      // A message that is only the status word is the model's slip (seen live: a chat bubble saying "unsatisfied");
+      // nobody says that, so nothing is said and the status still ends the conversation.
+      const message = /^(continue|satisfied|unsatisfied)[.!]?$/i.test(reply.message.trim()) ? "" : reply.message.trim();
       // Someone still asking hasn't finished, whatever status came with it.
       if (reply.status === "satisfied" && !/\?["')\]]*$/.test(message)) return { message, ending: "satisfied" };
       if (reply.status === "unsatisfied") return { message, ending: "gave_up" };

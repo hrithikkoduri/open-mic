@@ -126,3 +126,14 @@ describe("parseSimulatedReply", () => {
     expect(parseSimulatedReply("LL0EZ6, and I want 23A")).toEqual({ message: "LL0EZ6, and I want 23A" });
   });
 });
+
+describe("a reply whose message is only the status word", () => {
+  it("says nothing, and still ends the conversation", () => {
+    expect(parseSimulatedReply('{"message":"unsatisfied","status":"unsatisfied"}')).toEqual({ message: "", ending: "gave_up" });
+    expect(parseSimulatedReply('{"message":"Satisfied.","status":"satisfied"}')).toEqual({ message: "", ending: "satisfied" });
+  });
+
+  it("keeps a real line that has the word in it", () => {
+    expect(parseSimulatedReply('{"message":"I am unsatisfied with that, forget it.","status":"unsatisfied"}')).toEqual({ message: "I am unsatisfied with that, forget it.", ending: "gave_up" });
+  });
+});
