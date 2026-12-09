@@ -33,7 +33,7 @@ const MOUSE_ON = "\x1b[?1000h\x1b[?1006h";
 const MOUSE_OFF = "\x1b[?1000l\x1b[?1006l";
 
 /** What a click on a screen row does. */
-type RowAction = { kind: "todo"; i: number } | { kind: "tabs" } | { kind: "item"; i: number } | { kind: "page" };
+type RowAction = { kind: "todo"; i: number } | { kind: "tabs" } | { kind: "item"; i: number } | { kind: "page" } | { kind: "watch" };
 
 export async function panelApp(repo: string) {
   process.on("uncaughtException", note);
@@ -160,6 +160,7 @@ export async function panelApp(repo: string) {
     rowActions = [...top.lines.map((): RowAction | undefined => undefined), { kind: "tabs" } as RowAction, undefined];
     top.todoRows.forEach((r, i) => (rowActions[r] = { kind: "todo", i }));
     if (opened?.pageRow !== undefined && top.formRow !== undefined) rowActions[top.formRow + opened.pageRow] = { kind: "page" };
+    if (top.watchRow !== undefined) rowActions[top.watchRow] = { kind: "watch" };
     shown.forEach((_, r) => {
       const at = scroll + r;
       const item = listing.items.indexOf(at);
@@ -325,6 +326,7 @@ export async function panelApp(repo: string) {
       } else if (action?.kind === "todo") doTodo(action.i);
       else if (action?.kind === "page" && form?.steps[form.at]?.page) form.opened = openInBrowser(form.steps[form.at].page!);
       else if (action?.kind === "item") toggleItem(action.i);
+      else if (action?.kind === "watch" && w.facts.link) openInBrowser(w.facts.link);
     }
     draw();
   };

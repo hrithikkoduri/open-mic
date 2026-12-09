@@ -83,7 +83,7 @@ export interface Expanded {
  * The top lines, the line each YOUR MOVE step is on (a click on it runs it), and where an opened step's lines start.
  * `focused`: Enter opens YOUR MOVE's first step (false while the user picks a task below with ↑↓).
  */
-export function renderTop(view: PanelView, width: number, expanded?: Expanded, focused = true, tick = 0): { lines: string[]; todoRows: number[]; formRow?: number } {
+export function renderTop(view: PanelView, width: number, expanded?: Expanded, focused = true, tick = 0): { lines: string[]; todoRows: number[]; formRow?: number; watchRow?: number } {
   const inner = width - 4;
   const row = (s = "") => `  ${s}`;
   const lines: string[] = ["", row(padTo(bold(view.playground), inner - visible(view.headline)) + tone.muted(view.headline)), row(tracker(view.stage)), ""];
@@ -130,7 +130,11 @@ export function renderTop(view: PanelView, width: number, expanded?: Expanded, f
     lines.push(row(`${tone.muted(view.progress.label.padEnd(7))}${bar(view.progress.done, view.progress.total, inner - 8 - count.length)} ${count}`));
   }
   if (view.metric) lines.push(row(`${tone.muted(view.metric.label.padEnd(7))}${bold(view.metric.value)}${view.metric.up ? ` ${tone.pass("▲")}` : ""}`));
-  if (view.link) lines.push(row(`${tone.muted("Watch".padEnd(7))}${tone.link(new URL(view.link).host)}  ${tone.line("l opens it")}`));
+  let watchRow: number | undefined;
+  if (view.link) {
+    watchRow = lines.length; // a click here opens it (the panel has the mouse, so the terminal can't)
+    lines.push(row(`${tone.muted("Watch".padEnd(7))}${tone.link(new URL(view.link).host.split(".")[0].slice(0, inner - 24))}… ${tone.line("click or l opens it")}`));
+  }
   if (view.progress || view.metric || view.link) lines.push("");
-  return { lines, todoRows, formRow };
+  return { lines, todoRows, formRow, watchRow };
 }
