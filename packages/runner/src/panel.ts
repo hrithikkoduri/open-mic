@@ -43,6 +43,18 @@ export interface PanelView {
 const SPINNER = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏";
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** Shown once the run is on Runta: it needs nobody watching, and how to leave, come back and end it. */
+export const ownNote = (): string[] => {
+  const edge = tone.pass("┃");
+  const line = (label: string, command: string, note: string) => `${edge} ${tone.muted(label.padEnd(11))}${bold(command.padEnd(13))}${tone.muted(note)}`;
+  return [
+    `${edge} ${bold("This runs on its own now.")} No need to stay.`,
+    line("Log off", "apl logoff", "in the Commands tab"),
+    line("Come back", "apl", "here: the same run"),
+    line("End it all", "apl shutdown", "deletes the computers"),
+  ];
+};
+
 /** NOW: what is happening and why, and a setup's steps so far (✓ done, a spinner on the current one), each with its reason. */
 /** A bright band moving across the text, so the eye goes to it: violet-white over the plain bold headline. */
 function shimmer(text: string, tick: number): string {
@@ -143,7 +155,7 @@ export function renderTop(view: PanelView, width: number, expanded?: Expanded, f
     if (!view.now) for (const l of wrap(view.waiting, inner - 2)) lines.push(row(`${tone.line("┃")} ${tone.muted(l)}`));
   }
   if (view.now) lines.push("", ...nowLines(view.now, inner, tick).map((l) => row(l)));
-  if (view.closable) lines.push("", ...wrap("You can close this window: the work keeps going on Runta. To come back, run apl in this folder.", inner).map((l) => row(tone.muted(l))));
+  if (view.closable) lines.push("", ...ownNote().map((l) => row(l)));
   lines.push("");
 
   if (view.progress) {

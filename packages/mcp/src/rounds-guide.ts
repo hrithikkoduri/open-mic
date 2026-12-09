@@ -94,7 +94,7 @@ export function roundsGuide(pg: PlaygroundRef) {
     "6. If round_status says the token-saving check is due, run it: start_round with the next round number and token_saving: true, then round_status until done. Make no fixes for it.",
     "7. Then write_report, write AGENT_PLAYGROUND_REPORT.md from it in plain words (with the token-saving check: the replay's input tokens and cost off vs on, per task, and whether the core pass rate held with saving on), commit it.",
     prSteps(pg, github, link?.playground === pg.name ? link.url : undefined),
-    "9. Tell the user the result in a few lines, with the PR link.",
+    "9. Tell the user the result in a few lines, with the PR link. End with: both computers stay up on Runta until they run apl shutdown (Commands tab), which deletes them and the stored keys.",
     "Otherwise ask the user only when a fix needs a decision that is theirs (a product rule the plan doesn't settle).",
   ].join("\n");
   const over = stop ? `${nextAfterStop(stop, state, plan)}\n\n` : "";

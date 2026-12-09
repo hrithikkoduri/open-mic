@@ -64,7 +64,7 @@ export const tmuxConf = (playground: string) =>
     "set -g status-style bg=colour236,fg=colour250",
     `set -g status-left ' Agent Playground · ${playground} '`,
     "set -g status-left-length 60",
-    "set -g status-right ' leave it running: Ctrl-b then d · back: apl connect '",
+    "set -g status-right ' leave it running: apl logoff · back: apl '",
     "set -g status-right-length 70",
     "",
   ].join("\n");
