@@ -77,10 +77,15 @@ order"). One to five goals.
   person and without a name: "On today's SFO to LA flight FLT-123, wants seat 12C instead of 23A"; the simulated user
   words it), user (the persona id of the one simulated user who plays this task every round), user_fixed (true when
   the agent's own data names this task's customer, see personas), hidden_details (what they know but give only when
-  asked), success_criteria, service_facts (per service), prepare (optional command), max_turns and timeout_s (optional).
+  asked), follow_ups (what they go on to ask or do after the first answer, in order: "asks where that number came from",
+  "then wants the same for last year", "changes their mind about the date"), success_criteria (cover the follow-ups
+  too), service_facts (per service), prepare (optional command), max_turns and timeout_s (optional).
+  A test is a conversation, not one question and one answer: give most tasks one to three follow_ups or hidden_details,
+  so the agent has to keep track across turns.
 - personas (3–5): the simulated users, each a different person. \`name\` is the person's own name ("Priya Shah"), every
   one different; \`behaviour\` is a short label for how they act ("Curt and impatient"). Vary clarity, expertise,
-  patience and tone (calm, warm, curt, angry, anxious); give each a couple of concrete behaviours and a voice. Every task
+  patience and tone (calm, warm, curt, angry, anxious); give each a voice and two or three concrete \`behaviours\` (things
+  they do during the conversation: "asks for the source of any number", "pushes back once before accepting"). Every task
   names its \`user\`: spread the tasks over the users so each behaviour meets several kinds of task.
   Where the agent's own data names the customer (a booking under Taylor Lee), that person must be one of the simulated
   users, with that exact name; give them every task on that data and set those tasks' user_fixed: true. Nobody else can

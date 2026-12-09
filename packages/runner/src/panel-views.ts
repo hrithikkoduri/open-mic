@@ -41,6 +41,7 @@ export function taskDetail(task: PlanSummary["tasks"][number], plan: PlanSummary
   const who = plan.personas.find((p) => p.id === plan.played?.[task.id]);
   if (who) out.push(heading("PLAYED, EVERY ROUND"), ...wrap(`${who.name}${who.voice ? `: ${who.voice}` : ""}`, w).map((l, i) => `  ${i ? l : tone.yours(l)}`), "");
   if (task.hidden_details?.length) out.push(heading("WON'T SAY UNLESS ASKED"), ...bullets(task.hidden_details, w), "");
+  if (task.follow_ups?.length) out.push(heading("THEN GOES ON TO"), ...bullets(task.follow_ups, w), "");
   if (task.success_criteria?.length) out.push(heading("SUCCESS MEANS"), ...bullets(task.success_criteria, w), "");
   out.push(heading("LAST RESULT"));
   if (!last) out.push(`  ${tone.line("· not run yet")}`);

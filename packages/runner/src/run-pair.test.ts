@@ -88,10 +88,18 @@ describe("runPair", () => {
   });
 
   it("records a gave-up ending and an agent crash", async () => {
-    expect((await runPair(fakeLink(["useless bot\nEND: gave_up"], []).link, plan, pair, PRICES)).end_reason).toBe("user_gave_up");
+    expect((await runPair(fakeLink(["hi", "useless bot\nEND: gave_up"], []).link, plan, pair, PRICES)).end_reason).toBe("user_gave_up");
     const crash = fakeLink(["hi"], []);
     crash.link.send = async () => ({ messages: [{ type: "agent", text: "partial" }], ended: "exited" });
     expect((await runPair(crash.link, plan, pair, PRICES)).end_reason).toBe("error");
+  });
+
+  it("never ends before the agent has replied: an ending on the first message is ignored", async () => {
+    const { link, sent } = fakeLink(["Any news on Tesla?\nEND: satisfied", "Thanks.\nEND: satisfied"], []);
+    const run = await runPair(link, plan, pair, PRICES);
+    expect(sent).toEqual(["Any news on Tesla?"]); // the agent got the question
+    expect(run.turns.filter((t) => t.role === "agent")).toHaveLength(1);
+    expect(run.end_reason).toBe("user_satisfied");
   });
 
   it("passes the agent's own server log to the judge and the result", async () => {

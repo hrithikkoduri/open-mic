@@ -61,6 +61,11 @@ export const Task = z.strictObject({
   skip: z.boolean().default(false),
   /** Facts the simulated user knows but only gives when asked. */
   hidden_details: z.array(z.string()).default([]),
+  /**
+   * What the user goes on to ask or do once the first answer arrives, in order ("asks where that number came from",
+   * "then wants last year's too"). They make the test a conversation instead of one question and one answer.
+   */
+  follow_ups: z.array(z.string().min(1)).default([]),
   success_criteria: z.array(z.string().min(1)).min(1),
   /** Per service: what is true in this task, e.g. "order 123 exists and has shipped". */
   service_facts: z.record(z.string(), z.string()).default({}),

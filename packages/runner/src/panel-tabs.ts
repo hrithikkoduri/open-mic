@@ -55,7 +55,7 @@ export function auditTab(markdown: string | undefined, width: number): string[] 
 
 export interface PlanSummary {
   goals: Array<{ id: string; text: string }>;
-  tasks: Array<{ id: string; title: string; goal_ids: string[]; opening?: string; hidden_details?: string[]; success_criteria?: string[] }>;
+  tasks: Array<{ id: string; title: string; goal_ids: string[]; opening?: string; hidden_details?: string[]; follow_ups?: string[]; success_criteria?: string[] }>;
   /** The simulated users: `name` is the person's name when `behaviour` is set (an older plan's name is the behaviour). */
   personas: Array<{ id: string; name: string; behaviour?: string; voice?: string }>;
   /** The outside services the fake service stands in for, and how its replies vary and fail. */

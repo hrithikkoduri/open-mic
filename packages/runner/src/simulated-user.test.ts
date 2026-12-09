@@ -22,6 +22,16 @@ const task = Task.parse({
   success_criteria: ["Seat changed to 23A"],
 });
 
+describe("a task with follow-ups", () => {
+  it("has the user go on after the first answer, and check the reply before ending", () => {
+    const text = simulatedUserInstructions(persona, Task.parse({ ...task, follow_ups: ["asks where that number came from", "then wants last year's too"] }));
+    expect(text).toContain("Once the agent has answered what you first asked, you go on, one message at a time and in this order");
+    expect(text).toContain("- asks where that number came from\n- then wants last year's too");
+    expect(text).toContain("Before you end, check the last reply against everything you wanted");
+    expect(simulatedUserInstructions(persona, task)).not.toContain("you go on, one message at a time");
+  });
+});
+
 describe("a named simulated user", () => {
   it("is told who they are and how they behave, and gets what they want from the task", () => {
     const text = simulatedUserInstructions(

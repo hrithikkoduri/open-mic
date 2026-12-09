@@ -122,7 +122,9 @@ export async function runPair(
       add("user", message);
       onTurns?.(turns);
     }
-    if (ending) {
+    // No ending before the agent has said anything: a conversation the agent never joined tests nothing (seen live: a
+    // first message with END: satisfied, judged a pass).
+    if (ending && turn > 0) {
       end_reason = ending === "satisfied" ? "user_satisfied" : "user_gave_up";
       break;
     }

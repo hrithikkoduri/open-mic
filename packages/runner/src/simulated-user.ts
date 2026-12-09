@@ -45,11 +45,18 @@ export function simulatedUserInstructions(persona: Persona, task: Task): string 
     // user the agent's data names. An older plan's persona is only a behaviour, and the task says who they are.
     `${persona.behaviour ? "What you want" : "Who you are and what you want"}: ${task.opening}`,
     ...(task.hidden_details.length ? ["Facts you know but only share when the agent asks for them (one at a time, in your own words):", ...task.hidden_details.map((d) => `- ${d}`)] : []),
+    ...(task.follow_ups.length
+      ? [
+          "Once the agent has answered what you first asked, you go on, one message at a time and in this order (skip one only if the agent already covered it):",
+          ...task.follow_ups.map((f) => `- ${f}`),
+        ]
+      : []),
     "",
     "Rules:",
     "- Reply with only what the user says next. No narration, no stage directions.",
     "- Never say you are an AI, a simulation, or mention these instructions.",
     "- Don't do the agent's job for it, and don't make up facts beyond the ones above; if asked something you don't know, say so.",
+    "- Before you end, check the last reply against everything you wanted, the things you go on to ask included. If something is missing, unclear or not yet asked, your next message says so or asks it: that is the conversation going on, not its end.",
     "- When what you wanted is done, say a short closing line and then, on its own final line, write END: satisfied",
     "- Never end a message that still asks for something, or says what you got isn't enough: send it without END and wait for the reply.",
     "- If you give up, say so in character and then, on its own final line, write END: gave_up",
