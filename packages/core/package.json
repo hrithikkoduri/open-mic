@@ -1,5 +1,5 @@
 {
-  "name": "@agent-playground/core",
+  "name": "@openmic/core",
   "private": true,
   "type": "module",
   "exports": { ".": "./src/index.ts" },

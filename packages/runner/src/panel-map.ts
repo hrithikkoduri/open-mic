@@ -85,7 +85,7 @@ export function flowMap(width: number, where: Where, target = 0.9): string[] {
   const round = `every task is one conversation → the judge grades it → Claude Code fixes what failed → commits → the next round, until ${Math.round(target * 100)}% pass or the budget ends`;
   return [
     "",
-    `  ${tone.brand(bold("How Agent Playground runs"))}`,
+    `  ${tone.brand(bold("How Open Mic runs"))}`,
     "",
     ...[...laptop, ...arrow(4, "Claude Code moves, with this conversation"), ...runta, ...arrow(5, "the fixes and a report"), ...github].map((l) => `  ${l}`),
     "",

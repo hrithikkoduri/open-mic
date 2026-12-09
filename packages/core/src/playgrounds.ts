@@ -1,10 +1,10 @@
-// Named playgrounds (SPEC §5.9): one repo, one agent-playground.yaml (how to run the agent), and one playground per
+// Named playgrounds (SPEC §5.9): one repo, one openmic.yaml (how to run the agent), and one playground per
 // goal, each with its own plan, state, branch and computers.
-//   .agent-playground/prices.yaml              shared by the repo's playgrounds
-//   .agent-playground/recorded-replies.json    shared: the fake service's recorded replies
-//   .agent-playground/<name>/plan.yaml         the playground's plan
-//   .agent-playground/<name>/state/            its rounds (gitignored)
-//   .agent-playground/<name>/report.json       write_report's data
+//   .openmic/prices.yaml              shared by the repo's playgrounds
+//   .openmic/recorded-replies.json    shared: the fake service's recorded replies
+//   .openmic/<name>/plan.yaml         the playground's plan
+//   .openmic/<name>/state/            its rounds (gitignored)
+//   .openmic/<name>/report.json       write_report's data
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -24,7 +24,7 @@ export function nameProblem(name: string): string | undefined {
   return undefined;
 }
 
-export const playgroundsRoot = (repo: string) => join(repo, ".agent-playground");
+export const playgroundsRoot = (repo: string) => join(repo, ".openmic");
 export const playgroundDir = (pg: PlaygroundRef) => join(playgroundsRoot(pg.repo), pg.name);
 export const planFile = (pg: PlaygroundRef) => join(playgroundDir(pg), "plan.yaml");
 export const stateDir = (pg: PlaygroundRef) => join(playgroundDir(pg), "state");
@@ -32,11 +32,11 @@ export const reportFile = (pg: PlaygroundRef) => join(playgroundDir(pg), "report
 export const pricesFile = (repo: string) => join(playgroundsRoot(repo), "prices.yaml");
 export const recordingsFile = (repo: string) => join(playgroundsRoot(repo), "recorded-replies.json");
 /** The git branch a playground's round commits go on. */
-export const playgroundBranch = (name: string) => `agent-playground/${name}`;
+export const playgroundBranch = (name: string) => `openmic/${name}`;
 /** The .gitignore line that keeps every playground's state out of git. */
-export const STATE_IGNORE = ".agent-playground/*/state/";
+export const STATE_IGNORE = ".openmic/*/state/";
 
-/** The repo's playgrounds: folders under .agent-playground/ with a valid name and a plan.yaml. */
+/** The repo's playgrounds: folders under .openmic/ with a valid name and a plan.yaml. */
 export function listPlaygrounds(repo: string): string[] {
   const root = playgroundsRoot(repo);
   if (!existsSync(root)) return [];

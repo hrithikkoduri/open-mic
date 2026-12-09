@@ -3,8 +3,8 @@
 // the report's numbers. Checks that token saving is back off and the network still locked after.
 // State goes to a scratch folder, not the agent's repo. Costs a few cents.
 // Run: npx tsx probes/token-saving-check.ts <scratch dir> [repo] [playground] [pairs=2]
-import { account, buildHarnessBundle, checkLocked, findAgentComputer, harnessLink, readAgentConfig, readPlan, readPrices, setupForPlayground } from "@agent-playground/runta";
-import { readState, reportData, runRound } from "@agent-playground/runner";
+import { account, buildHarnessBundle, checkLocked, findAgentComputer, harnessLink, readAgentConfig, readPlan, readPrices, setupForPlayground } from "@openmic/runta";
+import { readState, reportData, runRound } from "@openmic/runner";
 
 const [scratch, repo = `${process.env.HOME}/dev/airline-agent-m5`, name = "wrong-booking", pairs = "2"] = process.argv.slice(2);
 if (!scratch) throw new Error("usage: token-saving-check.ts <scratch dir> [repo] [playground] [pairs]");

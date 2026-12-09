@@ -1,10 +1,10 @@
-// welcome (SPEC §5.10): Claude Code's first reply when `apl` opens the window, so the user never has to guess what to
-// type. It says what Agent Playground is, where they are, the steps and what each needs, then asks where to start, with
+// welcome (SPEC §5.10): Claude Code's first reply when `openmic` opens the window, so the user never has to guess what to
+// type. It says what Open Mic is, where they are, the steps and what each needs, then asks where to start, with
 // options that fit where this repo already is (nothing yet, an audit, a playground part-way through).
 import { existsSync } from "node:fs";
 import { basename, join } from "node:path";
-import { journey, listPlaygrounds, playgroundsRoot } from "@agent-playground/core";
-import { PINNED_FILE } from "@agent-playground/runta";
+import { journey, listPlaygrounds, playgroundsRoot } from "@openmic/core";
+import { PINNED_FILE } from "@openmic/runta";
 import { inWindow, MESSAGE_STYLE } from "./window-note.ts";
 
 export interface WelcomeFacts {
@@ -43,16 +43,16 @@ function options(f: WelcomeFacts) {
 
 export function welcomeGuide(f: WelcomeFacts) {
   if (f.onPlaygroundComputer) return { guide: "This is the playground computer: call rounds_guide instead and follow it." };
-  const keys = inWindow() ? "In the panel on the right: your move is always at the top" : "apl login and apl keys, in your terminal";
+  const keys = inWindow() ? "In the panel on the right: your move is always at the top" : "openmic login and openmic keys, in your terminal";
   const state = f.playgrounds.length
     ? `Playgrounds here: ${f.playgrounds.map((p) => `${p.name} (${p.where})`).join(", ")}.`
     : f.auditDone
       ? "The audit is done; no tests yet."
       : "Nothing has run yet.";
   const guide = [
-    "The user just opened Agent Playground. Reply with exactly this, in this order, and nothing before it:",
+    "The user just opened Open Mic. Reply with exactly this, in this order, and nothing before it:",
     "",
-    "**Agent Playground** tests your AI agent against simulated users, fixes what fails, and opens a pull request.",
+    "**Open Mic** tests your AI agent against simulated users, fixes what fails, and opens a pull request.",
     "",
     `You're on **your laptop**, in \`${basename(f.repo)}\`. ${state}${f.signedIn ? " You're signed in to Runta." : ""}`,
     "",
@@ -69,12 +69,12 @@ export function welcomeGuide(f: WelcomeFacts) {
     "- Test (now, or something new): ask in one line what must never go wrong, then call start_playground and follow its guide.",
     "- Plan the tests: call start_playground with a name from the audit's top risk, and follow its guide.",
     "- Carry on: call start_playground with that playground's name; it says where it stands.",
-    "- Show the audit again: the summary from .agent-playground/audit.md in a few lines, then ask the same question without that option.",
+    "- Show the audit again: the summary from .openmic/audit.md in a few lines, then ask the same question without that option.",
     "- Tell me more: four bullets, then ask the same question without that option:",
     "  your agent runs on its own Runta computer whose network reaches only its LLM hosts, and its keys never go inside it (Runta adds them on the way out);",
     "  a second Runta computer runs me for the rounds, so they keep going when your laptop sleeps, and a private page shows every conversation;",
     "  costs: Runta credits for the computers and your LLM keys for the agent, simulated users and judge; you set a budget and I ask before going past it;",
-    "  keys are typed only in the panel (or apl login / apl keys), hidden, never in this chat.",
+    "  keys are typed only in the panel (or openmic login / openmic keys), hidden, never in this chat.",
     MESSAGE_STYLE,
   ].join("\n");
   return { ...f, guide };

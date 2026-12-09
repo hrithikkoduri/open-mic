@@ -1,7 +1,7 @@
 // try_pair (SPEC §5.1): one conversation on the agent computer with scripted user lines, then its tokens and
 // cost from our counting proxy's log (SPEC §5.5), with Runta's usage events as a cross-check. The simulated
 // user replaces the scripted lines in M4.
-import { assignUsage, costUsd, totalTokens, UsageEvent, type FromAdapter, type NormalizedUsage, type PlaygroundRef, type ServiceCall, type Tokens } from "@agent-playground/core";
+import { assignUsage, costUsd, totalTokens, UsageEvent, type FromAdapter, type NormalizedUsage, type PlaygroundRef, type ServiceCall, type Tokens } from "@openmic/core";
 import { PROXY_LOG, proxyLogToEvents } from "./counting-proxy.ts";
 import { beforePair, type BeforePairNote } from "./before-pair.ts";
 import { findAgentComputer, readAgentConfig, readPlan, readPrices, type Account } from "./playground.ts";

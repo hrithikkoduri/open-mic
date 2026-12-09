@@ -1,8 +1,8 @@
 // Builds the single-file programs in dist/:
-//   apl.mjs          the `apl` command (laptop and playground computer)
-//   apl-mcp.mjs      the MCP server, for the playground computer (no checkout there)
-//   apl-harness.mjs  the harness that runs on the agent computer
-// The watch page (packages/progress-page) is built first and put inside apl.mjs as one HTML file, scripts and styles
+//   openmic.mjs          the `openmic` command (laptop and playground computer)
+//   openmic-mcp.mjs      the MCP server, for the playground computer (no checkout there)
+//   openmic-harness.mjs  the harness that runs on the agent computer
+// The watch page (packages/progress-page) is built first and put inside openmic.mjs as one HTML file, scripts and styles
 // inline, so the playground computer serves it with no other file.
 import { execFileSync } from "node:child_process";
 import { chmodSync, readFileSync, writeFileSync } from "node:fs";
@@ -11,7 +11,7 @@ import { build } from "esbuild";
 
 function watchPage() {
   const dir = "packages/progress-page";
-  execFileSync("npm", ["run", "build", "--silent", "-w", "@agent-playground/progress-page"], { stdio: "inherit" });
+  execFileSync("npm", ["run", "build", "--silent", "-w", "@openmic/progress-page"], { stdio: "inherit" });
   const asset = (path) => readFileSync(join(dir, "dist", path.replace(/^\.?\//, "")), "utf8");
   const html = readFileSync(join(dir, "dist/index.html"), "utf8")
     .replace(/<script type="module"[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g, (_, src) => `<script type="module">${asset(src).replace(/<\/script/g, "<\\/script")}</script>`)
@@ -27,16 +27,16 @@ const common = { bundle: true, platform: "node", format: "esm", target: "node22"
 
 await build({
   ...common,
-  entryPoints: ["packages/runner/src/apl.ts"],
-  outfile: "dist/apl.mjs",
+  entryPoints: ["packages/runner/src/openmic.ts"],
+  outfile: "dist/openmic.mjs",
   banner: { js: `#!/usr/bin/env node\n${requireShim}` },
   define: { __WATCH_PAGE__: JSON.stringify(page) },
 });
-chmodSync("dist/apl.mjs", 0o755);
-await build({ ...common, entryPoints: ["packages/mcp/src/server.ts"], outfile: "dist/apl-mcp.mjs", banner: { js: requireShim } });
-await build({ ...common, entryPoints: ["packages/harness/src/cli.ts"], outfile: "dist/apl-harness.mjs", banner: { js: requireShim } });
+chmodSync("dist/openmic.mjs", 0o755);
+await build({ ...common, entryPoints: ["packages/mcp/src/server.ts"], outfile: "dist/openmic-mcp.mjs", banner: { js: requireShim } });
+await build({ ...common, entryPoints: ["packages/harness/src/cli.ts"], outfile: "dist/openmic-harness.mjs", banner: { js: requireShim } });
 
-// The Claude Code plugin carries the package's version, so `apl setup` after an upgrade installs the new files.
+// The Claude Code plugin carries the package's version, so `openmic setup` after an upgrade installs the new files.
 const { version } = JSON.parse(readFileSync("package.json", "utf8"));
 const pluginFile = ".claude-plugin/plugin.json";
 const plugin = JSON.parse(readFileSync(pluginFile, "utf8"));

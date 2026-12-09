@@ -1,4 +1,4 @@
-import type { PlaygroundEntry } from "@agent-playground/runta";
+import type { PlaygroundEntry } from "@openmic/runta";
 import { describe, expect, it } from "vitest";
 import { ago, fit, numbers, rows, sortEntries, statusWords } from "./playground-picker.ts";
 
@@ -9,7 +9,7 @@ const entry = (playground: string, repo_hash: string, extra: Partial<PlaygroundE
   repo_slug: repo_hash === "aaaaaa" ? "airline-agent" : "support-bot",
   repo_hash,
   runtime_id: `rt-${playground}`,
-  computer: `apl-playground-x-${repo_hash}--${playground}`,
+  computer: `openmic-playground-x-${repo_hash}--${playground}`,
   computer_state: "running",
   ...extra,
 });

@@ -5,8 +5,8 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { gzipSync } from "node:zlib";
-import { playedBy, playgroundBranch, readActivity, readMove, samplePairs, type PlaygroundRef } from "@agent-playground/core";
-import { readPlan } from "@agent-playground/runta";
+import { playedBy, playgroundBranch, readActivity, readMove, samplePairs, type PlaygroundRef } from "@openmic/core";
+import { readPlan } from "@openmic/runta";
 import { PROGRESS_PAGE } from "./progress-page.ts";
 import { livePath, pairPath, readState } from "./state.ts";
 import { whyStop } from "./stop-rules.ts";
@@ -54,7 +54,7 @@ export function pairData(pg: PlaygroundRef, round: number, taskId: string, perso
 }
 
 const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
-const cookieToken = (req: IncomingMessage) => /(?:^|;\s*)apl_t=([^;]+)/.exec(req.headers.cookie ?? "")?.[1];
+const cookieToken = (req: IncomingMessage) => /(?:^|;\s*)openmic_t=([^;]+)/.exec(req.headers.cookie ?? "")?.[1];
 
 const SAFE = { "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" };
 
@@ -89,9 +89,9 @@ export function startProgressServer({ playground, token, port, host = "0.0.0.0" 
   const server = createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://page");
     const given = url.searchParams.get("t") ?? cookieToken(req) ?? "";
-    if (!same(given, token)) return send(res, 401, "text/plain; charset=utf-8", "This page needs the link with its token. Run `apl link` to get it.");
+    if (!same(given, token)) return send(res, 401, "text/plain; charset=utf-8", "This page needs the link with its token. Run `openmic link` to get it.");
     try {
-      if (url.pathname === "/") return sendLarge(req, res, "text/html; charset=utf-8", PROGRESS_PAGE(), { "set-cookie": `apl_t=${token}; HttpOnly; Secure; SameSite=Strict; Path=/` });
+      if (url.pathname === "/") return sendLarge(req, res, "text/html; charset=utf-8", PROGRESS_PAGE(), { "set-cookie": `openmic_t=${token}; HttpOnly; Secure; SameSite=Strict; Path=/` });
       if (url.pathname === "/api/watch") return sendWatch(req, res, playground);
       if (url.pathname === "/api/state") return send(res, 200, "application/json", JSON.stringify(progressData(playground)));
       if (url.pathname === "/api/pair") {

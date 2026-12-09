@@ -5,19 +5,19 @@ import { assembleRun, claudeEvents, commitRound, parsePatch, redact } from "./wa
 const row = (o: object) => JSON.stringify({ timestamp: "2026-12-09T03:00:00.000Z", ...o });
 const assistant = (content: object[]) => row({ type: "assistant", message: { content } });
 const tool = (name: string, input: object) => assistant([{ type: "tool_use", name, input }]);
-const own = (name: string, input: object = {}) => tool(`mcp__plugin_agent-playground_agent-playground__${name}`, input);
+const own = (name: string, input: object = {}) => tool(`mcp__plugin_openmic_openmic__${name}`, input);
 
 describe("claudeEvents", () => {
   it("turns the session log into what Claude Code said, reported, edited and ran", () => {
     const log = [
-      row({ type: "user", message: { content: "Start Agent Playground" } }),
+      row({ type: "user", message: { content: "Start Open Mic" } }),
       assistant([{ type: "text", text: "Reading the agent." }]),
       own("show_status", { now: "Auditing your agent", why: "find risky tools" }),
       tool("Edit", { file_path: "/work/airline/airline/tools.py", old_string: "a\nb", new_string: "a\nc\nd" }),
       tool("Bash", { command: "pytest -q", description: "Run the agent's tests" }),
     ].join("\n");
     expect(claudeEvents(log)).toMatchObject([
-      { kind: "user", text: "Start Agent Playground", where: "laptop" },
+      { kind: "user", text: "Start Open Mic", where: "laptop" },
       { kind: "say", text: "Reading the agent." },
       { kind: "status", now: "Auditing your agent", why: "find risky tools" },
       { kind: "tool", tool: "Edit", file: "airline/tools.py", added: 3, removed: 2, diff: "-a\n-b\n+a\n+c\n+d" },
@@ -27,7 +27,7 @@ describe("claudeEvents", () => {
 
   it("marks the move to the playground computer, says playground steps in plain words, and collapses repeated polls", () => {
     const log = [
-      row({ type: "user", message: { content: "agent playground: setup_playground_computer finished. You are now Claude Code on the playground computer for the playground x." } }),
+      row({ type: "user", message: { content: "open mic: setup_playground_computer finished. You are now Claude Code on the playground computer for the playground x." } }),
       own("start_round", { round: 2 }),
       own("round_status", { round: 2 }),
       own("round_status", { round: 2 }),
@@ -63,7 +63,7 @@ describe("assembleRun", () => {
     const run = assembleRun({
       playground: "wrong-booking",
       repo: "airline",
-      branch: "agent-playground/wrong-booking",
+      branch: "openmic/wrong-booking",
       plan,
       state: {
         playground_id: "wrong-booking",
@@ -163,6 +163,6 @@ describe("parsePatch", () => {
       { path: "airline/tools.py", status: "M", added: 2, removed: 1 },
       { path: "airline/checks.py", status: "A", added: 1, removed: 0 },
     ]);
-    expect(commitRound("agent-playground booking-safety round 2: Add lookup")).toBe(2);
+    expect(commitRound("openmic booking-safety round 2: Add lookup")).toBe(2);
   });
 });

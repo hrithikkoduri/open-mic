@@ -1,7 +1,7 @@
-// apl list / apl connect: the playgrounds in the user's Runta account as aligned rows, and a picker with arrow keys
+// openmic list / openmic connect: the playgrounds in the user's Runta account as aligned rows, and a picker with arrow keys
 // and type-to-search. This repo's playgrounds come first.
 import search, { Separator } from "@inquirer/search";
-import type { PlaygroundEntry } from "@agent-playground/runta";
+import type { PlaygroundEntry } from "@openmic/runta";
 import { bold, dim, green, red, yellow } from "./style.ts";
 
 const pct = (x?: number) => (x === undefined ? "–" : `${Math.round(x * 100)}%`);

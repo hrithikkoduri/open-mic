@@ -1,13 +1,13 @@
 {
-  "name": "@agent-playground/runner",
+  "name": "@openmic/runner",
   "private": true,
   "type": "module",
   "bin": {
-    "apl": "./src/apl.ts"
+    "openmic": "./src/openmic.ts"
   },
   "dependencies": {
-    "@agent-playground/core": "*",
-    "@agent-playground/runta": "*",
+    "@openmic/core": "*",
+    "@openmic/runta": "*",
     "@inquirer/search": "4.4.1",
     "@runta/runta-sdk": "^0.2.0"
   },

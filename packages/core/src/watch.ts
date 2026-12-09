@@ -93,7 +93,7 @@ export interface WatchRun {
 /** The progress link's token must never be shown or saved (`?t=…` loses its value), and a home folder shows as `~/`. */
 export const redact = (text: string) => text.replace(/([?&]t=)[A-Za-z0-9_-]{10,}/g, "$1[hidden]").replace(/\/(?:Users|home)\/[^/\s"'`]+\//g, "~/");
 
-const PLAYGROUND_TOOL = /^mcp__.*agent-playground__(.+)$/;
+const PLAYGROUND_TOOL = /^mcp__.*openmic__(.+)$/;
 const short = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const lines = (s: string) => (s ? s.split("\n").length : 0);
 /** A path as the user knows it: inside the repo, without the folder the computer keeps it in. */
@@ -108,7 +108,7 @@ function editDiff(oldText: string, newText: string, max = 40): string {
 type Input = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
-/** What an Agent Playground tool call means, in plain words. Undefined: not worth a line (lookups, repeated polls). */
+/** What an Open Mic tool call means, in plain words. Undefined: not worth a line (lookups, repeated polls). */
 function playgroundTool(name: string, input: Input): { title: string; detail?: string } | undefined {
   const round = input.round as number | undefined;
   switch (name) {
@@ -152,7 +152,7 @@ function playgroundTool(name: string, input: Input): { title: string; detail?: s
 
 /**
  * Claude Code's session log as the things worth watching: what it said, the status it reported, what the user typed,
- * each edit (with a small diff), each command, and each Agent Playground step in plain words. Repeated polls collapse
+ * each edit (with a small diff), each command, and each Open Mic step in plain words. Repeated polls collapse
  * to one line. The log carries the laptop's part too; everything after the hand-off prompt happened on the playground
  * computer.
  */
@@ -229,7 +229,7 @@ export function parsePatch(patch: string): WatchFile[] {
   return files;
 }
 
-/** The round a commit's subject names: "agent-playground <playground> round 2: …". */
+/** The round a commit's subject names: "openmic <playground> round 2: …". */
 export const commitRound = (subject: string): number | undefined => {
   const m = /\bround (\d+):/.exec(subject);
   return m ? Number(m[1]) : undefined;

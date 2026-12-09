@@ -1,4 +1,4 @@
-import { Plan, PRICES, type FromAdapter, type UsageEvent } from "@agent-playground/core";
+import { Plan, PRICES, type FromAdapter, type UsageEvent } from "@openmic/core";
 import { describe, expect, it } from "vitest";
 import { runPair, type AgentComputerLink } from "./run-pair.ts";
 

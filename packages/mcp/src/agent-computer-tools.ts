@@ -16,9 +16,9 @@ import {
   setupForPlayground,
   shutdownAgentComputer,
   tryPair,
-} from "@agent-playground/runta";
-import { hostOf } from "@agent-playground/core";
-import { runPair } from "@agent-playground/runner";
+} from "@openmic/runta";
+import { hostOf } from "@openmic/core";
+import { runPair } from "@openmic/runner";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, repoArg, text } from "./args.ts";
 import { askToRun } from "./window-note.ts";
@@ -48,7 +48,7 @@ const safely =
             failed_step: err.failed_step,
             error: err.error,
             completed_steps: err.completed_steps,
-            next: "Fix the cause (agent-playground.yaml, the adapter, or the agent's code), then run setup_agent_computer again; it is safe to repeat.",
+            next: "Fix the cause (openmic.yaml, the adapter, or the agent's code), then run setup_agent_computer again; it is safe to repeat.",
           },
           true,
         );
@@ -67,7 +67,7 @@ export function registerAgentComputerTools(server: McpServer) {
     {
       title: "Check LLM keys",
       description:
-        "Says which LLM endpoints this playground needs keys for (agent-playground.yaml's llm, plus OpenAI for the playground's own models when the agent has no OpenAI or OpenAI-compatible endpoint) and whether each key is stored in the user's Runta account. The user adds them in their own terminal with `apl keys`, run in the repo, which checks each key and model with its endpoint; never through chat.",
+        "Says which LLM endpoints this playground needs keys for (openmic.yaml's llm, plus OpenAI for the playground's own models when the agent has no OpenAI or OpenAI-compatible endpoint) and whether each key is stored in the user's Runta account. The user adds them in their own terminal with `openmic keys`, run in the repo, which checks each key and model with its endpoint; never through chat.",
       inputSchema: playgroundArgs,
     },
     safely(async (args) => {
@@ -87,7 +87,7 @@ export function registerAgentComputerTools(server: McpServer) {
       return text({
         keys: Object.fromEntries(endpoints.map((e) => [e.name, { kind: e.kind, host: hostOf(e), key: status[e.name] ? "stored" : "missing" }])),
         next: missing.length
-          ? `${askToRun(`cd ${pg?.repo ?? args.repo ?? "<the repo>"} && apl keys`)}: it asks for ${missing.map((e) => e.name).join(", ")}, and checks each key and model`
+          ? `${askToRun(`cd ${pg?.repo ?? args.repo ?? "<the repo>"} && openmic keys`)}: it asks for ${missing.map((e) => e.name).join(", ")}, and checks each key and model`
           : "all keys stored",
       });
     }),

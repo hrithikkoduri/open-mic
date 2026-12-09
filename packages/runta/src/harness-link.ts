@@ -1,7 +1,7 @@
-// The runner's line to the agent computer: each call runs `apl-harness <op>` there through Runta exec.
+// The runner's line to the agent computer: each call runs `openmic-harness <op>` there through Runta exec.
 // Big requests (an LLM call carrying a whole conversation) go in on stdin.
-import type { AgentConfig, FromAdapter, ServiceCall, Task, UsageEvent } from "@agent-playground/core";
-import type { ReplayResult as ReplayedCall } from "@agent-playground/harness";
+import type { AgentConfig, FromAdapter, ServiceCall, Task, UsageEvent } from "@openmic/core";
+import type { ReplayResult as ReplayedCall } from "@openmic/harness";
 import { beforePair } from "./before-pair.ts";
 import { HARNESS_PATH, HARNESS_SOCKET } from "./agent-computer.ts";
 import { PROXY_LOG, proxyLogToEvents } from "./counting-proxy.ts";

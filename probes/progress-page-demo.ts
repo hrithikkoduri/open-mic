@@ -1,8 +1,8 @@
 // Serves the progress page locally for a look: a playground's real plan, with one finished round and one pair live.
 // The state is made up for the look; nothing runs. Run: npx tsx probes/progress-page-demo.ts <repo> <playground>
-import { readPlan } from "@agent-playground/runta";
-import { startProgressServer, writeLiveTurns, writeState } from "@agent-playground/runner";
-import { samplePairs } from "@agent-playground/core";
+import { readPlan } from "@openmic/runta";
+import { startProgressServer, writeLiveTurns, writeState } from "@openmic/runner";
+import { samplePairs } from "@openmic/core";
 
 const [repo, name] = process.argv.slice(2);
 if (!repo || !name) throw new Error("usage: progress-page-demo.ts <repo> <playground>");

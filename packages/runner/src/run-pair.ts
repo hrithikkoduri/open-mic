@@ -15,7 +15,7 @@ import {
   type Usage,
   type UsageEvent,
   type Verdict,
-} from "@agent-playground/core";
+} from "@openmic/core";
 import { JUDGE_INSTRUCTIONS, judgeInput, parseVerdict, verdictSchema, type JudgedTurn } from "./judge.ts";
 import { parseSimulatedReply, simulatedUserInput, simulatedUserInstructions, type Line, SIMULATED_REPLY_SCHEMA } from "./simulated-user.ts";
 

@@ -52,13 +52,12 @@ export function AgentFace({ size = 30 }: { size?: number }) {
   return <img className="face" width={size} height={size} src={ROBOT} alt="Your agent" />;
 }
 
-/** Agent Playground's mark: a rhombus, violet and amber. */
+/** Open Mic's mark: a microphone, its head in the brand's yellow, the cradle and stand in the text colour. */
 export function Mark({ size = 20 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden="true">
-      <path d="M10 .8.8 10 10 19.2z" fill="var(--brand-1)" />
-      <path d="M10 .8 19.2 10 10 19.2z" fill="var(--brand-2)" />
-      <path d="M10 6.4 6.4 10 10 13.6 13.6 10z" fill="var(--bg)" />
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <rect x="7" y="1.5" width="6" height="10.5" rx="3" fill="var(--brand-2)" />
+      <path d="M4.2 9.2a5.8 5.8 0 0 0 11.6 0M10 15v3.2M6.8 18.4h6.4" stroke="var(--brand-1)" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
   );
 }

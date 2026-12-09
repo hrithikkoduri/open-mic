@@ -1,4 +1,4 @@
-// The apl list / apl connect picker with made-up playgrounds, for a look at it in a real terminal. Picks nothing.
+// The openmic list / openmic connect picker with made-up playgrounds, for a look at it in a real terminal. Picks nothing.
 // Run: npx tsx probes/picker-look.ts
 import { pickPlayground } from "../packages/runner/src/playground-picker.ts";
 

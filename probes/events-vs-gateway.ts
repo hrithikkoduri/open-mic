@@ -3,19 +3,19 @@
 // machine's id), one small OpenAI call through the key swap, then how many usage events Runta recorded.
 // Every computer is deleted at the end. Prints no secret values.
 // Run: npx tsx probes/events-vs-gateway.ts [computers=6]
-import { account, keySecretName, sh, type RuntimeLike } from "@agent-playground/runta";
+import { account, keySecretName, sh, type RuntimeLike } from "@openmic/runta";
 
 const n = Number(process.argv[2] ?? 6);
 const acct = account();
 const secret = (await acct.runta.secrets.list()).find((s) => s.displayName === keySecretName("openai"));
-if (!secret) throw new Error("no OpenAI key stored: run apl key set openai");
+if (!secret) throw new Error("no OpenAI key stored: run openmic key set openai");
 const swap = [{ secret_id: secret.id, egress_rules: [{ host_pattern: "api.openai.com", action: "header", name: "Authorization", value_template: "Bearer ${secret}" }] }];
 const curl = `curl -s -o /dev/null -w '%{http_code}' https://api.openai.com/v1/responses -H 'Authorization: Bearer stub' -H 'content-type: application/json' -d '{"model":"gpt-5.4-mini","input":"ok","max_output_tokens":20}'`;
 const clock = () => new Date().toISOString().slice(11, 19);
 
 async function trial(i: number): Promise<{ gateway: string; recorded: boolean } | undefined> {
   let rt: RuntimeLike | undefined;
-  const name = `apl-gw-${Date.now().toString(36)}${i}`;
+  const name = `openmic-gw-${Date.now().toString(36)}${i}`;
   try {
     rt = (await acct.runta.runtimes.create(name, { vcpus: 2, memoryMib: 2048, timeoutMs: 600_000 })) as unknown as RuntimeLike;
     await acct.rest.patchRuntime(rt.id, { secret_configuration: swap });

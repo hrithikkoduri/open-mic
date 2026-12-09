@@ -6,7 +6,7 @@ import { claudeLaunchScript, currentConversation, projectsDirName } from "./carr
 
 describe("currentConversation", () => {
   it("finds the newest conversation in the repo's Claude Code projects folder", () => {
-    const home = mkdtempSync(join(tmpdir(), "apl-home-"));
+    const home = mkdtempSync(join(tmpdir(), "openmic-home-"));
     const repo = "/Users/someone/dev/airline-agent-m5";
     const dir = join(home, ".claude", "projects", projectsDirName(repo));
     mkdirSync(join(dir, "memory"), { recursive: true });
@@ -26,10 +26,10 @@ describe("claudeLaunchScript", () => {
     expect(script).toContain("cd '/work/airline-agent-m5'");
     expect(script).toContain("export IS_SANDBOX=1");
     expect(script).toContain("then exec claude --dangerously-skip-permissions --continue; fi");
-    expect(script).toMatch(/exec claude --dangerously-skip-permissions --resume abc-123 'agent playground: .*playground wrong-booking.*Call rounds_guide and follow it\.'/);
+    expect(script).toMatch(/exec claude --dangerously-skip-permissions --resume abc-123 'open mic: .*playground wrong-booking.*Call rounds_guide and follow it\.'/);
   });
 
   it("starts a fresh conversation when none was carried over", () => {
-    expect(claudeLaunchScript({ playground: "p", repoPath: "/work/r" })).toMatch(/exec claude --dangerously-skip-permissions 'agent playground:/);
+    expect(claudeLaunchScript({ playground: "p", repoPath: "/work/r" })).toMatch(/exec claude --dangerously-skip-permissions 'open mic:/);
   });
 });

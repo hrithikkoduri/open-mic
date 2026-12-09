@@ -1,1 +1,1 @@
-{"mcpServers":{"agent-playground":{"command":"npx","args":["tsx","/Users/koduri/dev/agent-playground/packages/mcp/src/server.ts"]}}}
+{"mcpServers":{"openmic":{"command":"npx","args":["tsx","/Users/koduri/dev/agent-playground/packages/mcp/src/server.ts"]}}}

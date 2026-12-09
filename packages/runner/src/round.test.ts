@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Plan, PRICES, type PlaygroundRef, type UsageEvent } from "@agent-playground/core";
+import { Plan, PRICES, type PlaygroundRef, type UsageEvent } from "@openmic/core";
 import { describe, expect, it } from "vitest";
 import { runRound, type RoundLink } from "./round.ts";
 import { pairPath, statePath, writeState } from "./state.ts";
@@ -69,7 +69,7 @@ function fakeLink() {
   return { link, cut, saving };
 }
 
-const repo = () => ({ repo: mkdtempSync(join(tmpdir(), "apl-round-")), name: "wrong-booking" });
+const repo = () => ({ repo: mkdtempSync(join(tmpdir(), "openmic-round-")), name: "wrong-booking" });
 const state = (r: PlaygroundRef) => JSON.parse(readFileSync(statePath(r), "utf8"));
 
 describe("runRound", () => {

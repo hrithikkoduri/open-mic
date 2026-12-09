@@ -65,6 +65,6 @@ describe("agentEnv", () => {
       "t1",
       { HOME: "/root", OPENAI_API_KEY: "sk-real", UNSET: undefined },
     );
-    expect(env).toEqual({ HOME: "/root", OPENAI_API_KEY: "stub", LLM_MODEL: "gpt-5.2", ORDERS_API_URL: "http://127.0.0.1:7071/orders", APL_TASK_ID: "t1" });
+    expect(env).toEqual({ HOME: "/root", OPENAI_API_KEY: "stub", LLM_MODEL: "gpt-5.2", ORDERS_API_URL: "http://127.0.0.1:7071/orders", OPENMIC_TASK_ID: "t1" });
   });
 });

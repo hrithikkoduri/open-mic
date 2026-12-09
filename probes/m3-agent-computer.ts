@@ -7,8 +7,8 @@ import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Runta } from "@runta/runta-sdk";
-import { AgentConfig, endpointsNeedingKeys } from "@agent-playground/core";
-import { checkLocked, HARNESS_PATH, HARNESS_SOCKET, runtaRest, setupAgentComputer, sh, type RuntimeLike } from "@agent-playground/runta";
+import { AgentConfig, endpointsNeedingKeys } from "@openmic/core";
+import { checkLocked, HARNESS_PATH, HARNESS_SOCKET, runtaRest, setupAgentComputer, sh, type RuntimeLike } from "@openmic/runta";
 import { parse } from "yaml";
 
 process.loadEnvFile(new URL("../.env", import.meta.url));
@@ -19,7 +19,7 @@ const log = (what: string, value?: unknown) =>
   console.log(`[t+${((Date.now() - t0) / 1000).toFixed(0)}s] ${what}${value === undefined ? "" : `: ${typeof value === "string" ? value : JSON.stringify(value)}`}`);
 
 // A throwaway agent repo: the echo agent, its config, and a plan with one service brief.
-const repo = mkdtempSync(join(tmpdir(), "apl-echo-repo-"));
+const repo = mkdtempSync(join(tmpdir(), "openmic-echo-repo-"));
 copyFileSync(new URL("../packages/harness/test-agents/echo.mjs", import.meta.url), join(repo, "echo.mjs"));
 const configYaml = `adapter: node echo.mjs
 llm:
@@ -27,10 +27,10 @@ llm:
 services:
   - { name: orders, env: { ORDERS_API_URL: "http://127.0.0.1:7071/orders" } }
 `;
-writeFileSync(join(repo, "agent-playground.yaml"), configYaml);
-mkdirSync(join(repo, ".agent-playground", "find-order"), { recursive: true });
+writeFileSync(join(repo, "openmic.yaml"), configYaml);
+mkdirSync(join(repo, ".openmic", "find-order"), { recursive: true });
 writeFileSync(
-  join(repo, ".agent-playground", "find-order", "plan.yaml"),
+  join(repo, ".openmic", "find-order", "plan.yaml"),
   `version: 1
 goals: [{ id: find-order, text: Finds an order }]
 personas: [{ id: rushed, name: Rushed, clarity: vague, expertise: novice, patience: low, voice: short }]
@@ -47,7 +47,7 @@ execFileSync("git", ["init", "-q"], { cwd: repo });
 
 const secret = (await runta.secrets.list()).find((s) => s.displayName === "OPENAI_API_KEY");
 if (!secret) throw new Error("no OPENAI_API_KEY secret in the Runta account");
-const name = `apl-m3-${Date.now().toString(36)}`;
+const name = `openmic-m3-${Date.now().toString(36)}`;
 let rt: RuntimeLike | undefined;
 try {
   const result = await setupAgentComputer(
@@ -61,7 +61,7 @@ try {
       secretIds: { openai: secret.id },
       log: (s) => log(s),
     },
-    { name, repoDir: repo, playground: "find-order", config: AgentConfig.parse(parse(configYaml)), endpoints: endpointsNeedingKeys(AgentConfig.parse(parse(configYaml))), harnessBundle: new URL("../dist/apl-harness.mjs", import.meta.url).pathname },
+    { name, repoDir: repo, playground: "find-order", config: AgentConfig.parse(parse(configYaml)), endpoints: endpointsNeedingKeys(AgentConfig.parse(parse(configYaml))), harnessBundle: new URL("../dist/openmic-harness.mjs", import.meta.url).pathname },
   );
   log("setup steps (seconds)", result.steps.map((s) => `${s.step}: ${s.seconds}`).join(" | "));
 

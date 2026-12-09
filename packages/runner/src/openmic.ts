@@ -1,11 +1,11 @@
-// apl: the user's terminal entry point (SPEC §5.4, §7). Secrets are typed here, hidden, never in chat.
+// openmic: the user's terminal entry point (SPEC §5.4, §7). Secrets are typed here, hidden, never in chat.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { hostOf, resolvePlayground } from "@agent-playground/core";
-import { keySecretName } from "@agent-playground/core";
-import { account, credentialsPath, endpointsFor, findAgentComputer, pinnedAgentComputer, harnessLink, keyStatus, readAgentConfig, readPlan, readPrices, saveRuntaToken } from "@agent-playground/runta";
+import { hostOf, resolvePlayground } from "@openmic/core";
+import { keySecretName } from "@openmic/core";
+import { account, credentialsPath, endpointsFor, findAgentComputer, pinnedAgentComputer, harnessLink, keyStatus, readAgentConfig, readPlan, readPrices, saveRuntaToken } from "@openmic/runta";
 import { claudeCodeProblem, claudeInstalled, installPlugin } from "./claude-setup.ts";
 import { connect, list } from "./connect.ts";
 import { checkRuntaToken } from "./key-flows.ts";
@@ -18,23 +18,23 @@ import { toggleTabArgs } from "./window-look.ts";
 import { bad, bold, link as linkText, next, ok, optional, spin, table, tilde } from "./style.ts";
 
 const commands: Record<string, string> = {
-  setup: "add Agent Playground to Claude Code (run again after an upgrade)",
+  setup: "add Open Mic to Claude Code (run again after an upgrade)",
   login: "sign in to Runta: walks you through making an account and an API key (hidden input)",
   "keys [name]": "in your agent's repo: store the LLM keys it needs, checked first (hidden input); a name replaces that one",
   status: "check you're signed in and which LLM keys are stored (never shows values)",
   list: "your playgrounds: status, rounds, pass rates, budget; type to search, Enter to connect",
   "connect [playground]": "open Claude Code on a playground's playground computer (picks if there are several)",
   "link [playground]": "print a playground's progress page link (it holds the secret token)",
-  logoff: "close the window; the run keeps going on Runta, and apl here comes back to it",
+  logoff: "close the window; the run keeps going on Runta, and openmic here comes back to it",
   shutdown: "end everything for this repo: delete its computers on Runta, the stored keys and sign-in, the window",
 };
-// Run by Agent Playground itself, never by you, so they stay out of the help:
-//   apl panel --repo <dir>   the live panel in the window's right pane
-//   apl runner --repo <dir> --playground <name> --round <n> [--max-pairs <k>] [--token-saving]   one round (start_round launches it)
-//   apl progress-page --repo <dir> --playground <name> [--port <n>]   the progress page (setup runs it on the playground computer)
+// Run by Open Mic itself, never by you, so they stay out of the help:
+//   openmic panel --repo <dir>   the live panel in the window's right pane
+//   openmic runner --repo <dir> --playground <name> --round <n> [--max-pairs <k>] [--token-saving]   one round (start_round launches it)
+//   openmic progress-page --repo <dir> --playground <name> [--port <n>]   the progress page (setup runs it on the playground computer)
 const usage = [
-  "usage: apl            in your agent's repo: the Agent Playground window (Claude Code beside a live panel)",
-  "       apl <command>",
+  "usage: openmic            in your agent's repo: the Open Mic window (Claude Code beside a live panel)",
+  "       openmic <command>",
   "",
   ...Object.entries(commands).map(([c, d]) => `  ${c.padEnd(22)} ${d}`),
 ].join("\n");
@@ -49,18 +49,18 @@ async function login() {
   });
   saveRuntaToken(token);
   console.log(`  ${ok(`Signed in to Runta · ${computers} computer${computers === 1 ? "" : "s"} in your account`)}`);
-  console.log(next(`Go back to Claude Code and say you're signed in. It tells you when to run ${linkText("apl keys")} for your agent's LLM keys.`));
+  console.log(next(`Go back to Claude Code and say you're signed in. It tells you when to run ${linkText("openmic keys")} for your agent's LLM keys.`));
 }
 
 async function status() {
   const problem = await claudeCodeProblem(packageRoot());
-  const claudeRow: [string, string, string] = problem ? ["Claude Code", bad("not ready"), `${problem}: run apl setup`] : ["Claude Code", ok("ready"), "Agent Playground plugin on, tools answer"];
+  const claudeRow: [string, string, string] = problem ? ["Claude Code", bad("not ready"), `${problem}: run openmic setup`] : ["Claude Code", ok("ready"), "Open Mic plugin on, tools answer"];
   let acct;
   try {
     acct = account();
   } catch {
-    console.log(`\n  ${bold(`Agent Playground ${version()}`)}\n`);
-    console.log(table([claudeRow, ["Runta", bad("not signed in"), "run: apl login"]]));
+    console.log(`\n  ${bold(`Open Mic ${version()}`)}\n`);
+    console.log(table([claudeRow, ["Runta", bad("not signed in"), "run: openmic login"]]));
     console.log("");
     return;
   }
@@ -70,8 +70,8 @@ async function status() {
   const runtaRow: [string, string, string] = pinned
     ? ["Runta", ok("playground computer"), `this computer's key reaches only ${pinned.name}`]
     : await acct.runta.runtimes.list().then((rs): [string, string, string] => ["Runta", ok("signed in"), `${rs.length} computer${rs.length === 1 ? "" : "s"} · token ${tokenFrom}`]); // fails on a bad or revoked token
-  let keyRows: Array<[string, string, string]> = [["LLM keys", optional("—"), "run apl status in your agent's repo to see them"]];
-  if (existsSync("agent-playground.yaml")) {
+  let keyRows: Array<[string, string, string]> = [["LLM keys", optional("—"), "run openmic status in your agent's repo to see them"]];
+  if (existsSync("openmic.yaml")) {
     let pg;
     try {
       pg = resolvePlayground(process.cwd());
@@ -83,14 +83,14 @@ async function status() {
       acct,
       endpoints.map((e) => e.name),
     );
-    keyRows = endpoints.map((e) => [`${e.name} key`, keys[e.name] ? ok("stored") : bad("missing"), keys[e.name] ? `Runta secret ${keySecretName(e.name)}` : "run: apl keys"]);
+    keyRows = endpoints.map((e) => [`${e.name} key`, keys[e.name] ? ok("stored") : bad("missing"), keys[e.name] ? `Runta secret ${keySecretName(e.name)}` : "run: openmic keys"]);
   }
-  console.log(`\n  ${bold(`Agent Playground ${version()}`)}\n`);
+  console.log(`\n  ${bold(`Open Mic ${version()}`)}\n`);
   console.log(table([claudeRow, runtaRow, ...keyRows]));
   console.log("");
 }
 
-/** The installed package: dist/apl.mjs's parent, which is also the Claude Code plugin. */
+/** The installed package: dist/openmic.mjs's parent, which is also the Claude Code plugin. */
 const packageRoot = () => fileURLToPath(new URL("../", import.meta.url));
 /** This install's version, from its package.json. */
 const version = (): string => {
@@ -101,11 +101,11 @@ const version = (): string => {
   }
 };
 
-/** Adds Agent Playground to Claude Code as a plugin (the MCP server and the skill), then checks Claude Code has it. Safe to run again after an upgrade. */
+/** Adds Open Mic to Claude Code as a plugin (the MCP server and the skill), then checks Claude Code has it. Safe to run again after an upgrade. */
 async function setup() {
   if (!claudeInstalled()) {
-    console.log(bad("Agent Playground runs inside Claude Code, and it isn't installed here (no claude command)."));
-    console.log(`  Install it from ${bold("https://claude.com/claude-code")}, then run ${bold("apl setup")} again.\n`);
+    console.log(bad("Open Mic runs inside Claude Code, and it isn't installed here (no claude command)."));
+    console.log(`  Install it from ${bold("https://claude.com/claude-code")}, then run ${bold("openmic setup")} again.\n`);
     process.exitCode = 1;
     return;
   }
@@ -113,13 +113,13 @@ async function setup() {
   const problem = await claudeCodeProblem(packageRoot());
   if (problem) {
     console.log(bad(`Installed, but the check failed: ${problem}.`));
-    console.log(`  Run ${bold("apl setup")} again; if it fails the same way, that line is the error to report.\n`);
+    console.log(`  Run ${bold("openmic setup")} again; if it fails the same way, that line is the error to report.\n`);
     process.exitCode = 1;
     return;
   }
-  console.log(ok(`Added Agent Playground ${version()} to Claude Code, and checked it: the plugin is on and its tools answer`));
-  console.log(`\n  Next: in your agent's repo, run ${bold("apl")}. It opens your Claude Code beside the Agent Playground panel.`);
-  console.log(`  Then say ${bold('"audit my agent in agent playground"')} (no account needed) or ${bold('"test my agent in agent playground"')}.\n`);
+  console.log(ok(`Added Open Mic ${version()} to Claude Code, and checked it: the plugin is on and its tools answer`));
+  console.log(`\n  Next: in your agent's repo, run ${bold("openmic")}. It opens your Claude Code beside the Open Mic panel.`);
+  console.log(`  Then say ${bold('"audit my agent with open mic"')} (no account needed) or ${bold('"test my agent with open mic"')}.\n`);
 }
 
 /** One round in this process; start_round launches it in the background and round_status reads its progress. */
@@ -128,7 +128,7 @@ async function runner() {
     args: process.argv.slice(3),
     options: { repo: { type: "string" }, playground: { type: "string" }, round: { type: "string" }, "max-pairs": { type: "string" }, "token-saving": { type: "boolean" } },
   });
-  if (!values.repo || !values.playground || !values.round) throw new Error("usage: apl runner --repo <dir> --playground <name> --round <n> [--max-pairs <k>]");
+  if (!values.repo || !values.playground || !values.round) throw new Error("usage: openmic runner --repo <dir> --playground <name> --round <n> [--max-pairs <k>]");
   const pg = resolvePlayground(values.repo, values.playground);
   const acct = account();
   const rt = await findAgentComputer(acct, pg);
@@ -153,7 +153,7 @@ async function runner() {
 
 /** The progress page link: read on the playground computer itself, or fetched from it when run on the laptop. */
 async function link(playground: string | undefined) {
-  const { localProgressLink, remoteProgressLink } = await import("@agent-playground/runta");
+  const { localProgressLink, remoteProgressLink } = await import("@openmic/runta");
   const local = localProgressLink();
   const found = local && (!playground || playground === local.playground) ? local : await remoteProgressLink(account(), resolvePlayground(process.cwd(), playground));
   console.log(`\n  ${bold(`Progress page · ${found.playground}`)}\n  ${found.url}\n\n  The link holds a secret token: share it only with people who should see this playground.\n`);
@@ -161,17 +161,17 @@ async function link(playground: string | undefined) {
 
 /** Serves the progress page until stopped; setup runs it under systemd on the playground computer. */
 async function progressPage() {
-  const { localProgressLink, PROGRESS_PORT } = await import("@agent-playground/runta");
+  const { localProgressLink, PROGRESS_PORT } = await import("@openmic/runta");
   const { startProgressServer } = await import("./progress-server.ts");
   const { values } = parseArgs({ args: process.argv.slice(3), options: { repo: { type: "string" }, playground: { type: "string" }, port: { type: "string" } } });
-  if (!values.repo || !values.playground) throw new Error("usage: apl progress-page --repo <dir> --playground <name> [--port <n>]");
+  if (!values.repo || !values.playground) throw new Error("usage: openmic progress-page --repo <dir> --playground <name> [--port <n>]");
   const saved = localProgressLink();
   if (!saved) throw new Error("no progress page token on this computer: run setup_playground_computer");
   const server = await startProgressServer({ playground: resolvePlayground(values.repo, values.playground), token: saved.token, port: Number(values.port ?? PROGRESS_PORT) });
   console.log(`progress page for ${values.playground} on port ${server.port}`);
 }
 
-/** The repo apl runs in (git's top folder), or undefined outside one. */
+/** The repo openmic runs in (git's top folder), or undefined outside one. */
 function gitRoot(): string | undefined {
   try {
     return execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
@@ -181,27 +181,27 @@ function gitRoot(): string | undefined {
 }
 
 const [command, sub] = process.argv.slice(2);
-/** Inside the apl window's Commands area: only commands that show what is going on (SPEC §5.10). */
-const inAplWindow = /\/apl,/.test(process.env.TMUX ?? "") && !process.argv.includes("--in-window") && command !== "panel" && command !== "runner";
+/** Inside the openmic window's Commands area: only commands that show what is going on (SPEC §5.10). */
+const inOpenmicWindow = /\/openmic,/.test(process.env.TMUX ?? "") && !process.argv.includes("--in-window") && command !== "panel" && command !== "runner";
 const VIEW_COMMANDS = ["status", "list", "link", "view", "logoff", "shutdown", "help", "--help", "-h"];
 const windowUsage = [
-  "In this window, apl shows what is going on and lets you leave:",
+  "In this window, openmic shows what is going on and lets you leave:",
   "",
   `  ${"status".padEnd(22)} signed in, which keys are stored, the playground computer`,
   `  ${"list".padEnd(22)} your playgrounds: status, rounds, pass rates, budget`,
   `  ${"link [playground]".padEnd(22)} the progress page link, to watch every conversation`,
   `  ${"view".padEnd(22)} back to the Run view tab (or click the title)`,
-  `  ${"logoff".padEnd(22)} close this window; the run keeps going on Runta. Come back: apl in this folder`,
+  `  ${"logoff".padEnd(22)} close this window; the run keeps going on Runta. Come back: openmic in this folder`,
   `  ${"shutdown".padEnd(22)} end everything: delete the computers on Runta, the stored keys and sign-in`,
   "",
   "Everything else happens in Claude Code on the left and under YOUR MOVE in the Run view.",
 ].join("\n");
 try {
-  if (inAplWindow && !VIEW_COMMANDS.includes(command ?? "")) {
+  if (inOpenmicWindow && !VIEW_COMMANDS.includes(command ?? "")) {
     console.log(`\n${windowUsage}\n`);
     process.exitCode = command ? 1 : 0;
-  } else if (inAplWindow && ["help", "--help", "-h"].includes(command)) console.log(`\n${windowUsage}\n`);
-  else if (command === "view" && inAplWindow) {
+  } else if (inOpenmicWindow && ["help", "--help", "-h"].includes(command)) console.log(`\n${windowUsage}\n`);
+  else if (command === "view" && inOpenmicWindow) {
     const session = execFileSync("tmux", ["display", "-p", "#{session_name}"], { encoding: "utf8" }).trim();
     execFileSync("tmux", toggleTabArgs(session)); // the Commands tab swaps back for the Run view
   } else if (command === "login") await login();
@@ -210,11 +210,11 @@ try {
   else if (command === "runner") await runner();
   else if (command === "connect") await connect(sub?.startsWith("--") ? undefined : sub, process.argv.includes("--in-window"));
   else if (command === "list")
-    await list(!inAplWindow); // no picker in the window: it would open a second Claude Code
+    await list(!inOpenmicWindow); // no picker in the window: it would open a second Claude Code
   else if (command === "link") await link(sub);
   else if (command === "logoff" || command === "shutdown") {
     const repo = gitRoot();
-    if (!repo) throw new Error(`run apl ${command} in your agent's repo`);
+    if (!repo) throw new Error(`run openmic ${command} in your agent's repo`);
     const leave = await import("./leave.ts");
     if (command === "logoff") leave.logoff(repo);
     else await leave.shutdown(repo, process.argv.includes("--yes"));
@@ -222,12 +222,12 @@ try {
   else if (command === "keys") await keysCommand(process.argv.slice(3));
   else if (command === "panel") await panelApp(parseArgs({ args: process.argv.slice(3), options: { repo: { type: "string" } } }).values.repo ?? process.cwd());
   else if (!command && gitRoot() && process.stdout.isTTY) await openWindow(gitRoot()!);
-  else if (!command || ["help", "--help", "-h"].includes(command)) console.log(command ? usage : `${usage}\n\n  Run ${bold("apl")} in your agent's repo to open the Agent Playground window.`);
+  else if (!command || ["help", "--help", "-h"].includes(command)) console.log(command ? usage : `${usage}\n\n  Run ${bold("openmic")} in your agent's repo to open the Open Mic window.`);
   else {
-    console.error(`apl ${command}: no such command\n\n${usage}`);
+    console.error(`openmic ${command}: no such command\n\n${usage}`);
     process.exitCode = 1;
   }
 } catch (err) {
-  console.error(bad(`apl: ${(err as Error).message}`));
+  console.error(bad(`openmic: ${(err as Error).message}`));
   process.exitCode = 1;
 }

@@ -1,9 +1,9 @@
-// check_plan (SPEC §5.1): validates plan.yaml and agent-playground.yaml, then cross-checks them against each other
+// check_plan (SPEC §5.1): validates plan.yaml and openmic.yaml, then cross-checks them against each other
 // and the price table, and lists the core pairs the seed picks.
 import { readFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { AgentConfig, Plan, planFile, pricesFile, priceTable, type PlaygroundRef } from "@agent-playground/core";
+import { AgentConfig, Plan, planFile, pricesFile, priceTable, type PlaygroundRef } from "@openmic/core";
 import { parse } from "yaml";
 import type { z } from "zod";
 import { crossCheck } from "./cross-check.ts";
@@ -37,7 +37,7 @@ async function validate<T>(file: string, schema: z.ZodType<T>): Promise<{ data?:
 export async function checkPlan(pg: PlaygroundRef): Promise<CheckResult> {
   const repo = pg.repo;
   const plan = await validate(planFile(pg), Plan);
-  const config = await validate(join(repo, "agent-playground.yaml"), AgentConfig);
+  const config = await validate(join(repo, "openmic.yaml"), AgentConfig);
   const result: CheckResult = { ok: false, problems: [...plan.problems, ...config.problems], warnings: [], core_pairs: [], possible_pairs: 0 };
   if (plan.data && config.data) {
     const prices = priceTable(existsSync(pricesFile(repo)) ? (parse(readFileSync(pricesFile(repo), "utf8")) as Record<string, unknown>) : {});

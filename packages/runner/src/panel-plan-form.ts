@@ -1,8 +1,8 @@
 // The plan form (SPEC §5.10): while Claude Code waits for the user to confirm the plan, the Plan tab is a form. Tasks and
 // simulated users switch on and off, dials set how much changes between rounds and how often outside services fail, and
 // two buttons answer Claude Code. Every part says what it does. Pure: the plan in, lines and the change to make out.
-import { activePlan, FAULT_KINDS, playedBy, type FaultKind, type Faults, type Plan } from "@agent-playground/core";
-import type { PlanEdit } from "@agent-playground/runta";
+import { activePlan, FAULT_KINDS, playedBy, type FaultKind, type Faults, type Plan } from "@openmic/core";
+import type { PlanEdit } from "@openmic/runta";
 import { bold, tone, wrapPlain as wrap } from "./style.ts";
 
 export type FormRow =

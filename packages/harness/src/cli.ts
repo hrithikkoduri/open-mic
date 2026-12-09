@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// apl-harness: run on the agent computer through Runta exec.
-//   apl-harness serve --repo <dir> --playground <name> [--socket <path>] [--fake-port 7071]   start the harness and fake service
-//   apl-harness <health|start|send|stop> ['<json>']     one request; prints the JSON reply
-//   apl-harness llm-proxy --config <file>               the token-counting proxy for the agent's LLM hosts
+// openmic-harness: run on the agent computer through Runta exec.
+//   openmic-harness serve --repo <dir> --playground <name> [--socket <path>] [--fake-port 7071]   start the harness and fake service
+//   openmic-harness <health|start|send|stop> ['<json>']     one request; prints the JSON reply
+//   openmic-harness llm-proxy --config <file>               the token-counting proxy for the agent's LLM hosts
 import { parseArgs } from "node:util";
 import { readFileSync } from "node:fs";
 import { harnessRequest } from "./client.ts";
@@ -41,6 +41,6 @@ if (op === "serve") {
   console.log(JSON.stringify(response));
   process.exitCode = response.ok ? 0 : 1;
 } else {
-  console.error("usage: apl-harness serve --repo <dir> --playground <name> [--socket <path>] | apl-harness <health|start|send|stop> ['<json>']");
+  console.error("usage: openmic-harness serve --repo <dir> --playground <name> [--socket <path>] | openmic-harness <health|start|send|stop> ['<json>']");
   process.exitCode = 2;
 }

@@ -3,18 +3,18 @@ import { shutdownSummary, type ShutdownFacts } from "./leave.ts";
 
 const facts = (over: Partial<ShutdownFacts>): ShutdownFacts => ({ computers: [], unpushed: [], otherComputers: 0, secrets: [], sshKey: false, signedIn: false, window: false, ...over });
 const both = [
-  { name: "apl-playground-airline-abc123--booking-safety", role: "playground" as const, playground: "booking-safety" },
-  { name: "apl-agent-airline-abc123--booking-safety", role: "agent" as const, playground: "booking-safety" },
+  { name: "openmic-playground-airline-abc123--booking-safety", role: "playground" as const, playground: "booking-safety" },
+  { name: "openmic-agent-airline-abc123--booking-safety", role: "agent" as const, playground: "booking-safety" },
 ];
 
 describe("shutdownSummary", () => {
   it("says everything it removes, by name, and what stays", () => {
-    const lines = shutdownSummary(facts({ computers: both, secrets: ["agent-playground-openai", "agent-playground-github"], sshKey: true, signedIn: true, window: true })).join("\n");
-    expect(lines).toContain("delete   the playground computer for booking-safety (apl-playground-airline-abc123--booking-safety), and any run in progress on it");
+    const lines = shutdownSummary(facts({ computers: both, secrets: ["openmic-openai", "openmic-github"], sshKey: true, signedIn: true, window: true })).join("\n");
+    expect(lines).toContain("delete   the playground computer for booking-safety (openmic-playground-airline-abc123--booking-safety), and any run in progress on it");
     expect(lines).toContain("delete   the agent computer for booking-safety");
-    expect(lines).toContain("remove   the Runta secret agent-playground-openai");
+    expect(lines).toContain("remove   the Runta secret openmic-openai");
     expect(lines).toContain("remove   your Runta sign-in on this machine");
-    expect(lines).toContain("close    the Agent Playground window");
+    expect(lines).toContain("close    the Open Mic window");
     expect(lines).toContain("keep     your repo");
   });
 
@@ -25,7 +25,7 @@ describe("shutdownSummary", () => {
   });
 
   it("keeps the shared keys and sign-in while another repo's playground still uses them", () => {
-    const lines = shutdownSummary(facts({ computers: both, otherComputers: 2, secrets: ["agent-playground-openai"], sshKey: true, signedIn: true })).join("\n");
+    const lines = shutdownSummary(facts({ computers: both, otherComputers: 2, secrets: ["openmic-openai"], sshKey: true, signedIn: true })).join("\n");
     expect(lines).toContain("keep     the stored keys and your Runta sign-in: 2 computers of another repo's playground still use them");
     expect(lines).not.toContain("remove");
   });

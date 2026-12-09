@@ -6,7 +6,7 @@ const facts = (f: Partial<WelcomeFacts>): WelcomeFacts => ({ repo: "/x/airline",
 describe("welcome", () => {
   it("on a fresh repo: what it is, where they are, the steps, and audit first as the recommended start", () => {
     const g = welcomeGuide(facts({})).guide;
-    expect(g).toContain("**Agent Playground** tests your AI agent against simulated users");
+    expect(g).toContain("**Open Mic** tests your AI agent against simulated users");
     expect(g).toContain("You're on **your laptop**, in `airline`. Nothing has run yet.");
     expect(g).toContain("| 3 Sign in + key |");
     expect(g).toContain('"label":"Audit my agent first (Recommended)"');

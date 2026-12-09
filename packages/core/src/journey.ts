@@ -6,7 +6,7 @@ export interface JourneyStep {
   needs: string;
 }
 
-/** `keys`: where signing in and the key happen (the panel, or apl login / apl keys in a terminal). */
+/** `keys`: where signing in and the key happen (the panel, or openmic login / openmic keys in a terminal). */
 export const journey = (keys: string): JourneyStep[] => [
   { step: "1 Audit", what: "Your agent, read: leaked keys, outside hosts, risky tools, what to test", needs: "nothing" },
   { step: "2 Plan", what: "Goals, tasks and simulated users, for you to approve", needs: "nothing" },

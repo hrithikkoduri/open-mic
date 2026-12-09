@@ -15,7 +15,7 @@ const NEVER = [/(^|\/)\.env(\.|$)/, /(^|\/)\.git\//];
 
 export function repoArchive(repoDir: string): { path: string; files: string[] } {
   const files = repoFiles(repoDir).filter((f) => !NEVER.some((re) => re.test(f)) || f.endsWith(".env.example"));
-  const path = join(mkdtempSync(join(tmpdir(), "apl-repo-")), "repo.tgz");
+  const path = join(mkdtempSync(join(tmpdir(), "openmic-repo-")), "repo.tgz");
   execFileSync("tar", ["--no-xattrs", "-czf", path, "--null", "-T", "-"], { cwd: repoDir, input: files.join("\0"), env: { ...process.env, COPYFILE_DISABLE: "1" } });
   return { path, files };
 }

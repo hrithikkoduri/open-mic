@@ -1,5 +1,5 @@
 {
-  "name": "@agent-playground/runta",
+  "name": "@openmic/runta",
   "private": true,
   "type": "module",
   "exports": {
@@ -7,8 +7,8 @@
   },
   "dependencies": {
     "@runta/runta-sdk": "^0.2.0",
-    "@agent-playground/core": "*",
-    "@agent-playground/harness": "*",
+    "@openmic/core": "*",
+    "@openmic/harness": "*",
     "yaml": "^2.9.1",
     "esbuild": "^0.28.2"
   }

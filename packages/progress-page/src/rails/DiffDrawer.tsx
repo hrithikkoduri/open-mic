@@ -1,6 +1,6 @@
 // A commit's changes, file by file: the list on the left, the picked file's diff on the right.
 import { useEffect, useMemo } from "react";
-import type { WatchCommit } from "@agent-playground/core";
+import type { WatchCommit } from "@openmic/core";
 import { Cross } from "../face.tsx";
 import { commitBody, commitTitle, isPlaygroundFile } from "../view.ts";
 import { FileRow } from "./Changes.tsx";

@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync, rmSync } from "node:fs";
 import { createServer, type Server } from "node:net";
 import { dirname } from "node:path";
-import type { AgentConfig } from "@agent-playground/core";
+import type { AgentConfig } from "@openmic/core";
 import { Conversation } from "./conversation.ts";
 import { LLM_REQUESTS_FILE } from "./llm-proxy.ts";
 import { replay } from "./replay.ts";

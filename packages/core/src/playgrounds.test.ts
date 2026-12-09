@@ -5,9 +5,9 @@ import { describe, expect, it } from "vitest";
 import { listPlaygrounds, nameProblem, planFile, resolvePlayground } from "./playgrounds.ts";
 
 function repoWith(...names: string[]) {
-  const repo = mkdtempSync(join(tmpdir(), "apl-pgs-"));
+  const repo = mkdtempSync(join(tmpdir(), "openmic-pgs-"));
   for (const name of names) {
-    mkdirSync(join(repo, ".agent-playground", name), { recursive: true });
+    mkdirSync(join(repo, ".openmic", name), { recursive: true });
     writeFileSync(planFile({ repo, name }), "version: 1\n");
   }
   return repo;
@@ -24,10 +24,10 @@ describe("playground names", () => {
 describe("listPlaygrounds", () => {
   it("lists folders with a plan, and skips other files and folders", () => {
     const repo = repoWith("wrong-booking", "refunds");
-    mkdirSync(join(repo, ".agent-playground", "no-plan-yet"));
-    writeFileSync(join(repo, ".agent-playground", "prices.yaml"), "{}\n");
+    mkdirSync(join(repo, ".openmic", "no-plan-yet"));
+    writeFileSync(join(repo, ".openmic", "prices.yaml"), "{}\n");
     expect(listPlaygrounds(repo)).toEqual(["refunds", "wrong-booking"]);
-    expect(listPlaygrounds(mkdtempSync(join(tmpdir(), "apl-empty-")))).toEqual([]);
+    expect(listPlaygrounds(mkdtempSync(join(tmpdir(), "openmic-empty-")))).toEqual([]);
   });
 });
 

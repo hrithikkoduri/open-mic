@@ -5,10 +5,10 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 export async function buildHarnessBundle(): Promise<string> {
-  const shipped = [process.env.APL_HARNESS_BUNDLE, fileURLToPath(new URL("./apl-harness.mjs", import.meta.url))].find((p): p is string => Boolean(p && existsSync(p)));
+  const shipped = [process.env.OPENMIC_HARNESS_BUNDLE, fileURLToPath(new URL("./openmic-harness.mjs", import.meta.url))].find((p): p is string => Boolean(p && existsSync(p)));
   if (shipped) return shipped;
   const root = fileURLToPath(new URL("../../../", import.meta.url));
-  const outfile = `${root}dist/apl-harness.mjs`;
+  const outfile = `${root}dist/openmic-harness.mjs`;
   const { build } = await import("esbuild");
   await build({
     entryPoints: [`${root}packages/harness/src/cli.ts`],

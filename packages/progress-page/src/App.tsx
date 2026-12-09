@@ -1,7 +1,7 @@
 // The watch page (SPEC §5.6): one screen where the whole run can be followed. Claude Code's session and the test
 // conversation side by side, the round's tests below them, the score on the left, the changes on the right.
 import { useMemo, useState } from "react";
-import type { WatchRun } from "@agent-playground/core";
+import type { WatchRun } from "@openmic/core";
 import { Mark, Out } from "./face.tsx";
 import { ChatPane } from "./panes/ChatPane.tsx";
 import { ClaudePane } from "./panes/ClaudePane.tsx";
@@ -56,7 +56,7 @@ export function App({ run, offset }: { run: WatchRun; offset?: number }) {
         <div className="brand">
           <Mark />
           <span className="word">
-            <b>AGENT</b> <b>PLAYGROUND</b>
+            <b>OPEN</b> <b>MIC</b>
           </span>
         </div>
         <div className="crumb">

@@ -6,14 +6,14 @@ import { readActivity, stepLogger, writeActivity } from "./activity.ts";
 
 describe("activity", () => {
   it("keeps what is happening and why", () => {
-    const repo = mkdtempSync(join(tmpdir(), "apl-activity-"));
+    const repo = mkdtempSync(join(tmpdir(), "openmic-activity-"));
     expect(readActivity(repo)).toBeUndefined();
     writeActivity(repo, { now: "Reading your agent", why: "to find what to test" });
     expect(readActivity(repo)).toMatchObject({ now: "Reading your agent", why: "to find what to test" });
   });
 
   it("fills a checklist in as a job's steps run, each with its reason", () => {
-    const repo = mkdtempSync(join(tmpdir(), "apl-activity-"));
+    const repo = mkdtempSync(join(tmpdir(), "openmic-activity-"));
     const steps = stepLogger(repo, "Moving to Runta", "so it keeps going", { "install Node": "the harness runs on it" });
     steps.log("find or create the playground computer");
     steps.log("install Node");

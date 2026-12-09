@@ -1,4 +1,4 @@
-import { Persona, Task } from "@agent-playground/core";
+import { Persona, Task } from "@openmic/core";
 import { describe, expect, it } from "vitest";
 import { describeLanguage, parseSimulatedReply, simulatedUserInput, simulatedUserInstructions } from "./simulated-user.ts";
 

@@ -1,5 +1,5 @@
 // A rounded box with a label in its top border and a short accent segment that travels around the border (SPEC §5.10):
-// NOW is violet with an amber segment, YOUR MOVE amber with a violet one. Pure: `tick` moves the segment.
+// NOW is bright with an yellow segment, YOUR MOVE yellow with a bright one. Pure: `tick` moves the segment.
 const visible = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "").length;
 const padTo = (s: string, n: number) => s + " ".repeat(Math.max(0, n - visible(s)));
 

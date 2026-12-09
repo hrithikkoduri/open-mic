@@ -1,10 +1,10 @@
 {
-  "name": "agent-playground",
+  "name": "openmic",
   "owner": { "name": "Hrithik Koduri" },
-  "description": "Agent Playground for Claude Code",
+  "description": "Open Mic for Claude Code",
   "plugins": [
     {
-      "name": "agent-playground",
+      "name": "openmic",
       "description": "Test your AI agent against simulated users on Runta, fix what fails, and open a PR.",
       "source": "./"
     }

@@ -44,7 +44,7 @@ describe("findSecrets", () => {
 
 describe("scanSecrets", () => {
   it("reports keys in the code, keys only in history, and .env files git doesn't ignore, all masked", () => {
-    const repo = mkdtempSync(join(tmpdir(), "apl-secrets-"));
+    const repo = mkdtempSync(join(tmpdir(), "openmic-secrets-"));
     git(repo, "init", "-q");
     writeFileSync(join(repo, "config.py"), `KEY = "${GITHUB}"\n`);
     writeFileSync(join(repo, "old.py"), `KEY = "${ANTHROPIC}"\n`);

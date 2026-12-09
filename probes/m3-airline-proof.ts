@@ -1,10 +1,10 @@
 // M3 proof: drive the real MCP server over stdio, as Claude Code does, against the airline agent.
 // check_key → setup_agent_computer → try_pair (3 turns), then check the network from inside. Keeps the computer.
 // Run: npx tsx probes/m3-airline-proof.ts [repo]
-import { resolvePlayground } from "@agent-playground/core";
+import { resolvePlayground } from "@openmic/core";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { account, checkLocked, findAgentComputer } from "@agent-playground/runta";
+import { account, checkLocked, findAgentComputer } from "@openmic/runta";
 
 const repo = process.argv[2] ?? `${process.env.HOME}/dev/airline-agent`;
 const t0 = Date.now();

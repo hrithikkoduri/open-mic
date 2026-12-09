@@ -1,4 +1,4 @@
-import type { PlaygroundState } from "@agent-playground/core";
+import type { PlaygroundState } from "@openmic/core";
 import { describe, expect, it } from "vitest";
 import { lastPairs, pairList } from "./panel-data.ts";
 import { conversationDetail, taskDetail } from "./panel-views.ts";

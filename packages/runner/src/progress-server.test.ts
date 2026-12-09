@@ -22,10 +22,10 @@ let close: (() => Promise<void>) | undefined;
 afterEach(async () => close?.());
 
 async function served() {
-  const repo = mkdtempSync(join(tmpdir(), "apl-page-"));
+  const repo = mkdtempSync(join(tmpdir(), "openmic-page-"));
   const pg = { repo, name: "wrong-booking" };
-  mkdirSync(join(repo, ".agent-playground", pg.name), { recursive: true });
-  writeFileSync(join(repo, ".agent-playground", pg.name, "plan.yaml"), PLAN);
+  mkdirSync(join(repo, ".openmic", pg.name), { recursive: true });
+  writeFileSync(join(repo, ".openmic", pg.name, "plan.yaml"), PLAN);
   const server = await startProgressServer({ playground: pg, token: TOKEN, port: 0, host: "127.0.0.1" });
   close = server.close;
   const get = (path: string, headers: Record<string, string> = {}) => fetch(`http://127.0.0.1:${server.port}${path}`, { headers });
@@ -42,9 +42,9 @@ describe("progress page server", () => {
     const { get } = await served();
     const page = await get(`/?t=${TOKEN}`);
     expect(page.status).toBe(200);
-    expect(await page.text()).toContain("<title>Agent Playground</title>");
+    expect(await page.text()).toContain("<title>Open Mic</title>");
     const cookie = page.headers.get("set-cookie")!.split(";")[0];
-    expect(cookie).toBe(`apl_t=${TOKEN}`);
+    expect(cookie).toBe(`openmic_t=${TOKEN}`);
     expect((await get("/api/state", { cookie })).status).toBe(200);
   });
 
@@ -53,7 +53,7 @@ describe("progress page server", () => {
     const data = await (await get(`/api/state?t=${TOKEN}`)).json();
     expect(data).toMatchObject({
       playground: "wrong-booking",
-      branch: "agent-playground/wrong-booking",
+      branch: "openmic/wrong-booking",
       tasks: [{ id: "t1", hidden_details: ["Confirmation LL0EZ6"], success_criteria: ["Changes LL0EZ6 only"] }],
       stop_rules: { target_pass_rate: 0.9, budget_usd: 2 },
       state: { status: "ready", rounds: [] },

@@ -1,12 +1,12 @@
-// start_playground (SPEC §1, §5.9): the first call when the user says "agent playground". Names the playground,
+// start_playground (SPEC §1, §5.9): the first call when the user says "open mic". Names the playground,
 // makes its folder, and returns the guide for going from the goal to a plan. rounds_guide: the first call on the
 // playground computer.
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { listPlaygrounds, nameProblem, Plan, planFile, playgroundDir, readConfirm, resolvePlayground, samplePairs, writeActivity, writeConfirm, writeMove } from "@agent-playground/core";
-import { readState } from "@agent-playground/runner";
-import { account, endpointsFor, keyStatus, loadRuntaToken, readAgentConfig, readPlan } from "@agent-playground/runta";
+import { listPlaygrounds, nameProblem, Plan, planFile, playgroundDir, readConfirm, resolvePlayground, samplePairs, writeActivity, writeConfirm, writeMove } from "@openmic/core";
+import { readState } from "@openmic/runner";
+import { account, endpointsFor, keyStatus, loadRuntaToken, readAgentConfig, readPlan } from "@openmic/runta";
 import { parse } from "yaml";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, repoArg, text } from "./args.ts";
@@ -27,7 +27,7 @@ function summary(repo: string, name: string) {
   }
 }
 
-/** Has the user signed in to Runta on this computer (apl login)? Read locally: no network, no account needed. */
+/** Has the user signed in to Runta on this computer (openmic login)? Read locally: no network, no account needed. */
 const signedIn = () => {
   try {
     loadRuntaToken();
@@ -66,7 +66,7 @@ export function registerPlaygroundTools(server: McpServer) {
     {
       title: "Show the user's move",
       description:
-        "Puts a move that only you know is the user's under YOUR MOVE in the Agent Playground panel: answering your question, approving the plan. Call it right before you ask (AskUserQuestion) or wait on them, in a few plain words, and again with done: true as soon as they've done it. Don't use it for signing in or keys: the panel shows those by itself.",
+        "Puts a move that only you know is the user's under YOUR MOVE in the Open Mic panel: answering your question, approving the plan. Call it right before you ask (AskUserQuestion) or wait on them, in a few plain words, and again with done: true as soon as they've done it. Don't use it for signing in or keys: the panel shows those by itself.",
       inputSchema: {
         ...repoArg,
         text: z.string().optional().describe('What is theirs to do: "Answer Claude Code\'s question on the left: start the first run?"'),
@@ -86,7 +86,7 @@ export function registerPlaygroundTools(server: McpServer) {
     {
       title: "Have the user confirm the plan",
       description:
-        'Turns the panel\'s Plan tab into a form and waits until the user confirms the plan there. In the form they switch tasks and simulated users on or off and set the dials (shuffled tests a round, how much service data changes, how often service calls fail and how), each with a line saying what it does. Call it once check_plan passes, instead of asking "start?" yourself; first say one line: "Look at the plan in the panel on the right, change what you like, and confirm it there." Returns confirmed with what they chose (the plan file already holds it), or change_requested (ask what to change, edit the plan, check_plan, then confirm_plan again), or waiting (call it again). Only in the Agent Playground window.',
+        'Turns the panel\'s Plan tab into a form and waits until the user confirms the plan there. In the form they switch tasks and simulated users on or off and set the dials (shuffled tests a round, how much service data changes, how often service calls fail and how), each with a line saying what it does. Call it once check_plan passes, instead of asking "start?" yourself; first say one line: "Look at the plan in the panel on the right, change what you like, and confirm it there." Returns confirmed with what they chose (the plan file already holds it), or change_requested (ask what to change, edit the plan, check_plan, then confirm_plan again), or waiting (call it again). Only in the Open Mic window.',
       inputSchema: { ...playgroundArgs, wait_s: z.number().int().min(10).max(1800).optional() },
     },
     async ({ wait_s = 900, ...args }) => {
@@ -130,7 +130,7 @@ export function registerPlaygroundTools(server: McpServer) {
     {
       title: "Wait for the user's panel steps",
       description:
-        "Waits while the user signs in to Runta and adds the LLM keys in the Agent Playground panel (YOUR MOVE walks them through), and returns as soon as both are done, so you carry on without them having to tell you. Up to wait_s seconds (default 600).",
+        "Waits while the user signs in to Runta and adds the LLM keys in the Open Mic panel (YOUR MOVE walks them through), and returns as soon as both are done, so you carry on without them having to tell you. Up to wait_s seconds (default 600).",
       inputSchema: { ...repoArg, wait_s: z.number().int().min(10).max(1800).optional() },
     },
     async ({ repo, wait_s = 600 }) => {
@@ -157,7 +157,7 @@ export function registerPlaygroundTools(server: McpServer) {
     {
       title: "Show what you're doing",
       description:
-        "Puts what you are doing now, and why, in the Agent Playground panel and on the progress page, so the user always knows. Call it at the start of every step (reading the agent, writing the plan, fixing round 2's failures…), in a few plain words each.",
+        "Puts what you are doing now, and why, in the Open Mic panel and on the progress page, so the user always knows. Call it at the start of every step (reading the agent, writing the plan, fixing round 2's failures…), in a few plain words each.",
       inputSchema: {
         ...repoArg,
         now: z.string().min(3).describe('What you are doing, in a few plain words: "Reading how your agent books flights"'),
@@ -172,7 +172,7 @@ export function registerPlaygroundTools(server: McpServer) {
     {
       title: "Welcome the user",
       description:
-        'Call this first when the user opens Agent Playground (apl\'s window sends "Start Agent Playground" as its first message) or asks what Agent Playground is or how to start. Returns the welcome to show: what it is, where they are, the steps, and the question of where to start, with options that fit this repo.',
+        'Call this first when the user opens Open Mic (openmic\'s window sends "Start Open Mic" as its first message) or asks what Open Mic is or how to start. Returns the welcome to show: what it is, where they are, the steps, and the question of where to start, with options that fit this repo.',
       inputSchema: repoArg,
     },
     async ({ repo }) => {
@@ -186,7 +186,7 @@ export function registerPlaygroundTools(server: McpServer) {
     {
       title: "Start a playground",
       description:
-        'Call this first whenever the user says "agent playground" (for example "test my agent in agent playground: it must never change the wrong booking"). A playground is one goal for this repo\'s agent, with its own plan, rounds, git branch and Runta computers; a repo can have several. Pick a short name from the goal (two or three lowercase words with hyphens, like wrong-booking) and tell the user the name. Returns the guide to follow, or, if the playground already exists, what it holds so far.',
+        'Call this first whenever the user says "open mic" (for example "test my agent with open mic: it must never change the wrong booking"). A playground is one goal for this repo\'s agent, with its own plan, rounds, git branch and Runta computers; a repo can have several. Pick a short name from the goal (two or three lowercase words with hyphens, like wrong-booking) and tell the user the name. Returns the guide to follow, or, if the playground already exists, what it holds so far.',
       inputSchema: {
         ...repoArg,
         name: z.string().describe("The playground's name, from the goal: lowercase words with hyphens, like wrong-booking"),
@@ -236,6 +236,6 @@ export function startPlayground(repo: string, name: string, goal?: string) {
     playground: name,
     exists: false,
     other_playgrounds: Object.fromEntries(others.map((n) => [n, summary(repo, n)])),
-    guide: planningGuide({ playground: name, goal, configExists: existsSync(join(repo, "agent-playground.yaml")), signedIn: signedIn() }),
+    guide: planningGuide({ playground: name, goal, configExists: existsSync(join(repo, "openmic.yaml")), signedIn: signedIn() }),
   };
 }

@@ -1,16 +1,16 @@
-// What `apl login` and `apl keys` tell a first-time user, step by step (SPEC §7): what the key is for, where to make
+// What `openmic login` and `openmic keys` tell a first-time user, step by step (SPEC §7): what the key is for, where to make
 // it, how it is kept, and a way to open the page. The key is pasted hidden and checked with its provider before
 // anything is saved. Every "how it's kept" line is something the code here or Runta's SDK guarantees.
 import { spawn } from "node:child_process";
 import { readHidden } from "./hidden-input.ts";
-import { hostOf, type LlmEndpoint } from "@agent-playground/core";
+import { hostOf, type LlmEndpoint } from "@openmic/core";
 import { endpointLabel } from "./endpoint-check.ts";
 import { bad, bold, cyan, dim, link, section, spin, steps, title, wrapPlain } from "./style.ts";
 
 /** Runta's sign-up and sign-in page (runta.com and its docs link here; new accounts get $50 in credits, no card). */
 export const RUNTA_DASHBOARD = "https://dashboard.runta.com/login";
-/** What Runta is for, and how the Runta key is kept: said by apl login and by the panel's sign-in step. */
-export const RUNTA_ABOUT = "Agent Playground runs your agent on Runta: one locked-down cloud computer for your agent, and one where Claude Code runs the test rounds.";
+/** What Runta is for, and how the Runta key is kept: said by openmic login and by the panel's sign-in step. */
+export const RUNTA_ABOUT = "Open Mic runs your agent on Runta: one locked-down cloud computer for your agent, and one where Claude Code runs the test rounds.";
 export const runtaKept = (credentialsFile: string) => [
   `Saved only on this computer, in ${credentialsFile}, readable by your user account alone.`,
   "Sent only to Runta, never to Claude or into a chat.",
@@ -44,7 +44,7 @@ export function keyWho(e: LlmEndpoint, use: KeyUse): string {
   return `Your agent calls ${hostOf(e)} with it (it reads the key from ${e.key_env}).${use.playground ? " The simulated users, the judge and the fake services use it too." : ""}`;
 }
 
-/** How an LLM key is kept: said by apl keys and by the panel's key step. Each line is something the code or Runta guarantees. */
+/** How an LLM key is kept: said by openmic keys and by the panel's key step. Each line is something the code or Runta guarantees. */
 export function keyKept(e: LlmEndpoint, page: string | undefined): string[] {
   const label = endpointLabel(e);
   return [

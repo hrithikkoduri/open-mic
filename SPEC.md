@@ -1,9 +1,9 @@
-# Agent Playground — spec
+# Open Mic — spec
 
 Test your AI agent against simulated users, fix what fails, and get a PR.
 It runs on Runta, and your own Claude Code does the thinking.
 
-Agent Playground is its own product. It works with any Runta account on its
+Open Mic is its own product. It works with any Runta account on its
 own; Fennec is an optional way in (§3.2).
 
 Status: draft, 2026-12-07. M0 results are in §11.
@@ -50,18 +50,18 @@ real services, with real keys, while watching the bill. Clean test prompts
 pass. The failures come from real people: vague asks, changed minds, pushback,
 and questions the agent forgets to ask.
 
-**What they want to say:** "Test my agent in agent playground: make sure it books meetings without stopping to
-ask twice, and cut its token use", and come back to a PR. The words "agent playground" are the cue: the skill and
+**What they want to say:** "Test my agent with open mic: make sure it books meetings without stopping to
+ask twice, and cut its token use", and come back to a PR. The words "open mic" are the cue: the skill and
 the MCP instructions both tell Claude Code to call `start_playground` when it hears them. No slash command.
 
 ## 2. The journey
 
 | Step | Where | What the user does | What they see |
 |---|---|---|---|
-| 1. Audit (no signup) | Their Claude Code, laptop | `claude mcp add agent-playground …`, then "audit my agent" | `audit.md`: outside services the agent calls, secrets it reads, tools it exposes, model and rough cost per task, risks |
-| 2. Goals → plan | Same chat | States goals in plain words | Claude Code names a playground for the goal and drafts `.agent-playground/<name>/plan.yaml`: 15–30 tasks, 3–6 personas, success criteria, service briefs, and an adapter. The user reads it once and approves |
-| 3. Agent computer up | Same chat + their terminal | Signs up to Runta; runs `apl login`, then `apl keys` in the repo, in their own terminal (keys never go into chat); sets a budget | The agent computer boots with their repo; `try_pair` shows a first conversation |
-| 4. Go to the cloud | Same chat + terminal | Says "move this to the cloud". Then runs `apl connect` and closes the laptop | The playground computer is created with the repo, our MCP and this conversation. `apl connect` opens Claude Code there, on the same conversation |
+| 1. Audit (no signup) | Their Claude Code, laptop | `claude mcp add openmic …`, then "audit my agent" | `audit.md`: outside services the agent calls, secrets it reads, tools it exposes, model and rough cost per task, risks |
+| 2. Goals → plan | Same chat | States goals in plain words | Claude Code names a playground for the goal and drafts `.openmic/<name>/plan.yaml`: 15–30 tasks, 3–6 personas, success criteria, service briefs, and an adapter. The user reads it once and approves |
+| 3. Agent computer up | Same chat + their terminal | Signs up to Runta; runs `openmic login`, then `openmic keys` in the repo, in their own terminal (keys never go into chat); sets a budget | The agent computer boots with their repo; `try_pair` shows a first conversation |
+| 4. Go to the cloud | Same chat + terminal | Says "move this to the cloud". Then runs `openmic connect` and closes the laptop | The playground computer is created with the repo, our MCP and this conversation. `openmic connect` opens Claude Code there, on the same conversation |
 | 5. Rounds | Runta | Opens the progress page link whenever they like | Task × persona grid filling in, scores per round, tokens per task, budget used, every transcript |
 | 6. PR | GitHub | Reviews the PR | One commit per round, a final report, and the plan committed as a reusable test suite |
 
@@ -72,7 +72,7 @@ the MCP instructions both tell Claude Code to call `start_playground` when it he
  │  Claude Code (the user's own login and conversation)                                                   │
  │     │  reasons: writes plan, service briefs, adapter; reads failures; fixes code; opens the PR         │
  │     ▼                                                                                                  │
- │  agent-playground MCP  ── enforces: schema, seeded pairs, budget, one commit per round                 │
+ │  openmic MCP  ── enforces: schema, seeded pairs, budget, one commit per round                 │
  │     │                                                                                                  │
  │  runner (long-running)  ── simulated user + judge (cheap LLM), writes state.json                       │
  │     │                                                                                                  │
@@ -102,13 +102,13 @@ only validate, seed, run, count, cut off spending, and commit when told.
 | Image | `clean` (Ubuntu 24.04, Docker preinstalled) | `clean` |
 | Network out | Open (Claude Code needs Anthropic, GitHub, npm) | Allowlist: the agent's LLM hosts only |
 | Secret swap | None. Claude Code signs in itself | One rule per LLM host: the VM sends "stub", Runta's gateway puts in the real key |
-| Env vars | — | `<KEY>=stub`, fake-service URLs, `APL_TASK_ID` |
+| Env vars | — | `<KEY>=stub`, fake-service URLs, `OPENMIC_TASK_ID` |
 | Token saving (JSON arrays, logs, search results, git diffs) | Off | Off: it would change what the agent sends |
 | Tool I/O capture, session content capture | Off | Off |
 | Idle sleep | Off while a playground runs | Off during a round, on between rounds (5 min). A sleeping computer freezes a running test (M0 #6) |
 | Auto shutdown / delete | Off; `shutdown_computers` deletes it | Off; `shutdown_computers` deletes it |
 | Public port | One, for the progress page | None; reached through Runta `exec` |
-| Size | 2 vCPU, 4 GB | 2 vCPU, 4 GB; changeable in `agent-playground.yaml` |
+| Size | 2 vCPU, 4 GB | 2 vCPU, 4 GB; changeable in `openmic.yaml` |
 
 ### 3.2 Hosts: who provides the primary computer
 
@@ -117,7 +117,7 @@ two things: a Runta runtime id, and a way for the user to connect to it.
 
 | Host | Primary computer | How the conversation moves | Claude sign-in |
 |---|---|---|---|
-| `own` (default) | The playground computer, created by `move_to_cloud` | We upload the conversation file and the repo working copy; `apl connect` opens a terminal there running `claude --resume <id>` | Once, on first `apl connect` |
+| `own` (default) | The playground computer, created by `move_to_cloud` | We upload the conversation file and the repo working copy; `openmic connect` opens a terminal there running `claude --resume <id>` | Once, on first `openmic connect` |
 | `fennec` (optional) | Fennec's existing computer (its runtime id from `fen runtime status`) | Fennec's own `claude --continue` (or `fen attach <session>` until our upstream fix lands, FRICTION #23) | Already done by Fennec |
 
 Both hosts get our MCP installed (`claude mcp add -s user`, M0 #2) and a
@@ -144,28 +144,28 @@ port) need the user's yes.
 5. **The judge gives every failure a blame:** `agent`, `simulator` (the persona broke character or misled), `fake_service` (a wrong or missing reply) or `harness`. Only `agent` failures are fixed in the agent's code. The others are fixed in the plan.
 6. **One commit per round, through a tool.** `commit_round` refuses a second commit for the same round, so the PR history reads as rounds.
 7. **The simulated user and the judge use a cheap model on the user's own key.** It counts against the same budget. Their tokens come from the API responses, apart from the agent's.
-8. **The user's agent stays theirs.** The playground adds an adapter file and an `agent-playground.yaml`, both written by Claude Code and committed in the PR.
-9. **Agent Playground is standalone.** Fennec is a host option (§3.2), not a requirement.
+8. **The user's agent stays theirs.** The playground adds an adapter file and an `openmic.yaml`, both written by Claude Code and committed in the PR.
+9. **Open Mic is standalone.** Fennec is a host option (§3.2), not a requirement.
 
 ## 5. Components
 
 ### 5.1 MCP server (`packages/mcp`)
 
-Installed with the `apl` package (`npm install -g`, from a GitHub release's package file until it is on npm), then
-`apl setup`, which installs the package as a Claude Code plugin: the package folder is the plugin (`.claude-plugin/`,
-`.mcp.json` running `node ${CLAUDE_PLUGIN_ROOT}/dist/apl-mcp.mjs`, and `skills/`) and a one-plugin marketplace. Claude
+Installed with the `openmic` package (`npm install -g`, from a GitHub release's package file until it is on npm), then
+`openmic setup`, which installs the package as a Claude Code plugin: the package folder is the plugin (`.claude-plugin/`,
+`.mcp.json` running `node ${CLAUDE_PLUGIN_ROOT}/dist/openmic-mcp.mjs`, and `skills/`) and a one-plugin marketplace. Claude
 Code records it in `~/.claude/settings.json`; the terminal and the desktop app both load it. Setup then checks Claude
 Code has it (the plugin is enabled, and the server started as the plugin starts it lists its tools) and says what is
-wrong if not; `apl status` runs the same check. The playground computer runs the same `apl setup`.
-It ships an `instructions` text that sends Claude Code to `start_playground` when the user says "agent playground";
+wrong if not; `openmic status` runs the same check. The playground computer runs the same `openmic setup`.
+It ships an `instructions` text that sends Claude Code to `start_playground` when the user says "open mic";
 that tool names the playground and returns the guide for the journey (`packages/mcp/src/planning-guide.ts`).
 
 | Tool | Needs Runta | What it does |
 |---|---|---|
 | `scan_repo` | no | Facts for the audit: LLM SDKs and models, env vars read, hosts named in the code, declared tools, entry points |
-| `check_plan` | no | Validates `plan.yaml` and `agent-playground.yaml`. Lists the core pairs for the seed, and services with no brief |
+| `check_plan` | no | Validates `plan.yaml` and `openmic.yaml`. Lists the core pairs for the seed, and services with no brief |
 | `setup_agent_computer` | yes | Creates or reuses the agent computer, uploads the repo, runs setup, starts processes, locks the network, sets stub env and key swaps, starts the harness and fake service. Safe to run twice |
-| `check_key` | yes | Says which LLM endpoints need keys (the agent's, plus OpenAI for the playground's own models when needed) and whether each is stored. Keys are set with `apl keys` in the user's terminal, never through chat |
+| `check_key` | yes | Says which LLM endpoints need keys (the agent's, plus OpenAI for the playground's own models when needed) and whether each is stored. Keys are set with `openmic keys` in the user's terminal, never through chat |
 | `try_pair` | yes | Runs one conversation now (scripted lines, or the simulated user from M4) and returns the transcript, fake-service calls and tokens |
 | `move_to_cloud` | yes | Creates the playground computer (or uses Fennec's), installs Claude Code and our MCP, uploads the repo working copy and the conversation, stores the Runta token as a Runta secret swapped in for `api.runta.com` (never inside), and starts the runner and progress page there |
 | `start_round` | yes | Starts round N (core plus fresh pairs) in the runner and returns at once |
@@ -177,10 +177,10 @@ that tool names the playground and returns the guide for the journey (`packages/
 
 Claude Code opens the PR itself with `gh` and the user's own git credentials.
 
-**LLM endpoints.** `agent-playground.yaml`'s `llm` lists each endpoint the agent calls: `name`, `kind` (`openai`,
+**LLM endpoints.** `openmic.yaml`'s `llm` lists each endpoint the agent calls: `name`, `kind` (`openai`,
 `anthropic` or `openai-compatible`, which covers OpenRouter, Parasail, vLLM and the like), `base_url`, `key_env`,
 `models`; plain settings the agent reads (a base URL or model variable) go in `env`. Claude Code works these out from
-the code and asks the user what the code can't tell ("Parasail, DeepSeek v4.1"), then gives them `apl keys`. On the
+the code and asks the user what the code can't tell ("Parasail, DeepSeek v4.1"), then gives them `openmic keys`. On the
 agent computer each endpoint's host is the only one allowed for it, its key is "stub", and Runta's gateway swaps the
 real key in (`Authorization: Bearer` for OpenAI and compatible APIs, `x-api-key` for Anthropic). The simulated user,
 judge and fake services call the playground's own endpoint: the plan's `llm`, else the agent's first OpenAI or
@@ -189,13 +189,13 @@ provider refuses one), else OpenAI, so only an Anthropic-only agent needs a seco
 
 ### 5.2 Agent config and adapter (in the user's repo)
 
-`agent-playground.yaml`:
+`openmic.yaml`:
 
 ```yaml
 setup: [pip install -r requirements.txt]     # runs once on the agent computer
 start:                                       # long-running processes, started before any conversation
   - { name: server, run: "uvicorn main:app --port 8000", ready: "curl -sf localhost:8000/health" }
-adapter: python .agent-playground/adapter.py # speaks the protocol below
+adapter: python .openmic/adapter.py # speaks the protocol below
 sandbox: { mode: none }                      # none | local | runta | external (see 5.2.1)
 reset: { mode: none }                        # none | command (run: "...") | checkpoint (see 5.4)
 llm:
@@ -235,16 +235,16 @@ Most agents run their LLM loop in their own process. An agent built to run insid
 
 ### 5.3 Harness and fake service (`packages/harness`, on the agent computer)
 
-- **Harness.** A long-running process started with `systemd-run` (the SDK's detached exec doesn't stay alive, M0 #4). It listens on a Unix socket; `apl-harness start|send|stop` calls arrive through Runta `exec`. Each call returns the agent's messages up to `waiting`, `done` or a timeout.
+- **Harness.** A long-running process started with `systemd-run` (the SDK's detached exec doesn't stay alive, M0 #4). It listens on a Unix socket; `openmic-harness start|send|stop` calls arrive through Runta `exec`. Each call returns the agent's messages up to `waiting`, `done` or a timeout.
 - **Fake service** on `127.0.0.1:7071`, path `/<service>/…`:
   1. A pinned reply in the brief that matches method + path wins.
   2. Else a recorded reply for this task + request (method, path, body) is replayed.
   3. Else a cheap LLM writes one from the service brief, the task's facts for that service, and the request; the reply must fit the brief's format. It is recorded.
   4. A service with no brief gets a 501 and is logged.
   - **Variation.** The plan's `fake_service.variation` (0 to 1, default 0) is the share of recorded replies written anew each time they are asked for, with the task's facts kept true; the new reply replaces the recorded one. 0 keeps rounds like for like.
-  - Recorded replies live in the agent's repo at `.agent-playground/recorded-replies.json`, so they travel with the plan and are committed with each round. The reply model is `fake_service.model` in the plan (default: the simulator's model).
-  - The harness and the fake service run in one process (`apl-harness serve`); each `start` reads the task's briefs and facts fresh from the plan, and `stop` returns the conversation's service calls.
-- **Agent environment:** env from the config, stub keys, `APL_TASK_ID`.
+  - Recorded replies live in the agent's repo at `.openmic/recorded-replies.json`, so they travel with the plan and are committed with each round. The reply model is `fake_service.model` in the plan (default: the simulator's model).
+  - The harness and the fake service run in one process (`openmic-harness serve`); each `start` reads the task's briefs and facts fresh from the plan, and `stop` returns the conversation's service calls.
+- **Agent environment:** env from the config, stub keys, `OPENMIC_TASK_ID`.
 
 ### 5.4 Runner (`packages/runner`, on the primary computer)
 
@@ -271,19 +271,19 @@ After the round: put Runta's usage events on pairs and price them; have the judg
 round it shows the user the goals, the numbers (tasks, personas, core and fresh pairs per round), the stop rules and
 the progress page link, and asks once: "Start the rounds, or change something first?" After the yes it loops without
 asking: start_round → round_status → get_result for each failure → fix by blame → commit_round → next round, until a
-stop rule; then write_report and `AGENT_PLAYGROUND_REPORT.md`. Once rounds have run, it reports where things stand and
+stop rule; then write_report and `OPENMIC_REPORT.md`. Once rounds have run, it reports where things stand and
 carries on.
 
 ### 5.5 Budget and tokens
 
-- **Agent tokens, counted by us:** a counting proxy on the agent computer (`apl-harness llm-proxy`). `/etc/hosts` sends the agent's LLM hosts (found by Claude Code in the agent's code, listed under `llm:`) to it; it answers with our own certificate, trusted on the agent computer (system store, `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE`, `NODE_EXTRA_CA_CERTS`), forwards each call to the real host through Runta's gateway and key swap, and records the provider's own `usage` from every reply, JSON or streamed. It works whatever SDK or base URL the agent uses. Tested 2026-12-08 (`probes/llm-proxy-check.ts`): the OpenAI Python client, the OpenAI Agents SDK with a tool, and a Node script with a hard-coded URL and streaming: every call counted, matching each agent's own numbers exactly. Not yet tested: Anthropic, websockets (OpenAI Realtime).
+- **Agent tokens, counted by us:** a counting proxy on the agent computer (`openmic-harness llm-proxy`). `/etc/hosts` sends the agent's LLM hosts (found by Claude Code in the agent's code, listed under `llm:`) to it; it answers with our own certificate, trusted on the agent computer (system store, `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE`, `NODE_EXTRA_CA_CERTS`), forwards each call to the real host through Runta's gateway and key swap, and records the provider's own `usage` from every reply, JSON or streamed. It works whatever SDK or base URL the agent uses. Tested 2026-12-08 (`probes/llm-proxy-check.ts`): the OpenAI Python client, the OpenAI Agents SDK with a tool, and a Node script with a hard-coded URL and streaming: every call counted, matching each agent's own numbers exactly. Not yet tested: Anthropic, websockets (OpenAI Realtime).
 - **Runta's usage events, as a cross-check only:** Runta gateway machine `153aafa5` reports nothing (FRICTION #26), so they can't be the main count. They are still put on pairs and priced in `core`:
   - `usage.ts` splits each event into separate buckets (input, cache reads, 5-minute and 1-hour cache writes, output). OpenAI's input count includes cached tokens, Anthropic's doesn't (FRICTION #25).
   - Each event goes to a pair exactly by `provider_request_id` when known, otherwise by when the call started. Events that fit no pair are listed in the report, never dropped. The fake service's own calls are reported on their own line.
-  - `prices.ts` prices each request on its own (some models charge more for long prompts). Every built-in price names its source page and the date it was read. A project can add prices in `.agent-playground/prices.yaml`; the runner won't start with an unpriced model.
-- **Simulated user and judge tokens:** their calls go through the agent computer's harness (`apl-harness llm`), so the user's key stays in Runta; our proxy counts them and they are kept apart from the agent's by provider request id.
+  - `prices.ts` prices each request on its own (some models charge more for long prompts). Every built-in price names its source page and the date it was read. A project can add prices in `.openmic/prices.yaml`; the runner won't start with an unpriced model.
+- **Simulated user and judge tokens:** their calls go through the agent computer's harness (`openmic-harness llm`), so the user's key stays in Runta; our proxy counts them and they are kept apart from the agent's by provider request id.
 - **Token-saving check** (plan field `token_saving_check`, default on; shown at plan approval, the user can skip it). After the rounds are over (the target met, the user's cap, or the user stopping after no progress), with budget left:
-  1. The counting proxy keeps each successful LLM request it forwards (`/var/log/agent-playground-llm-requests.jsonl`, on the agent computer only; the key in it is "stub").
+  1. The counting proxy keeps each successful LLM request it forwards (`/var/log/openmic-llm-requests.jsonl`, on the agent computer only; the key in it is "stub").
   2. The last round's agent requests (each pair records its agent call ids) are sent again **exactly as sent**, only as a plain reply instead of a stream: once with Runta's token saving off, once on. Same requests, so the difference is the saving. No output cap: with `max_output_tokens: 16`, gpt-5.2 stopped before writing and OpenAI reported 0 input tokens for a 540-token request. A reply counting 0 input tokens is a failed replay, never a measurement.
   3. The core pairs run once with token saving on, for whether the agent still passes.
   4. The report gives input tokens and their cost at the uncached input rate, off vs on, per task, and the core pass rate off vs on.
@@ -293,8 +293,8 @@ carries on.
 
 ### 5.6 Watch page (`packages/progress-page`)
 
-One page where the whole run can be followed. `apl progress-page` serves it on the playground computer's public port,
-behind a link with a secret token (`?t=…`, then a cookie); the page is built into `apl.mjs` as a single HTML file.
+One page where the whole run can be followed. `openmic progress-page` serves it on the playground computer's public port,
+behind a link with a secret token (`?t=…`, then a cookie); the page is built into `openmic.mjs` as a single HTML file.
 
 - **Claude Code box:** its session as a terminal shows it: what it says, each command and edit (with a small diff),
   the status it reports (`show_status`), the move to the playground computer, each round's commit.
@@ -319,7 +319,7 @@ computer's files; `VITE_DEMO=1` builds the page with it): a timeline of the whol
 the hosted demo. Live and replay draw through one function (`snapshot(run, now)`), so they can't drift apart.
 
 **Look.** Plain and flat: neutral greys, hairline borders. Colour only where it means something: green pass, red
-fail, amber live. The brand's violet and amber appear only in the wordmark.
+fail, amber live. The brand's one colour, a spotlight yellow, appears only in the microphone mark and the OPEN MIC wordmark.
 
 ### 5.6.1 Planning from the agent's own data
 
@@ -327,9 +327,9 @@ Claude Code writes tasks from what the agent can actually see (the guide `start_
 
 ### 5.7 Audit (no signup)
 
-Runta's own suggestion, shaped as the way into the playground. The cue is "audit my agent in agent playground"; it needs
+Runta's own suggestion, shaped as the way into the playground. The cue is "audit my agent with open mic"; it needs
 our MCP and nothing else: no Runta account, no keys, no network. `scan_repo` gathers the facts and Claude Code writes
-`.agent-playground/audit.md`, which leads with three numbers:
+`.openmic/audit.md`, which leads with three numbers:
 
 The code computes only what is the same in every repo; everything that depends on how the agent is built is Claude
 Code's reading, with file:line for every claim (agents are built in too many ways for a pattern to tell: decorators, SDK
@@ -342,21 +342,21 @@ calls, plain API shapes, registries, tools built at runtime).
 | Token waste | From a request log the user already has (OpenAI Responses, Chat Completions, Anthropic Messages): tokens in tool outputs of the kinds Runta's token saving trims (big JSON arrays, logs, search results, git diffs), at 4 characters a token, an upper bound | Without a log (a repo has none): each tool the agent can call and what it returns, with the line that shows it |
 
 First Claude Code finds the agent; when the repo holds several, it lists them and asks which one. It then gives the agent at a glance (SDKs, models, tools, entry points, environment variables by name) and two to four goals the
-playground would test, proposed from the code. It ends with the way in: "test my agent in agent playground", which needs
+playground would test, proposed from the code. It ends with the way in: "test my agent with open mic", which needs
 a free Runta account; the playground guide reads `audit.md` first.
 
 ### 5.8 Final report and PR
 
-Branch `agent-playground/<playground>`. Commits: the plan, adapter and config; one per round (`agent-playground <playground> round <n>: …`); the report.
-The PR body and `AGENT_PLAYGROUND_REPORT.md` give the score per round (core and fresh), tokens and cost per task before and after, remaining failures with their blame, suggestions, and a link to the progress page. The plan stays in the repo, so a re-run is one command.
+Branch `openmic/<playground>`. Commits: the plan, adapter and config; one per round (`openmic <playground> round <n>: …`); the report.
+The PR body and `OPENMIC_REPORT.md` give the score per round (core and fresh), tokens and cost per task before and after, remaining failures with their blame, suggestions, and a link to the progress page. The plan stays in the repo, so a re-run is one command.
 
 **How the PR is opened: the user's own GitHub login, plain `git` and `gh`.** Setup reads the laptop's `gh auth token`
 and stores it as Runta secrets; Runta's gateway adds it to the playground computer's requests to `api.github.com`
 (for `gh`) and to `github.com/<owner>/<repo>` (for `git`, this repo only). That computer holds only a stub
 (`GH_TOKEN`, a git credential helper), so the token never sits on it. Setup also points the copy's `origin` at
 GitHub and records the PR's base (the laptop's branch if GitHub has it, else the default branch) in
-`/opt/agent-playground/github.json`. No connect step, no Runta GitHub app. If gh isn't signed in on the laptop, the
-rounds run without a PR. The rounds guide gives Claude the exact commands: push `agent-playground/<playground>`,
+`/opt/openmic/github.json`. No connect step, no Runta GitHub app. If gh isn't signed in on the laptop, the
+rounds run without a PR. The rounds guide gives Claude the exact commands: push `openmic/<playground>`,
 `gh pr create` into the base. **Runta gets the credit:** the body opens with "Tested and fixed on Runta against
 simulated users", and it carries the `tested-on-runta` label. The PR's author is the user. Tested 2026-12-09: setup in
 78 s; on the playground computer `gh api user` → the user, `git ls-remote` and `git push --dry-run` worked, git on
@@ -366,43 +366,43 @@ reinstall, Runta kept the repo on the deleted installation, FRICTION #32.)
 ### 5.9 Named playgrounds
 
 One repo can hold several playgrounds, one per goal ("never change the wrong booking", "refunds follow policy").
-`agent-playground.yaml` (how to run the agent) and `.agent-playground/prices.yaml` are shared by all of them;
+`openmic.yaml` (how to run the agent) and `.openmic/prices.yaml` are shared by all of them;
 each playground has its own:
 
 | What | Where |
 |---|---|
-| Plan | `.agent-playground/<name>/plan.yaml` |
-| Rounds (gitignored) | `.agent-playground/<name>/state/` |
-| Report data | `.agent-playground/<name>/report.json` |
-| Git branch | `agent-playground/<name>` |
-| Computers | `apl-agent-<repo>-<hash>--<name>`, `apl-playground-<repo>-<hash>--<name>` |
+| Plan | `.openmic/<name>/plan.yaml` |
+| Rounds (gitignored) | `.openmic/<name>/state/` |
+| Report data | `.openmic/<name>/report.json` |
+| Git branch | `openmic/<name>` |
+| Computers | `openmic-agent-<repo>-<hash>--<name>`, `openmic-playground-<repo>-<hash>--<name>` |
 
 Names are lowercase words joined by single hyphens, up to 30 characters (`wrong-booking`), so `--` splits a computer
-name back into repo and playground: Runta computers have no labels, and `apl list` reads everything from names.
+name back into repo and playground: Runta computers have no labels, and `openmic list` reads everything from names.
 `<hash>` is six hex characters of the repo's first commit, the same on every computer. Every MCP tool takes
 `playground`, defaulting to the repo's only one; with several, the tool says which names exist.
 
-### 5.10 The apl window
+### 5.10 The openmic window
 
-`apl`, run in the agent's repo, opens one terminal window: the user's own Claude Code on the left, the Agent Playground
-panel on the right, and a header with the ◆ Agent Playground mark, the playground, and where Claude Code is running.
-It is tmux on its own server (`tmux -L apl`, no user config), so the user's tmux is untouched; running `apl` again
-reopens it, and `apl` offers to install tmux with Homebrew when it's missing.
+`openmic`, run in the agent's repo, opens one terminal window: the user's own Claude Code on the left, the Open Mic
+panel on the right, and a header with the ◆ Open Mic mark, the playground, and where Claude Code is running.
+It is tmux on its own server (`tmux -L openmic`, no user config), so the user's tmux is untouched; running `openmic` again
+reopens it, and `openmic` offers to install tmux with Homebrew when it's missing.
 
 The panel has four tabs (Tab or 1–4): **Now** (below), **Audit** (audit.md, readable), **Plan** (goals, tasks with their
-last result, simulated customers) and **Rounds** (each round's pass rates and failures). `apl` starts Claude Code with
-`APL_WINDOW=1`, so the Agent Playground tools tell it the panel runs `apl` commands: it says "Your move is in the panel
+last result, simulated customers) and **Rounds** (each round's pass rates and failures). `openmic` starts Claude Code with
+`OPENMIC_WINDOW=1`, so the Open Mic tools tell it the panel runs `openmic` commands: it says "Your move is in the panel
 on the right: click it and press Enter", never "your own terminal", and keeps its messages short (the plan as tables).
 
 Now shows only what matters now: a step tracker (Audit, Plan, Keys, Agent computer, Rounds, PR), the user's move
-as a card (amber when it's theirs, with the command; grey while Claude Code works), and at most a progress bar and one
+as a card (yellow when it's theirs, with the command; grey while Claude Code works), and at most a progress bar and one
 number. Below it, the Audit, Plan and Rounds views: ↑↓ picks a task or a failure and Enter opens its details in place, under
 its line (the task's customer, what they hold back, what success means; a failure's conversation), Enter or Esc folds
 them, and ↑ past the first item goes back to YOUR MOVE. `l` opens the link. On YOUR MOVE, Enter
 (or a click) opens the move in place, under its line, while Claude Code's pane stays as it is: signing in or a key
 shows what it's for, where to make it and how it's kept, takes the key hidden, checks it with its provider (the same
-checks as `apl login` and `apl keys`, in `key-flows.ts`), saves it, and closes (`panel-form.ts`). `c` moves Claude Code to the
-playground computer (`apl connect --in-window` in the left pane, the inner tmux bar hidden). The panel works its view
+checks as `openmic login` and `openmic keys`, in `key-flows.ts`), saves it, and closes (`panel-form.ts`). `c` moves Claude Code to the
+playground computer (`openmic connect --in-window` in the left pane, the inner tmux bar hidden). The panel works its view
 out from facts (`window-view.ts`, pure and tested): the repo's files every second, Runta every 15 to 30 seconds, and,
 once the playground computer exists, the live state its progress page serves, every 3 seconds.
 
@@ -440,18 +440,18 @@ under "Between rounds".
 Once the run is on the playground computer it needs nobody watching, and the Run view says so, with the two commands
 (both work in the window's Commands tab):
 
-- **`apl logoff`** closes the window on this machine. Claude Code and the rounds keep going on Runta (they live in
+- **`openmic logoff`** closes the window on this machine. Claude Code and the rounds keep going on Runta (they live in
   tmux on the playground computer). It refuses while Claude Code is still on the laptop, where closing would stop it.
-- **`apl`** in the repo comes back: it finds the playground computer and opens Claude Code there as it was left, beside
+- **`openmic`** in the repo comes back: it finds the playground computer and opens Claude Code there as it was left, beside
   the same Run view.
-- **`apl shutdown`** ends everything for the repo. It lists what it will remove and waits for the word `shutdown`:
+- **`openmic shutdown`** ends everything for the repo. It lists what it will remove and waits for the word `shutdown`:
   this repo's playground and agent computers (found by their exact names; any run in progress dies with them), the
-  Runta secrets Agent Playground stored (LLM keys, the GitHub token, the playground's Runta token), its own SSH key,
+  Runta secrets Open Mic stored (LLM keys, the GitHub token, the playground's Runta token), its own SSH key,
   the Runta sign-in on this machine, and the window. It warns about commits that exist only on the playground computer.
   The keys and sign-in are shared by every repo's playgrounds, so they stay while another repo's computers remain.
   The repo itself (plan, audit, anything pushed) is never touched.
 
-Neither computer sleeps or stops by itself: they run until `apl shutdown`.
+Neither computer sleeps or stops by itself: they run until `openmic shutdown`.
 
 ## 6. Data model (`packages/core`)
 
@@ -469,11 +469,11 @@ Neither computer sleeps or stops by itself: they run until `apl shutdown`.
 
 ## 7. Credentials
 
-- No key is ever pasted into chat. `apl login` (Runta API key) and `apl keys` (the LLM endpoints' keys) read from the terminal with hidden input, check each key with its provider before saving, and say how it is kept.
+- No key is ever pasted into chat. `openmic login` (Runta API key) and `openmic keys` (the LLM endpoints' keys) read from the terminal with hidden input, check each key with its provider before saving, and say how it is kept.
 - Provider keys become Runta secrets. The agent computer gets `stub` values plus gateway swaps, never Runta's `environment` secrets, which put the **real** value in the VM (FRICTION #12, #18).
-- **Runta token on the laptop:** a file only the user can read (`~/.config/agent-playground/credentials.json`, mode 600). It can't be a Runta secret there: Runta secrets are write-only, and reading anything from Runta needs the token first.
-- **Runta token on the playground computer:** never inside it. `setup_playground_computer` stores it as the Runta secret `agent-playground-runta`, and the playground computer gets a secret rule for `api.runta.com`: it sends "stub", Runta's gateway puts in the real token. Tested 2026-12-07: without the rule, "stub" got 401; with it, 200; the computer held no token.
-- **That rule covers only the playground's own agent computer** (`path_pattern: /v2/runtimes/<agent computer id>*`). The playground Claude runs commands without asking (`--dangerously-skip-permissions`, with `IS_SANDBOX=1` since it runs as root), so any command there could use the token; with the path limit it reaches that one agent computer and nothing else in the account. Setup writes the agent computer's name, id and key ids to `/opt/agent-playground/agent-computer.json`, so the tools never need to list computers or secrets. Tested 2026-12-08 from the playground computer: its agent computer 200; another computer, `/v2/runtimes`, `/v2/secrets`, `/v2/events` all 401; `setup_agent_computer` run there by our MCP completed every step.
+- **Runta token on the laptop:** a file only the user can read (`~/.config/openmic/credentials.json`, mode 600). It can't be a Runta secret there: Runta secrets are write-only, and reading anything from Runta needs the token first.
+- **Runta token on the playground computer:** never inside it. `setup_playground_computer` stores it as the Runta secret `openmic-runta`, and the playground computer gets a secret rule for `api.runta.com`: it sends "stub", Runta's gateway puts in the real token. Tested 2026-12-07: without the rule, "stub" got 401; with it, 200; the computer held no token.
+- **That rule covers only the playground's own agent computer** (`path_pattern: /v2/runtimes/<agent computer id>*`). The playground Claude runs commands without asking (`--dangerously-skip-permissions`, with `IS_SANDBOX=1` since it runs as root), so any command there could use the token; with the path limit it reaches that one agent computer and nothing else in the account. Setup writes the agent computer's name, id and key ids to `/opt/openmic/agent-computer.json`, so the tools never need to list computers or secrets. Tested 2026-12-08 from the playground computer: its agent computer 200; another computer, `/v2/runtimes`, `/v2/secrets`, `/v2/events` all 401; `setup_agent_computer` run there by our MCP completed every step.
 - This repo commits no credentials. `.env.example` lists names only.
 
 ## 8. Real vs faked (for the memo)
@@ -517,6 +517,6 @@ From `probes/m0-runta-checks.ts` (#4–#7) and the Fennec checks the user ran (#
 
 ### Still to verify (before the milestone that needs it)
 
-- `apl connect`: a terminal into a Runta computer from the laptop (Runta's ssh support), and Claude Code's sign-in from there (M10).
+- `openmic connect`: a terminal into a Runta computer from the laptop (Runta's ssh support), and Claude Code's sign-in from there (M10).
 - ~~Runta's gateway swapping a secret on calls to `api.runta.com`~~: works (§7).
 - GitHub push from the playground computer for the PR (M10).

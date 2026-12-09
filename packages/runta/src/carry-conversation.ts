@@ -4,7 +4,7 @@
 import { existsSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import { playgroundBranch } from "@agent-playground/core";
+import { playgroundBranch } from "@openmic/core";
 
 export const projectsDirName = (folder: string) => folder.replace(/[^a-zA-Z0-9]/g, "-");
 export const projectsDir = (folder: string, home = homedir()) => join(home, ".claude", "projects", projectsDirName(folder));
@@ -26,13 +26,13 @@ export function currentConversation(repoDir: string, home = homedir()): { id: st
   return newest && { id: newest.file.replace(/^.*\//, "").replace(/\.jsonl$/, ""), file: newest.file };
 }
 
-export const CLAUDE_LAUNCH = "/opt/agent-playground/start-claude.sh";
-export const CLAUDE_STARTED = "/opt/agent-playground/claude-started";
-export const TMUX_SESSION = "agent-playground";
+export const CLAUDE_LAUNCH = "/opt/openmic/start-claude.sh";
+export const CLAUDE_STARTED = "/opt/openmic/claude-started";
+export const TMUX_SESSION = "openmic";
 
 /** What the playground Claude is told when it first starts. */
 export const firstPrompt = (playground: string, repoPath: string) =>
-  `agent playground: setup_playground_computer finished. You are now Claude Code on the playground computer for the playground ${playground}, in ${repoPath} on branch ${playgroundBranch(playground)}. Call rounds_guide and follow it.`;
+  `open mic: setup_playground_computer finished. You are now Claude Code on the playground computer for the playground ${playground}, in ${repoPath} on branch ${playgroundBranch(playground)}. Call rounds_guide and follow it.`;
 
 const shellQuote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 
@@ -47,7 +47,7 @@ export function claudeLaunchScript({ playground, repoPath, conversationId }: { p
   const first = ["claude", "--dangerously-skip-permissions", ...(conversationId ? ["--resume", conversationId] : []), shellQuote(firstPrompt(playground, repoPath))].join(" ");
   return [
     "#!/bin/bash -l",
-    "# Written by setup_playground_computer; tmux runs it when the user connects (apl connect).",
+    "# Written by setup_playground_computer; tmux runs it when the user connects (openmic connect).",
     `cd ${shellQuote(repoPath)}`,
     "export IS_SANDBOX=1",
     `if [ -e ${CLAUDE_STARTED} ]; then exec claude --dangerously-skip-permissions --continue; fi`,
@@ -62,9 +62,9 @@ export const tmuxConf = (playground: string) =>
   [
     "set -g history-limit 50000",
     "set -g status-style bg=colour236,fg=colour250",
-    `set -g status-left ' Agent Playground · ${playground} '`,
+    `set -g status-left ' Open Mic · ${playground} '`,
     "set -g status-left-length 60",
-    "set -g status-right ' leave it running: apl logoff · back: apl '",
+    "set -g status-right ' leave it running: openmic logoff · back: openmic '",
     "set -g status-right-length 70",
     "",
   ].join("\n");

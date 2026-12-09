@@ -1,12 +1,12 @@
-// `apl keys` (SPEC §7): run in the agent's repo after Claude Code writes agent-playground.yaml. Asks, hidden, for each LLM
+// `openmic keys` (SPEC §7): run in the agent's repo after Claude Code writes openmic.yaml. Asks, hidden, for each LLM
 // endpoint key that isn't stored yet (the agent's endpoints, plus OpenAI for the playground's own models when the agent
 // has none they can use), checks it with the endpoint (and that the agent's models exist there), and stores it as a
-// Runta secret. `apl keys <name>` replaces one.
+// Runta secret. `openmic keys <name>` replaces one.
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { keySecretName } from "@agent-playground/core";
-import { account } from "@agent-playground/runta";
+import { keySecretName } from "@openmic/core";
+import { account } from "@openmic/runta";
 import { checkEndpoint, endpointLabel, keyPageOf } from "./endpoint-check.ts";
 import { keyTargets } from "./key-flows.ts";
 import { askForKey, keyScreen } from "./onboarding.ts";
@@ -15,12 +15,12 @@ import { bold, next, ok, spin, table, tilde, warn } from "./style.ts";
 export async function keysCommand(args: string[]) {
   const { values, positionals } = parseArgs({ args, options: { repo: { type: "string" }, playground: { type: "string" } }, allowPositionals: true });
   const repo = resolve(values.repo ?? process.cwd());
-  if (!existsSync(join(repo, "agent-playground.yaml")))
-    throw new Error(`there's no agent-playground.yaml in ${tilde(repo)}. Run apl keys in your agent's repo, once Claude Code has written that file (it tells you when).`);
+  if (!existsSync(join(repo, "openmic.yaml")))
+    throw new Error(`there's no openmic.yaml in ${tilde(repo)}. Run openmic keys in your agent's repo, once Claude Code has written that file (it tells you when).`);
   try {
     account();
   } catch {
-    throw new Error(`sign in to Runta first: run ${bold("apl login")}. Your keys are stored in your Runta account.`);
+    throw new Error(`sign in to Runta first: run ${bold("openmic login")}. Your keys are stored in your Runta account.`);
   }
   const { acct, endpoints, stored, use } = await spin("Checking your stored keys…", () => keyTargets(repo, values.playground));
   const replace = positionals[0];
@@ -28,9 +28,9 @@ export async function keysCommand(args: string[]) {
   const todo = endpoints.filter((e) => (replace ? e.name === replace : !stored[e.name]));
 
   if (!todo.length) {
-    console.log(`\n  ${bold("Agent Playground · LLM keys")}\n`);
+    console.log(`\n  ${bold("Open Mic · LLM keys")}\n`);
     console.log(table(endpoints.map((e) => [e.name, ok("stored"), `${endpointLabel(e)} · Runta secret ${keySecretName(e.name)}`])));
-    console.log(next(`All keys are stored. Go back to Claude Code. To replace one: ${bold(`apl keys ${endpoints[0].name}`)}`));
+    console.log(next(`All keys are stored. Go back to Claude Code. To replace one: ${bold(`openmic keys ${endpoints[0].name}`)}`));
     return;
   }
 
@@ -53,7 +53,7 @@ export async function keysCommand(args: string[]) {
   }
   console.log(
     notes.length
-      ? next(`Tell Claude Code what's above: it fixes agent-playground.yaml, and the first test conversation checks it. The keys are saved.`)
+      ? next(`Tell Claude Code what's above: it fixes openmic.yaml, and the first test conversation checks it. The keys are saved.`)
       : next("Go back to Claude Code and say the keys are stored."),
   );
 }

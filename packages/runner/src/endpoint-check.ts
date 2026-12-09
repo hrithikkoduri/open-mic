@@ -1,6 +1,6 @@
-// What `apl keys` checks before saving a key (SPEC §7): that the endpoint accepts it, and that the models the agent uses
+// What `openmic keys` checks before saving a key (SPEC §7): that the endpoint accepts it, and that the models the agent uses
 // exist there. A refused key is asked for again; a missing model is reported with the closest names the endpoint lists.
-import { baseUrlOf, hostOf, type LlmEndpoint } from "@agent-playground/core";
+import { baseUrlOf, hostOf, type LlmEndpoint } from "@openmic/core";
 
 export interface EndpointCheck {
   /** Set when the key was refused: the user is asked again. */
@@ -75,7 +75,7 @@ export async function checkEndpoint(e: LlmEndpoint, key: string, fetchFn: typeof
   // Some OpenAI-compatible APIs list models without checking the key (OpenRouter does), so a one-token call with each
   // model proves both: the key works, and the model exists there. It costs a fraction of a cent.
   if (!e.models.length) {
-    problems.push(`agent-playground.yaml lists no model for ${e.name}, so the key couldn't be tried; Claude Code adds the model the agent uses`);
+    problems.push(`openmic.yaml lists no model for ${e.name}, so the key couldn't be tried; Claude Code adds the model the agent uses`);
     return { problems };
   }
   for (const model of e.models) {

@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { activePlan, AgentConfig, endpointsNeedingKeys, keySecretName, Plan, planFile, pricesFile, priceTable, type LlmEndpoint, type PlaygroundRef, type PriceTable } from "@agent-playground/core";
+import { activePlan, AgentConfig, endpointsNeedingKeys, keySecretName, Plan, planFile, pricesFile, priceTable, type LlmEndpoint, type PlaygroundRef, type PriceTable } from "@openmic/core";
 import { Runta } from "@runta/runta-sdk";
 import { parse, parseDocument } from "yaml";
 import { loadRuntaToken } from "./credentials.ts";
@@ -22,7 +22,7 @@ export function account(token = loadRuntaToken()): Account {
 }
 
 export function readAgentConfig(repoDir: string): AgentConfig {
-  return AgentConfig.parse(parse(readFileSync(join(repoDir, "agent-playground.yaml"), "utf8")));
+  return AgentConfig.parse(parse(readFileSync(join(repoDir, "openmic.yaml"), "utf8")));
 }
 
 /** The plan as it runs: without what the user switched off in the plan form. */
@@ -49,7 +49,7 @@ export function readWholePlan(pg: PlaygroundRef): Plan {
   return Plan.parse(parse(readFileSync(planFile(pg), "utf8")));
 }
 
-/** Built-in prices plus the repo's own (.agent-playground/prices.yaml, shared by its playgrounds). */
+/** Built-in prices plus the repo's own (.openmic/prices.yaml, shared by its playgrounds). */
 export function readPrices(repoDir: string): PriceTable {
   const file = pricesFile(repoDir);
   return priceTable(existsSync(file) ? (parse(readFileSync(file, "utf8")) as Record<string, unknown>) : {});
@@ -81,10 +81,10 @@ export const repoHash = (repoDir: string) => createHash("sha256").update(repoIde
 
 /**
  * A Runta computer name for a playground and role, found again by name, so no local state is needed:
- * apl-<role>-<repo folder>-<repo hash>--<playground>. Slugs never hold "--", so the name splits back unambiguously.
+ * openmic-<role>-<repo folder>-<repo hash>--<playground>. Slugs never hold "--", so the name splits back unambiguously.
  */
 export function computerName(role: "agent" | "playground", pg: PlaygroundRef) {
-  return `apl-${role}-${slugOf(pg.repo)}-${repoHash(pg.repo)}--${pg.name}`;
+  return `openmic-${role}-${slugOf(pg.repo)}-${repoHash(pg.repo)}--${pg.name}`;
 }
 
 export interface ComputerNameParts {
@@ -96,7 +96,7 @@ export interface ComputerNameParts {
 
 /** computerName's parts back from a Runta computer name, or undefined for any other computer. */
 export function parseComputerName(name: string): ComputerNameParts | undefined {
-  const m = /^apl-(agent|playground)-([a-z0-9-]+)-([0-9a-f]{6})--([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(name);
+  const m = /^openmic-(agent|playground)-([a-z0-9-]+)-([0-9a-f]{6})--([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(name);
   return m ? { role: m[1] as ComputerNameParts["role"], repo_slug: m[2], repo_hash: m[3], playground: m[4] } : undefined;
 }
 
@@ -118,7 +118,7 @@ export async function createAgentComputer(acct: Account, pg: PlaygroundRef): Pro
   return (await findAgentComputer(acct, pg)) ?? ((await acct.runta.runtimes.create(agentComputerName(pg), { vcpus: 2, memoryMib: 4096, timeoutMs: 600_000 })) as unknown as RuntimeLike);
 }
 
-export const PINNED_FILE = "/opt/agent-playground/agent-computer.json";
+export const PINNED_FILE = "/opt/openmic/agent-computer.json";
 
 export interface PinnedAgentComputer {
   name: string;
@@ -144,7 +144,7 @@ export async function findAgentComputer({ runta }: Account, pg: PlaygroundRef): 
   return (await runta.runtimes.list(USABLE)).find((r) => r.name === name) as unknown as RuntimeLike | undefined;
 }
 
-/** Which endpoint keys are stored in Runta (`apl keys`), by endpoint name: secret id or missing. */
+/** Which endpoint keys are stored in Runta (`openmic keys`), by endpoint name: secret id or missing. */
 export async function keyStatus({ runta }: Account, names: string[]): Promise<Record<string, string | undefined>> {
   const pinned = pinnedAgentComputer();
   if (pinned) return Object.fromEntries(names.map((n) => [n, pinned.secret_ids[n]]));

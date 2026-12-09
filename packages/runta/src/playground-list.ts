@@ -1,6 +1,6 @@
-// Every playground in the user's Runta account (apl list, apl connect): found from playground computer names
+// Every playground in the user's Runta account (openmic list, openmic connect): found from playground computer names
 // (computerName), with each one's progress read from its state file over one exec.
-import { PlaygroundState } from "@agent-playground/core";
+import { PlaygroundState } from "@openmic/core";
 import { parseComputerName, type Account } from "./playground.ts";
 import { sh, type RuntimeLike } from "./shell.ts";
 
@@ -19,8 +19,8 @@ export interface PlaygroundEntry {
 
 const LISTED = ["running", "suspended", "paused", "creating"];
 
-/** The state file is the only one under /work/*\/.agent-playground/<name>/state/ (one repo per playground computer). */
-const readStateCommand = (playground: string) => `f=$(ls /work/*/.agent-playground/${playground}/state/state.json 2>/dev/null | head -1); [ -n "$f" ] && stat -c %Y "$f" && cat "$f"`;
+/** The state file is the only one under /work/*\/.openmic/<name>/state/ (one repo per playground computer). */
+const readStateCommand = (playground: string) => `f=$(ls /work/*/.openmic/${playground}/state/state.json 2>/dev/null | head -1); [ -n "$f" ] && stat -c %Y "$f" && cat "$f"`;
 
 export async function listPlaygroundEntries({ runta }: Account): Promise<PlaygroundEntry[]> {
   const computers = (await runta.runtimes.list(LISTED)).flatMap((r) => {

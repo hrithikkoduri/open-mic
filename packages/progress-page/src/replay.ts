@@ -1,7 +1,7 @@
 // The clock of the watch page. A recorded run replays on a compressed time axis (long waits shrink to a few seconds,
 // so a 60-minute run plays in minutes and nothing ever sits still); a live run's clock is just now.
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { WatchRun } from "@agent-playground/core";
+import type { WatchRun } from "@openmic/core";
 
 /** No wait in a replay lasts longer than this. */
 const MAX_GAP_MS = 3000;

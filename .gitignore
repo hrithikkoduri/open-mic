@@ -4,6 +4,6 @@ dist-demo/
 .env
 .env.*
 !.env.example
-.agent-playground/state/
+.openmic/state/
 probes/out/
 *.tgz

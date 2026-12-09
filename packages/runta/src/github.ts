@@ -50,9 +50,9 @@ export function laptopGithubBranches(repoDir: string): { default_branch: string;
 }
 
 /** The stub the playground computer sends; Runta's gateway swaps in the real token. */
-export const GITHUB_STUB = "agent-playground-stub";
-export const GITHUB_TOKEN_SECRET = "agent-playground-github";
-export const GITHUB_BASIC_SECRET = "agent-playground-github-basic";
+export const GITHUB_STUB = "openmic-stub";
+export const GITHUB_TOKEN_SECRET = "openmic-github";
+export const GITHUB_BASIC_SECRET = "openmic-github-basic";
 /** git over HTTPS sends Basic auth: user x-access-token, the token as password. */
 export const githubBasic = (token: string) => Buffer.from(`x-access-token:${token}`).toString("base64");
 
@@ -76,7 +76,7 @@ export function baseBranch(laptopBranch: string | undefined, onGithub: string[],
 }
 
 /** On the playground computer: which GitHub repo and base branch the PR goes to (setup writes it). */
-export const GITHUB_FILE = "/opt/agent-playground/github.json";
+export const GITHUB_FILE = "/opt/openmic/github.json";
 
 export interface PlaygroundGithub extends GithubRepo {
   base_branch: string;

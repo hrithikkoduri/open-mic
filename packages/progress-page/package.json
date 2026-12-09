@@ -1,5 +1,5 @@
 {
-  "name": "@agent-playground/progress-page",
+  "name": "@openmic/progress-page",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,7 +9,7 @@
     "build:demo": "VITE_DEMO=1 vite build --outDir dist-demo"
   },
   "dependencies": {
-    "@agent-playground/core": "*",
+    "@openmic/core": "*",
     "@dicebear/core": "^10.6.1",
     "@dicebear/styles": "^10.6.0",
     "react": "^19.3.1",

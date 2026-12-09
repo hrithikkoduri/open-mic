@@ -1,23 +1,23 @@
-// `apl` in an agent's repo: the Agent Playground window (SPEC §5.10). One tmux window: the user's own Claude Code on the
-// left; on the right the Run view (the live panel) over a Commands area (a shell for apl); a two-row header
-// (window-look.ts). Its own tmux server (-L apl, no user config), so the user's tmux is untouched. Run it again to come
+// `openmic` in an agent's repo: the Open Mic window (SPEC §5.10). One tmux window: the user's own Claude Code on the
+// left; on the right the Run view (the live panel) over a Commands area (a shell for openmic); a two-row header
+// (window-look.ts). Its own tmux server (-L openmic, no user config), so the user's tmux is untouched. Run it again to come
 // back: if the work has moved to the playground computer, Claude Code reopens there.
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { createInterface } from "node:readline/promises";
-import { listPlaygrounds } from "@agent-playground/core";
-import { account, CLAUDE_STARTED, computerName, loadRuntaToken, repoHash, sh, type RuntimeLike } from "@agent-playground/runta";
+import { listPlaygrounds } from "@openmic/core";
+import { account, CLAUDE_STARTED, computerName, loadRuntaToken, repoHash, sh, type RuntimeLike } from "@openmic/runta";
 import { claudeInstalled } from "./claude-setup.ts";
 import { bold, dim } from "./style.ts";
 import { commandsShell, panelColumns, toggleTabArgs, WINDOW_STYLE } from "./window-look.ts";
 
-const SERVER = ["-L", "apl", "-f", "/dev/null"];
-/** tmux on Agent Playground's own server. */
-export const aplTmux = (...args: string[]) => execFileSync("tmux", [...SERVER, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
-const tmux = aplTmux;
-/** A note apl logoff or apl shutdown leaves for the terminal that opened the window, which prints it once the window is gone. */
+const SERVER = ["-L", "openmic", "-f", "/dev/null"];
+/** tmux on Open Mic's own server. */
+export const openmicTmux = (...args: string[]) => execFileSync("tmux", [...SERVER, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+const tmux = openmicTmux;
+/** A note openmic logoff or openmic shutdown leaves for the terminal that opened the window, which prints it once the window is gone. */
 export const farewellFile = (session: string) => join(tmpdir(), `${session}.farewell`);
 function takeFarewell(session: string): string | undefined {
   const file = farewellFile(session);
@@ -28,11 +28,11 @@ function takeFarewell(session: string): string | undefined {
 }
 /** The repo's window: one tmux session per repo, found again by name. */
 export const windowSession = (repo: string) =>
-  `apl-${basename(repo)
+  `openmic-${basename(repo)
     .replace(/[^A-Za-z0-9_-]/g, "-")
     .slice(0, 30)}-${repoHash(repo)}`;
-/** Claude Code's first message in a new window: Agent Playground answers it with the welcome (the welcome tool). */
-export const OPENING = "Start Agent Playground";
+/** Claude Code's first message in a new window: Open Mic answers it with the welcome (the welcome tool). */
+export const OPENING = "Start Open Mic";
 
 function hasTmux(): boolean {
   try {
@@ -53,11 +53,11 @@ async function getTmux(): Promise<boolean> {
     // no Homebrew
   }
   if (!brew) {
-    console.log(`\n  The Agent Playground window runs in tmux. Install it (${bold("sudo apt install tmux")} on Debian or Ubuntu), then run ${bold("apl")} again.\n`);
+    console.log(`\n  The Open Mic window runs in tmux. Install it (${bold("sudo apt install tmux")} on Debian or Ubuntu), then run ${bold("openmic")} again.\n`);
     return false;
   }
   const rl = createInterface({ input: process.stdin, output: process.stdout });
-  const answer = (await rl.question(`\n  The Agent Playground window runs in tmux. Install it now with ${bold("brew install tmux")}? [Y/n] `)).trim().toLowerCase();
+  const answer = (await rl.question(`\n  The Open Mic window runs in tmux. Install it now with ${bold("brew install tmux")}? [Y/n] `)).trim().toLowerCase();
   rl.close();
   if (answer && answer !== "y" && answer !== "yes") return false;
   return spawnSync("brew", ["install", "tmux"], { stdio: "inherit" }).status === 0;
@@ -89,7 +89,7 @@ export const panelCommand = (repo: string) => `while true; do ${JSON.stringify(p
 export async function openWindow(repo: string) {
   if (!hasTmux() && !(await getTmux())) return;
   if (!claudeInstalled()) {
-    console.log(`\n  Agent Playground runs inside Claude Code, and it isn't installed here. Install it from ${bold("https://claude.com/claude-code")}, then run ${bold("apl")} again.\n`);
+    console.log(`\n  Open Mic runs inside Claude Code, and it isn't installed here. Install it from ${bold("https://claude.com/claude-code")}, then run ${bold("openmic")} again.\n`);
     return;
   }
   const session = windowSession(repo);
@@ -106,24 +106,24 @@ export async function openWindow(repo: string) {
     const onRunta = await runningOnRunta(repo).catch(() => undefined);
     if (onRunta) console.log(dim(`  It is: opening ${onRunta} where you left it.`));
     const left = onRunta ? `${JSON.stringify(process.execPath)} ${JSON.stringify(process.argv[1])} connect ${onRunta} --in-window` : `claude "${OPENING}"`;
-    // APL_WINDOW tells Claude Code's Agent Playground tools that the panel runs apl commands (window-note.ts)
-    tmux("new-session", "-d", "-s", session, "-x", cols, "-y", rows, "-c", repo, "-e", "APL_WINDOW=1", left);
+    // OPENMIC_WINDOW tells Claude Code's Open Mic tools that the panel runs openmic commands (window-note.ts)
+    tmux("new-session", "-d", "-s", session, "-x", cols, "-y", rows, "-c", repo, "-e", "OPENMIC_WINDOW=1", left);
     tmux("set", "-s", "escape-time", "10"); // Claude Code interrupts on Esc: no delay
     tmux("set", "-s", "default-terminal", "tmux-256color");
     tmux("set", "-s", "focus-events", "on"); // Claude Code asks for it
     tmux("set", "-as", "terminal-features", ",*:hyperlinks"); // keep Claude Code's file links clickable
     for (const [option, value] of WINDOW_STYLE) tmux("set", "-t", session, option, value);
-    tmux("set", "-t", session, "@apl_where", onRunta ? "the playground computer" : "your laptop");
-    tmux("set", "-t", session, "@apl_title", onRunta ? `${onRunta} · ${basename(repo)}` : basename(repo));
+    tmux("set", "-t", session, "@openmic_where", onRunta ? "the playground computer" : "your laptop");
+    tmux("set", "-t", session, "@openmic_title", onRunta ? `${onRunta} · ${basename(repo)}` : basename(repo));
     tmux("split-window", "-h", "-l", String(panelColumns(Number(cols))), "-t", session, "-c", repo, panelCommand(repo));
     // Commands is the right side's second tab: it waits in a hidden window until a click on the title (or t in the Run
-    // view, or apl view in Commands) swaps it in.
+    // view, or openmic view in Commands) swaps it in.
     tmux("new-window", "-d", "-t", `${session}:1`, "-n", "commands", "-c", repo, commandsShell());
     tmux("bind", "-n", "MouseDown1Border", "if", "-F", "#{==:#{pane_index},1}", toggleTabArgs(session).join(" "));
     tmux("select-pane", "-t", `${session}:.{left}`);
   }
   if (process.env.TMUX) spawnSync("tmux", [...SERVER, "switch-client", "-t", session], { stdio: "inherit" });
   else spawnSync("tmux", [...SERVER, "attach", "-t", session], { stdio: "inherit" });
-  const farewell = takeFarewell(session); // apl logoff or apl shutdown closed the window: say what happened
+  const farewell = takeFarewell(session); // openmic logoff or openmic shutdown closed the window: say what happened
   if (farewell) console.log(`\n${farewell}`);
 }

@@ -1,7 +1,7 @@
-// `apl-harness serve`: the harness plus the fake service, for one agent repo on the agent computer.
+// `openmic-harness serve`: the harness plus the fake service, for one agent repo on the agent computer.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { activePlan, AgentConfig, Plan, planFile, playgroundEndpoint, recordingsFile, type PlaygroundRef } from "@agent-playground/core";
+import { activePlan, AgentConfig, Plan, planFile, playgroundEndpoint, recordingsFile, type PlaygroundRef } from "@openmic/core";
 import { parse } from "yaml";
 import { startHarness, type Harness } from "./daemon.ts";
 import { startFakeService, type ActiveTask } from "./fake-service.ts";
@@ -37,7 +37,7 @@ export async function serve({
   callLlm?: LlmCaller;
 }): Promise<Harness> {
   const pg = { repo: repoDir, name: playground };
-  const config = AgentConfig.parse(parse(readFileSync(join(repoDir, "agent-playground.yaml"), "utf8")));
+  const config = AgentConfig.parse(parse(readFileSync(join(repoDir, "openmic.yaml"), "utf8")));
   const plan = readPlan(pg);
   // The simulated user, judge and fake services all call the playground's own endpoint (the plan's llm, else the default).
   const call = callLlm ?? llmCaller(playgroundEndpoint(config, plan?.llm));

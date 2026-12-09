@@ -1,7 +1,7 @@
-// The apl panel's tabs beyond Now (SPEC §5.10): Audit (audit.md, readable), Plan (goals, tasks with their last result
+// The openmic panel's tabs beyond Now (SPEC §5.10): Audit (audit.md, readable), Plan (goals, tasks with their last result
 // and who plays them, the simulated users) and Rounds (each round's pass rates and failures). Pure renderers, like panel.ts.
 import { flowMap, MAP_MIN_WIDTH, type Where } from "./panel-map.ts";
-import { journey } from "@agent-playground/core";
+import { journey } from "@openmic/core";
 import { renderMarkdown } from "./panel-markdown.ts";
 import { bold, tone } from "./style.ts";
 
@@ -10,7 +10,7 @@ export type Tab = (typeof TABS)[number];
 
 const visible = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "").length;
 
-/** The view's tab bar: the open tab in bold violet with an underline, the others grey; and each tab's columns, for clicks. */
+/** The view's tab bar: the open tab in bold bright with an underline, the others grey; and each tab's columns, for clicks. */
 export function tabBar(open: Tab, width: number): { lines: string[]; ranges: Array<{ tab: Tab; from: number; to: number }> } {
   const ranges: Array<{ tab: Tab; from: number; to: number }> = [];
   let col = 3; // after the two-space margin, 1-based
@@ -45,7 +45,7 @@ export function auditTab(markdown: string | undefined, width: number, where: Whe
   if (!markdown && width >= MAP_MIN_WIDTH + 4) return flowMap(width, where);
   if (!markdown) {
     // Before the audit: how it all goes, the same five steps as Claude Code's welcome.
-    const out = ["", `  ${tone.brand(bold("How Agent Playground works"))}`, ""];
+    const out = ["", `  ${tone.brand(bold("How Open Mic works"))}`, ""];
     for (const j of journey("In this panel: your move is always at the top")) {
       out.push(`  ${bold(j.step)}`);
       for (const l of wrap(j.what, width - 6)) out.push(`    ${l}`);
@@ -78,9 +78,9 @@ export interface Listing {
   items: number[];
 }
 
-/** The cursor: a violet bar before the selected row. */
+/** The cursor: a bright bar before the selected row. */
 const cursor = (on: boolean) => (on ? tone.brand("▌") : " ");
-/** An item's details, opened in place under it: a violet rule down their left edge, then a blank line. */
+/** An item's details, opened in place under it: a bright rule down their left edge, then a blank line. */
 const nested = (detail: string[]) => [...detail.map((l) => `  ${tone.brand("│")} ${l}`), ""];
 /** The width the details under an item get. */
 export const detailWidth = (width: number) => width - 4;
@@ -168,7 +168,7 @@ const finished = (p: RoundPair) => p.status === "done" || p.status === "error" |
  */
 /**
  * A small chart above the rounds: one bar per round, its pass rate on the repeat tests (green once it reaches the
- * target, amber below), the target marked ┊, and the new tests' rate beside it.
+ * target, yellow below), the target marked ┊, and the new tests' rate beside it.
  */
 function passChart(rounds: RoundSummary[], width: number, target: number): string[] {
   const done = rounds.filter((r) => r.core !== undefined);

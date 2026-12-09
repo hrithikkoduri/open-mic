@@ -7,12 +7,12 @@
 // Every computer is deleted at the end. Prints no secret values. Results also go to probes/out/runta-reliability.json.
 // Run: npx tsx probes/runta-reliability.ts [batches=3]
 import { mkdirSync, writeFileSync } from "node:fs";
-import { account, keySecretName, sh, type RuntimeLike } from "@agent-playground/runta";
+import { account, keySecretName, sh, type RuntimeLike } from "@openmic/runta";
 
 const batches = Number(process.argv[2] ?? 3);
 const acct = account();
 const secret = (await acct.runta.secrets.list()).find((s) => s.displayName === keySecretName("openai"));
-if (!secret) throw new Error("no OpenAI key stored: run apl key set openai");
+if (!secret) throw new Error("no OpenAI key stored: run openmic key set openai");
 const swap = [{ secret_id: secret.id, egress_rules: [{ host_pattern: "api.openai.com", action: "header", name: "Authorization", value_template: "Bearer ${secret}" }] }];
 const SAVING_ON = { llm_token_saving_policy: { json_array_enabled: true, log_enabled: true, search_results_enabled: true, git_diff_enabled: true }, llm_tool_io_capture_enabled: true };
 const clock = () => new Date().toISOString().slice(11, 19);
@@ -57,7 +57,7 @@ interface Result {
 }
 
 async function trial(batch: number, saving: "on" | "off"): Promise<Result> {
-  const name = `apl-rel-${Date.now().toString(36)}${saving}${Math.random().toString(36).slice(2, 6)}`;
+  const name = `openmic-rel-${Date.now().toString(36)}${saving}${Math.random().toString(36).slice(2, 6)}`;
   let rt: RuntimeLike | undefined;
   const result: Result = { batch, saving, runtime: "", where: {}, settings: {}, simple_call: "", usage_events: 0, token_savings: null, token_analysis: null };
   try {

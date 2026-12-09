@@ -1,4 +1,4 @@
-// agent-playground.yaml in the user's repo: how to set up and talk to their agent on the agent computer.
+// openmic.yaml in the user's repo: how to set up and talk to their agent on the agent computer.
 import { z } from "zod";
 
 const ENV_NAME = z.string().regex(/^[A-Z_][A-Z0-9_]*$/);
@@ -14,16 +14,16 @@ export const DEFAULT_BASE_URL: Record<Exclude<LlmKind, "openai-compatible">, str
  */
 export const LlmEndpoint = z
   .strictObject({
-    /** Names the stored key (Runta secret agent-playground-<name>) and lets the plan pick this endpoint. */
+    /** Names the stored key (Runta secret openmic-<name>) and lets the plan pick this endpoint. */
     name: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase words joined by hyphens, like openrouter"),
     kind: z.enum(LLM_KINDS),
     /** Required for openai-compatible; for openai and anthropic, their public API unless set. */
     base_url: z.string().url().optional(),
     /** Env var the agent reads its key from. */
     key_env: ENV_NAME,
-    /** Models the agent uses at this endpoint: apl keys checks they exist, and each needs a price. */
+    /** Models the agent uses at this endpoint: openmic keys checks they exist, and each needs a price. */
     models: z.array(z.string().min(1)).default([]),
-    /** Where the user makes a key, shown by apl keys (known for OpenAI, Anthropic, OpenRouter). */
+    /** Where the user makes a key, shown by openmic keys (known for OpenAI, Anthropic, OpenRouter). */
     key_page: z.string().url().optional(),
   })
   .refine((e) => e.kind !== "openai-compatible" || e.base_url, { message: "an openai-compatible endpoint needs base_url", path: ["base_url"] });
@@ -31,7 +31,7 @@ export const LlmEndpoint = z
 export const baseUrlOf = (e: Pick<LlmEndpoint, "kind" | "base_url">) => (e.base_url ?? DEFAULT_BASE_URL[e.kind as Exclude<LlmKind, "openai-compatible">]).replace(/\/+$/, "");
 export const hostOf = (e: Pick<LlmEndpoint, "kind" | "base_url">) => new URL(baseUrlOf(e)).host;
 /** The Runta secret holding an endpoint's key. */
-export const keySecretName = (endpointName: string) => `agent-playground-${endpointName}`;
+export const keySecretName = (endpointName: string) => `openmic-${endpointName}`;
 
 /** The OpenAI endpoint the playground adds for its own models when the agent has no OpenAI or OpenAI-compatible one. */
 export const PLAYGROUND_OPENAI: LlmEndpoint = { name: "openai", kind: "openai", key_env: "OPENAI_API_KEY", models: [] };
@@ -95,7 +95,7 @@ export type LlmEndpoint = z.infer<typeof LlmEndpoint>;
 export function playgroundEndpoint(config: Pick<AgentConfig, "llm">, named?: string): LlmEndpoint {
   if (named) {
     const found = config.llm.find((e) => e.name === named);
-    if (!found) throw new Error(`the plan names the LLM endpoint "${named}", which agent-playground.yaml doesn't have`);
+    if (!found) throw new Error(`the plan names the LLM endpoint "${named}", which openmic.yaml doesn't have`);
     if (found.kind === "anthropic") throw new Error(`the playground's own models need an OpenAI or OpenAI-compatible endpoint, not "${named}" (anthropic)`);
     return found;
   }

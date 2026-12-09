@@ -1,4 +1,4 @@
-// The plan Claude Code writes from the user's goals (.agent-playground/plan.yaml).
+// The plan Claude Code writes from the user's goals (.openmic/plan.yaml).
 // Shape only; count limits and cross-checks belong to check_plan (ROADMAP M5).
 import { z } from "zod";
 
@@ -38,7 +38,7 @@ export const PinnedReply = z.strictObject({
 
 /** How the fake service should behave for one outside service (SPEC §5.3). */
 export const ServiceBrief = z.strictObject({
-  /** Matches a `services[].name` in agent-playground.yaml. */
+  /** Matches a `services[].name` in openmic.yaml. */
   name: id,
   /** What the service does, in plain words. */
   about: z.string().min(1),
@@ -105,7 +105,7 @@ export const Plan = z.strictObject({
   /** A cap on rounds, only when the user asks for one; unset, the budget is the limit. */
   max_rounds: z.number().int().positive().optional(),
   budget_usd: z.number().positive(),
-  /** The agent-playground.yaml LLM endpoint the simulated user, judge and fake services call (OpenAI or OpenAI-compatible).
+  /** The openmic.yaml LLM endpoint the simulated user, judge and fake services call (OpenAI or OpenAI-compatible).
    * Unset: the agent's first OpenAI or OpenAI-compatible endpoint, else OpenAI. */
   llm: z.string().min(1).optional(),
   simulator: z.strictObject({ model: z.string().min(1) }),

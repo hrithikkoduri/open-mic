@@ -1,16 +1,30 @@
 {
-  "name": "agent-playground",
+  "name": "openmic",
   "version": "0.1.66",
   "description": "Test your AI agent against simulated users on Runta; fix what fails; open a PR.",
-  "private": true,
+  "keywords": [
+    "ai-agents",
+    "testing",
+    "evals",
+    "simulated-users",
+    "claude-code",
+    "mcp",
+    "runta"
+  ],
+  "homepage": "https://github.com/hrithikkoduri/openmic",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hrithikkoduri/openmic.git"
+  },
+  "author": "Hrithik Koduri",
   "type": "module",
   "bin": {
-    "apl": "dist/apl.mjs"
+    "openmic": "dist/openmic.mjs"
   },
   "files": [
-    "dist/apl.mjs",
-    "dist/apl-mcp.mjs",
-    "dist/apl-harness.mjs",
+    "dist/openmic.mjs",
+    "dist/openmic-mcp.mjs",
+    "dist/openmic-harness.mjs",
     "skills/",
     ".claude-plugin/",
     ".mcp.json",
@@ -26,8 +40,8 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p packages/progress-page/tsconfig.json",
     "test": "vitest run",
     "mcp": "tsx packages/mcp/src/server.ts",
-    "apl": "tsx packages/runner/src/apl.ts",
-    "progress-page": "npm run dev -w @agent-playground/progress-page",
+    "openmic": "tsx packages/runner/src/openmic.ts",
+    "progress-page": "npm run dev -w @openmic/progress-page",
     "build": "node scripts/build.mjs",
     "prepack": "node scripts/build.mjs"
   },

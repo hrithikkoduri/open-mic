@@ -1,4 +1,4 @@
-// Markdown in the apl panel (SPEC §5.10): what Claude Code writes in audit.md, readable in a narrow pane. Headings,
+// Markdown in the openmic panel (SPEC §5.10): what Claude Code writes in audit.md, readable in a narrow pane. Headings,
 // bullets, numbered items, tables and code blocks; **bold** and `code` styled across line wraps. Pure.
 import { bold, tone } from "./style.ts";
 

@@ -1,14 +1,14 @@
 // Leaving (SPEC §5.11). Two commands, both safe to type in the window's Commands tab:
-//   apl logoff     closes the window on this machine; everything on Runta keeps running. `apl` comes back to it.
-//   apl shutdown   ends it all: deletes this repo's computers on Runta (any run in progress dies with them), the keys
-//                  and sign-in Agent Playground stored, and the window.
+//   openmic logoff     closes the window on this machine; everything on Runta keeps running. `openmic` comes back to it.
+//   openmic shutdown   ends it all: deletes this repo's computers on Runta (any run in progress dies with them), the keys
+//                  and sign-in Open Mic stored, and the window.
 // Only this repo's own computers are ever deleted, found by their exact names. Stored keys are shared by every repo's
 // playgrounds, so they go only when no other playground is left in the account.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
-import { activityFile, handoffFile, keySecretName, listPlaygrounds, moveFile, playgroundBranch } from "@agent-playground/core";
+import { activityFile, handoffFile, keySecretName, listPlaygrounds, moveFile, playgroundBranch } from "@openmic/core";
 import {
   account,
   computerName,
@@ -23,13 +23,13 @@ import {
   sh,
   type Account,
   type RuntimeLike,
-} from "@agent-playground/runta";
+} from "@openmic/runta";
 import { bold, dim, ok } from "./style.ts";
-import { aplTmux, farewellFile, windowSession } from "./window.ts";
+import { openmicTmux, farewellFile, windowSession } from "./window.ts";
 
 function sessionOpen(session: string): boolean {
   try {
-    aplTmux("has-session", "-t", session);
+    openmicTmux("has-session", "-t", session);
     return true;
   } catch {
     return false;
@@ -37,25 +37,25 @@ function sessionOpen(session: string): boolean {
 }
 const whereIs = (session: string) => {
   try {
-    return aplTmux("show", "-t", session, "-v", "@apl_where");
+    return openmicTmux("show", "-t", session, "-v", "@openmic_where");
   } catch {
     return "";
   }
 };
 
-export const LOGGED_OFF = [`  ${ok("Logged off. The run keeps going on Runta.")}`, `  Come back: run ${bold("apl")} in this folder. End everything: ${bold("apl shutdown")}.`, ""].join("\n");
+export const LOGGED_OFF = [`  ${ok("Logged off. The run keeps going on Runta.")}`, `  Come back: run ${bold("openmic")} in this folder. End everything: ${bold("openmic shutdown")}.`, ""].join("\n");
 
 export function logoff(repo: string) {
   const session = windowSession(repo);
-  if (!sessionOpen(session)) return console.log(`\n  No Agent Playground window is open for this repo. Run ${bold("apl")} to open it.\n`);
+  if (!sessionOpen(session)) return console.log(`\n  No Open Mic window is open for this repo. Run ${bold("openmic")} to open it.\n`);
   if (whereIs(session) !== "the playground computer") {
     console.log(`\n  Nothing runs on Runta yet: Claude Code is still on this machine, and closing the window would stop it.`);
-    console.log(`  Log off once the run has moved to the playground computer (the Run view says when). To end everything: ${bold("apl shutdown")}.\n`);
+    console.log(`  Log off once the run has moved to the playground computer (the Run view says when). To end everything: ${bold("openmic shutdown")}.\n`);
     process.exitCode = 1;
     return;
   }
   writeFileSync(farewellFile(session), LOGGED_OFF);
-  aplTmux("kill-session", "-t", session); // the remote tmux keeps Claude Code and the rounds alive
+  openmicTmux("kill-session", "-t", session); // the remote tmux keeps Claude Code and the rounds alive
 }
 
 export interface ShutdownFacts {
@@ -63,7 +63,7 @@ export interface ShutdownFacts {
   computers: Array<{ name: string; role: "agent" | "playground"; playground: string }>;
   /** Commits on a playground's branch that only its playground computer holds. */
   unpushed: Array<{ playground: string; commits: number }>;
-  /** Agent Playground computers of other repos: while any exist, the stored keys stay. */
+  /** Open Mic computers of other repos: while any exist, the stored keys stay. */
   otherComputers: number;
   secrets: string[];
   sshKey: boolean;
@@ -73,7 +73,7 @@ export interface ShutdownFacts {
 
 /** What shutdown is about to remove, for the user to read before saying yes. */
 export function shutdownSummary(f: ShutdownFacts): string[] {
-  const lines = ["This ends Agent Playground for this repo:", ""];
+  const lines = ["This ends Open Mic for this repo:", ""];
   if (f.computers.length) for (const c of f.computers) lines.push(`  delete   the ${c.role} computer for ${c.playground} (${c.name}), and any run in progress on it`);
   else lines.push("  (no computers of this repo are on Runta)");
   for (const u of f.unpushed) lines.push(`  LOST     ${u.commits} commit${u.commits === 1 ? "" : "s"} of fixes for ${u.playground} that exist only on its playground computer (not pushed)`);
@@ -81,10 +81,10 @@ export function shutdownSummary(f: ShutdownFacts): string[] {
   if (f.otherComputers) lines.push(`  keep     the stored keys and your Runta sign-in: ${f.otherComputers} computer${f.otherComputers === 1 ? "" : "s"} of another repo's playground still use them`);
   else {
     for (const s of f.secrets) lines.push(`  remove   the Runta secret ${s}`);
-    if (f.sshKey) lines.push("  remove   Agent Playground's own SSH key (here and in your Runta account)");
+    if (f.sshKey) lines.push("  remove   Open Mic's own SSH key (here and in your Runta account)");
     if (f.signedIn) lines.push("  remove   your Runta sign-in on this machine");
   }
-  if (f.window) lines.push("  close    the Agent Playground window");
+  if (f.window) lines.push("  close    the Open Mic window");
   lines.push("", "  keep     your repo: the plan, the audit, and everything already pushed (the pull request)");
   return lines;
 }
@@ -145,7 +145,7 @@ export async function shutdown(repo: string, yes: boolean) {
       if (mine) execFileSync("runta", ["ssh", "key", "rm", mine.id], { env: { ...process.env, RUNTA_TOKEN: loadRuntaToken() }, stdio: "ignore" });
       rmSync(sshKeyFile(), { force: true });
       rmSync(`${sshKeyFile()}.pub`, { force: true });
-      done.push("Removed Agent Playground's SSH key");
+      done.push("Removed Open Mic's SSH key");
     }
     if (facts.signedIn) {
       rmSync(credentialsPath(), { force: true });
@@ -153,7 +153,7 @@ export async function shutdown(repo: string, yes: boolean) {
     }
   }
   for (const file of [handoffFile(repo), activityFile(repo), moveFile(repo)]) rmSync(file, { force: true });
-  const farewell = [...done.map((d) => `  ${ok(d)}`), `  ${ok("Agent Playground is shut down for this repo.")}`, `  Start again any time: run ${bold("apl")} in this folder.`, ""].join("\n");
+  const farewell = [...done.map((d) => `  ${ok(d)}`), `  ${ok("Open Mic is shut down for this repo.")}`, `  Start again any time: run ${bold("openmic")} in this folder.`, ""].join("\n");
   if (!facts.window) return console.log(`\n${farewell}`);
   // Typed inside the window, this process dies with it: the terminal that opened the window prints the result.
   writeFileSync(farewellFile(session), farewell);
@@ -162,5 +162,5 @@ export async function shutdown(repo: string, yes: boolean) {
   } catch {
     console.log(`\n${farewell}`); // typed from another terminal: say it here too
   }
-  aplTmux("kill-session", "-t", session);
+  openmicTmux("kill-session", "-t", session);
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { WatchPair, WatchRun } from "@agent-playground/core";
+import type { WatchPair, WatchRun } from "@openmic/core";
 import { ms, prepare, reveal, snapshot } from "./view.ts";
 
 const T = (s: number) => new Date(Date.UTC(2026, 11, 8, 6, 0, s)).toISOString();
@@ -7,7 +7,7 @@ const pair = (over: Partial<WatchPair>): WatchPair => ({ task_id: "t1", persona_
 const run = (over: Partial<WatchRun>): WatchRun => ({
   playground: "wrong-booking",
   repo: "airline",
-  branch: "agent-playground/wrong-booking",
+  branch: "openmic/wrong-booking",
   goals: [{ id: "g", text: "Never changes the wrong booking" }],
   tasks: [{ id: "t1", title: "Seat change", goal_ids: ["g"], opening: "Taylor Lee, on today's flight, wants seat 12C." }],
   personas: [{ id: "curt-impatient", name: "Curt and impatient" }],

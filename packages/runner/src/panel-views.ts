@@ -1,4 +1,4 @@
-// The apl panel's details, opened in place under a task or a failure with Enter (SPEC §5.10): a task (who the user is
+// The openmic panel's details, opened in place under a task or a failure with Enter (SPEC §5.10): a task (who the user is
 // and what they want, who plays them, what they won't volunteer, what success means, the last result) and a conversation (the verdict, then each
 // turn, colour-coded). The list nests them; these are their lines at the width they get.
 import type { PlanSummary } from "./panel-tabs.ts";
@@ -60,9 +60,9 @@ export interface ConversationData {
   };
 }
 
-const BLAME: Record<string, string> = { agent: "the agent", simulator: "the simulated user", fake_service: "a fake service", harness: "Agent Playground" };
+const BLAME: Record<string, string> = { agent: "the agent", simulator: "the simulated user", fake_service: "a fake service", harness: "Open Mic" };
 
-/** A pair's conversation: the verdict on top, then the user (amber, with how they behave), the agent (violet) and its tool steps (dim). */
+/** A pair's conversation: the verdict on top, then the user (yellow, with how they behave), the agent (bright) and its tool steps (dim). */
 export function conversationDetail(data: ConversationData | undefined, behaviour: string, width: number): string[] {
   const w = width - 4;
   const out: string[] = [];

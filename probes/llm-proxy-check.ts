@@ -6,14 +6,14 @@
 // Each agent prints its own token counts; we compare them with what the proxy recorded. Deletes the computer.
 // Run: npm run build && npx tsx probes/llm-proxy-check.ts
 import { fileURLToPath } from "node:url";
-import { account, installNodeCommand, keySecretName, mustSh, sh, type RuntimeLike } from "@agent-playground/runta";
+import { account, installNodeCommand, keySecretName, mustSh, sh, type RuntimeLike } from "@openmic/runta";
 
 const acct = account();
 const secret = (await acct.runta.secrets.list()).find((s) => s.displayName === keySecretName("openai"));
-if (!secret) throw new Error("no OpenAI key stored: run apl key set openai");
+if (!secret) throw new Error("no OpenAI key stored: run openmic key set openai");
 const clock = () => new Date().toISOString().slice(11, 19);
 const log = (s: string) => console.log(`[${clock()}] ${s}`);
-const H = "/opt/agent-playground";
+const H = "/opt/openmic";
 
 const pythonClient = `from openai import OpenAI
 r = OpenAI().responses.create(model="gpt-5.4-mini", input="Reply with one word: ok", max_output_tokens=30)
@@ -44,7 +44,7 @@ for (const line of (await res.text()).split("\\n")) {
 console.log(JSON.stringify({ calls: 1, input: usage?.prompt_tokens, output: usage?.completion_tokens }));`;
 
 let rt: RuntimeLike | undefined;
-const name = `apl-proxy-${Date.now().toString(36)}`;
+const name = `openmic-proxy-${Date.now().toString(36)}`;
 try {
   rt = (await acct.runta.runtimes.create(name, { vcpus: 2, memoryMib: 4096, timeoutMs: 600_000 })) as unknown as RuntimeLike;
   log(`agent computer ${rt.id.slice(0, 8)} ready`);
@@ -55,7 +55,7 @@ try {
   log("installing Node, the harness bundle, and the three agents' libraries");
   await mustSh(rt, installNodeCommand, 300, "installing Node");
   await mustSh(rt, `mkdir -p ${H}`);
-  await rt.files.upload(fileURLToPath(new URL("../dist/apl-harness.mjs", import.meta.url)), `${H}/apl-harness.mjs`);
+  await rt.files.upload(fileURLToPath(new URL("../dist/openmic-harness.mjs", import.meta.url)), `${H}/openmic-harness.mjs`);
   await mustSh(rt, "python3 -m venv /opt/agents && /opt/agents/bin/pip install -q openai openai-agents", 400, "pip install");
   await rt.files.write("/opt/agents/python_client.py", pythonClient);
   await rt.files.write("/opt/agents/agents_sdk.py", agentsSdk);
@@ -66,22 +66,22 @@ try {
     rt,
     `set -e
 mkdir -p ${H}/proxy && cd ${H}/proxy
-openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=agent-playground counting proxy" -keyout ca.key -out ca.crt 2>/dev/null
+openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=openmic counting proxy" -keyout ca.key -out ca.crt 2>/dev/null
 for h in api.openai.com api.anthropic.com; do
   openssl req -newkey rsa:2048 -nodes -subj "/CN=$h" -keyout $h.key -out $h.csr 2>/dev/null
   printf "subjectAltName=DNS:$h" > $h.ext
   openssl x509 -req -in $h.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 30 -extfile $h.ext -out $h.crt 2>/dev/null
 done
-cp ca.crt /usr/local/share/ca-certificates/agent-playground-proxy.crt && update-ca-certificates >/dev/null
+cp ca.crt /usr/local/share/ca-certificates/openmic-proxy.crt && update-ca-certificates >/dev/null
 openai=$(getent ahostsv4 api.openai.com | awk '{print $1}' | sort -u | head -3 | paste -sd, -)
 anthropic=$(getent ahostsv4 api.anthropic.com | awk '{print $1}' | sort -u | head -3 | paste -sd, -)
 cat > config.json <<JSON
 {"upstream":{"api.openai.com":["$(echo $openai | sed 's/,/","/g')"],"api.anthropic.com":["$(echo $anthropic | sed 's/,/","/g')"]},
  "certs":{"api.openai.com":["${H}/proxy/api.openai.com.crt","${H}/proxy/api.openai.com.key"],"api.anthropic.com":["${H}/proxy/api.anthropic.com.crt","${H}/proxy/api.anthropic.com.key"]},
- "logFile":"/var/log/agent-playground-llm-calls.jsonl","port":443}
+ "logFile":"/var/log/openmic-llm-calls.jsonl","port":443}
 JSON
-systemctl stop apl-llm-proxy 2>/dev/null || true
-systemd-run --unit=apl-llm-proxy --collect node ${H}/apl-harness.mjs llm-proxy --config ${H}/proxy/config.json >/dev/null
+systemctl stop openmic-llm-proxy 2>/dev/null || true
+systemd-run --unit=openmic-llm-proxy --collect node ${H}/openmic-harness.mjs llm-proxy --config ${H}/proxy/config.json >/dev/null
 sleep 1
 printf "127.0.0.1 api.openai.com\\n127.0.0.1 api.anthropic.com\\n" >> /etc/hosts`,
     120,
@@ -92,7 +92,7 @@ printf "127.0.0.1 api.openai.com\\n127.0.0.1 api.anthropic.com\\n" >> /etc/hosts
   if (health.out.trim() !== "200") {
     const diag = await sh(
       rt,
-      `systemctl status apl-llm-proxy --no-pager -n 0 | head -3; journalctl -u apl-llm-proxy --no-pager -n 15; echo ---config; cat ${H}/proxy/config.json; echo ---curl; curl -sv https://api.openai.com/v1/models -o /dev/null 2>&1 | head -20; echo ---listen; ss -ltnp | grep -E ':443' || echo nothing on 443`,
+      `systemctl status openmic-llm-proxy --no-pager -n 0 | head -3; journalctl -u openmic-llm-proxy --no-pager -n 15; echo ---config; cat ${H}/proxy/config.json; echo ---curl; curl -sv https://api.openai.com/v1/models -o /dev/null 2>&1 | head -20; echo ---listen; ss -ltnp | grep -E ':443' || echo nothing on 443`,
     );
     console.log(diag.out + diag.err);
   }
@@ -106,7 +106,7 @@ printf "127.0.0.1 api.openai.com\\n127.0.0.1 api.anthropic.com\\n" >> /etc/hosts
   ];
   const reports: Array<{ agent: string; own: { calls: number; input: number; output: number }; proxy: { calls: number; input: number; output: number } }> = [];
   for (const [agent, command] of agents) {
-    await sh(rt, ": > /var/log/agent-playground-llm-calls.jsonl");
+    await sh(rt, ": > /var/log/openmic-llm-calls.jsonl");
     const ran = await sh(rt, command, 180);
     const ownLine = ran.out.trim().split("\n").at(-1) ?? "";
     let own = { calls: 0, input: 0, output: 0 };
@@ -115,7 +115,7 @@ printf "127.0.0.1 api.openai.com\\n127.0.0.1 api.anthropic.com\\n" >> /etc/hosts
     } catch {
       log(`${agent}: failed to run: ${(ran.err || ran.out).trim().slice(-300)}`);
     }
-    const lines = (await sh(rt, "cat /var/log/agent-playground-llm-calls.jsonl")).out
+    const lines = (await sh(rt, "cat /var/log/openmic-llm-calls.jsonl")).out
       .trim()
       .split("\n")
       .filter(Boolean)

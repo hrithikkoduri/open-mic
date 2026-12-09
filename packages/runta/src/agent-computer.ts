@@ -1,15 +1,15 @@
 // setup_agent_computer (SPEC §3.1, §5.1): create or reuse the agent computer, put the agent on it,
 // start the harness and fake service, then lock the network. Safe to run twice.
-import type { AgentConfig, LlmEndpoint } from "@agent-playground/core";
-import { agentEnv } from "@agent-playground/harness";
+import type { AgentConfig, LlmEndpoint } from "@openmic/core";
+import { agentEnv } from "@openmic/harness";
 import { countingProxyCommand, TRUST_ENV } from "./counting-proxy.ts";
 import { networkPlan, tokenSavingPolicy, type SecretRule } from "./network.ts";
 import { repoArchive } from "./repo-archive.ts";
 import { mustSh, sh, startUnit, waitUntil, type RuntimeLike } from "./shell.ts";
 
 export const REPO_DIR = "/work/repo";
-export const HARNESS_PATH = "/opt/agent-playground/apl-harness.mjs";
-export const HARNESS_SOCKET = "/run/agent-playground/harness.sock";
+export const HARNESS_PATH = "/opt/openmic/openmic-harness.mjs";
+export const HARNESS_SOCKET = "/run/openmic/harness.sock";
 const NODE_VERSION = "v22.12.0";
 
 export interface AgentComputerDeps {
@@ -30,7 +30,7 @@ export interface SetupOptions {
   config: AgentConfig;
   /** Every LLM endpoint the agent computer may reach, with its key swapped in (endpointsFor). */
   endpoints: LlmEndpoint[];
-  /** The bundled apl-harness (npm run build:harness). */
+  /** The bundled openmic-harness (npm run build:harness). */
   harnessBundle: string;
 }
 
@@ -92,8 +92,8 @@ export async function setupAgentComputer(deps: AgentComputerDeps, { name, repoDi
   });
   await step("upload the agent's repo", async () => {
     const archive = repoArchive(repoDir);
-    await rt.files.upload(archive.path, "/tmp/apl-repo.tgz");
-    await mustSh(rt, `rm -rf ${REPO_DIR} && mkdir -p ${REPO_DIR} && tar -xzf /tmp/apl-repo.tgz -C ${REPO_DIR} && rm /tmp/apl-repo.tgz`, 300, "unpacking the repo");
+    await rt.files.upload(archive.path, "/tmp/openmic-repo.tgz");
+    await mustSh(rt, `rm -rf ${REPO_DIR} && mkdir -p ${REPO_DIR} && tar -xzf /tmp/openmic-repo.tgz -C ${REPO_DIR} && rm /tmp/openmic-repo.tgz`, 300, "unpacking the repo");
   });
   const env = agentEnv(config, "setup", { PATH: "/usr/local/bin:/usr/bin:/bin", HOME: "/root", ...TRUST_ENV });
   for (const command of config.setup) {
@@ -103,13 +103,13 @@ export async function setupAgentComputer(deps: AgentComputerDeps, { name, repoDi
   await step("start the token-counting proxy", () => mustSh(rt, countingProxyCommand(network.allowedHosts, HARNESS_PATH), 120, "starting the counting proxy"));
   for (const proc of config.start) {
     await step(`start: ${proc.name}`, async () => {
-      await startUnit(rt, `apl-start-${proc.name}`, proc.run, { cwd: REPO_DIR, env });
-      if (proc.ready) await waitUntil(rt, `cd ${REPO_DIR} && ${proc.ready}`, 120, `apl-start-${proc.name}`);
+      await startUnit(rt, `openmic-start-${proc.name}`, proc.run, { cwd: REPO_DIR, env });
+      if (proc.ready) await waitUntil(rt, `cd ${REPO_DIR} && ${proc.ready}`, 120, `openmic-start-${proc.name}`);
     });
   }
   await step("start the harness and fake service", async () => {
-    await startUnit(rt, "apl-harness", `node ${HARNESS_PATH} serve --repo ${REPO_DIR} --playground ${playground} --socket ${HARNESS_SOCKET}`, { env: { PATH: env.PATH, HOME: "/root", ...TRUST_ENV } });
-    await waitUntil(rt, `node ${HARNESS_PATH} health --socket ${HARNESS_SOCKET}`, 60, "apl-harness");
+    await startUnit(rt, "openmic-harness", `node ${HARNESS_PATH} serve --repo ${REPO_DIR} --playground ${playground} --socket ${HARNESS_SOCKET}`, { env: { PATH: env.PATH, HOME: "/root", ...TRUST_ENV } });
+    await waitUntil(rt, `node ${HARNESS_PATH} health --socket ${HARNESS_SOCKET}`, 60, "openmic-harness");
   });
   await step("lock the network", async () => {
     await deps.patchRuntime(rt.id, { secret_configuration: network.secretRules });

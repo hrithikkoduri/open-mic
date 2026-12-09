@@ -1,4 +1,4 @@
-// What is happening now and why (SPEC §5.10): Claude Code (show_status) and the long setup tools write it; the apl panel
+// What is happening now and why (SPEC §5.10): Claude Code (show_status) and the long setup tools write it; the openmic panel
 // and the progress page show it, so the user always knows what is going on and the reason for it. One file per repo
 // copy (the laptop's, the playground computer's), never committed.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -19,7 +19,7 @@ export interface Activity {
 
 export const activityFile = (repo: string) => join(playgroundsRoot(repo), "activity.json");
 /** The line commit_round adds to .gitignore so the activity file is never committed. */
-export const ACTIVITY_IGNORE = ".agent-playground/activity.json";
+export const ACTIVITY_IGNORE = ".openmic/activity.json";
 
 export function writeActivity(repo: string, a: Omit<Activity, "at">): Activity {
   const full = { ...a, at: new Date().toISOString() };
@@ -53,11 +53,11 @@ export function stepLogger(repo: string, now: string, why: string, reasons: Reco
 }
 
 /**
- * The hand-off (SPEC §5.10): setup_playground_computer writes it in the apl window once the playground computer is
+ * The hand-off (SPEC §5.10): setup_playground_computer writes it in the openmic window once the playground computer is
  * ready, and the panel then moves Claude Code there by itself (no key to press).
  */
 export const handoffFile = (repo: string) => join(playgroundsRoot(repo), "handoff.json");
-export const HANDOFF_IGNORE = ".agent-playground/handoff.json";
+export const HANDOFF_IGNORE = ".openmic/handoff.json";
 
 /**
  * A move only Claude Code knows is the user's (answer its question, approve the plan): show_move writes it, the panel
@@ -70,7 +70,7 @@ export interface AgentMove {
   at: string;
 }
 export const moveFile = (repo: string) => join(playgroundsRoot(repo), "move.json");
-export const MOVE_IGNORE = ".agent-playground/move.json";
+export const MOVE_IGNORE = ".openmic/move.json";
 
 export function writeMove(repo: string, move: Omit<AgentMove, "at"> | undefined): AgentMove | undefined {
   if (!move) {
@@ -103,7 +103,7 @@ export interface PlanConfirm {
   change_requested_at?: string;
 }
 export const confirmFile = (repo: string) => join(playgroundsRoot(repo), "confirm.json");
-export const CONFIRM_IGNORE = ".agent-playground/confirm.json";
+export const CONFIRM_IGNORE = ".openmic/confirm.json";
 
 export function writeConfirm(repo: string, confirm: PlanConfirm | undefined) {
   if (!confirm) return void rmSync(confirmFile(repo), { force: true });

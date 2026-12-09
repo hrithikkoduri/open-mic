@@ -4,8 +4,8 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
-import { assembleRun, commitRound, parsePatch, playgroundBranch, type PlaygroundRef, type WatchCommit, type WatchFile, type WatchPairFile, type WatchRun } from "@agent-playground/core";
-import { currentConversation, readPlan } from "@agent-playground/runta";
+import { assembleRun, commitRound, parsePatch, playgroundBranch, type PlaygroundRef, type WatchCommit, type WatchFile, type WatchPairFile, type WatchRun } from "@openmic/core";
+import { currentConversation, readPlan } from "@openmic/runta";
 import { livePath, pairPath, readState } from "./state.ts";
 
 const MAX_COMMITS = 40;

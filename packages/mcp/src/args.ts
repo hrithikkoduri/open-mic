@@ -1,5 +1,5 @@
 // Arguments and replies shared by the MCP tools.
-import { resolvePlayground, type PlaygroundRef } from "@agent-playground/core";
+import { resolvePlayground, type PlaygroundRef } from "@openmic/core";
 import { z } from "zod";
 
 export const repoArg = { repo: z.string().describe("Absolute path to the agent's repo root (defaults to the current folder)").optional() };

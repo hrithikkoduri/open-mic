@@ -1,4 +1,4 @@
-// The inline form under YOUR MOVE in the apl panel (SPEC §5.10). A step (sign in, a key) opens in place, right under its
+// The inline form under YOUR MOVE in the openmic panel (SPEC §5.10). A step (sign in, a key) opens in place, right under its
 // line: what the key is for, where to make it, how it's kept, then a hidden field. Enter checks the key with its
 // provider and saves it; the form shows what it saved for a moment, then closes. Claude Code's pane stays as it is.
 // Drawing is pure; panel-app.ts routes keys and clicks here while the form is open.
@@ -7,7 +7,7 @@ import type { FormStep } from "./key-flows.ts";
 import { bold, tone, wrapPlain } from "./style.ts";
 
 export interface Form {
-  /** The YOUR MOVE command it opened from: "apl login". */
+  /** The YOUR MOVE command it opened from: "openmic login". */
   command: string;
   steps: FormStep[];
   at: number;

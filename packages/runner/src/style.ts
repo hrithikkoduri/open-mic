@@ -1,4 +1,4 @@
-// Terminal styling for apl: colour only on a real terminal (or with FORCE_COLOR), and never when NO_COLOR is set.
+// Terminal styling for openmic: colour only on a real terminal (or with FORCE_COLOR), and never when NO_COLOR is set.
 import { homedir } from "node:os";
 
 const on = (Boolean(process.stdout.isTTY) || Boolean(process.env.FORCE_COLOR)) && !process.env.NO_COLOR;
@@ -14,14 +14,14 @@ export const yellow = paint(33, 39);
 export const cyan = paint(36, 39);
 
 /**
- * The apl window's palette, in the 256-colour set (macOS Terminal has no 24-bit colour). Text stays the terminal's own
+ * The openmic window's palette, in the 256-colour set (macOS Terminal has no 24-bit colour). Text stays the terminal's own
  * colour; only accents are coloured, so light and dark terminals both read well.
  */
 const c256 = (n: number) => (s: string) => (on ? `\x1b[38;5;${n}m${s}\x1b[39m` : s);
 const bg256 = (n: number) => (s: string) => (on ? `\x1b[48;5;${n}m${s}\x1b[49m` : s);
 export const tone = {
-  brand: c256(141), // violet: the Agent Playground mark, steps done
-  yours: c256(215), // amber: the user's move
+  brand: paint(1, 22), // bright, in the terminal's own colour: steps done, what is happening now, the cursor
+  yours: c256(221), // spotlight yellow, the one brand colour: the user's move
   pass: c256(114),
   fail: c256(203),
   link: c256(117),
@@ -32,8 +32,8 @@ export const tone = {
 export const isColour = on;
 /** A link or a command to copy: cyan, underlined when colour is on. */
 export const link = (s: string) => (on ? `\x1b[4;36m${s}\x1b[24;39m` : s);
-/** The "AGENT PLAYGROUND" badge: black on cyan. */
-export const badge = (s: string) => (on ? `\x1b[1;30;46m ${s} \x1b[22;39;49m` : `[${s}]`);
+/** The "OPEN MIC" badge: black on spotlight yellow. */
+export const badge = (s: string) => (on ? `\x1b[1;38;5;16;48;5;221m ${s} \x1b[22;39;49m` : `[${s}]`);
 
 export const ok = (s: string) => `${green("✓")} ${s}`;
 export const bad = (s: string) => `${red("✗")} ${s}`;
@@ -52,7 +52,7 @@ export function table(rows: Array<[string, string, string?]>): string {
 }
 
 /** A screen's title line: the badge, then the title. */
-export const title = (s: string) => `\n  ${badge("AGENT PLAYGROUND")}  ${bold(s)}\n`;
+export const title = (s: string) => `\n  ${badge("OPEN MIC")}  ${bold(s)}\n`;
 
 /** Numbered steps: the number in cyan, the label lined up, then the detail; more detail lines go under the detail. */
 export function steps(rows: Array<[string, string, ...string[]]>): string {

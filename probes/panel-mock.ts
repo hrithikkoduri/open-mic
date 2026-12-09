@@ -1,4 +1,4 @@
-// The apl panel's states, drawn by the real renderers at a realistic width, for looking at without a live run:
+// The openmic panel's states, drawn by the real renderers at a realistic width, for looking at without a live run:
 // FORCE_COLOR=1 npx tsx probes/panel-mock.ts > frames.ansi   (frames separated by form feeds)
 import { loginStep } from "../packages/runner/src/key-flows.ts";
 import { renderTop } from "../packages/runner/src/panel.ts";
@@ -84,10 +84,10 @@ const running: WindowFacts = {
   },
 };
 
-const typing = { ...newForm("apl keys", [keyStep]), value: "x".repeat(28), error: "api.parasail.io refused the key (401 Unauthorized). Copy the whole key from platform.parasail.io/keys." };
-const finished = { ...newForm("apl login", [loginStep()]), at: 1, done: ["Signed in to Runta · 0 computers in your account"], closesAt: 1 };
+const typing = { ...newForm("openmic keys", [keyStep]), value: "x".repeat(28), error: "api.parasail.io refused the key (401 Unauthorized). Copy the whole key from platform.parasail.io/keys." };
+const finished = { ...newForm("openmic login", [loginStep()]), at: 1, done: ["Signed in to Runta · 0 computers in your account"], closesAt: 1 };
 const formFrames = [
-  frame(signedOut, "Plan", planTab(plan, {}, 84, 0).lines, newForm("apl login", [loginStep()]), 84),
+  frame(signedOut, "Plan", planTab(plan, {}, 84, 0).lines, newForm("openmic login", [loginStep()]), 84),
   frame({ ...signedOut, signedIn: true }, "Plan", planTab(plan, {}, 84, 0).lines, typing, 84),
   frame({ ...signedOut, signedIn: true }, "Plan", planTab(plan, {}, 84, 0).lines, finished, 84),
 ];

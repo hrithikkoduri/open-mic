@@ -5,7 +5,7 @@
 import { execFileSync } from "node:child_process";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { account, computerName, GITHUB_FILE, sh, type PlaygroundGithub, type RuntimeLike } from "@agent-playground/runta";
+import { account, computerName, GITHUB_FILE, sh, type PlaygroundGithub, type RuntimeLike } from "@openmic/runta";
 import { prSteps } from "../packages/mcp/src/rounds-guide.ts";
 
 const repo = process.argv[2] ?? `${process.env.HOME}/dev/airline-agent-m5`;
@@ -48,12 +48,12 @@ try {
   const repoName = `${gh.owner}/${gh.name}`;
   const script = [
     `cd ${setup.repo_path}`,
-    `printf '# Agent Playground report (stand-in)\\n\\nThis PR checks the PR step; safe to close.\\n' > AGENT_PLAYGROUND_REPORT.md`,
-    "git add AGENT_PLAYGROUND_REPORT.md && git commit -qm 'agent-playground: report (stand-in)'",
+    `printf '# Open Mic report (stand-in)\\n\\nThis PR checks the PR step; safe to close.\\n' > OPENMIC_REPORT.md`,
+    "git add OPENMIC_REPORT.md && git commit -qm 'openmic: report (stand-in)'",
     `git push -q -u origin ${setup.branch} 2>&1 | tail -2`,
     `gh label create tested-on-runta -R ${repoName} --color 5319E7 --description 'Tested and fixed against simulated users on Runta' 2>/dev/null || true`,
-    `printf 'Tested and fixed on [Runta](https://runta.com) against simulated users.\\n\\n' > /tmp/apl-pr-body.md && cat AGENT_PLAYGROUND_REPORT.md >> /tmp/apl-pr-body.md`,
-    `gh pr create -R ${repoName} --base ${gh.base_branch} --head ${setup.branch} --label tested-on-runta --title 'PR step check' --body-file /tmp/apl-pr-body.md 2>&1 | tail -1`,
+    `printf 'Tested and fixed on [Runta](https://runta.com) against simulated users.\\n\\n' > /tmp/openmic-pr-body.md && cat OPENMIC_REPORT.md >> /tmp/openmic-pr-body.md`,
+    `gh pr create -R ${repoName} --base ${gh.base_branch} --head ${setup.branch} --label tested-on-runta --title 'PR step check' --body-file /tmp/openmic-pr-body.md 2>&1 | tail -1`,
   ].join(" && ");
   const out = await sh(rt, `bash -lc ${JSON.stringify(script)}`, 180);
   log("PR step", `exit ${out.code}: ${(out.out + out.err).trim()}`);
@@ -69,7 +69,7 @@ try {
     );
 } finally {
   if (pr?.startsWith("https://"))
-    log("cleanup", execFileSync("gh", ["pr", "close", pr, "--delete-branch", "--comment", "PR step check from Agent Playground: works. Closing."], { encoding: "utf8" }).trim());
+    log("cleanup", execFileSync("gh", ["pr", "close", pr, "--delete-branch", "--comment", "PR step check from Open Mic: works. Closing."], { encoding: "utf8" }).trim());
   if (rt) {
     await rt.delete();
     log("deleted the playground computer (so the live run carries your real conversation)");

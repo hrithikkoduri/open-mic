@@ -1,4 +1,4 @@
-import { AgentConfig } from "@agent-playground/core";
+import { AgentConfig } from "@openmic/core";
 import { describe, expect, it } from "vitest";
 import { beforePair, BeforePairFailure } from "./before-pair.ts";
 import type { RuntimeLike } from "./shell.ts";
@@ -20,8 +20,8 @@ function fakeComputer({ up, restartWorks = true, prepareFails = false }: { up: b
       ran.push(c);
       const ok = (stdoutText = "") => ({ exitCode: 0, stdoutText, stderrText: "" });
       if (c.includes("curl -sf localhost:8000/health")) return backendUp ? ok() : { exitCode: 7, stdoutText: "", stderrText: "" };
-      if (c.includes("journalctl -u apl-start-backend")) return ok("Traceback ... AttributeError: boom");
-      if (c.includes("systemd-run --unit=apl-start-backend")) {
+      if (c.includes("journalctl -u openmic-start-backend")) return ok("Traceback ... AttributeError: boom");
+      if (c.includes("systemd-run --unit=openmic-start-backend")) {
         backendUp = restartWorks;
         return ok();
       }
@@ -47,7 +47,7 @@ describe("beforePair", () => {
     expect(notes).toHaveLength(1);
     expect(notes[0]).toMatchObject({ what: "restarted", service: "backend" });
     expect(notes[0].detail).toContain("AttributeError: boom");
-    expect(ran.some((c) => c.includes("systemd-run --unit=apl-start-backend"))).toBe(true);
+    expect(ran.some((c) => c.includes("systemd-run --unit=openmic-start-backend"))).toBe(true);
   });
 
   it("fails with the log when a restart doesn't bring the service back", async () => {

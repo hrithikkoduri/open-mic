@@ -13,7 +13,7 @@ const orders = {
   reply_format: '{"id":"123","status":"shipped","items":[...]}',
   pinned_replies: [{ method: "GET" as const, path: "/health", status: 200, body: { ok: true } }],
 };
-const file = () => join(mkdtempSync(join(tmpdir(), "apl-rec-")), "recorded-replies.json");
+const file = () => join(mkdtempSync(join(tmpdir(), "openmic-rec-")), "recorded-replies.json");
 let fake: FakeService | undefined;
 afterEach(() => fake?.close());
 

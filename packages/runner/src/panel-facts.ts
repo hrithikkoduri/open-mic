@@ -1,4 +1,4 @@
-// What the apl panel knows, kept fresh (SPEC §5.10): the repo's files every second; Runta (sign-in, keys, computers)
+// What the openmic panel knows, kept fresh (SPEC §5.10): the repo's files every second; Runta (sign-in, keys, computers)
 // every 15–30 s; and, once the playground computer exists, the live state its progress page serves every 3 s.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -19,7 +19,7 @@ import {
   type PlanConfirm,
   type PlaygroundRef,
   type PlaygroundState,
-} from "@agent-playground/core";
+} from "@openmic/core";
 import {
   account,
   computerName,
@@ -33,7 +33,7 @@ import {
   readAgentConfig,
   readWholePlan,
   remoteProgressLink,
-} from "@agent-playground/runta";
+} from "@openmic/runta";
 import type { PlanSummary } from "./panel-tabs.ts";
 import type { WindowFacts } from "./window-view.ts";
 
@@ -68,13 +68,13 @@ export interface Watch {
   /** The progress page to read live state and conversations from, once the playground computer exists. */
   progress?: { base: string; token: string };
   pg(): PlaygroundRef | undefined;
-  /** Check the keys again now (after apl login or apl keys ran in the panel). */
+  /** Check the keys again now (after openmic login or openmic keys ran in the panel). */
   refresh(): Promise<void>;
 }
 
 export function watchPlayground(repo: string): Watch {
   const w: Watch = {
-    facts: { auditDone: false, planWritten: false, configWritten: false, where: tmuxOk("show", "-v", "@apl_where") === "the playground computer" ? "the playground computer" : "your laptop" },
+    facts: { auditDone: false, planWritten: false, configWritten: false, where: tmuxOk("show", "-v", "@openmic_where") === "the playground computer" ? "the playground computer" : "your laptop" },
     pg: () => (w.facts.playground ? { repo, name: w.facts.playground } : undefined),
     refresh: async () => {
       local();
@@ -82,16 +82,16 @@ export function watchPlayground(repo: string): Watch {
     },
   };
   const f = w.facts;
-  f.movedAt = tmuxOk("show", "-v", "@apl_moved_at") || undefined; // set when this window moved Claude Code to the playground computer
+  f.movedAt = tmuxOk("show", "-v", "@openmic_moved_at") || undefined; // set when this window moved Claude Code to the playground computer
 
   const local = () => {
     const named = newestPlayground(repo);
-    if (named && named !== f.playground) tmuxOk("set", "@apl_title", `${named} · ${basename(repo)}`); // the window's header
+    if (named && named !== f.playground) tmuxOk("set", "@openmic_title", `${named} · ${basename(repo)}`); // the window's header
     f.playground = named;
     const auditFile = join(playgroundsRoot(repo), "audit.md");
     f.auditDone = existsSync(auditFile);
     w.audit = f.auditDone ? readFileSync(auditFile, "utf8") : undefined;
-    f.configWritten = existsSync(join(repo, "agent-playground.yaml"));
+    f.configWritten = existsSync(join(repo, "openmic.yaml"));
     if (f.where === "your laptop") {
       f.activity = readActivity(repo); // on the playground computer, its own (remote) wins
       f.agentMove = readMove(repo);

@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { outsideHosts } from "./hosts.ts";
 
 function repoWith(files: Record<string, string>) {
-  const repo = mkdtempSync(join(tmpdir(), "apl-hosts-"));
+  const repo = mkdtempSync(join(tmpdir(), "openmic-hosts-"));
   execFileSync("git", ["init", "-q"], { cwd: repo });
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(join(repo, path, ".."), { recursive: true });
