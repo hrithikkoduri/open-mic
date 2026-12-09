@@ -40,7 +40,9 @@ const pct = (r?: number) => (r === undefined ? "–" : `${Math.round(r * 100)}%`
  * (Enter runs the first one with an apl command). Empty when nothing is theirs.
  */
 function todos(f: WindowFacts): Todo[] {
-  if (!f.playground) return [{ text: f.auditDone ? 'In Claude Code, say "test my agent in agent playground"' : 'In Claude Code, say "audit my agent in agent playground" (no account needed)' }];
+  // Claude Code's welcome asks where to start; the panel points there rather than giving its own words to type.
+  if (!f.playground)
+    return [{ text: f.auditDone ? "In Claude Code, pick what to test, or say what must never go wrong" : "Answer Claude Code's question on the left: where to start (the audit is free, no account)" }];
   const out: Todo[] = [];
   if (f.signedIn === false) out.push({ text: "Sign in to Runta: a free account, $50 in credits", command: "apl login" });
   // The key stays listed until it is stored: before the config names the LLM (no command yet), and while it is checked.

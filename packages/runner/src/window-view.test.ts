@@ -16,8 +16,8 @@ const remote = (s: PlaygroundState, stopped = false) => ({ state: s, pairsPerRou
 const commands = (f: WindowFacts) => windowView(f).todo.map((t) => t.command ?? t.text);
 
 describe("windowView", () => {
-  it("starts by telling the user what to say in Claude Code", () => {
-    expect(windowView(facts({})).todo).toEqual([{ text: 'In Claude Code, say "audit my agent in agent playground" (no account needed)' }]);
+  it("starts by pointing at the welcome's question in Claude Code", () => {
+    expect(windowView(facts({})).todo).toEqual([{ text: "Answer Claude Code's question on the left: where to start (the audit is free, no account)" }]);
     expect(windowView(facts({ auditDone: true }))).toMatchObject({ stage: "Plan", headline: "audit done" });
   });
 
