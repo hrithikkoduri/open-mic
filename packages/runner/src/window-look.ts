@@ -53,11 +53,14 @@ export function headerRows(): [string, string, string] {
 // No commas inside the branches: tmux reads a comma there as the end of the branch (so #[fg=x]#[bold], not #[fg=x,bold]).
 // The right side holds two tabs, Run view and Commands: the one showing is in the window, the other waits in a hidden
 // window (swap-pane). The title shows both, the active one bright; a click on it switches.
-const tab = (name: string, on: boolean) => (on ? `#[fg=${VIOLET}]#[bold]▸ ${name}#[nobold]` : `#[fg=${MUTED}]${name}`);
+// Browser-style tabs: the open one a raised, lighter block with a bright label; the other darker and muted. An icon each.
+const ICON: Record<string, string> = { "Run view": "▣", Commands: "❯_" };
+const tab = (name: string, on: boolean) =>
+  on ? `#[bg=colour239]#[fg=${VIOLET}] ${ICON[name]} #[fg=colour255]#[bold]${name} #[nobold]#[bg=default]` : `#[bg=colour236]#[fg=${MUTED}] ${ICON[name]} ${name} #[bg=default]`;
 export const PANE_TITLES =
   `#{?#{==:#{pane_index},0}, #[fg=colour255]#[bold]Claude Code#[nobold] #[fg=${MUTED}]· #{@apl_where} ,` +
-  ` #[fg=${VIOLET}]▗▞#[fg=${AMBER}]▚▖ #{?#{m:*panel*,#{pane_start_command}},${tab("Run view", true)}   ${tab("Commands", false)},${tab("Run view", false)}   ${tab("Commands", true)}}` +
-  `   #[fg=colour240]click here to switch }`;
+  `#[fg=colour240]─#{?#{m:*panel*,#{pane_start_command}},${tab("Run view", true)} ${tab("Commands", false)},${tab("Run view", false)} ${tab("Commands", true)}}` +
+  ` #[fg=colour240]click a tab to switch }`;
 
 /** Swap the right side between Run view and Commands (the other one waits, still running, in the hidden window 1). */
 export const toggleTabArgs = (session: string) => ["swap-pane", "-d", "-s", `${session}:1.0`, "-t", `${session}:0.1`];
