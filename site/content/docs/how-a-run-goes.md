@@ -1,0 +1,54 @@
+# How a run goes
+
+Five steps. The first three happen on your laptop; the rounds happen on Runta; the result lands on GitHub.
+
+<!-- map -->
+
+## 1. Audit
+
+**Where:** your laptop. **Needs:** nothing.
+
+Claude Code reads your agent's repo and writes `.open-mic/audit.md`. It leads with three findings:
+
+| Finding | What is checked |
+| --- | --- |
+| Leaked secrets | Key formats in the files git would commit, the whole git history, and `.env` files git does not ignore. Always shown masked. |
+| Outside hosts | Every host your agent really calls, apart from its LLM. |
+| Token waste | Tool outputs of the kinds Runta's token saving trims: big JSON arrays, logs, search results, git diffs. |
+
+Every claim comes with a file and a line. The audit ends with two to four goals the tests could cover.
+
+## 2. Plan
+
+**Where:** your laptop. **Needs:** nothing.
+
+Claude Code turns what must never go wrong into a plan: **goals**, the **tasks** that probe them, the **simulated users** who bring those tasks, and a brief for every **outside service** your agent calls. It also writes `open-mic.yaml` (how to install and start your agent) and a small adapter script that passes messages to it.
+
+You confirm the plan in [the plan form](docs:the-plan-form). Until then nothing is spent.
+
+## 3. Runta
+
+**Where:** your laptop. **Needs:** a Runta account and your agent's LLM key.
+
+You run `open-mic login` and `open-mic keys`. Claude Code then starts two computers:
+
+- the **playground computer**, where Claude Code itself moves to run the rounds;
+- the **agent computer**, locked down, where your agent is installed from your repo.
+
+Before any round, it checks the setup in three small steps: it installs your agent, sends it a few scripted lines, then runs one full test with a simulated user and the judge.
+
+## 4. Rounds
+
+**Where:** Runta. **Needs:** nobody watching.
+
+Every round, each task is played by its simulated user, plus a few shuffled pairs. The [judge](docs:the-judge) grades each conversation. Claude Code reads every failure, fixes what was your agent's fault in your agent's code, and commits. Then the next round runs.
+
+The rounds stop when the pass rate reaches your target, or when your budget is spent. See [rounds and fixes](docs:rounds-and-fixes).
+
+While it runs, [the watch page](docs:the-watch-page) shows everything in a browser.
+
+## 5. Pull request
+
+**Where:** GitHub.
+
+A branch named `open-mic/<playground>` with the plan, one commit per round of fixes, and `OPEN_MIC_REPORT.md`: the score per round, tokens and cost per task before and after, the failures that remain and who was to blame. The pull request is opened from your own GitHub account.

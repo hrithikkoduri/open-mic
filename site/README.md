@@ -6,25 +6,28 @@ The landing page, the docs and the recorded demo. A static site: plain HTML, one
 npm install
 npm run dev      # http://localhost:4321, rebuilt on every page load
 npm run build    # writes dist/
+npm run check    # builds, then checks every local link, image and #heading in dist/
 ```
 
 | Path | What it is |
 | --- | --- |
 | `build.mjs` | The build: pages from `src/`, files from `public/`, docs from `content/docs/`. |
-| `src/` | The pages and the layout. `brand.mjs` draws the mark and the wordmark. |
+| `src/` | The pages and the layout. `brand.mjs` draws the mark, the wordmark, the hero's microphone and the crowd. |
 | `content/docs/` | The docs, one Markdown file per page. |
-| `public/` | Files copied as they are: the stylesheet, the images, and the demo. |
+| `public/` | Files copied as they are: the stylesheet, the images, and the demo. The two terminal pictures (`img/tui-*.png`) are captures of the real Run view on the sample airline agent. |
 | `public/demo/run/` | The watch page's replay of a recorded run: a copy of the product's own demo build. |
 
 ## Deploying on Vercel
 
+Set one thing in the Vercel project: **Root Directory** = `site`. The rest comes from `vercel.json` here:
+
 | Setting | Value |
 | --- | --- |
-| Root Directory | `site` |
 | Framework Preset | Other |
 | Install Command | `npm install` |
 | Build Command | `npm run build` |
 | Output Directory | `dist` |
+| Trailing slash | on: `/docs` redirects to `/docs/`, which the pages' relative links rely on |
 
 ## Refreshing the demo
 

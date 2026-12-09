@@ -49,7 +49,11 @@ if (process.argv.includes("--serve")) {
         built = Date.now();
       }
       let file = join(out, decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname));
-      if (existsSync(file) && statSync(file).isDirectory()) file = join(file, "index.html");
+      if (existsSync(file) && statSync(file).isDirectory()) {
+        // Pages link to their neighbours relatively, so a folder is always served with its trailing slash (as on Vercel).
+        if (!req.url.split("?")[0].endsWith("/")) return void res.writeHead(308, { location: `${req.url.split("?")[0]}/` }).end();
+        file = join(file, "index.html");
+      }
       if (!existsSync(file)) return void res.writeHead(404, { "content-type": "text/plain" }).end("Not found");
       res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" }).end(readFileSync(file));
     } catch (err) {

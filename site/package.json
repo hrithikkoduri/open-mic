@@ -5,7 +5,8 @@
   "description": "open-mic.dev: the landing page, the docs and the recorded demo. A static build.",
   "scripts": {
     "build": "node build.mjs",
-    "dev": "node build.mjs --serve"
+    "dev": "node build.mjs --serve",
+    "check": "node build.mjs && node check.mjs"
   },
   "dependencies": {
     "marked": "18.4.1"

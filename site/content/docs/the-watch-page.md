@@ -1,0 +1,40 @@
+# The watch page
+
+Every run has a page for the browser. It shows the run as it happens, and replays it afterwards.
+
+[Watch the demo run](site:demo)
+
+![The watch page during a round: Claude Code's work, the live conversation, the round's tests and the code changes](img:watch-page.png)
+
+## Getting the link
+
+```bash
+open-mic link
+```
+
+The link holds a secret token. Anyone with the link can watch; nobody without it can. The page is served by the playground computer on Runta, so it works while your laptop is closed.
+
+## What is on it
+
+| Where | What |
+| --- | --- |
+| **Left** | The score: tests passing this round and every round before it, the spend against your budget, each goal with its tests, and the two computers. |
+| **Middle left** | Claude Code's work, as it happens: what it said, what it ran, what it committed. |
+| **Middle right** | The conversation: the simulated user and your agent, turn by turn, with your agent's tool steps and the verdict. |
+| **Below** | The round's tests, one card each. Click any of them to read that conversation. |
+| **Right** | The changes: each round's commit, the files it touched, and the diff. |
+
+## Live and replay
+
+While a run is going, the page refreshes itself every two seconds.
+
+A finished run plays back like a recording, with a timeline along the bottom:
+
+| Control | Does |
+| --- | --- |
+| `space` | Play or pause. |
+| `←` `→` | Jump back or forward. |
+| Click or drag the timeline | Go to that moment. |
+| `1×` `2×` `4×` `8×` | Speed. |
+
+Long waits are shortened in a replay, so a run of an hour plays in a few minutes.

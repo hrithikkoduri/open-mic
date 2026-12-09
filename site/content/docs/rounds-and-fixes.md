@@ -1,0 +1,61 @@
+# Rounds and fixes
+
+A round is one pass over the tests, followed by fixes and one commit. Rounds repeat until your agent holds up or your budget says stop.
+
+## What a round runs
+
+For every test in the round:
+
+1. **Reset.** The agent computer goes back to a clean state, the way `open-mic.yaml` says: nothing, a command (clear a database, say), or a saved checkpoint.
+2. **Prepare.** The task's `prepare` command runs, if it has one, to load the data the task needs.
+3. **Open.** The simulated user writes the first message.
+4. **Talk.** Your agent replies; the simulated user answers. This goes on until the user is satisfied or gives up, or until `max_turns` or the timeout.
+5. **Collect.** The conversation, your agent's tool steps and every service call are saved.
+
+Then the [judge](docs:the-judge) grades each conversation.
+
+## The fix
+
+Claude Code reads every failure and fixes by blame: your agent's code when the agent was at fault, the plan when the test was. It commits once per round:
+
+```text
+open-mic booking-safety round 1: Fix handoff crash; mutating tools verify the confirmation number
+```
+
+Then the next round runs against the fixed agent. The tests each task shares with its own user are the same every round, so the score is comparable; the shuffled pairs are new, so a fix cannot just target the tests it has seen.
+
+## When the rounds stop
+
+The first of these that happens:
+
+| Rule | Plan field | Default |
+| --- | --- | --- |
+| The pass rate reaches the target, for both the regular tests and the shuffled ones. | `target_pass_rate` | `0.9` |
+| The budget is spent. | `budget_usd` | required |
+| A cap on rounds, if you asked for one. | `max_rounds` | none |
+
+Before the budget runs out, or after two rounds without progress, Claude Code stops and asks you instead of starting another round.
+
+## The budget
+
+`budget_usd` is a dollar limit on the tests' LLM spend: your agent's calls, the simulated users, the judge and the fake service.
+
+Open Mic counts the tokens itself. A counting proxy on the agent computer sees every LLM call your agent makes and prices it, request by request. Built-in prices name their source page and the date they were read; you can add your own in `.open-mic/prices.yaml`, and a run will not start with a model that has no price.
+
+- At **80%** the watch page shows a warning.
+- At **100%** the agent computer loses its route to the LLM, and the run stops. Spending can overshoot by about one test.
+
+Claude Code's own usage is yours, on your own Claude subscription or key. It is not part of this budget.
+
+## The token-saving check
+
+When the rounds are over and there is budget left, Open Mic measures what Runta's token saving would do for your agent (`token_saving_check`, on by default; you can skip it in the plan form):
+
+1. The last round's requests from your agent are sent again exactly as they were, once with token saving off and once on. Same requests, so the difference is the saving.
+2. The regular tests run once more with token saving on, to see whether your agent still passes.
+
+The report gives input tokens and cost, off against on, per task, and the pass rate both ways.
+
+## The report
+
+`OPEN_MIC_REPORT.md`, and the pull request's description, give the score per round, tokens and cost per task before and after, the failures that remain with their blame, and suggestions. The plan stays in your repo, so running it all again is one command.
