@@ -24,7 +24,7 @@ packages/progress-page   the live progress page (Vite + React)
 Needs Node 22+ and [Claude Code](https://claude.com/claude-code).
 
 ```bash
-npm install -g openmic-cli
+npm install -g open-mic
 openmic setup            # adds Open Mic to Claude Code as a plugin, then checks it works
 ```
 

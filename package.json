@@ -1,6 +1,6 @@
 {
-  "name": "openmic-cli",
-  "version": "0.1.69",
+  "name": "open-mic",
+  "version": "0.1.70",
   "description": "Test your AI agent against simulated users on Runta; fix what fails; open a PR.",
   "keywords": [
     "ai-agents",
