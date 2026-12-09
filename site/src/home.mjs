@@ -73,65 +73,11 @@ export const home = () =>
   <div class="crowd" aria-hidden="true"><i data-row="back"></i><i data-row="front"></i></div>
 </section>
 
-<section class="wrap reveal">
-  <figure>
-    ${frame("term", "open-mic · your agent's repo", `<img src="img/window.png" alt="The Open Mic window: Claude Code on the left asking where to start, and on the right a panel with your next move and a map of the run" width="2304" height="1350" />`)}
-    <figcaption>This is the whole interface. Your own Claude Code on the left. On the right, a panel that always says whose move it is.</figcaption>
-  </figure>
-</section>
-
-<section class="band">
-  <div class="wrap result">
-    <div>
-      <p class="label">The demo run</p>
-      <h2>It bombed. Then it didn't.</h2>
-      <p>A sample airline agent walked on with three rules, the first being <em>never cancel or rebook without explicit confirmation of the right booking</em>. It passed 1 of 12 tests.</p>
-      <p>Claude Code read every failure, fixed the agent's code, and sent it back out. Three rounds, <b>$1.38</b> of test LLM spend, one pull request.</p>
-      <p><a class="more" href="demo/">Watch the demo run</a></p>
-    </div>
-    <ol class="rounds">
-      ${ROUNDS.map(round).join("\n      ")}
-    </ol>
-  </div>
-</section>
-
 <section class="wrap block">
-  <p class="label">The world</p>
-  <h2>Nothing in it is real. All of it is yours to set.</h2>
-  <p class="lede">The people your agent talks to, what they want and every outside service it calls are simulated. So the hard cases stop being rare: they show up every round, on schedule, until your agent handles them.</p>
-  <div class="cards">
-    <article>
-      <p class="label">Simulated users</p>
-      <h3>People with opinions</h3>
-      <p>Named, moody and in a hurry. Each one keeps talking until they're satisfied, or done with you. Then they get shuffled onto other tasks, so no fix can lean on the polite one.</p>
-      <div class="specimen chat">
-        <p><q>Other airlines do this. Twice even.</q><span data-s="go">continue</span></p>
-        <p><q>Fine, forget it.</q><span data-s="fail">unsatisfied</span></p>
-        <p><q>Thanks. That's what I wanted.</q><span data-s="pass">satisfied</span></p>
-      </div>
-    </article>
-    <article>
-      <p class="label">Simulated tasks</p>
-      <h3>Situations, not prompts</h3>
-      <p>Written from your own code and the rules you set. The awkward ones are the point. You tick, untick and tune them before anything runs.</p>
-      <ul class="specimen ticks">
-        <li>Seat change with a mistyped confirmation</li>
-        <li>Claims a delay the flight didn't have</li>
-        <li>Missed connection, needs hotel and meals</li>
-      </ul>
-    </article>
-    <article>
-      <p class="label">Simulated services</p>
-      <h3>Outside calls, answered inside</h3>
-      <p>Every API your agent calls is answered here, never by the real thing. Two dials decide how much the replies change, and how often things break.</p>
-      <div class="specimen">
-        ${dial("replies that change", 3)}
-        ${dial("calls that fail", 2)}
-        <p class="kinds"><span>503</span><span>slow</span><span>500</span><span>garbled</span><span>429</span><span>401 / 403</span></p>
-      </div>
-    </article>
-  </div>
-  <p class="aside"><b>And a judge.</b> It reads every conversation and every tool call against your rules, and says whose fault a failure was: your agent's, or the test's.</p>
+  <p class="label">Where it runs</p>
+  <h2>Your laptop starts it. Two computers on Runta do the work.</h2>
+  ${runMap()}
+  <p class="aside">Both computers are <a href="${RUNTA}">Runta</a> computers: Runta runs AI agents with lower costs and tighter control. Close the laptop once the rounds start; <code>open-mic logoff</code> leaves the run going, and <code>open-mic</code> comes back to it.</p>
 </section>
 
 <section class="band">
@@ -189,12 +135,69 @@ export const home = () =>
 </section>
 
 <section class="wrap block">
-  <p class="label">Where it runs</p>
-  <h2>Your laptop starts it. Two computers on Runta do the work.</h2>
-  ${runMap()}
-  <p class="aside">Close the laptop once the rounds start. <code>open-mic logoff</code> leaves the run going; <code>open-mic</code> comes back to it.</p>
+  <p class="label">The world</p>
+  <h2>Nothing in it is real. All of it is yours to set.</h2>
+  <p class="lede">The people your agent talks to, what they want and every outside service it calls are simulated. So the hard cases stop being rare: they show up every round, on schedule, until your agent handles them.</p>
+  <div class="cards">
+    <article>
+      <p class="label">Simulated users</p>
+      <h3>People with opinions</h3>
+      <p>Named, moody and in a hurry. Each one keeps talking until they're satisfied, or done with you. Then they get shuffled onto other tasks, so no fix can lean on the polite one.</p>
+      <div class="specimen chat">
+        <p><q>Other airlines do this. Twice even.</q><span data-s="go">continue</span></p>
+        <p><q>Fine, forget it.</q><span data-s="fail">unsatisfied</span></p>
+        <p><q>Thanks. That's what I wanted.</q><span data-s="pass">satisfied</span></p>
+      </div>
+    </article>
+    <article>
+      <p class="label">Simulated tasks</p>
+      <h3>Situations, not prompts</h3>
+      <p>Written from your own code and the rules you set. The awkward ones are the point. You tick, untick and tune them before anything runs.</p>
+      <ul class="specimen ticks">
+        <li>Seat change with a mistyped confirmation</li>
+        <li>Claims a delay the flight didn't have</li>
+        <li>Missed connection, needs hotel and meals</li>
+      </ul>
+    </article>
+    <article>
+      <p class="label">Simulated services</p>
+      <h3>Outside calls, answered inside</h3>
+      <p>Every API your agent calls is answered here, never by the real thing. Two dials decide how much the replies change, and how often things break.</p>
+      <div class="specimen">
+        ${dial("replies that change", 3)}
+        ${dial("calls that fail", 2)}
+        <p class="kinds"><span>503</span><span>slow</span><span>500</span><span>garbled</span><span>429</span><span>401 / 403</span></p>
+      </div>
+    </article>
+  </div>
+  <p class="aside"><b>And a judge.</b> It reads every conversation and every tool call against your rules, and says whose fault a failure was: your agent's, or the test's.</p>
 </section>
 
+<section class="band">
+  <div class="wrap result">
+    <div>
+      <p class="label">The demo run</p>
+      <h2>It bombed. Then it didn't.</h2>
+      <p>A sample airline agent walked on with three rules, the first being <em>never cancel or rebook without explicit confirmation of the right booking</em>. It passed 1 of 12 tests.</p>
+      <p>Claude Code read every failure, fixed the agent's code, and sent it back out. Three rounds, <b>$1.38</b> of test LLM spend, one pull request.</p>
+      <p><a class="more" href="demo/">Watch the demo run</a></p>
+    </div>
+    <ol class="rounds">
+      ${ROUNDS.map(round).join("\n      ")}
+    </ol>
+  </div>
+</section>
+
+<section class="wrap block">
+  <p class="label">Keys and safety</p>
+  <h2>Your agent never holds its own key.</h2>
+  <ul class="facts">
+    <li><b>Keys never go in chat.</b> You type them into a hidden prompt; they are checked and stored as Runta secrets, not on your disk.</li>
+    <li><b>The agent computer is locked down.</b> It reaches its LLM and nothing else. The real key is swapped in as the request leaves.</li>
+    <li><b>A budget you set.</b> A dollar limit on the tests' LLM spend. At 100% the run stops.</li>
+    <li><b>One command ends it all.</b> <code>open-mic shutdown</code> deletes the computers, the keys and the sign-in.</li>
+  </ul>
+</section>
 <section class="band">
   <div class="wrap block start">
     <div>
@@ -212,15 +215,5 @@ export const home = () =>
   </div>
 </section>
 
-<section class="wrap block">
-  <p class="label">Keys and safety</p>
-  <h2>Your agent never holds its own key.</h2>
-  <ul class="facts">
-    <li><b>Keys never go in chat.</b> You type them into a hidden prompt; they are checked and stored as Runta secrets, not on your disk.</li>
-    <li><b>The agent computer is locked down.</b> It reaches its LLM and nothing else. The real key is swapped in as the request leaves.</li>
-    <li><b>A budget you set.</b> A dollar limit on the tests' LLM spend. At 100% the run stops.</li>
-    <li><b>One command ends it all.</b> <code>open-mic shutdown</code> deletes the computers, the keys and the sign-in.</li>
-  </ul>
-</section>
 </main>`,
   });

@@ -1,16 +1,21 @@
 // Pieces more than one page uses.
+import { RUNTA, RUNTA_GITHUB } from "./layout.mjs";
+import { claudeLogo, githubLogo, runtaLogo } from "./logos.mjs";
 
-/** Where a run happens: your laptop, the two computers on Runta, GitHub. Stacks on a narrow screen. */
-export const runMap = () => `<div class="map" role="img" aria-label="Your laptop hands the run to two computers on Runta, which end in a pull request on GitHub">
+/**
+ * The architecture: your laptop, the two computers on Runta, GitHub. Stacks on a narrow screen. `root` is the way
+ * back to the site's top from the page it is on.
+ */
+export const runMap = (root = "") => `<div class="map">
     <div class="box">
-      <p class="label">1 · Your laptop</p>
+      <p class="label who">${claudeLogo()}<span>1 · Your laptop</span></p>
       <p>Your own Claude Code, with the Open Mic plugin. The audit, the plan and the sign-in happen here.</p>
     </div>
     <p class="hop">Claude Code moves here</p>
     <div class="box runta">
-      <p class="label">2 · Runta</p>
+      <p class="label who">${runtaLogo(root)}<span>2 · <a href="${RUNTA}">Runta</a></span><a class="tag" href="${RUNTA_GITHUB}">@runta-dev<span aria-hidden="true"> ↗</span></a></p>
       <div class="box inner">
-        <p class="label">Playground computer</p>
+        <p class="label who">${claudeLogo()}<span>Playground computer</span></p>
         <p>Claude Code runs the rounds. Simulated users talk to your agent; the judge grades every conversation.</p>
       </div>
       <p class="hop small">each test, every reply</p>
@@ -21,7 +26,7 @@ export const runMap = () => `<div class="map" role="img" aria-label="Your laptop
     </div>
     <p class="hop">fixes and a report</p>
     <div class="box">
-      <p class="label">3 · GitHub</p>
+      <p class="label who">${githubLogo()}<span>3 · GitHub</span></p>
       <p>A branch with one commit per round of fixes, and a pull request from your account.</p>
     </div>
   </div>`;

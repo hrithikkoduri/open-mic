@@ -73,8 +73,8 @@ function render(doc) {
   };
   let html = marked.parse(md, { renderer, gfm: true });
   html = html
-    .replace("<p><!-- map --></p>", runMap())
-    .replace("<!-- map -->", runMap())
+    .replace("<p><!-- map --></p>", runMap(root))
+    .replace("<!-- map -->", runMap(root))
     .replace(
       /(<p>)?<!-- pages -->(<\/p>)?/,
       DOCS.map((g) => `<p class="label">${g.group}</p><ul class="toc">${g.pages.filter((p) => p.slug).map((p) => `<li><a href="${to(p.slug)}">${p.title}</a><span>${p.summary}</span></li>`).join("")}</ul>`).join(""),
