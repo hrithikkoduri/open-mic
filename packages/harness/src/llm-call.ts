@@ -69,6 +69,16 @@ function patient(fetchFn: typeof fetch, sleep: Sleep): typeof fetch {
   };
 }
 
+/**
+ * OpenAI refuses JSON mode (400) unless an input message has the word "JSON"; the instructions don't count. A fake
+ * service whose brief never says it (a web page, plain text) then could not answer at all: every page of the simulated
+ * web came back 502 in a whole round (2026-12-09). So the last message says it when none does.
+ */
+export function namingJson<M extends { content: string }>(input: M[]): M[] {
+  if (input.length === 0 || input.some((m) => /json/i.test(m.content))) return input;
+  return input.map((m, i) => (i === input.length - 1 ? { ...m, content: `${m.content}\n\nAnswer in JSON.` } : m));
+}
+
 /** OpenAI's Responses API, with a strict JSON schema when asked. */
 function responsesCaller(baseUrl: string, apiKey: string, fetchFn: typeof fetch): LlmCaller {
   return async ({ model, instructions, input, max_output_tokens, schema, json }) => {
@@ -78,7 +88,7 @@ function responsesCaller(baseUrl: string, apiKey: string, fetchFn: typeof fetch)
       body: JSON.stringify({
         model,
         instructions,
-        input,
+        input: json && !schema ? namingJson(input) : input,
         max_output_tokens,
         ...(schema ? { text: { format: { type: "json_schema", name: schema.name, strict: true, schema: schema.schema } } } : json ? { text: { format: { type: "json_object" } } } : {}),
       }),

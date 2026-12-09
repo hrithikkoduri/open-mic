@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { llmCaller } from "./llm-call.ts";
+import { llmCaller, namingJson } from "./llm-call.ts";
 
 describe("llmCaller", () => {
   it("OpenAI: the Responses API with instructions, input and a strict schema; returns text, usage and the request id", async () => {
@@ -103,5 +103,29 @@ describe("llmCaller", () => {
     const refused = vi.fn<typeof fetch>(async () => new Response("bad key", { status: 401 }));
     await expect(llmCaller({ kind: "openai" }, { fetchFn: refused, sleep })(call)).rejects.toThrow("OpenAI 401");
     expect(refused).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("JSON mode on the Responses API", () => {
+  const ok = () => new Response(JSON.stringify({ output: [{ content: [{ type: "output_text", text: "{}" }] }] }), { status: 200 });
+  const sent = async (content: string) => {
+    const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(ok());
+    await llmCaller({ kind: "openai" }, { fetchFn })({ model: "m", instructions: "Answer with one JSON object", input: [{ role: "user", content }], max_output_tokens: 50, json: true });
+    return JSON.parse(fetchFn.mock.calls[0][1]!.body as string) as { input: Array<{ content: string }>; text: unknown };
+  };
+
+  it("says JSON in the input when no message does, which OpenAI refuses otherwise", async () => {
+    const body = await sent("Reply format: an HTML page\nRequest: GET /?url=https://example.com");
+    expect(body.text).toEqual({ format: { type: "json_object" } });
+    expect(body.input[0].content).toMatch(/Request: GET .*\n\nAnswer in JSON\.$/s);
+  });
+
+  it("leaves the input alone when it already says so", async () => {
+    expect((await sent("Reply format: JSON\nRequest: GET /prices")).input[0].content).toBe("Reply format: JSON\nRequest: GET /prices");
+  });
+
+  it("names it in the last message only", () => {
+    expect(namingJson([{ content: "a" }, { content: "b" }])).toEqual([{ content: "a" }, { content: "b\n\nAnswer in JSON." }]);
+    expect(namingJson([])).toEqual([]);
   });
 });
