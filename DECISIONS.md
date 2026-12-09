@@ -635,3 +635,13 @@ round: every message kept one width and one position while it typed, and its hei
 A page that follows the run stays on the test it is showing until that test is over, then nine seconds more, then
 moves to the test the run is on.
 **Why:** the next test started the moment one ended, so the verdict was on screen for an instant.
+
+### 80. The pull request is the agent's fixes and nothing else
+A round's commit holds the changes to the agent's code. Open Mic's own files (`open-mic.yaml`, `.open-mic/`: the
+audit, the adapter, the plans, the seed data, the results, the report) are never committed: git ignores them through
+`.git/info/exclude`, so the repo's `.gitignore` is not touched either. They still travel to both computers on Runta.
+The report is written to `.open-mic/<name>/report.md` and becomes the pull request's text. A round that changed only
+the test setup commits nothing and still updates the agent computer.
+**Why:** a round's commit took every new file, so the first end-user run's commit was 21 files and +914 lines, of
+which the agent's own changes were ten files and under a hundred lines. The user: "The user should get only the pull
+request that makes their agent better, nothing else."
