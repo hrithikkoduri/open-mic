@@ -15,6 +15,7 @@ npm run check    # builds, then checks every local link, image and #heading in d
 | `src/` | The pages and the layout. `brand.mjs` draws the mark, the wordmark, the hero's microphone and the crowd. |
 | `content/docs/` | The docs, one Markdown file per page. |
 | `public/` | Files copied as they are: the stylesheet, the images, and the demo. The two terminal pictures (`img/tui-*.png`) are captures of the real Run view on the sample airline agent. |
+| `public/img/faces/` | The agent's robot and the simulated users' faces in the hero: DiceBear's Voxel Bot and Lorelei styles (both CC0), with the same options the watch page uses (`packages/progress-page/src/face.tsx`). |
 | `public/demo/run/` | The watch page's replay of a recorded run: a copy of the product's own demo build. |
 
 ## Deploying on Vercel

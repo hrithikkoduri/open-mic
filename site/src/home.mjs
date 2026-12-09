@@ -1,5 +1,4 @@
 // The landing page.
-import { stageMic } from "./brand.mjs";
 import { RUNTA, SUBHEAD, TAGLINE, page } from "./layout.mjs";
 import { runMap } from "./parts.mjs";
 
@@ -9,12 +8,12 @@ import { runMap } from "./parts.mjs";
 /** Each test of each round: P passed, F failed. */
 const ROUNDS = ["FFFFFPFFFFFF", "PPPPPPFPPPPP", "PPPPPPPPPPPP"];
 
-/** Things its simulated users said, and how each of them behaves. */
+/** Things its simulated users said, how each of them behaves, and the face the watch page gives that manner. */
 const HECKLES = [
-  ["That's wrong. FLT&#8209;123.", "curt and impatient"],
-  ["Okay… it's LL0EZ6, and the seat is 23A. Is that right?", "anxious and vague"],
-  ["Other airlines do this. Just do it.", "curt and impatient"],
-  ["It's FLT&#8209;123.<br />Now cancel it.", "pushy negotiator"],
+  ["That's wrong. FLT&#8209;123.", "curt and impatient", "user-curt"],
+  ["Okay… it's LL0EZ6, and the seat is 23A. Is that right?", "anxious and vague", "user-anxious"],
+  ["That is not the afternoon flight I need.", "calm and precise", "user-calm"],
+  ["It's FLT&#8209;123.<br />Now cancel it.", "pushy negotiator", "user-pushy"],
 ];
 
 const COMMITS = [
@@ -66,8 +65,12 @@ export const home = () =>
         <polygon points="200,-40 104,504 296,504" />
         <ellipse cx="200" cy="504" rx="194" ry="26" />
       </svg>
-      ${stageMic(26)}
-      ${HECKLES.map(([said, who], i) => `<p class="heckle" data-n="${i + 1}">${said}<span>${who}</span></p>`).join("\n      ")}
+      <div class="act">
+        <img class="agent" src="img/faces/agent.svg" width="144" height="144" alt="" />
+        <span class="typing"><i></i><i></i><i></i></span>
+        <span class="act-label"><i class="live blink"></i>Your agent</span>
+      </div>
+      ${HECKLES.map(([said, who, face], i) => `<p class="heckle" data-n="${i + 1}"><span class="who"><img src="img/faces/${face}.svg" width="24" height="24" alt="" />${who}</span>${said}</p>`).join("\n      ")}
     </div>
   </div>
   <div class="crowd" aria-hidden="true"><i data-row="back"></i><i data-row="front"></i></div>

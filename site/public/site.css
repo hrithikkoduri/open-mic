@@ -258,18 +258,69 @@ h1 {
 .spot ellipse {
   fill: rgba(242, 240, 234, 0.07);
 }
-.stage-mic {
+/* The act: your agent under the light, typing. The faces are the ones the watch page draws. */
+.act {
   position: absolute;
   left: 50%;
-  bottom: 40px;
-  margin-left: -117px;
-  max-width: none;
+  bottom: 34px;
+  width: 144px;
+  margin-left: -72px;
+  text-align: center;
+}
+.agent {
+  display: block;
+  width: 144px;
+  height: 144px;
+  border-radius: 50%;
+}
+.act-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.typing {
+  position: absolute;
+  left: 124px;
+  top: -6px;
+  display: flex;
+  gap: 5px;
+  padding: 11px 12px;
+  background: #151515;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+}
+.typing i {
+  width: 6px;
+  height: 6px;
+  background: var(--text-2);
+  animation: type 1.2s steps(1) infinite;
+}
+.typing i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.typing i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes type {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  30%,
+  60% {
+    opacity: 1;
+  }
 }
 .heckle {
   position: absolute;
   max-width: 196px;
   margin: 0;
-  padding: 9px 12px 10px;
+  padding: 9px 12px 11px;
   background: #151515;
   border: 1px solid var(--line-2);
   border-radius: var(--r);
@@ -277,13 +328,21 @@ h1 {
   color: var(--text);
   animation: pop 0.4s ease-out both;
 }
-.heckle span {
-  display: block;
-  margin-top: 6px;
+.heckle .who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
   font-size: 10.5px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-3);
+}
+.heckle .who img {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
 }
 .heckle::after {
   content: "";
@@ -299,23 +358,22 @@ h1 {
 }
 .heckle[data-n="1"] {
   left: 0;
-  top: 36px;
+  top: 28px;
   animation-delay: 0.5s;
 }
 .heckle[data-n="2"] {
   right: 0;
-  top: 84px;
+  top: 78px;
   animation-delay: 1.3s;
 }
 .heckle[data-n="3"] {
-  left: 22px;
-  top: 168px;
+  left: 16px;
+  top: 150px;
   animation-delay: 2.1s;
 }
 .heckle[data-n="4"] {
-  right: 14px;
-  top: 224px;
-  max-width: 164px;
+  right: 12px;
+  top: 232px;
   animation-delay: 2.9s;
 }
 @keyframes pop {
@@ -948,7 +1006,8 @@ h3 {
 
 @media (prefers-reduced-motion: reduce) {
   .blink,
-  .heckle {
+  .heckle,
+  .typing i {
     animation: none;
   }
 }
@@ -1036,10 +1095,17 @@ h3 {
   .stage {
     height: 470px;
   }
-  .stage-mic {
-    width: 240px;
-    height: auto;
-    margin-left: -90px;
+  .act {
+    width: 120px;
+    margin-left: -60px;
+    bottom: 30px;
+  }
+  .agent {
+    width: 120px;
+    height: 120px;
+  }
+  .typing {
+    left: 104px;
   }
   .heckle {
     max-width: 150px;
@@ -1052,11 +1118,13 @@ h3 {
     top: 84px;
   }
   .heckle[data-n="3"] {
-    left: 8px;
-    top: 176px;
+    display: none;
   }
   .heckle[data-n="4"] {
-    display: none;
+    left: 8px;
+    right: auto;
+    top: 168px;
+    max-width: 170px;
   }
   .crowd i {
     height: 110px;
