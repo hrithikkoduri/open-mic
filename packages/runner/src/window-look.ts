@@ -58,9 +58,7 @@ export function headerRows(): [string, string, string] {
 // Run view keeps the Agent Playground mark (violet and amber rhombus); Commands a prompt in the same two colours.
 const ICON: Record<string, string> = { "Run view": `#[fg=${VIOLET}]▗▞#[fg=${AMBER}]▚▖`, Commands: `#[fg=${VIOLET}]❯❯#[fg=${AMBER}]▁▁` };
 const tab = (name: string, on: boolean) =>
-  on
-    ? `#[bg=colour239]   ${ICON[name]}#[bg=colour239]   #[fg=colour255]#[bold]${name}    #[nobold]#[bg=default]`
-    : `#[bg=colour236]   ${ICON[name]}#[bg=colour236]   #[fg=${MUTED}]${name}    #[bg=default]`;
+  on ? `#[bg=colour239]  ${ICON[name]}#[bg=colour239] #[fg=colour255]#[bold]${name}  #[nobold]#[bg=default]` : `#[bg=colour236]  ${ICON[name]}#[bg=colour236] #[fg=${MUTED}]${name}  #[bg=default]`;
 export const PANE_TITLES =
   `#{?#{==:#{pane_index},0}, #[fg=colour255]#[bold]Claude Code#[nobold] #[fg=${MUTED}]· #{@apl_where} ,` +
   `#[fg=colour240]─#{?#{m:*panel*,#{pane_start_command}},${tab("Run view", true)} ${tab("Commands", false)},${tab("Run view", false)} ${tab("Commands", true)}}` +
