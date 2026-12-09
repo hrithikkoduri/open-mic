@@ -617,3 +617,21 @@ that reach the open web through a `web` service, to install a browser tool's bro
 plan summary any tool that is cut off.
 **Why:** in that round 31 web fetches died on a closed socket and 6 browser calls found no browser, and a task had
 been re-dated to 2024 to 2026 while its service still answered for 2022 to 2024.
+
+### 77. Every simulated-service answer can be read
+The simulated service keeps a short copy of what each call sent and what it was told. The watch page shows them on a
+Services tab on each test, and under the reply they belong to; the panel lists them in a test's detail.
+**Why:** the user asked whether the simulated services were really answering. The call log said that a call was
+answered and how, never what the agent was told.
+
+### 78. A live conversation is acted out in order, at its final width
+The page learns of a conversation in batches. Each new thing now appears after the one before it: a step, the next
+step, then the reply writing itself in, then the verdict. A reply has its final width from the first word and comes
+in whole words; a table row comes in whole.
+**Why:** the user saw replies shake as they typed and tool calls land in the middle of them. Measured on a replayed
+round: every message kept one width and one position while it typed, and its height only grew.
+
+### 79. A finished test stays on screen long enough to read its verdict
+A page that follows the run stays on the test it is showing until that test is over, then nine seconds more, then
+moves to the test the run is on.
+**Why:** the next test started the moment one ended, so the verdict was on screen for an instant.
