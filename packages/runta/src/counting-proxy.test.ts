@@ -7,12 +7,21 @@ describe("countingProxyCommand", () => {
 
   it("removes its old /etc/hosts lines before resolving the real addresses, and adds them back last", () => {
     const removeAt = cmd.indexOf("sed -i '/# agent-playground counting proxy/d' /etc/hosts");
-    const resolveAt = cmd.indexOf("getent ahostsv4 api.openai.com");
+    const resolveAt = cmd.indexOf("U0=$(real_ips api.openai.com)");
     const addAt = cmd.indexOf('echo "127.0.0.1 api.openai.com # agent-playground counting proxy" >> /etc/hosts');
     expect(removeAt).toBeGreaterThanOrEqual(0);
     expect(resolveAt).toBeGreaterThan(removeAt);
     expect(addAt).toBeGreaterThan(resolveAt);
     expect(cmd).toContain('echo "127.0.0.1 api.anthropic.com # agent-playground counting proxy" >> /etc/hosts');
+  });
+
+  it("never takes this computer's own address for the real service", () => {
+    // seen live: on a second run a stale lookup gave 127.0.0.1, and the proxy forwarded to itself
+    expect(cmd.indexOf("ReadEtcHosts=no")).toBeGreaterThanOrEqual(0);
+    expect(cmd.indexOf("ReadEtcHosts=no")).toBeLessThan(cmd.indexOf("sed -i '/# agent-playground counting proxy/d' /etc/hosts"));
+    expect(cmd).toContain("grep -v '^127\\.'");
+    expect(cmd).toContain(`U1=$(real_ips api.anthropic.com) || { echo "can't find the real address of api.anthropic.com (it resolves to this computer)"; exit 1; }`);
+    expect(cmd).toContain('{"upstream":{"api.openai.com":[${U0}],"api.anthropic.com":[${U1}]}');
   });
 
   it("keeps one certificate authority across runs and makes a certificate per host", () => {

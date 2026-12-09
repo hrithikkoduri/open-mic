@@ -55,6 +55,11 @@ export function startLlmProxy({ upstream, certs, logFile, requestsFile, port = 4
       res.writeHead(502).end(`agent-playground proxy: no upstream for ${host}`);
       return;
     }
+    if (ips[0].startsWith("127.")) {
+      // Never forward to ourselves: that only fails with a certificate error that says nothing about the cause.
+      res.writeHead(502).end(`agent-playground proxy: the address saved for ${host} is this computer's own, so the call can't leave. Run setup_agent_computer again.`);
+      return;
+    }
     const path = req.url ?? "/";
     const api = apiFor(host, path);
     // Ask for an uncompressed reply so the token counts can be read; the agent still gets the same content.

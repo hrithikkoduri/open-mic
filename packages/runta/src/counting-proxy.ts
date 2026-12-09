@@ -26,11 +26,35 @@ printf "subjectAltName=DNS:${h}" > ${h}.ext
 openssl x509 -req -in ${h}.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 30 -extfile ${h}.ext -out ${h}.crt 2>/dev/null`,
     )
     .join("\n");
-  const upstream = hosts.map((h) => `"${h}":[$(getent ahostsv4 ${h} | awk '{print "\\""$1"\\""}' | sort -u | head -3 | paste -sd, -)]`).join(",");
+  // The real addresses are looked up into shell variables first (U0, U1, …): a failed lookup must stop the script, and
+  // one inside the config's heredoc wouldn't.
+  const lookups = hosts.map((h, i) => `U${i}=$(real_ips ${h}) || { echo "can't find the real address of ${h} (it resolves to this computer)"; exit 1; }`).join("\n");
+  const upstream = hosts.map((h, i) => `"${h}":[\${U${i}}]`).join(",");
   const certs = hosts.map((h) => `"${h}":["${PROXY_DIR}/${h}.crt","${PROXY_DIR}/${h}.key"]`).join(",");
   return `set -e
+# systemd-resolved answers from /etc/hosts too and re-reads it at most every two seconds, so right after our lines are
+# removed it can still give 127.0.0.1: on a second run the proxy then pointed at itself (seen live, 2026-12-09). It
+# stops reading /etc/hosts (programs still do, through the system's own lookup), and a lookup that comes back as this
+# computer is never accepted.
+if systemctl is-active --quiet systemd-resolved 2>/dev/null && [ ! -f /etc/systemd/resolved.conf.d/agent-playground.conf ]; then
+  mkdir -p /etc/systemd/resolved.conf.d
+  printf '[Resolve]\\nReadEtcHosts=no\\n' > /etc/systemd/resolved.conf.d/agent-playground.conf
+  systemctl restart systemd-resolved
+fi
 sed -i '/${MARK}/d' /etc/hosts
 mkdir -p ${PROXY_DIR} && cd ${PROXY_DIR}
+real_ips() {
+  for i in $(seq 8); do
+    ips=$(getent ahostsv4 "$1" | awk '{print $1}' | sort -u | grep -v '^127\\.' | head -3 | sed 's/.*/"&"/' | paste -sd, -)
+    [ -n "$ips" ] && { echo "$ips"; return 0; }
+    sleep 1
+  done
+  # no answer now: the addresses the last run used, if it had real ones
+  ips=$(node -e 'try{const u=require("${PROXY_DIR}/config.json").upstream[process.argv[1]]||[];console.log(u.filter(i=>!i.startsWith("127.")).map(i=>JSON.stringify(i)).join(","))}catch{}' "$1")
+  [ -n "$ips" ] && { echo "$ips"; return 0; }
+  return 1
+}
+${lookups}
 if [ ! -f ca.crt ]; then
   openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=agent-playground counting proxy" -keyout ca.key -out ca.crt 2>/dev/null
   cp ca.crt /usr/local/share/ca-certificates/agent-playground-proxy.crt && update-ca-certificates >/dev/null
