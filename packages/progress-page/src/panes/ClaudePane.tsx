@@ -117,12 +117,10 @@ export function ClaudePane({ snap, model, onDiff }: { snap: Snapshot; model: Mod
   return (
     <Pane area="claude" icon={<span className="claude-mark">✻</span>} title="Claude Code" meta={WHERE[snap.where]}>
       {snap.status && (
-        <div className="now" data-working={working || undefined}>
+        <div className="now" data-working={working || undefined} title={snap.status.why}>
           <span className="now-k">{working ? <i className="spinner" /> : <Check />}</span>
-          <div>
-            <div className="now-what">{snap.status.now}</div>
-            {snap.status.why && <div className="now-why">{snap.status.why}</div>}
-          </div>
+          <span className="now-what">{snap.status.now}</span>
+          {snap.status.why && <span className="now-why">{snap.status.why}</span>}
         </div>
       )}
       <div className="stream" ref={stick.ref} onScroll={stick.onScroll}>

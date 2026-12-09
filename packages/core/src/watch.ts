@@ -76,7 +76,8 @@ export interface WatchRun {
   branch: string;
   goals: Array<{ id: string; text: string }>;
   tasks: Array<{ id: string; title: string; goal_ids: string[]; opening?: string }>;
-  personas: Array<{ id: string; name: string; tone?: string; voice?: string }>;
+  /** The simulated users: `name` is the person's own name when `behaviour` is set. */
+  personas: Array<{ id: string; name: string; behaviour?: string; tone?: string; voice?: string }>;
   /** Which persona plays each task in its core pair. */
   played: Record<string, string>;
   target: number;
@@ -272,7 +273,7 @@ export function assembleRun(src: WatchSources): WatchRun {
     branch: src.branch,
     goals: plan.goals,
     tasks: plan.tasks.map((t) => ({ id: t.id, title: t.title, goal_ids: t.goal_ids, opening: t.opening })),
-    personas: plan.personas.map((p) => ({ id: p.id, name: p.name, tone: p.tone, voice: p.voice })),
+    personas: plan.personas.map((p) => ({ id: p.id, name: p.name, ...(p.behaviour && { behaviour: p.behaviour }), tone: p.tone, voice: p.voice })),
     played: playedBy(plan),
     target: plan.target_pass_rate,
     budget: { limit_usd: plan.budget_usd, spent_usd: state.budget.spent_usd },

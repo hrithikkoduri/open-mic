@@ -59,6 +59,16 @@ describe("snapshot of a recorded run", () => {
   });
 });
 
+describe("a named simulated user", () => {
+  it("is the person, whatever the task's opening says", () => {
+    const named = run({
+      personas: [{ id: "priya", name: "Priya Shah", behaviour: "Curt and impatient" }],
+      tasks: [{ id: "t1", title: "Seat change", goal_ids: ["g"], opening: "On today's flight, wants seat 12C." }],
+    });
+    expect(prepare(named).person("t1", "priya")).toEqual({ name: "Priya Shah", first: "Priya", mood: "curt", behaviour: "Curt and impatient" });
+  });
+});
+
 describe("snapshot of a live run", () => {
   it("shows everything the server sent, whatever this browser's clock says", () => {
     const live = run({

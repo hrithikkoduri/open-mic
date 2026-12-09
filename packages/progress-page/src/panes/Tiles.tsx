@@ -7,7 +7,7 @@ import { Dots } from "./Pane.tsx";
 import { BLAME } from "./thread.ts";
 
 function foot(p: PairView) {
-  if (p.status === "queued") return "Waiting";
+  if (p.status === "queued") return "Waiting to run";
   if (p.status === "judging") return "The judge is reading";
   if (p.status === "passed") return "Passed";
   // A failure is the agent's unless it says otherwise; only the exceptions need the extra words.
@@ -42,18 +42,21 @@ export function Tiles(props: { rounds: RoundView[]; round?: RoundView; selected?
       {round ? (
         <div className="tile-grid" style={{ "--cols": Math.ceil(round.pairs.length / 2) } as CSSProperties}>
           {round.pairs.map((p) => (
-            <button key={p.key} type="button" className="tile" data-status={p.status} data-selected={p.key === props.selected || undefined} onClick={() => props.onPick(p)}>
+            <button
+              key={p.key}
+              type="button"
+              className="tile"
+              data-status={p.status}
+              data-selected={p.key === props.selected || undefined}
+              onClick={() => props.onPick(p)}
+              title={`${p.person.name}, ${p.person.behaviour.toLowerCase()}${p.pair.kind === "fresh" ? " (shuffled this round)" : ""}\n${p.title}\n${foot(p)}`}
+            >
               <span className="tile-top">
-                <Face person={p.person} size={30} />
+                <Face person={p.person} size={22} />
                 <b>{p.person.name}</b>
+                <span className="tile-state">{p.status === "passed" ? <Check /> : p.status === "failed" ? <Cross /> : p.status === "live" || p.status === "judging" ? <Dots /> : null}</span>
               </span>
-              <span className="tile-how">{p.person.behaviour}</span>
               <span className="tile-task">{p.title}</span>
-              <span className="tile-foot">
-                {p.status === "passed" ? <Check /> : p.status === "failed" ? <Cross /> : p.status === "live" || p.status === "judging" ? <Dots /> : null}
-                <span>{foot(p)}</span>
-                {p.pair.kind === "fresh" && <i className="tile-new">new</i>}
-              </span>
             </button>
           ))}
         </div>

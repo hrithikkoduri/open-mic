@@ -129,6 +129,7 @@ function Empty({ run, model }: { run: WatchRun; model: Model }) {
 }
 
 export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?: PairView; model: Model; now: number; total: number; pinned: boolean; onFollow(): void }) {
+  const [briefOpen, setBriefOpen] = useState(false);
   const items = view ? thread(view.turns, view.pair.turns) : [];
   const lastSaid = items.findLast((i) => i.kind === "user" || i.kind === "agent");
   const stick = useStick<HTMLDivElement>(`${view?.key}:${items.length}:${view?.status}:${lastSaid && "text" in lastSaid ? reveal(lastSaid.text, ms(lastSaid.at), now).length : 0}`);
@@ -172,21 +173,28 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
         </>
       }
     >
-      <div className="brief">
-        <div className="brief-top">
+      {/* One line until it is opened, so the conversation keeps the room. */}
+      <button
+        type="button"
+        className="brief"
+        data-open={briefOpen || undefined}
+        onClick={() => setBriefOpen(!briefOpen)}
+        title={briefOpen ? "Fold the task away" : "Show the whole task and what it checks"}
+      >
+        <span className="brief-top">
           <b>{view.title}</b>
           <span>
-            Test {view.index + 1} of {total} · {pair.kind === "core" ? "runs every round" : "new this round"}
+            Test {view.index + 1} of {total} · {pair.kind === "core" ? "every round" : "shuffled this round"}
           </span>
-        </div>
-        {task?.opening && <p>{task.opening}</p>}
-        {goals.length > 0 && (
-          <p className="brief-goals" title={goals.map((g) => g.text).join("\n")}>
+        </span>
+        {task?.opening && <span className="brief-want">{task.opening}</span>}
+        {briefOpen && goals.length > 0 && (
+          <span className="brief-goals">
             <span>Checks</span>
             {goals.map((g) => g.text).join(" · ")}
-          </p>
+          </span>
         )}
-      </div>
+      </button>
       <div className="thread" ref={stick.ref} onScroll={stick.onScroll}>
         {turnsOf(items).map((turn, i) =>
           turn.side === "user" ? (

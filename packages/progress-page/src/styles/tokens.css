@@ -1,5 +1,5 @@
-/* The design language. Plain and flat, like the tools it sits beside: neutral greys, hairline borders, no gradients
-   or glows. Colour means something or it isn't there: green and red are pass and fail, amber is live, and the brand's
+/* The design language. A plain, flat computer screen: neutral greys, hairline borders, square corners, no gradients
+   or glows. The interface is set in a monospace face with small capital labels; what people say is set in a sans. Colour means something or it isn't there: green and red are pass and fail, amber is live, and the brand's
    two colours appear only in the wordmark. Prose is Geist, anything a machine wrote is Geist Mono. */
 :root {
   color-scheme: dark;
@@ -22,7 +22,7 @@
   --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --pixel: "Silkscreen", var(--mono);
-  --r: 8px;
+  --r: 3px;
 }
 * {
   box-sizing: border-box;
@@ -36,7 +36,7 @@ body,
   margin: 0;
 }
 body {
-  font: 13.5px/1.45 var(--sans);
+  font: 12.5px/1.5 var(--mono);
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
@@ -117,7 +117,7 @@ code {
 .seg {
   display: inline-flex;
   border: 1px solid var(--line-2);
-  border-radius: 6px;
+  border-radius: 2px;
   overflow: hidden;
 }
 .seg button {
@@ -211,7 +211,7 @@ code {
 .md pre {
   margin: 4px 0 6px;
   padding: 8px 10px;
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--bar);
   overflow: auto;
 }

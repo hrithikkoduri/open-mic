@@ -99,6 +99,8 @@ export function prepare(run: WatchRun): Model {
     run,
     person(taskId, personaId) {
       const persona = run.personas.find((p) => p.id === personaId);
+      if (persona?.behaviour) return { name: persona.name, first: persona.name.split(" ")[0], mood: moodOf(personaId, persona.behaviour), behaviour: persona.behaviour };
+      // An older plan: the persona is only a behaviour, and the task's opening says who is calling.
       const name = nameOf(taskId) ?? persona?.name ?? personaId;
       return { name, first: name.split(" ")[0], mood: moodOf(personaId, persona?.name ?? ""), behaviour: persona?.name ?? personaId };
     },
