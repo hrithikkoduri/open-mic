@@ -34,6 +34,8 @@ export interface WindowFacts {
   movedAt?: string;
   /** A move Claude Code says is the user's (show_move): its question to answer, the plan to approve. */
   agentMove?: AgentMove;
+  /** Claude Code is waiting for the plan to be confirmed in the plan form. */
+  confirmAsked?: boolean;
 }
 
 const spend = (f: WindowFacts) => `$${f.remote!.state.budget.spent_usd.toFixed(2)} of $${f.remote!.state.budget.limit_usd.toFixed(0)}`;
@@ -51,6 +53,7 @@ function todos(f: WindowFacts): Todo[] {
   if (f.activity?.link) out.push({ text: f.activity.link.text, command: "open link", url: f.activity.link.url });
   // A newer step reported after the move means the user answered, even if Claude Code didn't clear it.
   if (f.agentMove && !(f.activity && f.activity.at > f.agentMove.at)) out.push({ text: f.agentMove.text, why: f.agentMove.why });
+  if (f.confirmAsked) out.push({ text: "Confirm the plan in the Plan tab below", why: "Claude Code is waiting for it; change what you like first" });
   if (f.signedIn === false) out.push({ text: "Sign in to Runta: a free account, $50 in credits", command: "apl login" });
   // The key stays listed until it is stored: before the config names the LLM (no command yet), and while it is checked.
   if (f.missingKeys?.length) out.push({ text: `Add the key for ${f.missingKeys.join(", ")}`, command: "apl keys" });

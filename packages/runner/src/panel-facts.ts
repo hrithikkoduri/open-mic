@@ -3,7 +3,23 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
-import { handoffFile, nameProblem, planFile, playedBy, playgroundsRoot, readActivity, readMove, type Activity, type AgentMove, type PlaygroundRef, type PlaygroundState } from "@agent-playground/core";
+import {
+  activePlan,
+  handoffFile,
+  nameProblem,
+  planFile,
+  playedBy,
+  playgroundsRoot,
+  readActivity,
+  readConfirm,
+  readMove,
+  type Activity,
+  type AgentMove,
+  type Plan,
+  type PlanConfirm,
+  type PlaygroundRef,
+  type PlaygroundState,
+} from "@agent-playground/core";
 import {
   account,
   computerName,
@@ -15,7 +31,7 @@ import {
   pinnedAgentComputer,
   PROGRESS_PORT,
   readAgentConfig,
-  readPlan,
+  readWholePlan,
   remoteProgressLink,
 } from "@agent-playground/runta";
 import type { PlanSummary } from "./panel-tabs.ts";
@@ -45,6 +61,10 @@ export interface Watch {
   handoff?: { playground: string; at: string };
   audit?: string;
   plan?: PlanSummary;
+  /** The plan as written, switched-off tasks and users included: what the plan form edits. */
+  wholePlan?: Plan;
+  /** Claude Code asked for the plan to be confirmed in the plan form (confirm_plan), and is waiting. */
+  confirm?: PlanConfirm;
   /** The progress page to read live state and conversations from, once the playground computer exists. */
   progress?: { base: string; token: string };
   pg(): PlaygroundRef | undefined;
@@ -84,12 +104,16 @@ export function watchPlayground(repo: string): Watch {
     f.planWritten = Boolean(w.pg() && existsSync(planFile(w.pg()!)));
     if (f.planWritten && !f.remote) {
       try {
-        const plan = readPlan(w.pg()!);
+        w.wholePlan = readWholePlan(w.pg()!);
+        const plan = activePlan(w.wholePlan);
         w.plan = { ...plan, played: playedBy(plan), freshPerRound: plan.fresh_per_round, target: plan.target_pass_rate };
       } catch {
         // mid-edit or invalid: keep the last plan shown
       }
     }
+    const confirm = readConfirm(repo);
+    w.confirm = confirm && !confirm.confirmed_at && !confirm.change_requested_at && confirm.playground === f.playground && w.wholePlan ? confirm : undefined;
+    f.confirmAsked = Boolean(w.confirm);
     try {
       loadRuntaToken();
       f.signedIn = true;

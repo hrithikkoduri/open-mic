@@ -56,7 +56,11 @@ export function auditTab(markdown: string | undefined, width: number): string[] 
 export interface PlanSummary {
   goals: Array<{ id: string; text: string }>;
   tasks: Array<{ id: string; title: string; goal_ids: string[]; opening?: string; hidden_details?: string[]; success_criteria?: string[] }>;
-  personas: Array<{ id: string; name: string; voice?: string }>;
+  /** The simulated users: `name` is the person's name when `behaviour` is set (an older plan's name is the behaviour). */
+  personas: Array<{ id: string; name: string; behaviour?: string; voice?: string }>;
+  /** The outside services the fake service stands in for, and how its replies vary and fail. */
+  services?: Array<{ name: string }>;
+  fake_service?: { variation?: number; faults?: { rate: number; kinds: string[]; refused: string[] } };
   /** Which simulated user plays each task in its core pair (the same every round): task id → persona id. */
   played?: Record<string, string>;
   /** New pairs each round, on top of the core pairs. */
@@ -86,17 +90,18 @@ export function planTab(plan: PlanSummary | undefined, lastResults: Record<strin
   // Each goal's name: its text up to the first full stop or colon. The panel names the goals; the plan holds their full text.
   plan.goals.forEach((g, i) => wrap(g.text.split(/(?<=\.)\s|:\s/)[0], w - 3, "   ").forEach((l, j) => lines.push(`  ${j ? "" : tone.brand(`${i + 1}  `)}${l}`)));
   lines.push("", `  ${tone.muted(`TASKS · ${plan.tasks.length}`)}${tone.line("   ↑↓ enter")}`);
-  if (plan.played) lines.push(`  ${tone.line(`each round: each task with the user shown${plan.freshPerRound ? `, plus ${plan.freshPerRound} new task + user pairs` : ""}`)}`);
+  if (plan.played) lines.push(`  ${tone.line(`every round: each task with its own user (shown)${plan.freshPerRound ? `, plus ${plan.freshPerRound} shuffled` : ""}`)}`);
   const items: number[] = [];
   const goalNumbers = (t: PlanSummary["tasks"][number]) => t.goal_ids.map((g) => plan.goals.findIndex((x) => x.id === g) + 1).join(",");
   const numberWidth = Math.max(...plan.tasks.map((t) => goalNumbers(t).length));
   plan.tasks.forEach((t, i) => {
     const r = lastResults[t.id];
     const mark = r === true ? tone.pass("✓") : r === false ? tone.fail("✗") : tone.line("·");
-    const who = plan.personas.find((p) => p.id === plan.played?.[t.id])?.name;
+    const user = plan.personas.find((p) => p.id === plan.played?.[t.id]);
+    const who = user?.behaviour ? user.name : user?.name.toLowerCase(); // a person's name keeps its capitals
     const label = who ? (who.length > 18 ? `${who.slice(0, 17)}…` : who) : "";
     const numbers = goalNumbers(t);
-    const goals = (label ? `${tone.muted(label.toLowerCase())}  ` : "") + " ".repeat(numberWidth - numbers.length) + tone.brand(numbers); // labels line up
+    const goals = (label ? `${tone.muted(label)}  ` : "") + " ".repeat(numberWidth - numbers.length) + tone.brand(numbers); // labels line up
     const room = w - 4 - visible(goals);
     const title = t.title.length > room ? `${t.title.slice(0, room - 1)}…` : t.title;
     items.push(lines.length);
@@ -104,7 +109,25 @@ export function planTab(plan: PlanSummary | undefined, lastResults: Record<strin
     if (i === selected && detail) lines.push(...nested(detail));
   });
   lines.push("", `  ${tone.muted(`SIMULATED USERS · ${plan.personas.length}`)}`);
-  for (const p of plan.personas) lines.push(`  ${tone.yours("●")} ${bold(p.name)}${p.voice ? tone.muted(` · ${p.voice.slice(0, Math.max(0, w - p.name.length - 6))}`) : ""}`);
+  for (const p of plan.personas) {
+    const about = p.behaviour ?? p.voice ?? "";
+    lines.push(`  ${tone.yours("●")} ${bold(p.name)}${about ? tone.muted(` · ${about.slice(0, Math.max(0, w - p.name.length - 6))}`) : ""}`);
+  }
+  // What changes from round to round, and what is made to fail: the dials the user set in the plan form.
+  lines.push("", `  ${tone.muted("BETWEEN ROUNDS")}`);
+  lines.push(`  ${bold(String(plan.freshPerRound ?? 0))} shuffled test${plan.freshPerRound === 1 ? "" : "s"} a round ${tone.muted("(a task with a user other than its own)")}`);
+  if (plan.services?.length) {
+    const faults = plan.fake_service?.faults;
+    const refused = faults?.refused.length ? `; 401 and 403 on ${faults.refused.join(", ")}` : "";
+    lines.push(`  ${bold(`${Math.round((plan.fake_service?.variation ?? 0) * 100)}%`)} of service replies written fresh each round`);
+    for (const l of wrap(
+      faults?.rate
+        ? `${Math.round(faults.rate * 100)}% of service calls fail on purpose (${faults.kinds.join(", ").replace("rate_limited", "rate limited")}${refused})`
+        : "No service calls fail on purpose",
+      w,
+    ))
+      lines.push(`  ${l}`);
+  }
   return { lines, items };
 }
 

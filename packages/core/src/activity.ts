@@ -90,3 +90,31 @@ export function readMove(repo: string): AgentMove | undefined {
     return undefined;
   }
 }
+
+/**
+ * Claude Code asking the user to confirm the plan in the panel's plan form (confirm_plan writes it and waits; the
+ * panel answers in the same file).
+ */
+export interface PlanConfirm {
+  playground: string;
+  asked_at: string;
+  confirmed_at?: string;
+  /** The user asked for a change Claude Code has to make. */
+  change_requested_at?: string;
+}
+export const confirmFile = (repo: string) => join(playgroundsRoot(repo), "confirm.json");
+export const CONFIRM_IGNORE = ".agent-playground/confirm.json";
+
+export function writeConfirm(repo: string, confirm: PlanConfirm | undefined) {
+  if (!confirm) return void rmSync(confirmFile(repo), { force: true });
+  mkdirSync(dirname(confirmFile(repo)), { recursive: true });
+  writeFileSync(confirmFile(repo), JSON.stringify(confirm) + "\n");
+}
+
+export function readConfirm(repo: string): PlanConfirm | undefined {
+  try {
+    return existsSync(confirmFile(repo)) ? (JSON.parse(readFileSync(confirmFile(repo), "utf8")) as PlanConfirm) : undefined;
+  } catch {
+    return undefined; // mid-write
+  }
+}

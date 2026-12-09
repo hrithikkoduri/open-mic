@@ -51,9 +51,30 @@ describe("panel tabs", () => {
     expect(lines).toContain(' ▌✗ "Cancel my flight", no details       1,2'); // the cursor on the second task
     expect(lines).toContain("  · Pick the afternoon NY982               2");
     expect(listing.items.map((i) => lines[i].slice(4, 10))).toEqual(["Cancel", '"Cance', "Pick t"]);
-    expect(lines.slice(-2)).toEqual(["  SIMULATED USERS · 1", "  ● Calm and precise"]);
+    expect(lines.slice(-5)).toEqual(["  SIMULATED USERS · 1", "  ● Calm and precise", "", "  BETWEEN ROUNDS", "  0 shuffled tests a round (a task with a user other than its own)"]);
     const played = plain(planTab({ ...plan, played: { "pick-ny982": "calm" }, freshPerRound: 3 }, {}, 66).lines);
-    expect(played).toContain("  each round: each task with the user shown, plus 3 new task + user pairs");
+    expect(played).toContain("  every round: each task with its own user (shown), plus 3 shuffled");
+    const named = plain(
+      planTab(
+        {
+          ...plan,
+          personas: [{ id: "calm", name: "Priya Shah", behaviour: "Calm and precise" }],
+          played: { "pick-ny982": "calm" },
+          freshPerRound: 1,
+          services: [{ name: "orders" }],
+          fake_service: { variation: 0.3, faults: { rate: 0.1, kinds: ["down", "rate_limited"], refused: ["orders"] } },
+        },
+        {},
+        110,
+      ).lines,
+    );
+    expect(named.find((l) => l.includes("Pick the afternoon"))).toMatch(/Priya Shah {4}2$/); // a person's name keeps its capitals
+    expect(named).toContain("  ● Priya Shah · Calm and precise");
+    expect(named.slice(-3)).toEqual([
+      "  1 shuffled test a round (a task with a user other than its own)",
+      "  30% of service replies written fresh each round",
+      "  10% of service calls fail on purpose (down, rate limited; 401 and 403 on orders)",
+    ]);
     expect(played.find((l) => l.includes("Pick the afternoon"))).toMatch(/calm and precise {4}2$/); // goal numbers right-aligned under the widest ("1,2");
   });
 

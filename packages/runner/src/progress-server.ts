@@ -23,6 +23,8 @@ export function progressData(pg: PlaygroundRef) {
     goals: plan.goals,
     tasks: plan.tasks.map((t) => ({ id: t.id, title: t.title, goal_ids: t.goal_ids, opening: t.opening, hidden_details: t.hidden_details, success_criteria: t.success_criteria })),
     personas: plan.personas,
+    services: plan.services.map((s) => ({ name: s.name })),
+    fake_service: plan.fake_service,
     played: playedBy(plan),
     pairs_per_round: { core: core.length, fresh: fresh.length },
     stop_rules: { target_pass_rate: plan.target_pass_rate, max_rounds: plan.max_rounds, budget_usd: plan.budget_usd },

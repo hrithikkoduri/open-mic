@@ -6,13 +6,14 @@
 // click a tab, a task, a failure or a step of YOUR MOVE; the wheel and page up/down scroll.
 import { appendFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { handoffFile } from "@agent-playground/core";
-import { configDir } from "@agent-playground/runta";
+import { handoffFile, writeConfirm } from "@agent-playground/core";
+import { configDir, editPlan } from "@agent-playground/runta";
 import { keySteps, loginStep } from "./key-flows.ts";
 import { openInBrowser } from "./onboarding.ts";
 import { renderTop } from "./panel.ts";
 import { clip } from "./panel-clip.ts";
 import { mouseOf, splitKeys } from "./panel-keys.ts";
+import { DIAL_CELLS, planFormEdit, planFormRows, renderPlanForm, type FormAction } from "./panel-plan-form.ts";
 import { newForm, renderForm, submit, typeInto, type Form } from "./panel-form.ts";
 import { lastPairs, pairList, roundSummaries } from "./panel-data.ts";
 import { tmuxOk, watchPlayground } from "./panel-facts.ts";
@@ -36,6 +37,8 @@ const MOUSE_OFF = "\x1b[?1000l\x1b[?1006l";
 
 /** What a click on a screen row does. */
 type RowAction = { kind: "todo"; i: number } | { kind: "tabs" } | { kind: "item"; i: number } | { kind: "page" } | { kind: "watch" };
+/** Keys that still do their usual thing while the plan form is open: the tabs, the Commands tab, paging, quitting. */
+const PASS_THROUGH = /^(\t|\x1b\[Z|[1-3]|t|\u0003|\x1b\[5~|\x1b\[6~)$/;
 
 export async function panelApp(repo: string) {
   process.on("uncaughtException", note);
@@ -52,6 +55,12 @@ export async function panelApp(repo: string) {
   let reveal = false; // bring the picked item (and its details) into view on the next draw
   let room = 20;
   let conversation: ConversationData | undefined;
+  // The plan form (panel-plan-form.ts): open while Claude Code waits for the plan to be confirmed.
+  let planCursor = 0;
+  let planFlash: string | undefined;
+  let planDials = new Map<number, number>();
+  let wasConfirming = false;
+  const confirming = () => Boolean(w.confirm && w.wholePlan);
   let rowActions: Array<RowAction | undefined> = [];
   let tabRanges: ReturnType<typeof tabBar>["ranges"] = [];
 
@@ -70,6 +79,14 @@ export async function panelApp(repo: string) {
       followed = now;
       switchTo(now);
     }
+    if (confirming() && !wasConfirming) {
+      // Claude Code just asked: the form opens in front, with the keys going to it.
+      switchTo("Plan");
+      focus = "view";
+      planCursor = 0;
+      planFlash = undefined;
+    }
+    wasConfirming = confirming();
   };
 
   const pickedFailure = () => pairList(rounds())[selected.Rounds];
@@ -115,6 +132,11 @@ export async function panelApp(repo: string) {
   };
   const viewLines = (width: number): Listing => {
     if (tab === "Audit") return { lines: auditTab(w.audit, width), items: [] };
+    if (tab === "Plan" && confirming()) {
+      const form = renderPlanForm(w.wholePlan!, planCursor, width, planFlash);
+      planDials = form.dialFrom;
+      return { lines: form.lines, items: form.rowLine };
+    }
     const picked = (t: "Plan" | "Rounds") => (focus === "view" || !hasMove() ? selected[t] : -1); // no cursor while Enter goes to YOUR MOVE
     const open = expanded && picked(tab) >= 0;
     if (tab === "Plan") return planTab(w.plan, Object.fromEntries([...lastPairs(rounds())].map(([id, x]) => [id, x.pass])), width, picked("Plan"), open ? taskDetails(width) : undefined);
@@ -149,9 +171,10 @@ export async function panelApp(repo: string) {
     const list = tab === "Plan" || tab === "Rounds" ? tab : undefined;
     if (list && listing.items.length && reveal) {
       // The picked item in view, with as much of its details as fit; the wheel is free to scroll after.
-      const at = Math.min(selected[list], listing.items.length - 1);
+      const formOpen = list === "Plan" && confirming();
+      const at = Math.min(formOpen ? planCursor : selected[list], listing.items.length - 1);
       const line = listing.items[at];
-      const end = expanded ? (listing.items[at + 1] ?? listing.lines.length) : line + 1;
+      const end = expanded && !formOpen ? (listing.items[at + 1] ?? listing.lines.length) : line + 1;
       if (line < scroll + 1) scroll = Math.max(0, line - 2);
       else if (end > scroll + room - 1) scroll = Math.min(line - 1, end - room + 1);
       reveal = false;
@@ -174,13 +197,15 @@ export async function panelApp(repo: string) {
     const below = listing.lines.length > room ? tone.line(`   ${scroll + room < listing.lines.length ? "↓ more" : "↑ top"}`) : "";
     const picking = list && listing.items.length;
     const hints =
-      picking && focus === "move" && hasMove()
-        ? `↓ pick a ${list === "Plan" ? "task" : "failure"} · tab views · click to open`
-        : picking && expanded
-          ? "enter or esc folds it · ↑↓ next · wheel or pgup/pgdn scrolls"
-          : picking
-            ? "↑↓ pick · enter opens it here · tab views"
-            : "tab views · ↑↓ scroll · click a tab";
+      tab === "Plan" && confirming()
+        ? "↑↓ move · space ticks · ←→ dial · enter on a button · click works too"
+        : picking && focus === "move" && hasMove()
+          ? `↓ pick a ${list === "Plan" ? "task" : "failure"} · tab views · click to open`
+          : picking && expanded
+            ? "enter or esc folds it · ↑↓ next · wheel or pgup/pgdn scrolls"
+            : picking
+              ? "↑↓ pick · enter opens it here · tab views"
+              : "tab views · ↑↓ scroll · click a tab";
     // No flicker: skip an unchanged frame; otherwise overwrite in place (each line cleared to its end, then everything
     // below), inside a synchronized update, never wiping the whole screen first.
     const frame = [...top.lines, ...bar.lines, ...shown, `  ${dim(hints)}${below}`].map((l) => clip(l, width));
@@ -281,8 +306,42 @@ export async function panelApp(repo: string) {
     }
     draw();
   };
+  /** One action on a row of the plan form: a tick, a dial, or a button's answer to Claude Code. */
+  const actOnPlan = (i: number, action: FormAction) => {
+    const pg = w.pg();
+    const row = w.wholePlan && planFormRows(w.wholePlan)[i];
+    if (!pg || !row || !w.wholePlan || !w.confirm) return;
+    planCursor = i;
+    planFlash = undefined;
+    reveal = true;
+    if (row.kind === "button") {
+      if (action !== "toggle") return;
+      writeConfirm(repo, { ...w.confirm, ...(row.action === "confirm" ? { confirmed_at: new Date().toISOString() } : { change_requested_at: new Date().toISOString() }) });
+      return void w.refresh();
+    }
+    const edits = planFormEdit(w.wholePlan, row, action);
+    if (typeof edits === "string") return void (planFlash = edits);
+    if (!edits.length) return;
+    try {
+      editPlan(pg, edits);
+    } catch (err) {
+      planFlash = `That change didn't save: ${(err as Error).message.slice(0, 120)}`;
+    }
+    void w.refresh();
+  };
+  const onPlanKey = (k: string) => {
+    const count = planFormRows(w.wholePlan!).length;
+    if (k === "\x1b[B" || k === "j") planCursor = Math.min(count - 1, planCursor + 1);
+    else if (k === "\x1b[A" || k === "k") planCursor = Math.max(0, planCursor - 1);
+    else if (k === " " || k === "\r" || k === "\n" || k === "x") actOnPlan(planCursor, "toggle");
+    else if (k === "\x1b[D" || k === "h" || k === "-") actOnPlan(planCursor, "less");
+    else if (k === "\x1b[C" || k === "l" || k === "+" || k === "=") actOnPlan(planCursor, "more");
+    reveal = true;
+    draw();
+  };
   const onKey = (k: string) => {
     if (form) return onFormKey(form, k);
+    if (tab === "Plan" && confirming() && !PASS_THROUGH.test(k)) return onPlanKey(k);
     const view = windowView(w.facts);
     const list = tab === "Plan" || tab === "Rounds" ? tab : undefined;
     const count = tab === "Plan" ? (w.plan?.tasks.length ?? 0) : pairList(rounds()).length;
@@ -332,7 +391,14 @@ export async function panelApp(repo: string) {
         if (hit) switchTo(hit.tab);
       } else if (action?.kind === "todo") doTodo(action.i);
       else if (action?.kind === "page" && form?.steps[form.at]?.page) form.opened = openInBrowser(form.steps[form.at].page!);
-      else if (action?.kind === "item") toggleItem(action.i);
+      else if (action?.kind === "item" && tab === "Plan" && confirming()) {
+        // A click on a dial's track sets it; anywhere else on a row ticks it or presses its button.
+        const from = planDials.get(action.i);
+        const row = planFormRows(w.wholePlan!)[action.i];
+        if (from !== undefined && row?.kind === "dial" && x >= from && x < from + DIAL_CELLS) actOnPlan(action.i, { set: Math.round(((x - from) / (DIAL_CELLS - 1)) * row.max) });
+        else if (row?.kind === "dial") planCursor = action.i;
+        else actOnPlan(action.i, "toggle");
+      } else if (action?.kind === "item") toggleItem(action.i);
       else if (action?.kind === "watch" && w.facts.link) openInBrowser(w.facts.link);
     }
     draw();

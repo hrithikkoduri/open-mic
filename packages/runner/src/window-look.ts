@@ -84,4 +84,5 @@ export const WINDOW_STYLE: Array<[string, string]> = [
 ];
 
 /** The commands area: a shell in the repo, opening with what can be typed there. */
-export const commandsShell = () => `printf '\\n  \\033[38;5;245mapl status · apl list · apl link · apl logoff · apl shutdown\\n  back to the Run view: apl view or click the title\\033[0m\\n\\n'; exec "\${SHELL:-/bin/zsh}" -l`;
+export const commandsShell = () =>
+  `printf '\\n  \\033[38;5;245mapl status · apl list · apl link · apl logoff · apl shutdown\\n  back to the Run view: apl view or click the title\\033[0m\\n\\n'; exec "\${SHELL:-/bin/zsh}" -l`;
