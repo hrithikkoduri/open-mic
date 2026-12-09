@@ -94,10 +94,11 @@ export const toggleTabArgs = (session: string) => ["swap-pane", "-d", "-s", `${s
 
 /** The window's tmux options. */
 export const WINDOW_STYLE: Array<[string, string]> = [
-  ["status", String(HEADER_ROWS)],
+  ["status", String(HEADER_ROWS + 1)], // one empty row under the header, so the microphone's foot does not sit on the pane titles
   ["status-position", "top"],
   ["status-style", `bg=${BAR},fg=colour252`],
   ...headerRows().map((row, r): [string, string] => [`status-format[${r}]`, row]),
+  [`status-format[${HEADER_ROWS}]`, ""],
   ["pane-border-status", "top"],
   ["pane-border-lines", "single"],
   ["pane-border-style", `fg=${DIVIDER}`],
