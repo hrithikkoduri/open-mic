@@ -119,7 +119,7 @@ export const SETUP_WHY: Record<string, string> = {
 export async function setupPlaygroundComputer(
   acct: Account,
   pg: PlaygroundRef,
-  { distDir, skillsDir, log }: { distDir: string; skillsDir: string; log?: (s: string) => void },
+  { distDir, skillsDir, log, withoutPr }: { distDir: string; skillsDir: string; log?: (s: string) => void; withoutPr?: boolean },
 ): Promise<PlaygroundSetup> {
   const steps: PlaygroundSetup["steps"] = [];
   const step = async <T>(label: string, run: () => Promise<T>): Promise<T> => {
@@ -231,6 +231,7 @@ export async function setupPlaygroundComputer(
   const github = await step("connect the GitHub repo for the PR", async (): Promise<PlaygroundSetup["github"]> => {
     const repo = githubRepoOf(repoDir);
     if (!repo) return { none: "the repo has no GitHub remote: the rounds run, but there is no PR at the end" };
+    if (withoutPr) return { none: "the user chose to go without a pull request: the fixes stay on the playground's branch on the playground computer" };
     const runtaRepo = await runtaGithubRepo(acct, repo);
     if (!runtaRepo)
       return {

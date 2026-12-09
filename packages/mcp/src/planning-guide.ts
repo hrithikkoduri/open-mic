@@ -113,7 +113,9 @@ if they say start while a key is still missing, check_key again and say what is 
 
 ## 7. Start: move to Runta
 When they say start: check_key (not signed in: ${askToRun("apl login")}; a key missing: ${askToRun("cd <repo> && apl keys")};
-never take a key in chat), then setup_playground_computer at once. It creates your agent's computer (empty) and the
+never take a key in chat), then connect_github (GitHub, for the PR, before anything is created: if it gives a link,
+show it in one line and call connect_github again with its request_id, which waits while they finish), then
+setup_playground_computer at once. It creates your agent's computer (empty) and the
 playground computer, and carries this conversation there; the panel shows each step and why. ${
   inWindow()
     ? "The window then moves Claude Code there by itself: do what the tool's next says, then stop."

@@ -60,12 +60,40 @@ export async function runtaGithubRepo({ rest }: Account, repo: GithubRepo): Prom
 }
 
 /** A link for the user to connect GitHub (and pick the repo) in their own browser. Expires in an hour. */
-export async function githubConnectLink({ rest }: Account, repo: GithubRepo): Promise<string> {
-  const { data } = await rest.api<{ data: { lifecycle: { authorization_url?: string } } }>("POST", "/v2/github/authorization-requests", {
+export async function githubConnectLink(acct: Account, repo: GithubRepo): Promise<string> {
+  return (await githubConnectRequest(acct, repo)).link;
+}
+
+/** The link, and the request's id to wait on (githubRequestStatus). */
+export async function githubConnectRequest({ rest }: Account, repo: GithubRepo): Promise<{ link: string; request_id: string }> {
+  const { data } = await rest.api<{ data: { request_id: string; lifecycle: { authorization_url?: string } } }>("POST", "/v2/github/authorization-requests", {
     reason: `Agent Playground: push the playground's fixes to a branch of ${repo.owner}/${repo.name} and open a pull request`,
   });
   if (!data.lifecycle.authorization_url) throw new Error("Runta made no GitHub authorization link");
-  return data.lifecycle.authorization_url;
+  return { link: data.lifecycle.authorization_url, request_id: data.request_id };
+}
+
+/** Where a connect request stands: pending until the user finishes on GitHub, then installed (or another end state). */
+export async function githubRequestStatus({ rest }: Account, requestId: string): Promise<string> {
+  const { data } = await rest.api<{ data: { lifecycle: { status: string } } }>("GET", `/v2/github/authorization-requests/${requestId}`);
+  return data.lifecycle.status;
+}
+
+/**
+ * Can Runta reach the repo? connected; missing (Runta's app doesn't have it); stale (Runta lists it, but under a
+ * GitHub installation that no longer exists: seen after the user uninstalled the app and installed it again, where
+ * Runta kept the repo on the old installation, FRICTION #30); or no GitHub remote at all.
+ */
+export type GithubAccess = { state: "connected"; repo: RuntaGithubRepo } | { state: "missing" | "stale"; repo: GithubRepo } | { state: "no_remote" };
+
+export async function githubAccess(acct: Account, repoDir: string): Promise<GithubAccess> {
+  const repo = githubRepoOf(repoDir);
+  if (!repo) return { state: "no_remote" };
+  const connected = await runtaGithubRepo(acct, repo);
+  if (connected) return { state: "connected", repo: connected };
+  const { data } = await acct.rest.api<{ data: { repositories: RuntaGithubRepo[] } }>("GET", "/v2/github/repositories?page_size=100");
+  const listed = data.repositories.some((r) => r.owner.toLowerCase() === repo.owner.toLowerCase() && r.name.toLowerCase() === repo.name.toLowerCase());
+  return { state: listed ? "stale" : "missing", repo };
 }
 
 /** Gives a computer the repo's credentials (Runta also checks it out under /root/workspace; we don't use that copy). */

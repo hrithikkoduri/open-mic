@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { ACTIVITY_IGNORE, HANDOFF_IGNORE, handoffFile, playgroundBranch, reportFile, STATE_IGNORE, stateDir, stepLogger } from "@agent-playground/core";
-import { account, buildHarnessBundle, PINNED_FILE, readPlan, SETUP_WHY, setupForPlayground, setupPlaygroundComputer } from "@agent-playground/runta";
+import { account, buildHarnessBundle, githubAccess, PINNED_FILE, readPlan, SETUP_WHY, setupForPlayground, setupPlaygroundComputer } from "@agent-playground/runta";
 import { readPairRun, readState, refuseRound, reportData, runnerAlive, whyStop, writeState } from "@agent-playground/runner";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, text } from "./args.ts";
@@ -52,12 +52,18 @@ export function registerRoundTools(server: McpServer) {
       title: "Set up the playground computer",
       description:
         "Run it from the laptop as soon as the user says start (after check_key). Creates the agent computer (empty) and the playground computer on Runta, where Claude Code works from then on: installs Node, Claude Code, this MCP, apl and the skill, copies this repo with its git history onto the playground's branch, agent-playground/<name> (only the first time), and gives that computer a Runta key that reaches only its agent computer. The panel shows each step and why. In the apl window, Claude Code then moves there by itself.",
-      inputSchema: playgroundArgs,
+      inputSchema: { ...playgroundArgs, without_pr: z.boolean().optional().describe("The user chose to go without a pull request (no GitHub connection)") },
     },
-    failSafe(async (args) => {
+    failSafe(async ({ without_pr, ...args }) => {
       const pg = playgroundOf(args);
+      // GitHub first (connect_github), so a missing connection never makes the computers' setup run again.
+      if (!without_pr) {
+        const access = await githubAccess(account(), pg.repo);
+        if (access.state === "missing" || access.state === "stale")
+          return text({ ok: false, error: "GitHub isn't connected for this repo yet, and nothing has been created", next: "Call connect_github first, then setup_playground_computer." }, true);
+      }
       const steps = stepLogger(pg.repo, "Moving to Runta: setting up the playground computer", "so the work keeps going when your laptop sleeps", SETUP_WHY);
-      const result = await setupPlaygroundComputer(account(), pg, { ...shippedTools(), log: steps.log });
+      const result = await setupPlaygroundComputer(account(), pg, { ...shippedTools(), log: steps.log, withoutPr: without_pr });
       const ready = !("needs_connecting" in result.github);
       steps.finish(
         ready ? "The playground computer is ready: Claude Code moves there now" : "Waiting for you: connect GitHub for the pull request",

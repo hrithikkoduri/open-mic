@@ -10,6 +10,7 @@ import { scanRepo } from "./audit/scan-repo.ts";
 import { checkPlan } from "./check-plan.ts";
 import { registerAgentComputerTools } from "./agent-computer-tools.ts";
 import { registerPlaygroundTools } from "./playground-tools.ts";
+import { registerGithubTools } from "./github-tools.ts";
 import { registerRoundTools } from "./round-tools.ts";
 
 const server = new McpServer(
@@ -25,7 +26,7 @@ const server = new McpServer(
       inWindow()
         ? `Never ask for or accept API keys or tokens in chat. ${WINDOW_NOTE}`
         : "Never ask for or accept API keys or tokens in chat: the user runs `apl login` and, in the repo, `apl keys` in their own terminal.",
-      "When the user opens Agent Playground (\"Start Agent Playground\", the window's first message) or asks how to start, call welcome first. Read only inside the user's repo and its own environment; never search the whole disk or home folder (macOS then asks the user for access to Documents, Photos and more). Call show_status at the start of every step. On the laptop: audit (scan_repo), plan (start_playground, check_plan), then on start check_key → setup_playground_computer, and the work moves there. On the playground computer: setup_agent_computer → try_pair (scripted lines) → run_pair (one pair with the simulated user and judge) → rounds.",
+      "When the user opens Agent Playground (\"Start Agent Playground\", the window's first message) or asks how to start, call welcome first. Read only inside the user's repo and its own environment; never search the whole disk or home folder (macOS then asks the user for access to Documents, Photos and more). Call show_status at the start of every step. On the laptop: audit (scan_repo), plan (start_playground, check_plan), then on start check_key → connect_github → setup_playground_computer, and the work moves there. On the playground computer: setup_agent_computer → try_pair (scripted lines) → run_pair (one pair with the simulated user and judge) → rounds.",
       "On the playground computer, call rounds_guide first: talk to the user, get their yes, then run the rounds on your own.",
       "Rounds: start_round → round_status until done → get_result for failures → fix (agent-blamed failures in the agent's code, the others in the plan) → commit_round → next round. write_report at the end. shutdown_computers deletes the agent computer.",
     ].join(" "),
@@ -73,5 +74,6 @@ server.registerTool(
 registerPlaygroundTools(server);
 registerAgentComputerTools(server);
 registerRoundTools(server);
+registerGithubTools(server);
 
 await server.connect(new StdioServerTransport());
