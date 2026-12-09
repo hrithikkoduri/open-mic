@@ -92,6 +92,11 @@ export const Round = z.object({
   token_saving: z.boolean().optional(),
   /** The token-saving check's replay, once it ran. */
   replay: ReplaySummary.optional(),
+  /**
+   * The token-saving check is measuring: the agent's last requests are being sent again, with saving off, then on.
+   * No test runs meanwhile, so without this the round looks as if it had stalled.
+   */
+  measuring: z.object({ pass: z.enum(["off", "on"]), requests: z.number().int().min(0) }).optional(),
 });
 
 export const PlaygroundState = z.object({

@@ -41,6 +41,8 @@ export interface RoundView {
   failed: number;
   /** Tests that could not run. */
   broken: number;
+  /** The token-saving check's first step, while it is going: the agent's last requests sent again, saving off then on. */
+  measuring?: { pass: "off" | "on"; requests: number };
   done: number;
   usd: number;
 }
@@ -161,6 +163,7 @@ export function snapshot(model: Model, now: number): Snapshot {
         passed: pairs.filter((p) => p.status === "passed").length,
         failed: pairs.filter((p) => p.status === "failed").length,
         broken: pairs.filter((p) => p.status === "broken").length,
+        ...(live && running && r.measuring && { measuring: r.measuring }),
         done: finished.length,
         usd: running && !live ? finished.reduce((sum, p) => sum + (p.pair.usd ?? 0), 0) : r.usd,
       };

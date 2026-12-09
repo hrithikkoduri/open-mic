@@ -127,6 +127,26 @@ describe("runRound", () => {
     expect(saving).toEqual([false, true, false]);
   });
 
+  it("says which measuring pass is going while the agent's requests are sent again, and stops saying it once the tests start", async () => {
+    const r = repo();
+    const { link } = fakeLink();
+    await runRound({ playground: r, round: 1, plan: plan(20), prices: PRICES, link });
+    const seen: unknown[] = [];
+    const watched: RoundLink = {
+      ...link,
+      replay: async (ids) => {
+        seen.push(state(r).rounds[1].measuring);
+        return link.replay(ids);
+      },
+    };
+    await runRound({ playground: r, round: 2, plan: plan(20), prices: PRICES, link: watched, token_saving: true });
+    expect(seen).toEqual([
+      { pass: "off", requests: 3 },
+      { pass: "on", requests: 3 },
+    ]);
+    expect(state(r).rounds[1].measuring).toBeUndefined();
+  });
+
   it("gives a test that broke on our side one more go, and only then marks it as one that could not run", async () => {
     // The LLM provider fails our own call once (overloaded): the test runs again and counts as usual.
     const once = fakeLink();

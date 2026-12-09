@@ -74,6 +74,8 @@ export interface WatchRound {
   usd: number;
   /** The token-saving check's measurement: the agent's requests sent again with Runta's token saving off, then on. */
   replay?: { calls: number; input_tokens: { off: number; on: number }; input_usd: { off: number; on: number } };
+  /** The token-saving check is sending the agent's last requests again (saving off, then on); no test runs meanwhile. */
+  measuring?: { pass: "off" | "on"; requests: number };
   pairs: WatchPair[];
 }
 
@@ -333,6 +335,7 @@ export function assembleRun(src: WatchSources): WatchRun {
       core_pass_rate: r.core_pass_rate,
       fresh_pass_rate: r.fresh_pass_rate,
       usd: r.usd,
+      ...(r.status === "running" && r.measuring && { measuring: r.measuring }),
       ...(r.replay && { replay: { calls: r.replay.calls, input_tokens: r.replay.input_tokens, input_usd: r.replay.input_usd } }),
       pairs: r.pairs.map((p): WatchPair => {
         const file = src.pairFile(r.n, p.task_id, p.persona_id);

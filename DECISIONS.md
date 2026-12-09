@@ -664,3 +664,11 @@ agent costs, round by round; then every test with its tokens sent, the share fro
 the token-saving check's result. The data was already kept per test; the watch data now carries it.
 **Why:** the user asked to see the token economics of every run, overall and broken down by round and by test. The
 agent's cost per conversation is the number that carries over to production; the testing's cost does not.
+
+### 83. The token-saving check says when it is measuring
+Before its tests run, the check sends the agent's last requests again twice (saving off, then on), which takes
+minutes. The round now records which pass is going; the watch page shows it beside the tests, and round_status tells
+Claude Code it is expected and not to check on or restart the runner.
+**Why:** in the first end-user run the page showed "0 passed, 0 failed, 11 to go" for six minutes while 234 requests
+were being sent. The user asked why token saving was not happening, and Claude Code spent four steps checking
+whether the runner was alive.

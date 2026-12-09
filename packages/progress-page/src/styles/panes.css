@@ -902,3 +902,11 @@
     flex-wrap: wrap;
   }
 }
+
+/* The token-saving check's first step: no test runs yet, and the page says why. */
+.tally .measuring {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-2);
+}

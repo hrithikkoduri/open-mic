@@ -82,11 +82,19 @@ export async function runRound({ playground, round, plan, prices, link, pid = pr
           // its result file is gone; the replay just has fewer calls
         }
       }
+      // Each pass takes minutes and nothing else happens meanwhile: say which one is going.
+      const measuring = (pass: "off" | "on") => {
+        current().measuring = { pass, requests: taskOf.size };
+        writeState(playground, state);
+      };
       await link.setTokenSaving(false);
+      measuring("off");
       const off = await link.replay([...taskOf.keys()]);
       await link.setTokenSaving(true);
+      measuring("on");
       const on = await link.replay([...taskOf.keys()]);
       const replay = summarizeReplay(off, on, taskOf, prices);
+      delete current().measuring;
       current().replay = replay;
       current().usd += replay.usd;
       state.budget.spent_usd += replay.usd;

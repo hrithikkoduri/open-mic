@@ -29,6 +29,12 @@ export function Tiles(props: { rounds: RoundView[]; round?: RoundView; selected?
             <span className="fail">{round.failed} failed</span>
             {round.broken > 0 && <span title="Something on our side, or the LLM provider, broke. Not a result.">{round.broken} couldn't run</span>}
             {round.pairs.length - round.done > 0 && <span>{round.pairs.length - round.done} to go</span>}
+            {round.measuring && (
+              <span className="measuring" title="The tests start when both passes are done. It takes a few minutes.">
+                <Dots />
+                Measuring first: your agent's last {round.measuring.requests} requests sent again, token saving {round.measuring.pass} ({round.measuring.pass === "off" ? 1 : 2} of 2)
+              </span>
+            )}
           </span>
         )}
         {props.rounds.length > 1 && (

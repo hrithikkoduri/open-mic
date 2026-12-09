@@ -187,6 +187,10 @@ export function registerRoundTools(server: McpServer) {
         status: now.s.status,
         budget: now.s.budget,
         round: now.r,
+        ...(now.r.status === "running" &&
+          now.r.measuring && {
+            measuring: `The token-saving check starts by sending the agent's last ${now.r.measuring.requests} LLM requests again, twice: with Runta's token saving off, then on. Pass ${now.r.measuring.pass === "off" ? "1" : "2"} of 2 is going. It takes a few minutes and no test runs until it is done, so every test still says queued. This is expected: don't check on the runner and don't restart it.`,
+          }),
         ...(stop && { stop }),
         next:
           now.r.status === "running"
