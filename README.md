@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.svg" alt="Open Mic: run your AI agent through a simulated world" width="880" />
+  <img src="docs/banner.svg" alt="Open Mic: a simulated world where your AI agent bombs until it doesn't" width="880" />
 </p>
 
 <div align="center">
@@ -21,18 +21,18 @@
   <img src="https://img.shields.io/badge/tmux-1BB91F?style=for-the-badge&logo=tmux&logoColor=white" alt="tmux" />
 
   <p align="center">
-    <b>Simulated Users | Simulated Tasks | Simulated Services | Tested, Fixed, Improved</b>
+    <b>Simulated Users | Simulated Tasks | Simulated Services | Better Every Round</b>
   </p>
 </div>
 
 # Overview
 
-Open Mic runs your AI agent through a simulated world, and it comes out tested, fixed and better. The people it talks to, the tasks they bring and the outside
-services it calls are all simulated, so you decide exactly what your agent faces: a curt customer, a mistyped booking
+Open Mic is a simulated world where your AI agent bombs until it doesn't. The people it talks to, the tasks they
+bring and the outside services it calls are all simulated, so you decide exactly what your agent faces: a curt customer, a mistyped booking
 number, a service that times out or answers with a 401. Nothing in it is left to chance, and every run can be repeated.
 
 A judge grades each conversation against the goals you set. Then your own Claude Code fixes what failed, in your
-agent's code, and the world runs again, round after round, until your agent holds up.
+agent's code, and the world runs again. Every round your agent comes back better, until it holds up.
 
 ## The window
 

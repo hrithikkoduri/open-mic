@@ -1,7 +1,7 @@
 {
   "name": "open-mic",
   "version": "0.1.72",
-  "description": "Run your AI agent through a simulated world of users, tasks and services. It comes out tested, fixed and better.",
+  "description": "A simulated world where your AI agent bombs until it doesn't. Better every round.",
   "keywords": [
     "ai-agents",
     "agent-testing",
