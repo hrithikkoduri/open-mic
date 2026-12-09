@@ -38,6 +38,9 @@ export const ServiceCall = z.object({
   fault: z.string().optional(),
   status: z.number().int(),
   at: z.iso.datetime(),
+  /** The request's body and the reply as sent, cut short: enough to see what the fake service said. */
+  asked: z.string().optional(),
+  answered: z.string().optional(),
 });
 
 /** One pair in a round, as the progress page and round_status show it; the full run is in its own file. */

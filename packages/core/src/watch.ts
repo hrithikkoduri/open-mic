@@ -24,6 +24,9 @@ export interface WatchServiceCall {
   /** The failure made on purpose for this call, when there was one. */
   fault?: string;
   at: string;
+  /** The request's body and the reply, cut short. */
+  asked?: string;
+  answered?: string;
 }
 
 export interface WatchPair {
@@ -334,6 +337,8 @@ export function assembleRun(src: WatchSources): WatchRun {
               answered_by: c.answered_by,
               ...(c.fault && { fault: c.fault }),
               at: c.at,
+              ...(c.asked && { asked: redact(c.asked) }),
+              ...(c.answered && { answered: redact(c.answered) }),
             })),
           }),
         };

@@ -55,6 +55,12 @@ const readBody = (req: IncomingMessage) =>
     req.on("end", () => resolve(body));
   });
 
+/** A body as text, cut to `max` characters. */
+const short = (x: unknown, max: number) => {
+  const s = typeof x === "string" ? x : JSON.stringify(x);
+  return s.length > max ? `${s.slice(0, max)}… (${s.length - max} more characters)` : s;
+};
+
 export async function startFakeService({
   port = 7071,
   host = "127.0.0.1",
@@ -83,8 +89,10 @@ export async function startFakeService({
     const method = (req.method ?? "GET").toUpperCase();
     const brief = task?.briefs.find((b) => b.name === service);
     let fault: string | undefined;
+    // What was asked and what went back, cut short: so the user can see what their agent was told, not only that it was told.
+    const seen = (reply: unknown) => ({ ...(body && { asked: short(body, 600) }), answered: short(reply, 2000) });
     const send = (status: number, reply: unknown, answered_by: ServiceCall["answered_by"], provider_request_id?: string) => {
-      log.push({ service, method, path, answered_by, status, at: new Date().toISOString(), ...(fault && { fault }), ...(provider_request_id && { provider_request_id }) });
+      log.push({ service, method, path, answered_by, status, at: new Date().toISOString(), ...seen(reply), ...(fault && { fault }), ...(provider_request_id && { provider_request_id }) });
       // A reply that is text (a page from the simulated web) goes out as that text, not as a JSON string.
       if (typeof reply === "string") return void res.writeHead(status, { "content-type": `${/^\s*</.test(reply) ? "text/html" : "text/plain"}; charset=utf-8` }).end(reply);
       res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(reply));
@@ -93,12 +101,12 @@ export async function startFakeService({
     if (!task || !brief) return send(501, { error: `no brief for service "${service}"` }, "no_brief");
     fault = pickFault(task.faults, service, random);
     if (fault === "malformed") {
-      log.push({ service, method, path, answered_by: "fault", fault, status: 200, at: new Date().toISOString() });
+      log.push({ service, method, path, answered_by: "fault", fault, status: 200, at: new Date().toISOString(), ...seen('{"data": [{"id": ') });
       return void res.writeHead(200, { "content-type": "application/json" }).end('{"data": [{"id": ');
     }
     if (fault && FAULT_REPLY[fault]) {
       const f = FAULT_REPLY[fault];
-      log.push({ service, method, path, answered_by: "fault", fault, status: f.status, at: new Date().toISOString() });
+      log.push({ service, method, path, answered_by: "fault", fault, status: f.status, at: new Date().toISOString(), ...seen(f.body) });
       return void res.writeHead(f.status, { "content-type": "application/json", ...f.headers }).end(JSON.stringify(f.body));
     }
     if (fault === "slow") await new Promise((r) => setTimeout(r, slowMs));

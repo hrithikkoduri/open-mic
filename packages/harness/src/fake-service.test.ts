@@ -130,6 +130,19 @@ describe("fake service", () => {
     expect(never).not.toHaveBeenCalled();
   });
 
+  it("keeps what each call sent and what it was told, cut short, so the user can read it", async () => {
+    const long = "x".repeat(2500);
+    const f = await start(vi.fn<ReplyWriter>(async () => ({ status: 200, body: { id: "123", note: long } })));
+    await fetch(`${f.url}/orders/health`);
+    await fetch(`${f.url}/orders/orders`, { method: "POST", body: JSON.stringify({ item: "kettle" }) });
+    const [health, order] = f.calls();
+    expect(health).toMatchObject({ answered_by: "pinned", answered: '{"ok":true}' });
+    expect(health.asked).toBeUndefined();
+    expect(order.asked).toBe('{"item":"kettle"}');
+    expect(order.answered).toMatch(/^\{"id":"123","note":"x+… \(\d+ more characters\)$/);
+    expect(order.answered!.length).toBeLessThan(2100);
+  });
+
   it("answers 501 for a service with no brief, and logs it", async () => {
     const f = await start(vi.fn<ReplyWriter>());
     const res = await fetch(`${f.url}/payments/charge`, { method: "POST", body: "{}" });
