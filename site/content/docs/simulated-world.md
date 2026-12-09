@@ -86,7 +86,7 @@ For each call, the fake service answers with the first of these that applies:
 2. A **recorded reply** for this task and request, replayed from an earlier round.
 3. A reply **written** by a cheap LLM from the brief, the task's `service_facts` and the request. It is recorded for next time.
 
-A service with no brief gets a `501`, and the call is logged. Recorded replies live in your repo, in `.open-mic/recorded-replies.json`, and are committed with each round.
+A service with no brief gets a `501`, and the call is logged. Recorded replies are kept in your folder, in `.open-mic/recorded-replies.json`, so later rounds can replay them. Like the rest of `.open-mic/`, they are never committed.
 
 ### The two dials
 

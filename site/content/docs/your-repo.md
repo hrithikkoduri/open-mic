@@ -1,6 +1,8 @@
-# What it adds to your repo
+# What it leaves in your repo
 
-Open Mic writes a handful of files into your agent's repo, all on a branch of their own. Your main branch is not touched.
+Nothing you have to merge. The pull request holds the fixes to your agent's code and nothing else.
+
+Open Mic keeps its own files in your folder, and git never sees them: it ignores them through `.git/info/exclude`, so your `.gitignore` is not touched either. They still travel to both computers on Runta, where the tests need them.
 
 ## The files
 
@@ -10,12 +12,16 @@ Open Mic writes a handful of files into your agent's repo, all on a branch of th
 | `.open-mic/adapter.py` | A small script that passes messages between Open Mic and your agent. |
 | `.open-mic/audit.md` | The audit. |
 | `.open-mic/<playground>/plan.yaml` | The plan: goals, tasks, simulated users, service briefs, dials, budget. |
-| `.open-mic/<playground>/state/` | Each round's results. Ignored by git. |
-| `.open-mic/recorded-replies.json` | The fake service's recorded replies, committed with each round. |
+| `.open-mic/<playground>/state/` | Each round's results. |
+| `.open-mic/<playground>/report.md` | The report. It becomes the pull request's text. |
+| `.open-mic/recorded-replies.json` | The simulated services' recorded replies, replayed in later rounds. |
 | `.open-mic/prices.yaml` | Optional: prices for models Open Mic does not know. |
-| `OPEN_MIC_REPORT.md` | The report that goes with the pull request. |
 
-The fixes land on the branch `open-mic/<playground>`: the plan and config first, then one commit per round, then the report.
+None of these is ever committed.
+
+## The branch
+
+The fixes land on a branch of their own, `open-mic/<playground>`: one commit per round, holding only the changes to your agent's code. A round that changed only the test setup commits nothing. Your main branch is not touched.
 
 ## Playgrounds
 

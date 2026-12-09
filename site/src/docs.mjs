@@ -38,7 +38,7 @@ export const DOCS = [
     group: "Reference",
     pages: [
       { slug: "keys-and-safety", title: "Keys and safety", summary: "Where every key lives, what each computer can reach, and how to remove it all." },
-      { slug: "your-repo", title: "What it adds to your repo", summary: "The files Open Mic writes, the agent config and the adapter." },
+      { slug: "your-repo", title: "What it leaves in your repo", summary: "Nothing you have to merge: the files Open Mic keeps in your folder, the agent config and the adapter." },
       { slug: "architecture", title: "Architecture", summary: "The two computers, what runs where, and the packages." },
     ],
   },

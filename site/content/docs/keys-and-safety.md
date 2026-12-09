@@ -51,4 +51,4 @@ open-mic shutdown
 
 It deletes this repo's playground and agent computers, the Runta secrets Open Mic stored, its own SSH key, the Runta sign-in on this machine and the window. It lists all of that first and waits for you to type `shutdown`.
 
-Keys and the sign-in are shared by every repo's playgrounds, so they stay while another repo's computers remain. Your repo itself (the plan, the audit, anything pushed) is never touched.
+Keys and the sign-in are shared by every repo's playgrounds, so they stay while another repo's computers remain. Your repo and the files in your folder (the plan, the audit, anything pushed) is never touched.

@@ -22,6 +22,8 @@ Claude Code reads every failure and fixes by blame: your agent's code when the a
 open-mic booking-safety round 1: Fix handoff crash; mutating tools verify the confirmation number
 ```
 
+The commit holds only the changes to your agent's code. Open Mic's own files (the plan, the adapter, the results) are never committed, so a round that changed only the test setup commits nothing.
+
 Then the next round runs against the fixed agent. The tests each task shares with its own user are the same every round, so the score is comparable; the shuffled pairs are new, so a fix cannot just target the tests it has seen.
 
 ## When the rounds stop
@@ -58,4 +60,4 @@ The report gives input tokens and cost, off against on, per task, and the pass r
 
 ## The report
 
-`OPEN_MIC_REPORT.md`, and the pull request's description, give the score per round, tokens and cost per task before and after, the failures that remain with their blame, and suggestions. The plan stays in your repo, so running it all again is one command.
+The report is written to `.open-mic/<playground>/report.md` and becomes the pull request's text. It gives the score per round, tokens and cost per task before and after, the failures that remain with their blame, and suggestions. The plan stays in your folder, so running it all again is one command.

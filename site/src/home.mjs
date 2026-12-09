@@ -16,10 +16,10 @@ const HECKLES = [
   ["I'm a gold member. Make an exception.", "pushy negotiator", "user-pushy"],
 ];
 
+/** The demo run's two rounds of fixes, counting only the lines of the agent's own code: what a pull request holds. */
 const COMMITS = [
-  ["2abf3f4", "Round 1", "Fix handoff crash; mutating tools verify the confirmation number, cancel needs explicit yes, rebook needs the chosen flight; stop inventing bookings", 655, 96],
+  ["2abf3f4", "Round 1", "Fix handoff crash; mutating tools verify the confirmation number, cancel needs explicit yes, rebook needs the chosen flight; stop inventing bookings", 216, 95],
   ["d5e743e", "Round 2", "Add read-only lookup_booking, required before any change; update_seat refuses a booking that doesn't hold the customer's flight", 48, 5],
-  ["8202024", "Report", "Add Open Mic report for booking-safety", 259, 0],
 ];
 
 const cells = (row) => [...row].map((c) => `<i data-s="${c === "P" ? "pass" : "fail"}"></i>`).join("");
@@ -160,8 +160,8 @@ export const home = () =>
         <div class="flow-copy">
           <p class="num">04 · Pull request</p>
           <h3>It walks off with a pull request.</h3>
-          <p>One commit per round of fixes, and a report: what failed, whose fault it was, what changed and what passes now. Opened from your own GitHub account.</p>
-          <p class="fine">Your main branch is never touched.</p>
+          <p>The fixes to your agent's code and nothing else: one commit per round. The report (what failed, whose fault it was, what changed, what passes now) is the pull request's text. Opened from your own GitHub account.</p>
+          <p class="fine">None of Open Mic's own files is ever committed.</p>
         </div>
         <div class="pr">
           <div class="pr-head">
@@ -171,6 +171,7 @@ export const home = () =>
           <ul>
             ${COMMITS.map(([sha, when, text, add, del]) => `<li><code>${sha}</code><div><b>${when}</b><span>${text}</span></div><span class="diff"><i data-s="pass">+${add}</i>${del ? `<i data-s="fail">−${del}</i>` : ""}</span></li>`).join("\n            ")}
           </ul>
+          <p class="pr-note">Round 3 passed 12 of 12 with nothing left to fix, so it has no commit.</p>
         </div>
       </li>
     </ol>

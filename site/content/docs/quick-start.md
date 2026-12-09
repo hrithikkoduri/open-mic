@@ -76,7 +76,7 @@ open-mic           # in the same repo: comes back to it
 
 ## 5. The pull request
 
-When the target is met, Claude Code writes `OPEN_MIC_REPORT.md` and opens a pull request from your own GitHub account: one commit per round of fixes.
+When the target is met, Claude Code writes the report and opens a pull request from your own GitHub account. The pull request holds the fixes to your agent's code and nothing else, one commit per round, and the report is its text.
 
 ## When you are done
 

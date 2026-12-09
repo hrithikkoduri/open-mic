@@ -31,4 +31,4 @@ Everything is also clickable: rows, the dials' tracks, the buttons.
 - **Confirm and start** answers Claude Code, which carries on.
 - **Ask Claude Code to change it** sends it back to talk, for anything the form cannot do: a new task, a different goal, a bigger budget.
 
-Each change is written to the plan file at once, in place, so the file in your repo always matches what you see. After you confirm, the Plan tab shows the same choices under "Between rounds".
+Each change is written to the plan file at once, in place, so the file in your folder always matches what you see. After you confirm, the Plan tab shows the same choices under "Between rounds".

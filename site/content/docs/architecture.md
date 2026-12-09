@@ -57,4 +57,4 @@ Claude Code does the reasoning: what to test, why a test failed, how to fix it. 
 - Nothing is spent before you confirm the plan.
 - No key is accepted in chat.
 - The budget is a hard stop, enforced on the agent computer's network.
-- Fixes go to a branch of their own, one commit per round.
+- Fixes go to a branch of their own, one commit per round, and a commit holds only your agent's code.

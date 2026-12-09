@@ -61,4 +61,6 @@ Come back in ten minutes or tomorrow morning; it makes no difference to the run.
 
 **Where:** GitHub.
 
-A branch named `open-mic/<playground>` with the plan, one commit per round of fixes, and `OPEN_MIC_REPORT.md`: the score per round, tokens and cost per task before and after, the failures that remain and who was to blame. The pull request is opened from your own GitHub account.
+A branch named `open-mic/<playground>` with one commit per round, each holding only the fixes to your agent's code. The pull request's text is the report: the score per round, tokens and cost per task before and after, the failures that remain and who was to blame. It is opened from your own GitHub account.
+
+Nothing of Open Mic's own is committed. The plan, the audit, the adapter and the results stay in your folder, where git ignores them. See [what it leaves in your repo](docs:your-repo).

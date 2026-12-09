@@ -806,6 +806,13 @@ h3 {
   margin-left: 8px;
   font: 12.5px/1 var(--mono);
 }
+.pr-note {
+  margin: 0;
+  padding: 14px 22px;
+  border-top: 1px solid var(--line);
+  font: 13px/1.5 var(--mono);
+  color: var(--text-3);
+}
 
 /* Where it runs */
 .map {
