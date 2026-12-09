@@ -71,14 +71,14 @@ describe("panel tabs", () => {
         110,
       ).lines,
     );
-    expect(named.find((l) => l.includes("Pick the afternoon"))).toMatch(/Priya Shah {4}2$/); // a person's name keeps its capitals
+    expect(named.find((l) => l.includes("Pick the afternoon"))).toMatch(/│ Priya Shah +│ 2 +│$/); // a person's name keeps its capitals
     expect(named).toContain("  ● Priya Shah · Calm and precise");
     expect(named.slice(-3)).toEqual([
       "  1 shuffled test a round (a task with a user other than its own)",
       "  30% of service replies written fresh each round",
       "  10% of service calls fail on purpose (down, rate limited; 401 and 403 on orders)",
     ]);
-    expect(played.find((l) => l.includes("Pick the afternoon"))).toMatch(/calm and precise {4}2$/); // goal numbers right-aligned under the widest ("1,2");
+    expect(played.find((l) => l.includes("Pick the afternoon"))).toMatch(/│ calm and precise +│ 2 +│$/); // an older plan's user is a behaviour, in lower case
   });
 
   it("draws a pass-rate bar per finished round, the target marked", () => {
