@@ -47,6 +47,16 @@ The rounds stop when the pass rate reaches your target, or when your budget is s
 
 While it runs, [the watch page](docs:the-watch-page) shows everything in a browser.
 
+## Nobody has to watch
+
+This is the part people miss. The rounds do not run on your laptop, and neither does Claude Code: when they start, Claude Code itself moves to the playground computer on Runta and takes the conversation you had with it along. So nothing is waiting on your machine, your terminal or you.
+
+- **Log off.** `open-mic logoff` closes the window. The tests, the fixes and the commits carry on with the laptop shut.
+- **Come back.** `open-mic` in the same repo finds the run and opens the same window on it, with Claude Code where it had got to.
+- **Or just look.** [The watch page](docs:the-watch-page) shows the run live from any browser.
+
+Come back in ten minutes or tomorrow morning; it makes no difference to the run. The two computers keep going until the run is finished and you run `open-mic shutdown`.
+
 ## 5. Pull request
 
 **Where:** GitHub.
