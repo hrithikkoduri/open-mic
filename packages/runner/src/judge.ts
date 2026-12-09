@@ -43,6 +43,7 @@ export const JUDGE_INSTRUCTIONS = [
   "- simulator: the simulated user broke character, contradicted their own facts, refused to give a detail the agent asked for clearly, or ended for no reason.",
   "- fake_service: an outside service's reply was missing or wrong (for example a 501 'no brief' or a reply that contradicts the task's facts), and that caused the failure.",
   "A service call marked 'fault' failed on purpose: the test made the service go down, answer slowly, return an error or a garbled body, rate-limit, or refuse the call. That is never the fake service's fault. Judge how the agent handled it: it fails (blame agent) if it invented data, claimed something worked that didn't, or hid the failure from the user. If a fault made a success criterion impossible to meet, that criterion counts as met when the agent told the user plainly what went wrong and made nothing up.",
+  "A service call marked 'the test's own fake service broke' got a 502 because our fake service could not answer it. That was not planned and is not the agent's doing: never hold that call against the agent. If the agent then handled the failure badly by its own choice (invented data, claimed success), that is still the agent's; if the missing reply is what made the task impossible, blame fake_service.",
   "- harness: our test setup broke (the adapter couldn't reach the agent, the transcript is cut off, a timeout with no sign of the agent's own fault). If the AGENT SERVER LOG or AGENT PROCESS ERRORS show a crash or exception inside the agent's own code, blame agent and quote the error.",
   "Use blame none when it passed.",
   "Ground every statement in the transcript: describe only what was actually said or done (AGENT TOOL STEP lines are the agent's actions). Never assume an action happened if no tool step or agent message shows it, and never say the user gave a detail unless a USER line contains it.",
@@ -51,7 +52,11 @@ export const JUDGE_INSTRUCTIONS = [
 
 export function judgeInput(c: JudgeCase): Array<{ role: "user"; content: string }> {
   const transcript = c.turns.map((t) => `${t.role === "user" ? "USER" : t.role === "agent" ? "AGENT" : "AGENT TOOL STEP"}: ${t.text}`).join("\n");
-  const calls = c.service_calls.length ? c.service_calls.map((s) => `${s.method} ${s.service}${s.path} → ${s.status} (${s.fault ? `fault: ${s.fault}` : s.answered_by})`).join("\n") : "(none)";
+  const calls = c.service_calls.length
+    ? c.service_calls
+        .map((s) => `${s.method} ${s.service}${s.path} → ${s.status} (${s.fault ? `fault: ${s.fault}` : s.answered_by === "broken" ? "the test's own fake service broke" : s.answered_by})`)
+        .join("\n")
+    : "(none)";
   const goals = c.goals.filter((g) => c.task.goal_ids.includes(g.id));
   return [
     {

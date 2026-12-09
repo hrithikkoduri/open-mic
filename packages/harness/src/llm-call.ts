@@ -13,6 +13,8 @@ export const LlmCallRequest = z.object({
   max_output_tokens: z.number().int().positive().max(32_000).default(2000),
   /** When set, the answer must be JSON matching this schema (OpenAI structured outputs). */
   schema: z.object({ name: z.string(), schema: z.record(z.string(), z.unknown()) }).optional(),
+  /** The answer must be one JSON value, of any shape (JSON mode). For what a strict schema can't describe, such as a free-form body. */
+  json: z.boolean().optional(),
 });
 export type LlmCallRequest = z.input<typeof LlmCallRequest>;
 
@@ -43,7 +45,7 @@ const usageOf = (u?: {
 
 /** OpenAI's Responses API, with a strict JSON schema when asked. */
 function responsesCaller(baseUrl: string, apiKey: string, fetchFn: typeof fetch): LlmCaller {
-  return async ({ model, instructions, input, max_output_tokens, schema }) => {
+  return async ({ model, instructions, input, max_output_tokens, schema, json }) => {
     const res = await fetchFn(`${baseUrl}/responses`, {
       method: "POST",
       headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
@@ -52,7 +54,7 @@ function responsesCaller(baseUrl: string, apiKey: string, fetchFn: typeof fetch)
         instructions,
         input,
         max_output_tokens,
-        ...(schema && { text: { format: { type: "json_schema", name: schema.name, strict: true, schema: schema.schema } } }),
+        ...(schema ? { text: { format: { type: "json_schema", name: schema.name, strict: true, schema: schema.schema } } } : json ? { text: { format: { type: "json_object" } } } : {}),
       }),
     });
     const provider_request_id = res.headers.get("x-request-id") ?? undefined;
@@ -75,9 +77,16 @@ function responsesCaller(baseUrl: string, apiKey: string, fetchFn: typeof fetch)
 function chatCaller(baseUrl: string, apiKey: string, fetchFn: typeof fetch): LlmCaller {
   const post = (body: object) =>
     fetchFn(`${baseUrl}/chat/completions`, { method: "POST", headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" }, body: JSON.stringify(body) });
-  return async ({ model, instructions, input, max_output_tokens, schema }) => {
+  return async ({ model, instructions, input, max_output_tokens, schema, json }) => {
     const base = { model, max_tokens: max_output_tokens, messages: [{ role: "system", content: instructions }, ...input] };
-    let res = await post(schema ? { ...base, response_format: { type: "json_schema", json_schema: { name: schema.name, strict: true, schema: schema.schema } } } : base);
+    let res = await post(
+      schema
+        ? { ...base, response_format: { type: "json_schema", json_schema: { name: schema.name, strict: true, schema: schema.schema } } }
+        : json
+          ? { ...base, response_format: { type: "json_object" } }
+          : base,
+    );
+    if (!schema && json && res.status === 400) res = await post(base); // no JSON mode there: the instructions still ask for JSON, and the caller checks it
     if (schema && res.status === 400) {
       const withSchema = `${instructions}\n\nAnswer with only a JSON object matching this JSON schema:\n${JSON.stringify(schema.schema)}`;
       res = await post({ ...base, messages: [{ role: "system", content: withSchema }, ...input], response_format: { type: "json_object" } });

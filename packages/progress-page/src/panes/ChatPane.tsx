@@ -75,7 +75,7 @@ function Tool({ item }: { item: Extract<StepItem, { kind: "tool" }> }) {
   );
 }
 
-const ANSWERED: Record<string, string> = { pinned: "pinned reply", recorded: "recorded reply", llm: "written reply", no_brief: "no brief for this service" };
+const ANSWERED: Record<string, string> = { pinned: "pinned reply", recorded: "recorded reply", llm: "written reply", no_brief: "no brief for this service", broken: "the simulated service broke" };
 
 /** The calls the agent made to outside services while it worked on this reply, and how the simulated services answered. */
 function Services({ calls }: { calls: WatchServiceCall[] }) {

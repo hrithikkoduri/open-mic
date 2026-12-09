@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { pickFault, startFakeService, type FakeService } from "./fake-service.ts";
 import { Recordings, requestId } from "./recordings.ts";
 import { llmCaller } from "./llm-call.ts";
-import { llmReplyWriter, replyPrompt, type ReplyWriter } from "./reply-writer.ts";
+import { llmReplyWriter, parseReply, replyPrompt, type ReplyWriter } from "./reply-writer.ts";
 
 const orders = {
   name: "orders",
@@ -153,17 +153,40 @@ describe("reply writer", () => {
     expect(prompt).toContain("GET /orders/123");
   });
 
-  it("writes the reply with the playground's LLM (a stub key) and returns status, body and the provider request id", async () => {
-    const fetchFn = vi.fn<typeof fetch>(
+  const answering = (...texts: string[]) => {
+    let n = 0;
+    return vi.fn<typeof fetch>(
       async () =>
-        new Response(JSON.stringify({ output: [{ type: "message", content: [{ type: "output_text", text: JSON.stringify({ status: 200, body_json: '{"id":"123"}' }) }] }] }), {
-          headers: { "x-request-id": "req_abc" },
-        }),
+        new Response(JSON.stringify({ output: [{ type: "message", content: [{ type: "output_text", text: texts[Math.min(n++, texts.length - 1)] }] }] }), { headers: { "x-request-id": `req_${n}` } }),
     );
-    const reply = await llmReplyWriter({ model: "gpt-5.4-mini", call: llmCaller({ kind: "openai" }, { fetchFn }) })({ brief: orders, method: "GET", path: "/orders/123", body: "" });
-    expect(reply).toEqual({ status: 200, body: { id: "123" }, provider_request_id: "req_abc" });
+  };
+  const write = (fetchFn: typeof fetch) => llmReplyWriter({ model: "gpt-5.4-mini", call: llmCaller({ kind: "openai" }, { fetchFn }) })({ brief: orders, method: "GET", path: "/orders/123", body: "" });
+
+  it("writes the reply with the playground's LLM (a stub key) and returns status, body and the provider request id", async () => {
+    const fetchFn = answering(JSON.stringify({ status: 200, body: { id: "123", note: 'she said "shipped"' } }));
+    expect(await write(fetchFn)).toEqual({ status: 200, body: { id: "123", note: 'she said "shipped"' }, provider_request_id: "req_1" });
     const [, init] = fetchFn.mock.calls[0];
     expect((init!.headers as Record<string, string>).authorization).toBe("Bearer stub");
-    expect(JSON.parse(init!.body as string)).toMatchObject({ model: "gpt-5.4-mini", text: { format: { type: "json_schema", strict: true } } });
+    // the body is JSON in the answer itself (JSON mode), not a string holding JSON
+    expect(JSON.parse(init!.body as string)).toMatchObject({ model: "gpt-5.4-mini", text: { format: { type: "json_object" } } });
+  });
+
+  it("reads the status and body out of the answer", () => {
+    expect(parseReply('{"status":404,"body":{"error":"no such order"}}')).toEqual({ status: 404, body: { error: "no such order" } });
+    expect(parseReply('Here it is:\n{"status":200,"body":[1,2]}')).toEqual({ status: 200, body: [1, 2] }); // text around the object is dropped
+    expect(parseReply('{"status":200,"body":"{\\"id\\":1}"}')).toEqual({ status: 200, body: { id: 1 } }); // JSON in a string after all, and valid: unwrapped
+    expect(parseReply('{"status":200,"body":"plain text"}')).toEqual({ status: 200, body: "plain text" });
+    expect(() => parseReply('{"body":{}}')).toThrow("no HTTP status");
+    expect(() => parseReply('{"status":200,"body":{"a":"b" "c"}}')).toThrow();
+  });
+
+  it("asks once more when the answer can't be read, and gives up after the second", async () => {
+    const twice = answering('{"status":200,"body":{"quote":"he said "hi""}}', JSON.stringify({ status: 200, body: { quote: 'he said "hi"' } }));
+    expect(await write(twice)).toMatchObject({ status: 200, body: { quote: 'he said "hi"' } });
+    expect(twice).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(JSON.parse(twice.mock.calls[1][1]!.body as string).input)).toContain("That could not be read");
+    const never = answering("not json at all");
+    await expect(write(never)).rejects.toThrow("reply writer:");
+    expect(never).toHaveBeenCalledTimes(2);
   });
 });

@@ -569,3 +569,14 @@ bomb its way to reliability": the copy is about the whole simulated world, not o
 are files in the repo; the copy inside the npm package points at the same files on unpkg, because npm's page cannot
 reach a private repo. **Why:** the user asked for a README with screenshots, a diagram, a logo and badges, and
 rejected the first one (small flat badges, a tests badge, images that did not load, a long literal description).
+
+### 71. The fake service's written reply is JSON in the answer, never JSON inside a string
+The reply writer asked the model for `{status, body_json}` under a strict schema, `body_json` being the body as a JSON
+text inside a string. It now asks, in JSON mode, for `{"status", "body"}` with the body as JSON itself; an answer that
+can't be read is asked for once more; and a reply that still can't be written is recorded as `broken`, which the
+judge is told never to hold against the agent.
+**Why:** on the first end-user run (Dexter, 2026-12-09) six web-search calls in three tests got a 502 "fake service
+could not write a reply: Expected ',' or '}' after property value". Writing JSON inside a JSON string, the model
+mis-escaped quotes in the text (search results with quoted phrases). Replayed on that request with gpt-5.4-mini: the
+old way gave 6 readable replies of 8, the new way 8 of 8 with no retries. The 502 was logged as an ordinary written
+reply, so nothing told the judge it was ours.

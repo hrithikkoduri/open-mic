@@ -38,28 +38,53 @@ export function replyPrompt({ brief, facts, method, path, body, vary }: ReplyReq
   ].join("\n");
 }
 
-const replySchema = {
-  type: "object",
-  additionalProperties: false,
-  required: ["status", "body_json"],
-  properties: {
-    status: { type: "integer", description: "HTTP status code" },
-    body_json: { type: "string", description: "The response body, as a JSON text" },
-  },
-};
+/**
+ * How the reply is asked for. The body is JSON inside the answer, never a string holding JSON: asked to write JSON
+ * inside a JSON string, the model mis-escapes quotes in the text (search results with a quoted phrase broke four
+ * replies in one round, 2026-12-09). A free-form body can't go in a strict schema, so this is JSON mode.
+ */
+export const REPLY_INSTRUCTIONS = [
+  "Write the fake service's reply to the HTTP request below.",
+  'Answer with one JSON object and nothing else: {"status": <the HTTP status code, an integer>, "body": <the response body>}.',
+  'The body is JSON itself (an object, an array, or a string for a plain-text reply), written directly as the value of "body": never a string that holds JSON.',
+].join("\n");
 
-/** Writes the reply with the playground's own LLM (llmCaller: OpenAI or OpenAI-compatible), as JSON matching replySchema. */
+/** The status and body out of the model's answer. Throws when it isn't a JSON object with a real HTTP status. */
+export function parseReply(text: string): { status: number; body: unknown } {
+  const [from, to] = [text.indexOf("{"), text.lastIndexOf("}")];
+  const parsed = JSON.parse(from >= 0 && to > from ? text.slice(from, to + 1) : text) as { status?: unknown; body?: unknown };
+  const status = Number(parsed.status);
+  if (!Number.isInteger(status) || status < 100 || status > 599) throw new Error("the written reply has no HTTP status");
+  let body = parsed.body ?? null;
+  if (typeof body === "string" && /^\s*[[{]/.test(body)) {
+    try {
+      body = JSON.parse(body); // it wrote JSON in a string after all: unwrap it when it is valid
+    } catch {
+      // a text body stays text
+    }
+  }
+  return { status, body };
+}
+
+/**
+ * Writes the reply with the playground's own LLM (llmCaller: OpenAI or OpenAI-compatible). An answer that isn't valid
+ * JSON is asked for once more, with the error; the second failure is the caller's to report.
+ */
 export function llmReplyWriter({ model, call }: { model: string; call: LlmCaller }): ReplyWriter {
   return async (request) => {
-    const answer = await call({
-      model,
-      instructions: "Write the fake service's reply to the HTTP request below.",
-      input: [{ role: "user", content: replyPrompt(request) }],
-      max_output_tokens: 4000,
-      schema: { name: "service_reply", schema: replySchema },
-    });
-    if (!answer.text) throw new Error("reply writer: no text in the model's answer");
-    const parsed = JSON.parse(answer.text) as { status: number; body_json: string };
-    return { status: parsed.status, body: JSON.parse(parsed.body_json), provider_request_id: answer.provider_request_id };
+    const input: Array<{ role: "user" | "assistant"; content: string }> = [{ role: "user", content: replyPrompt(request) }];
+    for (let attempt = 1; ; attempt++) {
+      const answer = await call({ model, instructions: REPLY_INSTRUCTIONS, input, max_output_tokens: 4000, json: true });
+      try {
+        if (!answer.text) throw new Error("no text in the model's answer");
+        return { ...parseReply(answer.text), provider_request_id: answer.provider_request_id };
+      } catch (err) {
+        if (attempt === 2) throw new Error(`reply writer: ${(err as Error).message}`);
+        input.push(
+          { role: "assistant", content: answer.text || "(nothing)" },
+          { role: "user", content: `That could not be read: ${(err as Error).message}. Write the same reply again as one valid JSON object.` },
+        );
+      }
+    }
   };
 }

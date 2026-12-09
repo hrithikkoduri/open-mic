@@ -28,7 +28,8 @@ export const ServiceCall = z.object({
   service: z.string(),
   method: z.string(),
   path: z.string(),
-  answered_by: z.enum(["pinned", "recorded", "llm", "no_brief", "fault"]),
+  /** "broken": our own fake service could not write a reply (answered 502). The test's doing, never the agent's. */
+  answered_by: z.enum(["pinned", "recorded", "llm", "no_brief", "fault", "broken"]),
   /** The failure the test made on purpose for this call (the plan's fake_service.faults), when it did. */
   fault: z.string().optional(),
   status: z.number().int(),

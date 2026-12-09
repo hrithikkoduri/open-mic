@@ -111,7 +111,7 @@ export async function startFakeService({
       recordings.set(key, { status: written.status, body: written.body });
       send(written.status, written.body, "llm", written.provider_request_id);
     } catch (err) {
-      send(502, { error: `fake service could not write a reply: ${(err as Error).message}` }, "llm");
+      send(502, { error: `fake service could not write a reply: ${(err as Error).message}` }, "broken");
     }
   });
   await new Promise<void>((resolve, reject) => server.once("error", reject).listen(port, host, resolve));
