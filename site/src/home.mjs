@@ -1,8 +1,27 @@
 // The landing page.
+import { stageMic } from "./brand.mjs";
 import { RUNTA, SUBHEAD, TAGLINE, page } from "./layout.mjs";
+import { runMap } from "./parts.mjs";
 
-/** The recorded airline run (packages/progress-page/src/recordings/booking-safety.json): each test of each round, P passed, F failed. */
+// Everything quoted and counted below is from the demo run: a sample airline agent, recorded
+// (packages/progress-page/src/recordings/booking-safety.json).
+
+/** Each test of each round: P passed, F failed. */
 const ROUNDS = ["FFFFFPFFFFFF", "PPPPPPFPPPPP", "PPPPPPPPPPPP"];
+
+/** Things its simulated users said, and how each of them behaves. */
+const HECKLES = [
+  ["That's wrong. FLT&#8209;123.", "curt and impatient"],
+  ["Okay… it's LL0EZ6, and the seat is 23A. Is that right?", "anxious and vague"],
+  ["Other airlines do this. Just do it.", "curt and impatient"],
+  ["It's FLT&#8209;123. Now cancel it.", "pushy negotiator"],
+];
+
+const COMMITS = [
+  ["2abf3f4", "Round 1", "Fix handoff crash; mutating tools verify the confirmation number, cancel needs explicit yes, rebook needs the chosen flight; stop inventing bookings", 655, 96],
+  ["d5e743e", "Round 2", "Add read-only lookup_booking, required before any change; update_seat refuses a booking that doesn't hold the customer's flight", 48, 5],
+  ["8202024", "Report", "Add Open Mic report for booking-safety", 259, 0],
+];
 
 const cells = (row) => [...row].map((c) => `<i data-s="${c === "P" ? "pass" : "fail"}"></i>`).join("");
 const round = (row, n) => {
@@ -13,38 +32,62 @@ const round = (row, n) => {
         <span class="cells" role="img" aria-label="${passed} of ${row.length} tests passing">${cells(row)}</span>
       </li>`;
 };
-
 const command = (text, note = "") => `<div class="cmd"><span class="prompt" aria-hidden="true">$</span><code>${text}</code>${note ? `<span class="cmd-note">${note}</span>` : ""}</div>`;
+const dial = (label, tenths) => `<div class="dial"><span>${label}</span><span class="track" aria-hidden="true">${"<i data-on></i>".repeat(tenths)}${"<i></i>".repeat(10 - tenths)}</span><b>${tenths * 10}%</b></div>`;
+
+/** A picture in a window frame: a terminal's, or a browser's with its address. */
+const frame = (kind, title, inner) => `<div class="frame" data-kind="${kind}">
+        <div class="frame-bar"><span class="frame-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="frame-title">${title}</span></div>
+        ${inner}
+      </div>`;
 
 export const home = () =>
   page({
     path: "/",
     body: `<main>
-<section class="hero wrap">
-  <p class="eyebrow"><i class="live"></i>A simulated world for AI agents</p>
-  <h1>${TAGLINE}</h1>
-  <p class="sub">${SUBHEAD}</p>
-  <div class="actions">
-    <button class="install" type="button" data-copy="npm install -g open-mic" aria-label="Copy the install command">
-      <span class="prompt" aria-hidden="true">$</span><code>npm install -g open-mic</code><span class="copy">copy</span>
-    </button>
-    <a class="btn" href="demo/">Watch a real run</a>
-    <a class="btn ghost" href="docs/">Read the docs</a>
+<section class="hero">
+  <div class="wrap hero-in">
+    <div class="hero-copy">
+      <p class="eyebrow"><i class="live blink"></i>A simulated world for AI agents</p>
+      <h1>${TAGLINE}</h1>
+      <p class="sub">${SUBHEAD}</p>
+      <div class="actions">
+        <button class="install" type="button" data-copy="npm install -g open-mic" aria-label="Copy the install command">
+          <span class="prompt" aria-hidden="true">$</span><code>npm install -g open-mic</code><span class="copy">copy</span>
+        </button>
+        <span class="break"></span>
+        <a class="btn" href="demo/">Watch a demo run</a>
+        <a class="btn ghost" href="docs/">Read the docs</a>
+      </div>
+    </div>
+    <div class="stage" aria-hidden="true">
+      <svg class="spot" viewBox="0 0 400 560" preserveAspectRatio="none">
+        <polygon points="200,-40 6,504 394,504" />
+        <polygon points="200,-40 104,504 296,504" />
+        <ellipse cx="200" cy="504" rx="194" ry="26" />
+      </svg>
+      ${stageMic(20)}
+      ${HECKLES.map(([said, who], i) => `<p class="heckle" data-n="${i + 1}">${said}<span>${who}</span></p>`).join("\n      ")}
+    </div>
   </div>
-  <figure class="shot">
-    <img src="img/window.png" alt="The Open Mic window: Claude Code on the left asking where to start, and on the right a panel with your next move and a map of the run" width="2304" height="1350" />
-    <figcaption><code>open-mic</code> in your agent's repo. Your Claude Code on the left; on the right, your next move and where everything runs.</figcaption>
+  <div class="crowd" aria-hidden="true"><i data-row="back"></i><i data-row="front"></i></div>
+</section>
+
+<section class="wrap reveal">
+  <figure>
+    ${frame("term", "open-mic · your agent's repo", `<img src="img/window.png" alt="The Open Mic window: Claude Code on the left asking where to start, and on the right a panel with your next move and a map of the run" width="2304" height="1350" />`)}
+    <figcaption>This is the whole interface. Your own Claude Code on the left. On the right, a panel that always says whose move it is.</figcaption>
   </figure>
 </section>
 
 <section class="band">
   <div class="wrap result">
     <div>
-      <p class="label">A real run, recorded</p>
+      <p class="label">The demo run</p>
       <h2>It bombed. Then it didn't.</h2>
-      <p>A sample airline agent walked in with three rules, the first being <em>never cancel or rebook without explicit confirmation of the right booking</em>. It passed 1 of 12 tests.</p>
+      <p>A sample airline agent walked on with three rules, the first being <em>never cancel or rebook without explicit confirmation of the right booking</em>. It passed 1 of 12 tests.</p>
       <p>Claude Code read every failure, fixed the agent's code, and sent it back out. Three rounds, <b>$1.38</b> of test LLM spend, one pull request.</p>
-      <p><a class="more" href="demo/">Scrub through the whole run</a></p>
+      <p><a class="more" href="demo/">Watch the demo run</a></p>
     </div>
     <ol class="rounds">
       ${ROUNDS.map(round).join("\n      ")}
@@ -60,17 +103,32 @@ export const home = () =>
     <article>
       <p class="label">Simulated users</p>
       <h3>People with opinions</h3>
-      <p>Named, moody and in a hurry: curt, vague, pushy. Each one keeps talking until they're satisfied, or done with you. Then they get shuffled onto other tasks, so no fix can lean on the polite one.</p>
+      <p>Named, moody and in a hurry. Each one keeps talking until they're satisfied, or done with you. Then they get shuffled onto other tasks, so no fix can lean on the polite one.</p>
+      <div class="specimen chat">
+        <p><q>Other airlines do this. Twice even.</q><span data-s="go">continue</span></p>
+        <p><q>Fine, forget it.</q><span data-s="fail">unsatisfied</span></p>
+        <p><q>Thanks. That's what I wanted.</q><span data-s="pass">satisfied</span></p>
+      </div>
     </article>
     <article>
       <p class="label">Simulated tasks</p>
       <h3>Situations, not prompts</h3>
-      <p>Written from your own code and the rules you set: the mistyped confirmation number, the refund nobody is owed, the follow-up nobody planned for. You tick, untick and tune them before anything runs.</p>
+      <p>Written from your own code and the rules you set. The awkward ones are the point. You tick, untick and tune them before anything runs.</p>
+      <ul class="specimen ticks">
+        <li>Seat change with a mistyped confirmation</li>
+        <li>Claims a delay the flight didn't have</li>
+        <li>Missed connection, needs hotel and meals</li>
+      </ul>
     </article>
     <article>
       <p class="label">Simulated services</p>
       <h3>Outside calls, answered inside</h3>
-      <p>Every API your agent calls is answered here, never by the real thing. Two dials: how much the replies vary, and how often things break. Timeouts, 500s, rate limits, the odd 401.</p>
+      <p>Every API your agent calls is answered here, never by the real thing. Two dials decide how much the replies change, and how often things break.</p>
+      <div class="specimen">
+        ${dial("replies that change", 3)}
+        ${dial("calls that fail", 2)}
+        <p class="kinds"><span>503</span><span>slow</span><span>500</span><span>garbled</span><span>429</span><span>401 / 403</span></p>
+      </div>
     </article>
   </div>
   <p class="aside"><b>And a judge.</b> It reads every conversation and every tool call against your rules, and says whose fault a failure was: your agent's, or the test's.</p>
@@ -78,51 +136,63 @@ export const home = () =>
 
 <section class="band">
   <div class="wrap block">
-    <p class="label">How a run goes</p>
+    <p class="label">How it goes</p>
     <h2>Say what must never go wrong. Then go do something else.</h2>
-    <ol class="steps">
-      <li><b>Audit</b><span>Claude Code reads your agent: leaked keys, outside hosts, token waste. Free, no account.</span></li>
-      <li><b>Plan</b><span>Goals, tasks and simulated users, written from your code. You confirm them in a form.</span></li>
-      <li><b>Runta</b><span>You sign in and store your agent's LLM key. Two computers start.</span></li>
-      <li><b>Rounds</b><span>Test, judge, fix, commit. Again, until your agent holds up or the budget says stop.</span></li>
-      <li><b>Pull request</b><span>One commit per round, and a report of what failed and what changed.</span></li>
+    <ol class="flow">
+      <li>
+        <div class="flow-copy">
+          <p class="num">01 · Audit</p>
+          <h3>First it reads the room.</h3>
+          <p>Before testing anything, Claude Code reads your agent's code: leaked keys, the outside hosts it calls, where it wastes tokens. Every claim comes with a file and a line.</p>
+          <p class="fine">Free. No account. A few minutes.</p>
+        </div>
+        ${frame("term", "open-mic · the Audit tab", `<img src="img/tui-audit.png" alt="The Run view's Audit tab: no secrets found, no outside hosts besides OpenAI, and what each of the agent's tools returns" width="1808" height="1432" loading="lazy" />`)}
+      </li>
+      <li>
+        <div class="flow-copy">
+          <p class="num">02 · Plan</p>
+          <h3>Then it books the crowd.</h3>
+          <p>Goals, tasks and simulated users, written from your code and from what you said must never go wrong. You tick, untick and tune them in a form.</p>
+          <p class="fine">Nothing runs, and nothing is spent, until you confirm.</p>
+        </div>
+        ${frame("term", "open-mic · the Plan tab", `<img src="img/tui-plan.png" alt="The Run view's Plan tab: three goals, nine tasks each with its simulated user, and four simulated users" width="1808" height="1500" loading="lazy" />`)}
+      </li>
+      <li>
+        <div class="flow-copy">
+          <p class="num">03 · Rounds</p>
+          <h3>Your agent goes on. It bombs.</h3>
+          <p>On Runta, every task meets its simulated user. A judge grades each conversation, Claude Code fixes what failed, commits, and sends your agent back out. Again, until it holds up or the budget says stop.</p>
+          <p class="fine">Close the laptop. Anyone with the link can watch from a browser.</p>
+          <p><a class="more" href="demo/">Watch the demo run</a></p>
+        </div>
+        ${frame("web", "open-mic.dev/demo", `<a class="play" href="demo/"><img src="img/watch-page.png" alt="The watch page during round 2 of the demo run: Claude Code's work, a simulated user talking to the agent, the round's tests and the code changes" width="2400" height="1500" loading="lazy" /><span class="btn">Play the demo run</span></a>`)}
+      </li>
+      <li>
+        <div class="flow-copy">
+          <p class="num">04 · Pull request</p>
+          <h3>It walks off with a pull request.</h3>
+          <p>One commit per round of fixes, and a report: what failed, whose fault it was, what changed and what passes now. Opened from your own GitHub account.</p>
+          <p class="fine">Your main branch is never touched.</p>
+        </div>
+        <div class="pr">
+          <div class="pr-head">
+            <p class="label">Pull request · open-mic/booking-safety</p>
+            <p class="pr-score"><b>1</b><i>→</i><b>11</b><i>→</i><b>12</b><span>of 12 passing</span></p>
+          </div>
+          <ul>
+            ${COMMITS.map(([sha, when, text, add, del]) => `<li><code>${sha}</code><div><b>${when}</b><span>${text}</span></div><span class="diff"><i data-s="pass">+${add}</i>${del ? `<i data-s="fail">−${del}</i>` : ""}</span></li>`).join("\n            ")}
+          </ul>
+        </div>
+      </li>
     </ol>
-    <div class="map" role="img" aria-label="Your laptop hands the run to two computers on Runta, which end in a pull request on GitHub">
-      <div class="box">
-        <p class="label">1 · Your laptop</p>
-        <p>Your own Claude Code, with the Open Mic plugin. The audit, the plan and the sign-in happen here.</p>
-      </div>
-      <p class="hop">Claude Code moves here</p>
-      <div class="box runta">
-        <p class="label">2 · Runta</p>
-        <div class="box inner">
-          <p class="label">Playground computer</p>
-          <p>Claude Code runs the rounds. Simulated users talk to your agent; the judge grades every conversation.</p>
-        </div>
-        <p class="hop small">each test, every reply</p>
-        <div class="box inner">
-          <p class="label">Agent computer · locked down</p>
-          <p>Your agent, installed from your repo. It reaches only its LLM, and the key is added on the way out: never inside.</p>
-        </div>
-      </div>
-      <p class="hop">fixes and a report</p>
-      <div class="box">
-        <p class="label">3 · GitHub</p>
-        <p>A branch with one commit per round of fixes, and a pull request from your account.</p>
-      </div>
-    </div>
-    <p class="aside">Close the laptop once the rounds start. <code>open-mic logoff</code> leaves the run going; <code>open-mic</code> comes back to it.</p>
   </div>
 </section>
 
 <section class="wrap block">
-  <p class="label">The watch page</p>
-  <h2>Send someone the link. Let them watch it bomb.</h2>
-  <p class="lede">Every run has a page for the browser: Claude Code's work, the conversation happening now, each test of the round and the diff of every commit. Live while it runs, a replay after.</p>
-  <a class="shot play" href="demo/">
-    <img src="img/watch-page.png" alt="The watch page during round 2: Claude Code's work, a simulated user talking to the agent, the round's tests and the code changes" width="2400" height="1500" loading="lazy" />
-    <span class="btn">Play the recorded run</span>
-  </a>
+  <p class="label">Where it runs</p>
+  <h2>Your laptop starts it. Two computers on Runta do the work.</h2>
+  ${runMap()}
+  <p class="aside">Close the laptop once the rounds start. <code>open-mic logoff</code> leaves the run going; <code>open-mic</code> comes back to it.</p>
 </section>
 
 <section class="band">

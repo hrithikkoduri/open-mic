@@ -45,3 +45,34 @@ export function favicon() {
   const s = 2;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#111111"/><g transform="translate(5 8)">${pixels(MIC, 0, s, (c) => (c === "h" ? INK : STAND))}<rect x="${10 * s}" y="-2" width="${2 * s}" height="${2 * s}" fill="${LIVE}"/></g></svg>`;
 }
+
+/** The hero's microphone: the mark's head and cradle on a tall stand, with the live light. `s` is one pixel's size. */
+const TALL = ["...hhh...", "..hhhhh..", "w.hhhhh.w", "w.hhhhh.w", ".w.hhh.w.", "..wwwww..", "....w....", "....w....", "....w....", "....w....", "....w....", "....w....", "....w....", ".wwwwwww."];
+export function stageMic(s = 20) {
+  const w = 13 * s;
+  const h = TALL.length * s;
+  return `<svg class="stage-mic" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${pixels(TALL, 0, s, (c) => (c === "h" ? INK : STAND))}<rect class="blink" x="${7.4 * s}" y="0" width="${1.2 * s}" height="${1.2 * s}" fill="${LIVE}"/></svg>`;
+}
+
+/**
+ * The crowd along the bottom of the hero: two rows of pixel heads, seen from behind. Each row is an SVG used as a mask,
+ * so the heads take the page's own grainy background and the front row runs into the page below. They tile sideways.
+ */
+export function crowdRow(which) {
+  let seed = which === "front" ? 11 : 7;
+  const rand = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const W = 1600;
+  const H = 150;
+  const [u, step, spread] = which === "front" ? [9, 96, 36] : [6, 60, 24];
+  const person = (x, lift) => {
+    const sy = H - lift - 3 * u; // shoulders
+    const hy = sy - 5 * u; // head
+    return [-W, 0, W]
+      .map((dx) => x + dx)
+      .map((cx) => `<rect x="${cx - 1.5 * u}" y="${hy}" width="${3 * u}" height="${5 * u}"/><rect x="${cx - 2.5 * u}" y="${hy + u}" width="${5 * u}" height="${3 * u}"/><rect x="${cx - 4.5 * u}" y="${sy}" width="${9 * u}" height="${H}"/><rect x="${cx - 5.5 * u}" y="${sy + u}" width="${11 * u}" height="${H}"/>`)
+      .join("");
+  };
+  let people = "";
+  for (let x = 20; x < W - step / 2; x += step + Math.floor(rand() * spread)) people += person(x, which === "front" ? Math.floor(rand() * 3) * 9 - 14 : 34 + Math.floor(rand() * 4) * 6);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" fill="#fff">${people}</svg>`;
+}

@@ -17,7 +17,7 @@ const FOOT = (root) => `<footer class="foot">
     <nav aria-label="Footer">
       <a href="${root}docs/">Docs</a>
       <a href="${root}docs/quick-start/">Quick start</a>
-      <a href="${root}demo/">Recorded run</a>
+      <a href="${root}demo/">Demo run</a>
       <a href="${NPM}">npm</a>
     </nav>
     <p class="built">Built on <a href="${RUNTA}">Runta</a> · <a href="${RUNTA_GITHUB}">@runta-dev</a></p>

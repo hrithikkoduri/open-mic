@@ -1,6 +1,7 @@
 // Builds open-mic.dev into dist/: plain HTML, one stylesheet, a few lines of script. No framework.
 //   node build.mjs           build
-//   node build.mjs --serve   build, then serve dist/ on http://localhost:4321 and rebuild on every request
+//   node build.mjs --serve   serve dist/ on http://localhost:4321, rebuilding when a page is asked for
+import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, extname, join } from "node:path";
@@ -13,7 +14,7 @@ async function build({ clean = true } = {}) {
   // Pages are plain modules; a fresh import each time picks up edits while serving.
   const fresh = (file) => import(`${join(here, "src", file)}?${Date.now()}`);
   const { home } = await fresh("home.mjs");
-  const { favicon } = await fresh("brand.mjs");
+  const { favicon, crowdRow } = await fresh("brand.mjs");
   const { demo } = await fresh("demo.mjs");
   const docs = existsSync(join(here, "src", "docs.mjs")) ? (await fresh("docs.mjs")).docsPages() : [];
 
@@ -27,6 +28,7 @@ async function build({ clean = true } = {}) {
   };
   write("index.html", home());
   write("favicon.svg", favicon());
+  for (const row of ["back", "front"]) write(`img/crowd-${row}.svg`, crowdRow(row));
   write("demo/index.html", demo());
   for (const { path, html } of docs) write(path, html);
   return 2 + docs.length;
@@ -36,13 +38,14 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": 
 
 if (process.argv.includes("--serve")) {
   const port = Number(process.env.PORT ?? 4321);
+  // Each rebuild is a fresh process, so every edited module is read again; in place, so files a page is loading stay put.
+  const rebuild = () => execFileSync(process.execPath, [fileURLToPath(import.meta.url), "--in-place"], { stdio: "inherit" });
   let built = 0;
-  await build();
-  createServer(async (req, res) => {
+  rebuild();
+  createServer((req, res) => {
     try {
-      // A page request rebuilds in place (at most once a second), so the files a page is still loading stay put.
       if (!extname(req.url ?? "") && Date.now() - built > 1000) {
-        await build({ clean: false });
+        rebuild();
         built = Date.now();
       }
       let file = join(out, decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname));
@@ -54,5 +57,6 @@ if (process.argv.includes("--serve")) {
     }
   }).listen(port, () => console.log(`open-mic.dev, locally: http://localhost:${port}`));
 } else {
-  console.log(`built ${await build()} pages into dist/`);
+  const pages = await build({ clean: !process.argv.includes("--in-place") });
+  if (!process.argv.includes("--in-place")) console.log(`built ${pages} pages into dist/`);
 }
