@@ -4,9 +4,9 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { listPlaygrounds, nameProblem, Plan, planFile, playgroundDir, writeActivity } from "@agent-playground/core";
+import { listPlaygrounds, nameProblem, Plan, planFile, playgroundDir, resolvePlayground, writeActivity, writeMove } from "@agent-playground/core";
 import { readState } from "@agent-playground/runner";
-import { loadRuntaToken } from "@agent-playground/runta";
+import { account, endpointsFor, keyStatus, loadRuntaToken, readAgentConfig } from "@agent-playground/runta";
 import { parse } from "yaml";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, repoArg, text } from "./args.ts";
@@ -42,7 +42,71 @@ function whereItStands(repo: string, name: string): string {
   return s.rounds ? `${s.rounds} round${s.rounds === 1 ? "" : "s"} so far, $${s.spent_usd.toFixed(2)} spent` : "plan ready, no rounds yet";
 }
 
+/** What the panel's steps are waiting on, as facts: signed in to Runta, and each LLM key stored. */
+async function panelSteps(repo: string): Promise<{ signedIn: boolean; missingKeys: string[] }> {
+  if (!signedIn()) return { signedIn: false, missingKeys: [] };
+  let pg;
+  try {
+    pg = resolvePlayground(repo);
+  } catch {
+    pg = undefined; // no playground yet: the default endpoints
+  }
+  const endpoints = endpointsFor(readAgentConfig(repo), pg);
+  const stored = await keyStatus(
+    account(),
+    endpoints.map((e) => e.name),
+  );
+  return { signedIn: true, missingKeys: endpoints.filter((e) => !stored[e.name]).map((e) => e.name) };
+}
+
 export function registerPlaygroundTools(server: McpServer) {
+  server.registerTool(
+    "show_move",
+    {
+      title: "Show the user's move",
+      description:
+        "Puts a move that only you know is the user's under YOUR MOVE in the Agent Playground panel: answering your question, approving the plan. Call it right before you ask (AskUserQuestion) or wait on them, in a few plain words, and again with done: true as soon as they've done it. Don't use it for signing in or keys: the panel shows those by itself.",
+      inputSchema: {
+        ...repoArg,
+        text: z.string().optional().describe('What is theirs to do: "Answer Claude Code\'s question on the left: start the first run?"'),
+        why: z.string().optional().describe("Why, in one short line"),
+        done: z.boolean().optional().describe("They've done it: clear the move"),
+      },
+    },
+    async ({ repo, text: move, why, done }) => {
+      const dir = repo ?? process.cwd();
+      if (done || !move) return text({ ok: true, cleared: !writeMove(dir, undefined) });
+      return text({ ok: true, shown: writeMove(dir, { text: move, ...(why && { why }) }) });
+    },
+  );
+
+  server.registerTool(
+    "wait_for_user",
+    {
+      title: "Wait for the user's panel steps",
+      description:
+        "Waits while the user signs in to Runta and adds the LLM keys in the Agent Playground panel (YOUR MOVE walks them through), and returns as soon as both are done, so you carry on without them having to tell you. Up to wait_s seconds (default 600).",
+      inputSchema: { ...repoArg, wait_s: z.number().int().min(10).max(1800).optional() },
+    },
+    async ({ repo, wait_s = 600 }) => {
+      const dir = repo ?? process.cwd();
+      const deadline = Date.now() + wait_s * 1000;
+      let now = await panelSteps(dir);
+      while ((!now.signedIn || now.missingKeys.length) && Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 4000));
+        now = await panelSteps(dir).catch(() => now);
+      }
+      const done = now.signedIn && !now.missingKeys.length;
+      return text({
+        ok: done,
+        ...now,
+        next: done
+          ? "Signed in and every key stored: say so in one line, then carry on."
+          : `Still waiting on: ${[!now.signedIn && "signing in to Runta", now.missingKeys.length && `the key for ${now.missingKeys.join(", ")}`].filter(Boolean).join(" and ")}. Say in one line it is under YOUR MOVE in the panel, then call wait_for_user again.`,
+      });
+    },
+  );
+
   server.registerTool(
     "show_status",
     {

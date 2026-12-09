@@ -15,7 +15,8 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
  * "Tested and fixed on Runta" and the PR carries the tested-on-runta label. The title just says what changed.
  */
 export function prSteps(pg: PlaygroundRef, github: PlaygroundGithub | undefined, progressLink?: string): string {
-  if (!github) return "8. There is no PR for this playground (no GitHub remote, or gh wasn't signed in on the laptop at setup): tell the user the branch and the report are on the playground computer.";
+  if (!github)
+    return "8. There is no PR for this playground (no GitHub remote, or gh wasn't signed in on the laptop at setup): tell the user the branch and the report are on the playground computer.";
   const repo = `${github.owner}/${github.name}`;
   const branch = playgroundBranch(pg.name);
   return [

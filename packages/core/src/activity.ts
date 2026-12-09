@@ -1,7 +1,7 @@
 // What is happening now and why (SPEC §5.10): Claude Code (show_status) and the long setup tools write it; the apl panel
 // and the progress page show it, so the user always knows what is going on and the reason for it. One file per repo
 // copy (the laptop's, the playground computer's), never committed.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { playgroundsRoot } from "./playgrounds.ts";
 
@@ -58,3 +58,35 @@ export function stepLogger(repo: string, now: string, why: string, reasons: Reco
  */
 export const handoffFile = (repo: string) => join(playgroundsRoot(repo), "handoff.json");
 export const HANDOFF_IGNORE = ".agent-playground/handoff.json";
+
+/**
+ * A move only Claude Code knows is the user's (answer its question, approve the plan): show_move writes it, the panel
+ * lists it under YOUR MOVE, and show_move with done clears it. Steps the panel can see for itself (signing in, keys)
+ * don't need it.
+ */
+export interface AgentMove {
+  text: string;
+  why?: string;
+  at: string;
+}
+export const moveFile = (repo: string) => join(playgroundsRoot(repo), "move.json");
+export const MOVE_IGNORE = ".agent-playground/move.json";
+
+export function writeMove(repo: string, move: Omit<AgentMove, "at"> | undefined): AgentMove | undefined {
+  if (!move) {
+    if (existsSync(moveFile(repo))) rmSync(moveFile(repo));
+    return undefined;
+  }
+  const full = { ...move, at: new Date().toISOString() };
+  mkdirSync(dirname(moveFile(repo)), { recursive: true });
+  writeFileSync(moveFile(repo), JSON.stringify(full) + "\n");
+  return full;
+}
+
+export function readMove(repo: string): AgentMove | undefined {
+  try {
+    return existsSync(moveFile(repo)) ? (JSON.parse(readFileSync(moveFile(repo), "utf8")) as AgentMove) : undefined;
+  } catch {
+    return undefined;
+  }
+}

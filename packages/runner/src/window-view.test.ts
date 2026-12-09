@@ -57,6 +57,12 @@ describe("windowView", () => {
     expect(windowView(facts({ ...moved, activity: { now: "Installing your agent", at: "2026-12-08T10:01:00Z" } })).todo).toEqual([]);
   });
 
+  it("lists a move Claude Code says is the user's", () => {
+    const move = { text: "Answer Claude Code's question on the left: start the first run?", why: "it waits for you", at: "2026-12-08T10:00:00Z" };
+    expect(windowView(facts({ ...ready, agentMove: move })).todo).toEqual([{ text: move.text, why: move.why }]);
+    expect(windowView(facts({ ...ready, agentMove: move, activity: { now: "Setting up", at: "2026-12-08T10:05:00Z" } })).todo).toEqual([]); // answered since
+  });
+
   it("puts a link the user must open under YOUR MOVE, first", () => {
     const link = { text: "Connect GitHub: pick only o/r", url: "https://dashboard.runta.com/github/authorize?request=x" };
     expect(windowView(facts({ ...ready, activity: { now: "Waiting for you", link, at: "2026-12-08T10:00:00Z" } })).todo[0]).toEqual({ text: link.text, command: "open link", url: link.url });

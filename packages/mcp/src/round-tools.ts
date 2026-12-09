@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from "no
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { ACTIVITY_IGNORE, HANDOFF_IGNORE, handoffFile, playgroundBranch, reportFile, STATE_IGNORE, stateDir, stepLogger } from "@agent-playground/core";
+import { ACTIVITY_IGNORE, HANDOFF_IGNORE, handoffFile, MOVE_IGNORE, playgroundBranch, reportFile, STATE_IGNORE, stateDir, stepLogger } from "@agent-playground/core";
 import { account, buildHarnessBundle, PINNED_FILE, readPlan, SETUP_WHY, setupForPlayground, setupPlaygroundComputer } from "@agent-playground/runta";
 import { readPairRun, readState, refuseRound, reportData, runnerAlive, whyStop, writeState } from "@agent-playground/runner";
 import { z } from "zod";
@@ -209,7 +209,7 @@ export function registerRoundTools(server: McpServer) {
       if (r.commit || git(dir, "log", "--oneline", "--fixed-strings", `--grep=${roundMarker(pg.name, round)}`)) return text({ ok: false, error: `round ${round} is already committed` }, true);
       const ignore = join(dir, ".gitignore");
       const ignored = existsSync(ignore) ? readFileSync(ignore, "utf8") : "";
-      const missing = [STATE_IGNORE, ACTIVITY_IGNORE, HANDOFF_IGNORE].filter((l) => !ignored.split("\n").includes(l)); // never committed
+      const missing = [STATE_IGNORE, ACTIVITY_IGNORE, HANDOFF_IGNORE, MOVE_IGNORE].filter((l) => !ignored.split("\n").includes(l)); // never committed
       if (missing.length) writeFileSync(ignore, `${ignored}${ignored && !ignored.endsWith("\n") ? "\n" : ""}${missing.join("\n")}\n`);
       git(dir, "add", "-A", "--", ".", `:!${STATE_IGNORE.replace(/\/$/, "")}`);
       if (!git(dir, "diff", "--cached", "--name-only"))

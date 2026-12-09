@@ -1,6 +1,6 @@
 // What the apl window's panel shows, worked out from facts about the repo and Runta (SPEC §5.10). Pure, so every stage
 // can be tested; panel-app.ts gathers the facts.
-import type { Activity, PlaygroundState } from "@agent-playground/core";
+import type { Activity, AgentMove, PlaygroundState } from "@agent-playground/core";
 import type { PanelView, Todo } from "./panel.ts";
 
 export interface WindowFacts {
@@ -32,6 +32,8 @@ export interface WindowFacts {
   activity?: Activity;
   /** When this panel moved Claude Code to the playground computer; it may ask the user to log in there once. */
   movedAt?: string;
+  /** A move Claude Code says is the user's (show_move): its question to answer, the plan to approve. */
+  agentMove?: AgentMove;
 }
 
 const spend = (f: WindowFacts) => `$${f.remote!.state.budget.spent_usd.toFixed(2)} of $${f.remote!.state.budget.limit_usd.toFixed(0)}`;
@@ -47,6 +49,8 @@ function todos(f: WindowFacts): Todo[] {
     return [{ text: f.auditDone ? "In Claude Code, pick what to test, or say what must never go wrong" : "Answer Claude Code's question on the left: where to start (the audit is free, no account)" }];
   const out: Todo[] = [];
   if (f.activity?.link) out.push({ text: f.activity.link.text, command: "open link", url: f.activity.link.url });
+  // A newer step reported after the move means the user answered, even if Claude Code didn't clear it.
+  if (f.agentMove && !(f.activity && f.activity.at > f.agentMove.at)) out.push({ text: f.agentMove.text, why: f.agentMove.why });
   if (f.signedIn === false) out.push({ text: "Sign in to Runta: a free account, $50 in credits", command: "apl login" });
   // The key stays listed until it is stored: before the config names the LLM (no command yet), and while it is checked.
   if (f.missingKeys?.length) out.push({ text: `Add the key for ${f.missingKeys.join(", ")}`, command: "apl keys" });

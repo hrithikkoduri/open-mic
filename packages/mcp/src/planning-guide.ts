@@ -106,7 +106,8 @@ $<budget> budget covers about <n> rounds · <model>" (a round's cost: the pairs 
 simulator, judge and agent prices, rough until the first run_pair measures it).
 ${inWindow() ? 'Then "The Plan view in the panel shows it too." ' : ""}Then call check_key. If they aren't signed in or a key is
 missing, say in one line what is still theirs to do (${inWindow() ? "it is under YOUR MOVE in the panel" : "the commands"}), and ask
-with AskUserQuestion: "Start once I've signed in and added the key" or "Change the plan". Otherwise ask: "Start" (with
+with AskUserQuestion: "Start once I've signed in and added the key" or "Change the plan"; on the first, call wait_for_user
+(it returns once both are done in the panel, so they never have to tell you), then go on to step 7. Otherwise ask: "Start" (with
 its budget; description: "moves to Runta: your agent's computer and the playground computer, about a minute; then I
 test your agent and run the rounds there, you can watch, and the PR opens from your GitHub account (your gh login)") or "Change the plan". Spend nothing until they say yes;
 if they say start while a key is still missing, check_key again and say what is missing.
