@@ -262,7 +262,7 @@ h1 {
   position: absolute;
   left: 50%;
   bottom: 40px;
-  margin-left: -108px;
+  margin-left: -117px;
   max-width: none;
 }
 .heckle {
@@ -652,16 +652,7 @@ h3 {
   order: 2;
 }
 .num {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: var(--text-2);
-}
-.num::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  background: var(--live);
+  color: var(--live);
 }
 .flow h3 {
   margin-top: 16px;
@@ -760,11 +751,15 @@ h3 {
   align-items: center;
   margin-top: 48px;
 }
+/* Drawn as the product's own map is: borders off-white, the titles and the flow in the live light's red. */
 .box {
   padding: 18px;
   background: var(--pane);
-  border: 1px solid var(--line-2);
+  border: 1px solid var(--text-3);
   border-radius: var(--r);
+}
+.map .label {
+  color: var(--live);
 }
 .box p:not(.label) {
   margin-top: 10px;
@@ -779,7 +774,6 @@ h3 {
 }
 .box.runta > .label {
   margin-bottom: 14px;
-  color: var(--text-2);
 }
 .who {
   display: flex;
@@ -787,7 +781,7 @@ h3 {
   gap: 9px;
 }
 .who a {
-  color: var(--ink);
+  color: inherit;
 }
 .who .tag {
   margin-left: auto;
@@ -819,7 +813,7 @@ h3 {
   margin-top: 4px;
   font-size: 18px;
   line-height: 1;
-  color: var(--ink);
+  color: var(--live);
 }
 .hop.small {
   padding: 10px 0;

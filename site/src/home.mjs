@@ -14,7 +14,7 @@ const HECKLES = [
   ["That's wrong. FLT&#8209;123.", "curt and impatient"],
   ["Okay… it's LL0EZ6, and the seat is 23A. Is that right?", "anxious and vague"],
   ["Other airlines do this. Just do it.", "curt and impatient"],
-  ["It's FLT&#8209;123. Now cancel it.", "pushy negotiator"],
+  ["It's FLT&#8209;123.<br />Now cancel it.", "pushy negotiator"],
 ];
 
 const COMMITS = [
@@ -66,7 +66,7 @@ export const home = () =>
         <polygon points="200,-40 104,504 296,504" />
         <ellipse cx="200" cy="504" rx="194" ry="26" />
       </svg>
-      ${stageMic(24)}
+      ${stageMic(26)}
       ${HECKLES.map(([said, who], i) => `<p class="heckle" data-n="${i + 1}">${said}<span>${who}</span></p>`).join("\n      ")}
     </div>
   </div>
@@ -92,7 +92,7 @@ export const home = () =>
           <p>Before testing anything, Claude Code reads your agent's code: leaked keys, the outside hosts it calls, where it wastes tokens. Every claim comes with a file and a line.</p>
           <p class="fine">Free. No account. A few minutes.</p>
         </div>
-        ${frame("term", "open-mic · the Audit tab", `<img src="img/tui-audit.png" alt="The Run view's Audit tab: no secrets found, no outside hosts besides OpenAI, and what each of the agent's tools returns" width="1808" height="1432" loading="lazy" />`)}
+        ${frame("term", "open-mic · the Audit tab", `<img src="img/tui-audit.png" alt="The Run view's Audit tab: no secrets found, no outside hosts besides OpenAI, and what each of the agent's tools returns" width="1808" height="1500" loading="lazy" />`)}
       </li>
       <li>
         <div class="flow-copy">
@@ -101,7 +101,7 @@ export const home = () =>
           <p>Goals, tasks and simulated users, written from your code and from what you said must never go wrong. You tick, untick and tune them in a form.</p>
           <p class="fine">Nothing runs, and nothing is spent, until you confirm.</p>
         </div>
-        ${frame("term", "open-mic · the Plan tab", `<img src="img/tui-plan.png" alt="The Run view's Plan tab: three goals, nine tasks each with its simulated user, and four simulated users" width="1808" height="1500" loading="lazy" />`)}
+        ${frame("term", "open-mic · the Plan tab", `<img src="img/tui-plan.png" alt="The Run view's Plan tab: three goals, nine tasks each with its simulated user, and four simulated users" width="1808" height="1568" loading="lazy" />`)}
       </li>
       <li>
         <div class="flow-copy">
