@@ -672,3 +672,21 @@ Claude Code it is expected and not to check on or restart the runner.
 **Why:** in the first end-user run the page showed "0 passed, 0 failed, 11 to go" for six minutes while 234 requests
 were being sent. The user asked why token saving was not happening, and Claude Code spent four steps checking
 whether the runner was alive.
+
+### 84. Optimizing token economics is Open Mic's own, after the fixes
+The plan has `optimize_tokens` (on by default, a tick in the plan form, asked about when the plan is shown). After
+the fix rounds, `token_findings` reads the LLM requests the agent really sent in the last round, on the agent computer,
+and names the waste: instructions never cached, a part of them that changes between calls, something per user in the
+middle of them, a conversation sent at full price behind a cached opening, big tool results carried through later
+calls, tools offered and never used, the same call made twice. Each finding has its evidence, a rough cost per
+conversation (never more than what was really charged in full), the fix, and whether the fix is safe (it only moves
+or marks text). Claude Code fixes the safe ones, asks the user about the others, commits them apart from the
+behaviour fixes, and the token round runs the core tests again. The report, the watch page and the panel show one
+conversation before and after, and whether the agent still passes.
+Measuring Runta's own token saving (`token_saving_check`) is now off by default and, when on, part of that same round.
+**Why:** the user asked for it after Runta's saving measured zero on Dexter (982,968 tokens with it off and on, and
+`applied_events: 0` on Runta's side). **Why its own round:** in the same round as behaviour fixes, a change in cost
+or pass rate could not be put down to either. **Shown (2026-12-09), on Dexter's real round-3 requests:** 29 of 39
+tools were described on every call and never used (about 7,700 tokens a call), and the user's memory sits in the
+middle of the instructions with about 2,400 unchanging tokens after it; caching was already at 89%, and the finder
+reported no caching problem.

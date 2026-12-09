@@ -100,6 +100,7 @@ refusing. When a fix goes in, the world that broke the agent is still there to p
 ### Fix rounds
 - Your own Claude Code reads each failure and fixes the agent's code
 - It fixes the agent, never the test: what a test checks is locked once you approve the plan
+- After the fixes, it cuts token waste: it reads what your agent really sent, fixes what is safe to fix, and shows what a conversation costs before and after
 - One commit per round, on a branch of its own
 - Stops at your pass target or your budget
 - Ends with a report and a pull request
