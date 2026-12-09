@@ -11,7 +11,7 @@ const FONT = {
   I: ["###", ".#.", ".#.", ".#.", ".#.", ".#.", "###"],
   C: [".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."],
 };
-const MIC = ["...hhh...", "..hhhhh..", "w.hhhhh.w", "w.hhhhh.w", ".w.hhh.w.", "..wwwww..", "....w....", "..wwwww.."];
+const MIC = ["...hhh...", "..hhhhh..", "w.hhhhh.w", ".w.hhh.w.", "..wwwww..", "....w....", "..wwwww.."];
 const INK = "#f2f0ea";
 const STAND = "#a09e97";
 const LIVE = "#ff453a";
