@@ -1,5 +1,5 @@
 // The landing page.
-import { RUNTA, SUBHEAD, TAGLINE, page } from "./layout.mjs";
+import { GITHUB, RUNTA, SUBHEAD, TAGLINE, page } from "./layout.mjs";
 import { runMap } from "./parts.mjs";
 
 // The numbers, the commits and the lines in the "Simulated users" card are from the demo run: a sample airline agent,
@@ -57,6 +57,7 @@ export const home = () =>
         <span class="break"></span>
         <a class="btn" href="demo/">Watch a demo run</a>
         <a class="btn ghost" href="docs/">Read the docs</a>
+        <a class="btn ghost" href="${GITHUB}">GitHub</a>
       </div>
     </div>
     <div class="stage" aria-hidden="true">

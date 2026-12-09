@@ -118,6 +118,12 @@ code {
   margin-left: 4px;
   color: var(--text-3);
 }
+.top nav .gh {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text);
+}
 
 /* Hero: the copy, and a stage. A microphone under a flat spotlight, a crowd along the bottom, hecklers. */
 .hero {
@@ -1193,7 +1199,10 @@ h3 {
     padding-bottom: 64px;
   }
   .top nav {
-    gap: 16px;
+    gap: 14px;
+  }
+  .top nav .gh span {
+    display: none;
   }
   .facts {
     grid-template-columns: minmax(0, 1fr);
