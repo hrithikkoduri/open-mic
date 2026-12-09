@@ -1,6 +1,6 @@
 {
   "name": "openmic",
-  "version": "0.1.67",
+  "version": "0.1.68",
   "description": "Test your AI agent against simulated users on Runta, fix what fails, and open a PR. Say \"audit my agent with open mic\" (no account needed) or \"test my agent with open mic\".",
   "author": {
     "name": "Hrithik Koduri"
