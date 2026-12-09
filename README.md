@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://unpkg.com/open-mic/docs/banner.svg" alt="Open Mic: break your AI agent before your users do" width="880" />
+  <img src="docs/banner.svg" alt="Open Mic: a tough crowd for your AI agent, before the real one" width="880" />
 </p>
 
 <p align="center">
@@ -13,7 +13,7 @@
 
 # Open Mic
 
-**Break your AI agent before your users do.**
+**A tough crowd for your AI agent, before the real one.**
 
 Your agent passes the demo. Then a curt customer gives it a mistyped booking number, an outside service times out, and
 it cancels the wrong flight. Open Mic finds those failures first:
@@ -29,7 +29,7 @@ It all runs on [Runta](https://runta.com): your agent on a locked-down computer 
 > booking": **1 of 12 tests passing, then 11, then 12 of 12** in three rounds, for $1.38 of test LLM spend.
 
 <p align="center">
-  <img src="https://unpkg.com/open-mic/docs/watch-page.png" alt="The watch page: Claude Code working, a simulated user talking to the agent, the tests of the round, and the changes" width="880" />
+  <img src="docs/watch-page.png" alt="The watch page: Claude Code working, a simulated user talking to the agent, the tests of the round, and the changes" width="880" />
 </p>
 <p align="center"><sub>The watch page during round 2 of that run: Claude Code's work, the live conversation, the round's tests, and the code changes.</sub></p>
 
@@ -48,18 +48,13 @@ Then, in your agent's repo:
 open-mic
 ```
 
-That opens the Open Mic window: your Claude Code on the left, a live panel on the right. Say one of:
-
-- **"audit my agent with open mic"**: leaked keys, outside hosts and token waste. No account needed.
-- **"test my agent with open mic: it must never change the wrong booking"**: the full run, ending in a pull request.
-
-For the full run you also need a free Runta account (it comes with $50 in credits; `open-mic login` walks you through
-it) and, for the pull request, `gh` signed in.
+That opens the Open Mic window: your Claude Code on the left, a live panel on the right. Claude Code walks you
+through the rest, one step at a time, starting with a free audit of your agent.
 
 ## How a run goes
 
 <p align="center">
-  <img src="https://unpkg.com/open-mic/docs/architecture.svg" alt="Your laptop, two computers on Runta, and a pull request on GitHub" width="880" />
+  <img src="docs/architecture.svg" alt="Your laptop, two computers on Runta, and a pull request on GitHub" width="880" />
 </p>
 
 | Step | Where | What happens |
@@ -101,7 +96,7 @@ and on, so you see what it would save on your agent, and whether your agent stil
 ## The window
 
 <p align="center">
-  <img src="https://unpkg.com/open-mic/docs/run-view.png" alt="The Run view: your move, and the plan with its goals, tasks and simulated users" width="760" />
+  <img src="docs/run-view.png" alt="The Run view: your move, and the plan with its goals, tasks and simulated users" width="760" />
 </p>
 <p align="center"><sub>The Run view beside Claude Code: what is yours to do, and the plan it is about to run.</sub></p>
 

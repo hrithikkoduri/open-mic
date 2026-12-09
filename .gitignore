@@ -7,3 +7,4 @@ dist-demo/
 .open-mic/state/
 probes/out/
 *.tgz
+.README.repo.md

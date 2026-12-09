@@ -1,7 +1,7 @@
 {
   "name": "open-mic",
-  "version": "0.1.71",
-  "description": "Break your AI agent before your users do. Open Mic puts it in front of simulated users on Runta, has your own Claude Code fix every failure, and opens a pull request.",
+  "version": "0.1.72",
+  "description": "A tough crowd for your AI agent, before the real one.",
   "keywords": [
     "ai-agents",
     "agent-testing",
@@ -46,7 +46,8 @@
     "open-mic": "tsx packages/runner/src/open-mic.ts",
     "progress-page": "npm run dev -w @open-mic/progress-page",
     "build": "node scripts/build.mjs",
-    "prepack": "node scripts/build.mjs"
+    "prepack": "node scripts/build.mjs && node scripts/readme-for-npm.mjs",
+    "postpack": "node scripts/readme-for-npm.mjs --restore"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
