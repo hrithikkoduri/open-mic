@@ -106,21 +106,21 @@ $<budget> budget covers about <n> rounds · <model>" (a round's cost: the pairs 
 simulator, judge and agent prices, rough until the first run_pair measures it).
 ${inWindow() ? 'Then "The Plan view in the panel shows it too." ' : ""}Then call check_key. If they aren't signed in or a key is
 missing, say in one line what is still theirs to do (${inWindow() ? "it is under YOUR MOVE in the panel" : "the commands"}), and ask
-with AskUserQuestion: "Start once I've signed in and added the key" or "Change the plan". Otherwise ask: "Start the
-first run" (with its budget) or "Change the plan". Spend nothing until they say yes; if they say start while a key is
-still missing, check_key again and say what is missing.
+with AskUserQuestion: "Start once I've signed in and added the key" or "Change the plan". Otherwise ask: "Start" (with
+its budget; description: "moves to Runta: your agent's computer and the playground computer, about a minute; then I
+test your agent and run the rounds there, and you can watch") or "Change the plan". Spend nothing until they say yes;
+if they say start while a key is still missing, check_key again and say what is missing.
 
-## 7. First run
-check_key (not signed in: ${askToRun("apl login")}, which walks them through; a key missing:
-${askToRun("cd <repo> && apl keys")}; never take a key in chat) → setup_agent_computer → try_pair with two or three scripted lines to prove the adapter works →
-run_pair on one core pair. Show the transcript and the verdict, and what it measured: "this pair cost $X, so a round
-costs about $Y and the $<budget> budget covers about N rounds".
-
-## 8. Move to the playground computer
-setup_playground_computer, then tell the user, in one line: run \`apl connect ${pg}\` in your terminal. Rounds run only
-there (start_round refuses on the laptop): if setup_playground_computer fails, tell the user its error in plain words
-and stop; never run the rounds here instead. Claude Code
-on the playground computer carries this conversation on and runs the rounds.`;
+## 7. Start: move to Runta
+When they say start: check_key (not signed in: ${askToRun("apl login")}; a key missing: ${askToRun("cd <repo> && apl keys")};
+never take a key in chat), then setup_playground_computer at once. It creates your agent's computer (empty) and the
+playground computer, and carries this conversation there; the panel shows each step and why. ${
+  inWindow()
+    ? "The window then moves Claude Code there by itself: do what the tool's next says, then stop."
+    : `Then tell the user in one line: run \`apl connect ${pg}\` in their terminal; Claude Code there carries this conversation on.`
+} If it fails, tell the user its error in plain words and stop.
+Everything after this happens on the playground computer, never here: installing the agent on its computer, the
+first test conversation, the rounds (setup_agent_computer, try_pair, run_pair and start_round refuse on the laptop).`;
 
 /**
  * What Claude Code tells the user first. Signed in already: that, and that the next move (the LLM key) comes once it has

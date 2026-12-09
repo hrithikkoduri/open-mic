@@ -26,6 +26,9 @@ environment, go by its documentation or ask the user.
 
 ## The loop: every failure comes back to you, so fix and rerun
 
+On the laptop: the audit and the plan only. When the user says start: `check_key`, then `setup_playground_computer`;
+the work moves to the playground computer, where these run (they refuse on the laptop):
+
 1. `check_plan` until it reports no problems. Read its warnings too.
 2. `setup_agent_computer`. It is safe to run again after any fix.
 3. `try_pair` with two or three scripted lines: proves the adapter before any simulated user spends money.

@@ -6,12 +6,13 @@ import { existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from "no
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { playgroundBranch, reportFile, STATE_IGNORE, stateDir } from "@agent-playground/core";
-import { account, buildHarnessBundle, PINNED_FILE, readPlan, setupForPlayground, setupPlaygroundComputer } from "@agent-playground/runta";
+import { ACTIVITY_IGNORE, HANDOFF_IGNORE, handoffFile, playgroundBranch, reportFile, STATE_IGNORE, stateDir, stepLogger } from "@agent-playground/core";
+import { account, buildHarnessBundle, PINNED_FILE, readPlan, SETUP_WHY, setupForPlayground, setupPlaygroundComputer } from "@agent-playground/runta";
 import { readPairRun, readState, refuseRound, reportData, runnerAlive, whyStop, writeState } from "@agent-playground/runner";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, text } from "./args.ts";
 import { nextAfterStop } from "./stop-next.ts";
+import { inWindow } from "./window-note.ts";
 const failSafe =
   <A>(run: (args: A) => Promise<ReturnType<typeof text>>) =>
   async (args: A) => {
@@ -50,10 +51,25 @@ export function registerRoundTools(server: McpServer) {
     {
       title: "Set up the playground computer",
       description:
-        "Creates (or reuses) the playground's playground computer on Runta, where the user's Claude Code will run the rounds: installs Node, Claude Code, this MCP, apl and the Agent Playground skill, copies this repo with its git history onto the playground's branch, agent-playground/<name> (only the first time; the copy there is never overwritten), and lets the tools reach Runta with the user's token swapped in at Runta's gateway (the token never exists on that computer). Run it from the laptop. Then the user runs `apl connect <name>` in their own terminal.",
+        "Run it from the laptop as soon as the user says start (after check_key). Creates the agent computer (empty) and the playground computer on Runta, where Claude Code works from then on: installs Node, Claude Code, this MCP, apl and the skill, copies this repo with its git history onto the playground's branch, agent-playground/<name> (only the first time), and gives that computer a Runta key that reaches only its agent computer. The panel shows each step and why. In the apl window, Claude Code then moves there by itself.",
       inputSchema: playgroundArgs,
     },
-    failSafe(async (args) => text(await setupPlaygroundComputer(account(), playgroundOf(args), shippedTools()))),
+    failSafe(async (args) => {
+      const pg = playgroundOf(args);
+      const steps = stepLogger(pg.repo, "Moving to Runta: setting up the playground computer", "so the work keeps going when your laptop sleeps", SETUP_WHY);
+      const result = await setupPlaygroundComputer(account(), pg, { ...shippedTools(), log: steps.log });
+      const ready = !("needs_connecting" in result.github);
+      steps.finish(
+        ready ? "The playground computer is ready: Claude Code moves there now" : "Waiting for you: connect GitHub for the pull request",
+        ready ? "it carries this conversation on" : "the link is in Claude Code",
+      );
+      if (!ready || !inWindow()) return text(result);
+      writeFileSync(handoffFile(pg.repo), JSON.stringify({ playground: pg.name, at: new Date().toISOString() }) + "\n");
+      return text({
+        ...result,
+        next: `The apl window moves Claude Code to the playground computer by itself in a few seconds; this conversation continues there. In three short lines tell the user: it moved so the work keeps going if the laptop sleeps; the watch link (${result.progress_page}); and if Claude Code there asks them to log in, they type /login once (it needs their Claude account on that computer). Then stop: don't call more tools here.`,
+      });
+    }),
   );
 
   server.registerTool(
@@ -197,7 +213,8 @@ export function registerRoundTools(server: McpServer) {
       if (r.commit || git(dir, "log", "--oneline", "--fixed-strings", `--grep=${roundMarker(pg.name, round)}`)) return text({ ok: false, error: `round ${round} is already committed` }, true);
       const ignore = join(dir, ".gitignore");
       const ignored = existsSync(ignore) ? readFileSync(ignore, "utf8") : "";
-      if (!ignored.split("\n").includes(STATE_IGNORE)) writeFileSync(ignore, `${ignored}${ignored && !ignored.endsWith("\n") ? "\n" : ""}${STATE_IGNORE}\n`);
+      const missing = [STATE_IGNORE, ACTIVITY_IGNORE, HANDOFF_IGNORE].filter((l) => !ignored.split("\n").includes(l)); // never committed
+      if (missing.length) writeFileSync(ignore, `${ignored}${ignored && !ignored.endsWith("\n") ? "\n" : ""}${missing.join("\n")}\n`);
       git(dir, "add", "-A", "--", ".", `:!${STATE_IGNORE.replace(/\/$/, "")}`);
       if (!git(dir, "diff", "--cached", "--name-only"))
         return text({ ok: false, error: "nothing changed since the round", next: "Fix something first, or start the next round without committing" }, true);

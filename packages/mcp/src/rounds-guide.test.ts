@@ -30,7 +30,7 @@ function playground() {
 }
 
 describe("rounds_guide", () => {
-  it("before any round: the numbers and stop rules to show, talk first, ask once", () => {
+  it("before any round: talk first, then install, test once and run the rounds without asking again", () => {
     const g = roundsGuide(playground());
     expect(g).toMatchObject({
       playground: "wrong-booking",
@@ -42,7 +42,9 @@ describe("rounds_guide", () => {
     });
     expect(g.pairs_per_round.fresh).toBe(1);
     expect(g.guide).toContain("Talk first");
-    expect(g.guide).toContain('ask with AskUserQuestion: "Start the rounds" or "Change something first"');
+    expect(g.guide).toContain("don't ask again");
+    expect(g.guide).toContain("setup_agent_computer (installs their agent on its locked computer");
+    expect(g.guide).not.toContain('"Start the rounds"');
     expect(g.guide).toContain("commit_round n");
   });
 

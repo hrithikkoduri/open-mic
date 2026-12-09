@@ -22,6 +22,17 @@ import { runPair } from "@agent-playground/runner";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, repoArg, text } from "./args.ts";
 import { askToRun } from "./window-note.ts";
+import { roundsAllowedHere } from "./round-tools.ts";
+/** Installing and testing the agent happen on the playground computer, never the laptop (SPEC §2). */
+const laptopRefusal = () =>
+  text(
+    {
+      ok: false,
+      error: "installing and testing the agent happen on the playground computer, so they keep going when the laptop sleeps; this is the laptop",
+      next: "Run setup_playground_computer (after check_key); the work moves there.",
+    },
+    true,
+  );
 const safely =
   <A>(run: (args: A) => Promise<ReturnType<typeof text>>) =>
   async (args: A) => {
@@ -91,6 +102,7 @@ export function registerAgentComputerTools(server: McpServer) {
       inputSchema: playgroundArgs,
     },
     safely(async (args) => {
+      if (!roundsAllowedHere()) return laptopRefusal();
       const pg = playgroundOf(args);
       const result = await setupForPlayground(account(), pg, await buildHarnessBundle());
       return text({ playground: pg.name, agent_computer: agentComputerName(pg), runtime_id: result.runtime_id, steps_seconds: Object.fromEntries(result.steps.map((s) => [s.step, s.seconds])) });
@@ -110,7 +122,7 @@ export function registerAgentComputerTools(server: McpServer) {
         timeout_s: z.number().positive().max(1800).optional().describe("Per-turn limit for the agent's reply (default 120)"),
       },
     },
-    safely(async ({ task_id, lines, timeout_s, ...args }) => text(await tryPair(account(), playgroundOf(args), { task_id, lines, timeout_s }))),
+    safely(async ({ task_id, lines, timeout_s, ...args }) => (roundsAllowedHere() ? text(await tryPair(account(), playgroundOf(args), { task_id, lines, timeout_s })) : laptopRefusal())),
   );
 
   server.registerTool(
@@ -127,6 +139,7 @@ export function registerAgentComputerTools(server: McpServer) {
       },
     },
     safely(async ({ task_id, persona_id, max_turns, ...args }) => {
+      if (!roundsAllowedHere()) return laptopRefusal();
       const pg = playgroundOf(args);
       const rt = await findAgentComputer(account(), pg);
       if (!rt) return text(`no agent computer for playground ${pg.name}: run setup_agent_computer first`, true);

@@ -4,7 +4,7 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { listPlaygrounds, nameProblem, Plan, planFile, playgroundDir } from "@agent-playground/core";
+import { listPlaygrounds, nameProblem, Plan, planFile, playgroundDir, writeActivity } from "@agent-playground/core";
 import { readState } from "@agent-playground/runner";
 import { loadRuntaToken } from "@agent-playground/runta";
 import { parse } from "yaml";
@@ -43,6 +43,21 @@ function whereItStands(repo: string, name: string): string {
 }
 
 export function registerPlaygroundTools(server: McpServer) {
+  server.registerTool(
+    "show_status",
+    {
+      title: "Show what you're doing",
+      description:
+        "Puts what you are doing now, and why, in the Agent Playground panel and on the progress page, so the user always knows. Call it at the start of every step (reading the agent, writing the plan, fixing round 2's failures…), in a few plain words each.",
+      inputSchema: {
+        ...repoArg,
+        now: z.string().min(3).describe('What you are doing, in a few plain words: "Reading how your agent books flights"'),
+        why: z.string().min(3).describe('Why, in one short line: "the tasks must use bookings it can really find"'),
+      },
+    },
+    async ({ repo, now, why }) => text({ ok: true, shown: writeActivity(repo ?? process.cwd(), { now, why }) }),
+  );
+
   server.registerTool(
     "welcome",
     {

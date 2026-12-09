@@ -71,18 +71,20 @@ export function roundsGuide(pg: PlaygroundRef) {
   const talkFirst = started
     ? "Rounds have already run, so the user already said yes. Tell them in two or three lines where it stands (last round, pass rates, spend) and carry on from the next step without asking again."
     : [
-        "The user has just connected. Talk first, in one short message:",
-        "- what this playground checks (the goals), in plain words;",
-        "- the numbers: tasks, personas, and pairs per round (core and fresh);",
+        "The user said start on the laptop: that was their yes, so don't ask again. Talk first, in one short message:",
+        "- that you're on the playground computer now, so the work keeps going if their laptop sleeps;",
+        "- the progress page link, to watch every test conversation;",
+        "- what happens next: you install their agent on its locked computer, check you can talk to it, run one test, then the rounds;",
+        "- the numbers: tasks, simulated users, and pairs per round (core and fresh);",
         "- how long it runs: rounds go on until the target pass rate is met, with no fixed number; what a round likely costs (the pairs per round times the cost of the run_pair from the laptop, if you know it) and so about how many rounds the budget covers; and that you'll ask before the budget runs out, or if two rounds in a row bring no progress;",
-        "- the token-saving check after the rounds, if the plan has it, and that they can skip it;",
-        "- the progress page link, if there is one;",
+        "- the token-saving check after the rounds, if the plan has it;",
         "- that it ends with a PR (where it goes), if there is a GitHub repo.",
-        'Then ask with AskUserQuestion: "Start the rounds" or "Change something first". If they ask for changes, edit the plan, run check_plan, show what changed, and ask again. To skip the token-saving check, set token_saving_check: false in the plan.',
+        'Then go, without asking: setup_agent_computer (installs their agent on its locked computer; on a failure, fix the cause and run it again) → try_pair with two or three scripted lines (proves you can talk to the agent) → run_pair on one core pair. Show its transcript in a few lines, the verdict, and what it measured: "this test cost $X, so a round costs about $Y and the $<budget> budget covers about N rounds". Then start the rounds.',
+        "If the user asks for a change at any point, edit the plan, run check_plan, show what changed, and carry on.",
         MESSAGE_STYLE,
       ].join("\n");
   const loop = [
-    "Once they say yes, run on your own; don't ask again between rounds:",
+    'Run the rounds on your own; don\'t ask between rounds. Call show_status at the start of each step ("Round 2: 7 of 12 tests", "Fixing what round 1 found: the agent cancels without asking").',
     "1. start_round n (n starts at 1), then round_status until the round is done.",
     "2. For each failed pair, get_result and read the whole run. Fix by blame: agent → the agent's code or prompts; simulator or fake_service → the plan (persona, task, brief); harness → tell the user, it is our bug.",
     "3. Run the agent's own tests if it has them.",
