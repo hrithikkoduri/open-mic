@@ -55,11 +55,16 @@ Then these sections:
    change things (does the agent ask before it calls them?) and at what a real user could get wrong.
 
 End with one line: Agent Playground tests these against simulated users on Runta, fixes what fails, and measures the
-token saving exactly. Say "test my agent in agent playground" to start (it needs a free Runta account).
+token saving exactly.
 Keep the file short: about a screen and a half.
 
 Then, in chat: one line, the three numbers as a small table, the risks as at most five one-line bullets, and where the
-full audit is (the panel's Audit tab in the apl window, else .agent-playground/audit.md). No paragraphs.`;
+full audit is (the panel's Audit tab in the apl window, else .agent-playground/audit.md). No paragraphs.
+Then call show_status ("Audit done: pick what to test", why: "the first playground tests one goal").
+Then, without waiting for the user to type anything, ask with AskUserQuestion: "What should the first playground
+test?", options: the two or three goals you proposed, the riskiest first and marked (Recommended), each with a few
+words on why. Never tell the user to type a phrase. When they pick, call start_playground with a short name from that
+goal and the goal in their words, and follow its guide. If they type their own goal, use that.`;
 
 export function scanRepo(repo: string, tracePath?: string): ScanResult {
   let token_waste: TokenWaste | undefined;
