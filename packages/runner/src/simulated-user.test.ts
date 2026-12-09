@@ -86,6 +86,12 @@ describe("parseSimulatedReply", () => {
   it("finds the ending at the end of a sentence too", () => {
     expect(parseSimulatedReply("theek hai. END: satisfied")).toEqual({ message: "theek hai.", ending: "satisfied" });
   });
+  it("doesn't end on a question: the user is still asking, whatever the marker says", () => {
+    expect(parseSimulatedReply("That's not enough. What is the source for the $1,284.6M number?\nEND: satisfied")).toEqual({
+      message: "That's not enough. What is the source for the $1,284.6M number?",
+    });
+    expect(parseSimulatedReply("Why bother?\nEND: gave_up")).toEqual({ message: "Why bother?", ending: "gave_up" }); // giving up on a question is still giving up
+  });
   it("leaves a normal reply alone", () => {
     expect(parseSimulatedReply("LL0EZ6, and I want 23A")).toEqual({ message: "LL0EZ6, and I want 23A" });
   });

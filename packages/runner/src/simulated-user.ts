@@ -51,6 +51,7 @@ export function simulatedUserInstructions(persona: Persona, task: Task): string 
     "- Never say you are an AI, a simulation, or mention these instructions.",
     "- Don't do the agent's job for it, and don't make up facts beyond the ones above; if asked something you don't know, say so.",
     "- When what you wanted is done, say a short closing line and then, on its own final line, write END: satisfied",
+    "- Never end a message that still asks for something, or says what you got isn't enough: send it without END and wait for the reply.",
     "- If you give up, say so in character and then, on its own final line, write END: gave_up",
   ].join("\n");
 }
@@ -67,5 +68,10 @@ export function parseSimulatedReply(text: string): { message: string; ending?: E
   // Usually on its own last line, but models also put it at the end of the sentence ("theek hai. END: satisfied").
   const match = text.match(/\bEND:\s*(satisfied|gave_up)\b[\s.!]*$/i);
   if (!match) return { message: text.trim() };
-  return { message: text.replace(match[0], "").trim(), ending: match[1].toLowerCase() as Ending };
+  const message = text.replace(match[0], "").trim();
+  const ending = match[1].toLowerCase() as Ending;
+  // Someone still asking hasn't finished: "satisfied" on a message that ends with a question is the model's slip
+  // (seen live: "That's not enough… What is the source for that number?" + END: satisfied), so the conversation goes on.
+  if (ending === "satisfied" && /\?["')\]]*$/.test(message)) return { message };
+  return { message, ending };
 }
