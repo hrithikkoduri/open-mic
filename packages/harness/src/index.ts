@@ -14,3 +14,4 @@ export * from "./llm-usage.ts";
 export * from "./llm-proxy.ts";
 export * from "./llm-call.ts";
 export * from "./replay.ts";
+export * from "./waste.ts";

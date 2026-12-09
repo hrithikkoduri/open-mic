@@ -7,7 +7,8 @@ import { dirname } from "node:path";
 import type { AgentConfig } from "@open-mic/core";
 import { Conversation } from "./conversation.ts";
 import { LLM_REQUESTS_FILE } from "./llm-proxy.ts";
-import { replay } from "./replay.ts";
+import { replay, savedRequests } from "./replay.ts";
+import { findWaste } from "./waste.ts";
 import { agentEnv } from "./env.ts";
 import { llmCaller, type LlmCaller } from "./llm-call.ts";
 import type { ActiveTask, FakeService } from "./fake-service.ts";
@@ -77,6 +78,8 @@ export async function startHarness({
       }
       case "replay":
         return { ok: true, results: await replay(requestsFile, request.ids) };
+      case "waste":
+        return { ok: true, report: findWaste(savedRequests(requestsFile), request.conversations) };
       case "llm": {
         const { op: _, ...call } = request;
         try {

@@ -11,6 +11,11 @@ export const HarnessRequest = z.discriminatedUnion("op", [
   LlmCallRequest.extend({ op: z.literal("llm") }),
   /** Send saved agent LLM requests again, as they were, and return the provider's counts (replay.ts). */
   z.object({ op: z.literal("replay"), ids: z.array(z.string().min(1)).max(5000) }),
+  /** Read saved agent LLM requests, conversation by conversation, and name the token waste in them (waste.ts). Nothing is sent anywhere. */
+  z.object({
+    op: z.literal("waste"),
+    conversations: z.array(z.object({ key: z.string(), ids: z.array(z.string().min(1)).max(2000), sent: z.number().optional(), cached: z.number().optional() })).max(500),
+  }),
 ]);
 export type HarnessRequest = z.input<typeof HarnessRequest>;
 
