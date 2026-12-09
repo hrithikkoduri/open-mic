@@ -41,7 +41,7 @@ export function crossCheck(plan: Plan, config: AgentConfig, prices: PriceTable =
   }
   // The agent's own models are priced too: the report gives its cost per task.
   const agentModels = config.llm.flatMap((e) => e.models.map((m) => [`agent (${e.name})`, m] as const));
-  const models = [["simulator", plan.simulator.model], ["judge", plan.judge.model], ...(plan.fake_service ? ([["fake_service", plan.fake_service.model]] as const) : []), ...agentModels];
+  const models = [["simulator", plan.simulator.model], ["judge", plan.judge.model], ...(plan.fake_service?.model ? ([["fake_service", plan.fake_service.model]] as const) : []), ...agentModels];
   for (const [role, model] of models) {
     try {
       findPrice(prices, model);

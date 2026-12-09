@@ -82,7 +82,17 @@ export const Plan = z.strictObject({
   simulator: z.strictObject({ model: z.string().min(1) }),
   judge: z.strictObject({ model: z.string().min(1) }),
   /** Writes fake-service replies. Defaults to the simulator's model. */
-  fake_service: z.strictObject({ model: z.string().min(1) }).optional(),
+  fake_service: z
+    .strictObject({
+      model: z.string().min(1).optional(),
+      /**
+       * How much the outside services' replies change between rounds, 0 to 1: the share of already-recorded replies
+       * written anew each time they are asked for. 0 (the default) replays every recorded reply, so rounds compare
+       * like for like; 1 writes every reply fresh. The task's facts stay true either way.
+       */
+      variation: z.number().min(0).max(1).default(0),
+    })
+    .optional(),
 });
 
 export type Persona = z.infer<typeof Persona>;

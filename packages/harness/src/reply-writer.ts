@@ -10,6 +10,8 @@ export interface ReplyRequest {
   method: string;
   path: string;
   body: string;
+  /** This request was answered in an earlier round and the plan asks for variation: write a different reply. */
+  vary?: boolean;
 }
 
 export interface WrittenReply {
@@ -21,13 +23,16 @@ export interface WrittenReply {
 
 export type ReplyWriter = (request: ReplyRequest) => Promise<WrittenReply>;
 
-export function replyPrompt({ brief, facts, method, path, body }: ReplyRequest): string {
+export function replyPrompt({ brief, facts, method, path, body, vary }: ReplyRequest): string {
   return [
     `You are the "${brief.name}" service, answering one HTTP request from an AI agent under test.`,
     `What the service does: ${brief.about}`,
     `Reply format: ${brief.reply_format}`,
     facts ? `What is true in this test: ${facts}` : "Nothing specific is set for this test; answer plausibly and consistently.",
     "Answer as the real service would: correct status code, realistic body, errors when the request is wrong or asks for something that doesn't exist.",
+    ...(vary
+      ? ["This same request was answered in an earlier test round. Write a different realistic reply this time (other values, amounts, order or extra records), still true to everything stated above."]
+      : []),
     `Request: ${method} ${path}`,
     body ? `Request body: ${body}` : "Request body: (none)",
   ].join("\n");

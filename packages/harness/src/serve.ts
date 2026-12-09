@@ -18,7 +18,7 @@ function readPlan(pg: PlaygroundRef): Plan | undefined {
 export function taskFromPlan(pg: PlaygroundRef, taskId: string): ActiveTask | undefined {
   const plan = readPlan(pg);
   const task = plan?.tasks.find((t) => t.id === taskId);
-  return plan && task ? { task_id: taskId, briefs: plan.services, facts: task.service_facts } : undefined;
+  return plan && task ? { task_id: taskId, briefs: plan.services, facts: task.service_facts, variation: plan.fake_service?.variation } : undefined;
 }
 
 export async function serve({

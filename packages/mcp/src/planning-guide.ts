@@ -85,6 +85,10 @@ order"). One to five goals.
   voice. Simulated users write in English unless the user asks for another language.
 - services: one brief per outside service in agent-playground.yaml: what it does and its reply format; per task,
   service_facts say what is true in that task.
+- fake_service.variation (0 to 1, default 0): how much the outside services' replies change between rounds. 0 replays
+  each recorded reply so rounds compare like for like; 0.3 writes about 3 in 10 of them anew each time; 1 writes all of
+  them anew. Leave it at 0 unless the user asks for varied service data, and tell them a higher number makes rounds
+  harder to compare.
 - simulator, judge: a cheap model with a price. They (and the fake services) call the playground's own endpoint:
   \`llm\` names one from agent-playground.yaml (OpenAI or OpenAI-compatible); unset, it is the agent's first such
   endpoint, else OpenAI. Pick a model that endpoint has: gpt-5.4-mini on OpenAI, openai/gpt-5.4-mini on OpenRouter, a

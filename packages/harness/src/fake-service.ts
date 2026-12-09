@@ -1,5 +1,6 @@
 // The fake service on the agent computer (SPEC §5.3). The agent's service URLs point here: /<service>/<path>.
-// For each call: a pinned reply in the brief → a recorded reply → a new reply from the LLM (then recorded).
+// For each call: a pinned reply in the brief → a recorded reply → a new reply from the LLM (then recorded). With the
+// plan's fake_service.variation above 0, that share of recorded replies is written anew instead of replayed.
 // A service with no brief gets a 501. Every call is logged for the current conversation.
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { ServiceBrief, ServiceCall } from "@agent-playground/core";
@@ -11,6 +12,8 @@ export interface ActiveTask {
   briefs: ServiceBrief[];
   /** Per service: what is true in this task. */
   facts: Record<string, string>;
+  /** The share of recorded replies to write anew (the plan's fake_service.variation); none when unset. */
+  variation?: number;
 }
 
 export interface FakeServiceCall extends ServiceCall {
@@ -39,11 +42,14 @@ export async function startFakeService({
   host = "127.0.0.1",
   recordings,
   writeReply,
+  random = Math.random,
 }: {
   port?: number;
   host?: string;
   recordings: Recordings;
   writeReply: ReplyWriter;
+  /** Decides which recorded replies are written anew; a test passes its own. */
+  random?: () => number;
 }): Promise<FakeService> {
   let task: ActiveTask | undefined;
   let log: FakeServiceCall[] = [];
@@ -65,9 +71,10 @@ export async function startFakeService({
     if (pinned) return send(pinned.status, pinned.body, "pinned");
     const key = { task_id: task.task_id, service, method, path, body };
     const recorded = recordings.get(key);
-    if (recorded) return send(recorded.status, recorded.body, "recorded");
+    const anew = Boolean(recorded) && random() < (task.variation ?? 0);
+    if (recorded && !anew) return send(recorded.status, recorded.body, "recorded");
     try {
-      const written = await writeReply({ brief, facts: task.facts[service], method, path, body });
+      const written = await writeReply({ brief, facts: task.facts[service], method, path, body, ...(anew && { vary: true }) });
       recordings.set(key, { status: written.status, body: written.body });
       send(written.status, written.body, "llm", written.provider_request_id);
     } catch (err) {

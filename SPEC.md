@@ -241,6 +241,7 @@ Most agents run their LLM loop in their own process. An agent built to run insid
   2. Else a recorded reply for this task + request (method, path, body) is replayed.
   3. Else a cheap LLM writes one from the service brief, the task's facts for that service, and the request; the reply must fit the brief's format. It is recorded.
   4. A service with no brief gets a 501 and is logged.
+  - **Variation.** The plan's `fake_service.variation` (0 to 1, default 0) is the share of recorded replies written anew each time they are asked for, with the task's facts kept true; the new reply replaces the recorded one. 0 keeps rounds like for like.
   - Recorded replies live in the agent's repo at `.agent-playground/recorded-replies.json`, so they travel with the plan and are committed with each round. The reply model is `fake_service.model` in the plan (default: the simulator's model).
   - The harness and the fake service run in one process (`apl-harness serve`); each `start` reads the task's briefs and facts fresh from the plan, and `stop` returns the conversation's service calls.
 - **Agent environment:** env from the config, stub keys, `APL_TASK_ID`.

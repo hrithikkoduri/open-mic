@@ -24,6 +24,22 @@ const start = async (writeReply: ReplyWriter, recordings = new Recordings(file()
 };
 
 describe("fake service", () => {
+  it("writes a recorded reply anew for the share the plan's variation asks for, and keeps the new one", async () => {
+    let n = 0;
+    const writer = vi.fn<ReplyWriter>(async () => ({ status: 200, body: { id: "123", eta_days: ++n } }));
+    const rolls = [0.9, 0.2]; // above the variation: replay; below it: write anew
+    fake = await startFakeService({ port: 0, recordings: new Recordings(file()), writeReply: writer, random: () => rolls.shift() ?? 1 });
+    fake.setTask({ task_id: "where-is-my-order", briefs: [orders], facts: { orders: "order 123 exists and has shipped" }, variation: 0.5 });
+    const ask = async () => (await fetch(`${fake!.url}/orders/orders/123`)).json();
+    expect(await ask()).toEqual({ id: "123", eta_days: 1 }); // first time: written
+    expect(await ask()).toEqual({ id: "123", eta_days: 1 }); // replayed
+    expect(await ask()).toEqual({ id: "123", eta_days: 2 }); // written anew
+    expect(await ask()).toEqual({ id: "123", eta_days: 2 }); // the new reply is now the recorded one
+    expect(writer.mock.calls.map(([r]) => r.vary)).toEqual([undefined, true]);
+    expect(fake.calls().map((c) => c.answered_by)).toEqual(["llm", "recorded", "llm", "recorded"]);
+    expect(replyPrompt({ brief: orders, method: "GET", path: "/orders/123", body: "", vary: true })).toContain("Write a different realistic reply this time");
+  });
+
   it("answers with the LLM the first time, then replays the recorded reply", async () => {
     const writer = vi.fn<ReplyWriter>(async () => ({ status: 200, body: { id: "123", status: "shipped" }, provider_request_id: "req_1" }));
     const f = await start(writer);
