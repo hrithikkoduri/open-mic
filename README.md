@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.svg" alt="Open Mic: a simulated world where your AI agent bombs until it doesn't" width="880" />
+  <img src="docs/banner.svg" alt="Open Mic: a simulated world that's tough to please, where your AI agent bombs until it wins it over" width="880" />
 </p>
 
 <div align="center">
@@ -27,7 +27,7 @@
 
 # Overview
 
-Open Mic is a simulated world where your AI agent bombs until it doesn't. The people it talks to, the tasks they
+Open Mic is a simulated world that's tough to please, where your AI agent bombs until it wins it over. The people it talks to, the tasks they
 bring and the outside services it calls are all simulated, so you decide exactly what your agent faces: a curt customer, a mistyped booking
 number, a service that times out or answers with a 401. Nothing in it is left to chance, and every run can be repeated.
 
