@@ -656,3 +656,11 @@ with the bug stated; each such fix is shown on the watch page with its reason.
 ("no cron call" became "no cron add, update or remove call; cron list is fine"), without asking. The user: "It felt
 like our tasks were being changed to fit the result, something like reward hacking." Run against that run's two
 plans, the lock names exactly those four.
+
+### 82. Token economics on the watch page
+A drawer opened from the Spent line (or with `?tokens` in the address): what the run has spent; the agent's spending
+kept apart from the testing's own (simulated users, simulated services, the judge); what one conversation with the
+agent costs, round by round; then every test with its tokens sent, the share from cache, tokens back and cost; and
+the token-saving check's result. The data was already kept per test; the watch data now carries it.
+**Why:** the user asked to see the token economics of every run, overall and broken down by round and by test. The
+agent's cost per conversation is the number that carries over to production; the testing's cost does not.

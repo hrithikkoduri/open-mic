@@ -108,6 +108,7 @@ refusing. When a fix goes in, the world that broke the agent is still there to p
 - Claude Code beside a live panel that always shows your next move
 - A form to tick, untick and tune the plan before anything runs
 - A watch page for the browser: the run live, or replayed, for anyone you send the link to
+- Token economics on that page: what the run spent, what one conversation with your agent costs, by round and by test
 
 ### Keys and cost
 - Keys are typed into a hidden prompt, never into chat, and stored as Runta secrets
