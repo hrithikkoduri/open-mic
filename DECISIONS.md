@@ -713,10 +713,13 @@ service". A test that couldn't run because the LLM account has no credit left sa
 
 ### 87. The site shows where it runs up top, then everything under the hood in one diagram
 "Where it runs" takes the place of "No babysitting" (its point, log off and come back, is the map's own aside now).
-Right below it, "Under the hood" is one connected diagram: the laptop (audit with its secret sweep, plan, keys); a
-wire to Runta; inside Runta the two computers (Claude Code, runner, simulated users, judge, watch page; harness,
-agent, counting proxy, simulated service) and a row of the platform services Runta runs for it (secrets, egress
-allowlist, scoped access, token saving, public port, SSH); wires out to the LLMs and GitHub, and a blocked one to real
-services. Dashed is Runta. No step list, cards or lists around it.
-**Why:** the user asked for every moving part and every Runta piece plainly visible, then for one diagram that
-connects everything instead of a long page (the Errand post's diagram was the model).
+Right below it, "Under the hood" is one connected diagram, top to bottom: the laptop (audit with its secret sweep,
+plan, keys); a wire to Runta; the playground computer (Claude Code, runner and its pairs, simulated users, judge,
+watch page) wired to the agent computer, which is opened up: your agent's LLM calls go through the counting proxy
+(catches, opens, counts, prices, keeps; the budget cut) and its outside calls through the simulated service (the two
+dials, planted failures and their kinds, then pinned, recorded or written replies); the services Runta runs for it
+(secrets, egress allowlist, scoped access, public port, SSH); wires out to the LLMs and GitHub, and a blocked one to
+real services. Dashed is Runta. Runta's token saving is left out: the rounds barely use it.
+**Why:** the user asked for every moving part plainly visible, then one diagram instead of a long page (the Errand
+post's diagram was the model), with the weight on what Open Mic built: the simulated service and its failures, and
+the token proxy.
