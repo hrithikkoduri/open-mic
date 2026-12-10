@@ -710,3 +710,12 @@ replays is labelled as written the first time it was asked and replayed since, n
 service". A test that couldn't run because the LLM account has no credit left says exactly that.
 **Why:** on the first full Dexter run the user read "Dev left unsatisfied" above "Passed" as a mistake, and a replayed
 429 that the task itself sets as a mislabelled real reply. Both were the test working; the page didn't say so.
+
+### 87. The site shows where it runs up top, then everything under the hood
+"Where it runs" takes the place of "No babysitting" (its point, log off and come back, is the map's own aside now).
+Right below it, "Under the hood" draws every moving part, top to bottom: the laptop (secret sweep, plan, keys), the
+two Runta computers (runner, simulated users, judge, Claude Code, watch page; harness, agent, counting proxy, simulated
+service), Runta's gateway, and what goes out (the LLMs, GitHub). Numbers trace one test through it. Close-ups cover
+how pairs are dealt, the users, the services, the token proxy and budget, the secret sweep and the judge; then a list
+of each Runta feature used and what for. A Runta feature is marked with Runta's mark wherever it does the work.
+**Why:** the user asked for one section where every moving part and every Runta piece is plainly visible.

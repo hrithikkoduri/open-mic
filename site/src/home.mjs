@@ -1,5 +1,6 @@
 // The landing page.
 import { GITHUB, RUNTA, SUBHEAD, TAGLINE, page } from "./layout.mjs";
+import { underTheHood } from "./hood.mjs";
 import { runMap } from "./parts.mjs";
 
 // The numbers, the commits and the lines in the "Simulated users" card are from the demo run: a sample airline agent,
@@ -79,49 +80,14 @@ export const home = () =>
 
 <section class="band">
   <div class="wrap block">
-    <div class="away-top">
-      <div>
-        <p class="label">No babysitting</p>
-        <h2>Start it. Shut the laptop. Come back to a pull request.</h2>
-        <p class="lede">Most agent testing needs a human in the chair. This doesn't. When the rounds start, your Claude Code moves to a computer on Runta and takes the whole conversation with it. The testing, the fixing and the committing carry on without you.</p>
-      </div>
-      <div class="term">
-        ${command("open-mic logoff")}
-        <p class="out-line"><span data-s="pass">✓</span> Logged off. The run keeps going on Runta.</p>
-        <p class="out-line dim">Come back: run open-mic in this folder.</p>
-        <p class="term-gap">a few hours of your own life later</p>
-        ${command("open-mic")}
-        <p class="out-line dim">Checking whether this repo's playground is already running on Runta…</p>
-        <p class="out-line dim">It is: opening booking-safety where you left it.</p>
-      </div>
-    </div>
-    <div class="away" role="img" aria-label="You start the run and leave; Claude Code on Runta runs round 1, fixes, round 2, fixes, round 3 and opens the pull request; you come back at any point">
-      <p class="label">You</p>
-      <div class="away-you"><span>start it</span><i>laptop closed</i><span>come back whenever</span></div>
-      <p class="label">Claude Code, on Runta</p>
-      <ol class="away-run">
-        <li><b>Round 1</b><span>1 of 12</span></li>
-        <li data-fix><b>Fix</b><span>commit</span></li>
-        <li><b>Round 2</b><span>11 of 12</span></li>
-        <li data-fix><b>Fix</b><span>commit</span></li>
-        <li><b>Round 3</b><span>12 of 12</span></li>
-        <li data-done><b>Pull request</b><span>and a report</span></li>
-      </ol>
-    </div>
-    <ul class="facts three">
-      <li><b>Log off whenever.</b> <code>open-mic logoff</code> closes the window. Nothing stops.</li>
-      <li><b>Come back whenever.</b> <code>open-mic</code> in the same repo opens the same window on the same run, Claude Code right where it had got to.</li>
-      <li><b>Or just peek.</b> The watch page shows it live from any browser. Your phone counts.</li>
-    </ul>
+    <p class="label">Where it runs</p>
+    <h2>Your laptop starts it. Two computers on Runta do the work.</h2>
+    ${runMap()}
+    <p class="aside">Both computers are <a href="${RUNTA}">Runta</a> computers: Runta runs AI agents with lower costs and tighter control. Close the laptop once the rounds start; <code>open-mic logoff</code> leaves the run going, and <code>open-mic</code> comes back to it.</p>
   </div>
 </section>
 
-<section class="wrap block">
-  <p class="label">Where it runs</p>
-  <h2>Your laptop starts it. Two computers on Runta do the work.</h2>
-  ${runMap()}
-  <p class="aside">Both computers are <a href="${RUNTA}">Runta</a> computers: Runta runs AI agents with lower costs and tighter control. Close the laptop once the rounds start; <code>open-mic logoff</code> leaves the run going, and <code>open-mic</code> comes back to it.</p>
-</section>
+${underTheHood()}
 
 <section class="band">
   <div class="wrap block">
