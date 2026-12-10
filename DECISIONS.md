@@ -711,11 +711,12 @@ service". A test that couldn't run because the LLM account has no credit left sa
 **Why:** on the first full Dexter run the user read "Dev left unsatisfied" above "Passed" as a mistake, and a replayed
 429 that the task itself sets as a mislabelled real reply. Both were the test working; the page didn't say so.
 
-### 87. The site shows where it runs up top, then everything under the hood
+### 87. The site shows where it runs up top, then everything under the hood in one diagram
 "Where it runs" takes the place of "No babysitting" (its point, log off and come back, is the map's own aside now).
-Right below it, "Under the hood" draws every moving part, top to bottom: the laptop (secret sweep, plan, keys), the
-two Runta computers (runner, simulated users, judge, Claude Code, watch page; harness, agent, counting proxy, simulated
-service), Runta's gateway, and what goes out (the LLMs, GitHub). Numbers trace one test through it. Close-ups cover
-how pairs are dealt, the users, the services, the token proxy and budget, the secret sweep and the judge; then a list
-of each Runta feature used and what for. A Runta feature is marked with Runta's mark wherever it does the work.
-**Why:** the user asked for one section where every moving part and every Runta piece is plainly visible.
+Right below it, "Under the hood" is one connected diagram: the laptop (audit with its secret sweep, plan, keys); a
+wire to Runta; inside Runta the two computers (Claude Code, runner, simulated users, judge, watch page; harness,
+agent, counting proxy, simulated service) and a row of the platform services Runta runs for it (secrets, egress
+allowlist, scoped access, token saving, public port, SSH); wires out to the LLMs and GitHub, and a blocked one to real
+services. Dashed is Runta. No step list, cards or lists around it.
+**Why:** the user asked for every moving part and every Runta piece plainly visible, then for one diagram that
+connects everything instead of a long page (the Errand post's diagram was the model).
