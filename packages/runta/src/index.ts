@@ -15,4 +15,5 @@ export * from "./playground-computer.ts";
 export * from "./progress-link.ts";
 export * from "./carry-conversation.ts";
 export * from "./playground-list.ts";
+export * from "./wake.ts";
 export * from "./github.ts";

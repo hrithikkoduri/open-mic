@@ -26,7 +26,7 @@ import {
   type PlaygroundGithub,
 } from "./github.ts";
 import { loadRuntaToken } from "./credentials.ts";
-import { agentComputerName, computerName, createAgentComputer, endpointsFor, keyStatus, PINNED_FILE, readAgentConfig, type Account } from "./playground.ts";
+import { agentComputerName, bootIfShutDown, computerName, createAgentComputer, endpointsFor, keyStatus, PINNED_FILE, readAgentConfig, type Account } from "./playground.ts";
 import { newProgressToken, PROGRESS_FILE, PROGRESS_PORT, progressUrl } from "./progress-link.ts";
 import { repoFiles } from "./repo-archive.ts";
 import { mustSh, sh, startUnit, waitUntil, type RuntimeLike } from "./shell.ts";
@@ -54,6 +54,22 @@ export interface PlaygroundSetup {
 }
 
 export const playgroundRepoPath = (repoDir: string) => `/work/${basename(resolve(repoDir))}`;
+
+/**
+ * The progress page on the public port; returns its link. The token is made once and kept in PROGRESS_FILE, so the link
+ * stays the same across setups and after a shut-down computer boots again (wake.ts).
+ */
+export async function startProgressPage(rt: RuntimeLike, repoPath: string, playground: string): Promise<string> {
+  const saved = await sh(rt, `cat ${PROGRESS_FILE}`);
+  const token = saved.code === 0 ? (JSON.parse(saved.out) as { token: string }).token : newProgressToken();
+  const url = progressUrl(rt.id, token);
+  if (saved.code !== 0) await putFile(rt, PROGRESS_FILE, JSON.stringify({ playground, url, token }) + "\n", "600");
+  await startUnit(rt, "open-mic-progress", `node ${TOOLS_DIR}/dist/open-mic.mjs progress-page --repo ${repoPath} --playground ${playground}`, {
+    env: { PATH: "/usr/local/bin:/usr/bin:/bin", HOME: "/root" },
+  });
+  await waitUntil(rt, `curl -sf -o /dev/null 'http://127.0.0.1:${PROGRESS_PORT}/api/state?t=${token}'`, 30, "open-mic-progress");
+  return url;
+}
 
 /** The repo with its git history: tracked files, new files git doesn't ignore, and .git. Never .env. */
 function repoWithHistory(repoDir: string): string {
@@ -148,10 +164,11 @@ export async function setupPlaygroundComputer(
   const branch = playgroundBranch(pg.name);
 
   const rt = await step("find or create the playground computer", async () => {
-    const found = (await acct.runta.runtimes.list(USABLE)).find((r) => r.name === name);
+    const found = (await acct.runta.runtimes.list([...USABLE, "shutdown"])).find((r) => r.name === name);
     // Runta sets a computer's public ports only when it is created.
     if (found && !found.cachedInfo.ingressSpecs.some((i) => i.runtimePort === PROGRESS_PORT))
       throw new Error(`${name} was made without the progress page port ${PROGRESS_PORT}, and Runta can't add one later: delete it, then run setup_playground_computer again`);
+    if (found) await bootIfShutDown(acct, found);
     return (found ??
       (await acct.runta.runtimes.create(name, { vcpus: 2, memoryMib: 4096, timeoutMs: 600_000, ingressSpecs: [{ protocol: "http", runtimePort: PROGRESS_PORT }] }))) as unknown as RuntimeLike;
   });
@@ -261,18 +278,7 @@ export async function setupPlaygroundComputer(
     await mustSh(rt, `${gitStubCredentials} && echo 'export GH_TOKEN=${GITHUB_STUB}' > /etc/profile.d/open-mic-gh.sh`);
     return { repo: `${pinned.owner}/${pinned.name}`, base_branch: pinned.base_branch };
   });
-  const progressPage = await step("start the progress page", async () => {
-    // The token is made once, so the link stays the same across setups.
-    const saved = await sh(rt, `cat ${PROGRESS_FILE}`);
-    const token = saved.code === 0 ? (JSON.parse(saved.out) as { token: string }).token : newProgressToken();
-    const url = progressUrl(rt.id, token);
-    if (saved.code !== 0) await putFile(rt, PROGRESS_FILE, JSON.stringify({ playground: pg.name, url, token }) + "\n", "600");
-    await startUnit(rt, "open-mic-progress", `node ${TOOLS_DIR}/dist/open-mic.mjs progress-page --repo ${repoPath} --playground ${pg.name}`, {
-      env: { PATH: "/usr/local/bin:/usr/bin:/bin", HOME: "/root" },
-    });
-    await waitUntil(rt, `curl -sf -o /dev/null 'http://127.0.0.1:${PROGRESS_PORT}/api/state?t=${token}'`, 30, "open-mic-progress");
-    return url;
-  });
+  const progressPage = await step("start the progress page", () => startProgressPage(rt, repoPath, pg.name));
   const carried = await step("carry this conversation over, ready Claude Code in tmux", async () => {
     // Only the first time: later, the copy there is the one that grows; never overwrite it.
     const conversation = currentConversation(repoDir);

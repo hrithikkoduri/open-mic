@@ -115,7 +115,33 @@ const USABLE = ["running", "suspended", "paused", "creating"];
  * just before the playground computer; the playground computer then sets it up with a key that reaches only it.
  */
 export async function createAgentComputer(acct: Account, pg: PlaygroundRef): Promise<RuntimeLike> {
-  return (await findAgentComputer(acct, pg)) ?? ((await acct.runta.runtimes.create(agentComputerName(pg), { vcpus: 2, memoryMib: 4096, timeoutMs: 600_000 })) as unknown as RuntimeLike);
+  const found = (await findAgentComputer(acct, pg)) ?? (await findShutDown(acct, agentComputerName(pg)));
+  return found ?? ((await acct.runta.runtimes.create(agentComputerName(pg), { vcpus: 2, memoryMib: 4096, timeoutMs: 600_000 })) as unknown as RuntimeLike);
+}
+
+/**
+ * A computer Runta shut down is still the playground's (2026-12-11: the account ran out of credit and Runta shut both of
+ * Dexter's computers down in the same second). It boots again with its disk, public port and network setting kept; what
+ * systemd-run started is gone. Booting it, rather than making a new one, keeps two computers from sharing a name.
+ */
+export async function bootIfShutDown({ rest }: Account, rt: { id: string; cachedInfo: { status: string }; boot(): Promise<void> }) {
+  if (String(rt.cachedInfo.status) !== "shutdown") return;
+  try {
+    await rt.boot();
+  } catch (err) {
+    // The SDK only says "entered error state"; Runta's own reason (balance_exhausted, …) is on the computer.
+    const info = await rest.api<{ data: { error_code?: string } }>("GET", `/v2/runtimes/${rt.id}`).catch(() => undefined);
+    const why = info?.data.error_code;
+    if (why === "balance_exhausted") throw new Error("Runta couldn't start it: your Runta balance is used up. Add credit at https://dashboard.runta.com, then try again.");
+    throw new Error(`Runta couldn't start it${why ? ` (${why})` : ""}: ${(err as Error).message}`);
+  }
+}
+
+async function findShutDown(acct: Account, name: string): Promise<RuntimeLike | undefined> {
+  const rt = (await acct.runta.runtimes.list(["shutdown"])).find((r) => r.name === name);
+  if (!rt) return undefined;
+  await bootIfShutDown(acct, rt);
+  return rt as unknown as RuntimeLike;
 }
 
 export const PINNED_FILE = "/opt/open-mic/agent-computer.json";
