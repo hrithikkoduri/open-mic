@@ -10,14 +10,14 @@ export interface PlaygroundEntry {
   repo_hash: string;
   runtime_id: string;
   computer: string;
-  /** The computer's Runta state (running, suspended, paused, creating). */
+  /** The computer's Runta state (running, suspended, paused, creating, shutdown: open-mic connect starts it again). */
   computer_state: string;
   state?: PlaygroundState;
   /** When the state file last changed (ms since 1970), as a stand-in for the last activity. */
   last_activity_ms?: number;
 }
 
-const LISTED = ["running", "suspended", "paused", "creating"];
+const LISTED = ["running", "suspended", "paused", "creating", "shutdown"];
 
 /** The state file is the only one under /work/*\/.open-mic/<name>/state/ (one repo per playground computer). */
 const readStateCommand = (playground: string) => `f=$(ls /work/*/.open-mic/${playground}/state/state.json 2>/dev/null | head -1); [ -n "$f" ] && stat -c %Y "$f" && cat "$f"`;

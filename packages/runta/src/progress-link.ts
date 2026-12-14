@@ -26,8 +26,10 @@ export function localProgressLink(file = PROGRESS_FILE): ProgressLink | undefine
 /** From the laptop: the link on a playground's playground computer, read over Runta exec. */
 export async function remoteProgressLink({ runta }: Account, pg: PlaygroundRef): Promise<ProgressLink> {
   const name = computerName("playground", pg);
-  const rt = (await runta.runtimes.list(["running", "suspended", "paused"])).find((r) => r.name === name) as unknown as RuntimeLike | undefined;
-  if (!rt) throw new Error(`no playground computer for playground ${pg.name} (${name}): ask Claude Code to run setup_playground_computer first`);
+  const found = (await runta.runtimes.list(["running", "suspended", "paused", "shutdown"])).find((r) => r.name === name);
+  if (!found) throw new Error(`no playground computer for playground ${pg.name} (${name}): ask Claude Code to run setup_playground_computer first`);
+  if (String(found.cachedInfo.status) === "shutdown") throw new Error(`Runta shut down playground ${pg.name}'s computer: run open-mic connect ${pg.name} to start it again`);
+  const rt = found as unknown as RuntimeLike;
   const r = await sh(rt, `cat ${PROGRESS_FILE}`, 30);
   if (r.code !== 0) throw new Error(`the playground computer has no progress page yet: run setup_playground_computer again`);
   return JSON.parse(r.out) as ProgressLink;

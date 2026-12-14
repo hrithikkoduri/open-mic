@@ -723,3 +723,12 @@ real services. Dashed is Runta. Runta's token saving is left out: the rounds bar
 **Why:** the user asked for every moving part plainly visible, then one diagram instead of a long page (the Errand
 post's diagram was the model), with the weight on what Open Mic built: the simulated service and its failures, and
 the token proxy.
+
+### 88. A playground Runta shut down is started again, not left behind
+`open-mic`, `open-mic connect` and `open-mic list` find a playground whose computers Runta shut down, boot both, and
+start the watch page again with the token it already had, so the link and the conversation are the same.
+Setup boots a shut-down computer rather than making a second one with the same name. When Runta won't start it, the
+message says why: the SDK only says "entered error state", so Open Mic reads Runta's own `error_code` and, for
+`balance_exhausted`, says the Runta balance is used up.
+**Why:** on 2026-12-11 Runta shut both of Dexter's computers down in the same second (most likely the balance ran
+out: FRICTION #37), and `open-mic` in the repo then started over on the laptop as if nothing had run.

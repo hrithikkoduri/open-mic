@@ -8,9 +8,9 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { listPlaygrounds } from "@open-mic/core";
-import { account, CLAUDE_STARTED, computerName, loadRuntaToken, repoHash, sh, type RuntimeLike } from "@open-mic/runta";
+import { account, CLAUDE_STARTED, computerName, isShutDown, loadRuntaToken, repoHash, sh, wakePlayground, type RuntimeLike } from "@open-mic/runta";
 import { claudeInstalled } from "./claude-setup.ts";
-import { bold, dim } from "./style.ts";
+import { bad, bold, dim, ok } from "./style.ts";
 import { commandsShell, panelColumns, toggleTabArgs, WINDOW_STYLE } from "./window-look.ts";
 
 const SERVER = ["-L", "open-mic", "-f", "/dev/null"];
@@ -65,7 +65,8 @@ async function getTmux(): Promise<boolean> {
 
 /**
  * The playground whose Claude Code already runs on its playground computer, if any: reopening the window then puts the
- * user back there instead of starting a new conversation on the laptop.
+ * user back there instead of starting a new conversation on the laptop. A playground Runta shut down is started again
+ * first (wakePlayground); if it can't be, the user is told why and the window opens on the laptop.
  */
 async function runningOnRunta(repo: string): Promise<string | undefined> {
   try {
@@ -75,10 +76,23 @@ async function runningOnRunta(repo: string): Promise<string | undefined> {
   }
   const names = listPlaygrounds(repo);
   if (!names.length) return undefined;
-  const computers = await account().runta.runtimes.list(["running", "suspended", "paused"]);
+  const acct = account();
+  const computers = await acct.runta.runtimes.list(["running", "suspended", "paused", "shutdown"]);
   for (const name of names) {
-    const rt = computers.find((r) => r.name === computerName("playground", { repo, name })) as unknown as RuntimeLike | undefined;
-    if (rt && (await sh(rt, `test -e ${CLAUDE_STARTED}`, 30)).code === 0) return name;
+    const found = computers.find((r) => r.name === computerName("playground", { repo, name }));
+    if (!found) continue;
+    if (isShutDown(found)) {
+      console.log(dim(`  Runta shut down ${name}'s computers: starting them again (about a minute)…`));
+      try {
+        await wakePlayground(acct, found);
+        console.log(ok("Started again: same files, same watch link"));
+      } catch (err) {
+        console.log(`  ${bad((err as Error).message)}`);
+        continue;
+      }
+    }
+    const rt = found as unknown as RuntimeLike;
+    if ((await sh(rt, `test -e ${CLAUDE_STARTED}`, 30)).code === 0) return name;
   }
   return undefined;
 }

@@ -17,6 +17,7 @@ export function ago(ms: number | undefined, now = Date.now()): string {
 
 /** Status in a few words: what the playground is doing, coloured. */
 export function statusWords(e: PlaygroundEntry): string {
+  if (e.computer_state === "shutdown") return dim("shut down · starts again when you connect");
   if (e.computer_state !== "running") return dim(`computer ${e.computer_state}`);
   const s = e.state;
   if (!s) return dim("waiting for its first round");

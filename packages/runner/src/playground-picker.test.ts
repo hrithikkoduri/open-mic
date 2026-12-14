@@ -44,6 +44,7 @@ describe("picker rows", () => {
     expect(statusWords(withRounds("over_budget"))).toBe("budget spent");
     expect(statusWords(entry("refunds", "bbbbbb"))).toBe("waiting for its first round");
     expect(statusWords(entry("refunds", "bbbbbb", { computer_state: "paused" }))).toBe("computer paused");
+    expect(statusWords(entry("refunds", "bbbbbb", { computer_state: "shutdown" }))).toBe("shut down · starts again when you connect");
   });
 
   it("give the latest finished round's pass rates and the spend", () => {
