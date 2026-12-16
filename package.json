@@ -19,6 +19,7 @@
     "url": "git+https://github.com/hrithikkoduri/open-mic.git"
   },
   "author": "Hrithik Koduri",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
   "bin": {
     "open-mic": "dist/open-mic.mjs"

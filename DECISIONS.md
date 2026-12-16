@@ -732,3 +732,11 @@ message says why: the SDK only says "entered error state", so Open Mic reads Run
 `balance_exhausted`, says the Runta balance is used up.
 **Why:** on 2026-12-11 Runta shut both of Dexter's computers down in the same second (most likely the balance ran
 out: FRICTION #37), and `open-mic` in the repo then started over on the laptop as if nothing had run.
+
+### 89. Open Mic is PolyForm Noncommercial, not open source
+The repo and the npm package carry the PolyForm Noncommercial 1.0.0 license (`LICENSE.md`, and `license` in
+`package.json` and the plugin manifest). Anyone may install and try it, and use it for personal, research or
+noncommercial work; commercial use needs a license from the author.
+**Why:** the author wants no business to use it without asking, while the free install and audit stay open to
+everyone. Until now there was no license at all, so by default nobody had the right to run it, not even the people it
+asks to try it.

@@ -209,3 +209,8 @@ npm test
 ```
 
 No credentials are committed; copy `.env.example` to `.env` for local runs.
+
+## License
+
+[PolyForm Noncommercial 1.0.0](LICENSE.md). Free for personal use, research, teaching and noncommercial
+organizations. Any commercial use needs a license from the author: open an issue or write to Hrithik Koduri.
