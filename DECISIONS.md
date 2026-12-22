@@ -740,3 +740,55 @@ noncommercial work; commercial use needs a license from the author.
 **Why:** the author wants no business to use it without asking, while the free install and audit stay open to
 everyone. Until now there was no license at all, so by default nobody had the right to run it, not even the people it
 asks to try it.
+
+### 90. `open-mic` asks which session to open
+In a repo with playgrounds, `open-mic` lists each one with where it is (on Runta, asleep, shut down with Runta's
+reason, on the laptop, finished) plus "Start something new", instead of opening the first one alphabetically. An old
+laptop window no longer hides a playground on Runta: the window offers to close and pick. When Runta won't start a
+shut-down playground, the reason shows and the list comes back; it never falls back to the laptop on its own.
+**Why:** the user asked to pick between an existing session and a new one, and Dexter's window once opened on the
+laptop while its work was on Runta.
+
+### 91. A wake starts the playground computer alone; the agent computer's refusal is a note
+`wakePlayground` boots the playground computer, restarts its watch page and watchdog, then tries the agent computer
+on its own. If Runta refuses that one (no room on its server), the user is told, and the next pair or round starts it
+(`agentComputerReady`). **Why:** on 2026-12-16 one refusal for the agent computer left Dexter's watch page down.
+
+### 92. Runta suspends idle computers; our watchdog keeps them awake only while work runs
+Both computers get Runta's idle suspend (20 min) back. `open-mic keep-awake` on the playground computer calls in from
+outside (its own watch page, an exec on the agent computer) every 4 min while a round runs or Claude Code printed in
+the last 15 min. **Why:** Runta counts only outside calls as activity, so suspend was off and the computers billed
+nonstop after a run; with it on, a round with nobody calling in would freeze (FRICTION "suspend-and-wakeup").
+
+### 93. `open-mic finish` sets a finished playground aside
+It brings `.open-mic/<name>/` (plan, rounds, verdicts, report) and the branch of fixes (a git bundle) home to the
+laptop, deletes both computers, and marks the folder finished. Finished playgrounds leave the active list, keep their
+name, and show last in the picker with their report. **Why:** Dexter's trusted-research was done, but its computers
+kept billing and the repo had no clean way to start again.
+
+### 94. Checkpoint reset restores into a new computer, and the token widens only in that mode
+Runta's restore makes a new computer, which needs `POST /v2/runtimes`. The playground computer's token normally
+reaches only its agent computer, so with `reset: checkpoint` setup gives it every computer's and checkpoint's paths,
+and the planning guide tells Claude Code to say so and prefer `command`. Each restore re-applies the network lock and
+key rules, waits until a blocked host is blocked, carries the fake service's recordings, then deletes the old computer.
+**Why:** the config accepted checkpoint but nothing ran it; this is the only way Runta's API allows it. To revisit
+with the user: is the wider token acceptable, or should checkpoint stay off?
+
+### 95. Agents that use sandboxes: three modes
+`local` (with `docker: true` to install Docker), `runta` (the agent makes Runta computers; our proxy forces each to
+start network-locked, lets the agent reach only the ones it made, and deletes them by id after each pair), and
+`external` (the provider's host allowed, its key swapped at the gateway in the header it expects; partly locked down).
+**Why:** the setting was accepted but nothing read it.
+
+### 96. Codex can drive Open Mic too
+`open-mic setup` installs the same plugin into Codex (Codex reads `.claude-plugin/` and expands `CLAUDE_PLUGIN_ROOT`;
+checked with codex-cli 0.179.0). `open-mic --codex` opens the window with Codex. The MCP server tells the two apart by
+the client's name (`codex-mcp-client`), records it per playground, and the playground computer installs and starts
+that one (`--dangerously-bypass-approvals-and-sandbox`, `resume`), carrying its conversation.
+**Why:** the user asked for Codex support for the whole job.
+
+### 97. A desktop app that draws the CLI's decisions
+`apps/desktop` (Tauri 2, Rust): repo, agent choice, the sessions list, then the agent in a real terminal (PTY) beside
+the watch page (on Runta) or the Run view (on the laptop). It asks the CLI (`open-mic sessions --json`, `open --json`)
+and keeps no logic of its own. **Why:** the user asked for a Rust/Tauri app; one source of truth keeps it from
+drifting from the terminal window.
