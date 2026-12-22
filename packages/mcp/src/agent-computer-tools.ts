@@ -18,7 +18,7 @@ import {
   shutdownAgentComputer,
   tryPair,
 } from "@open-mic/runta";
-import { hostOf } from "@open-mic/core";
+import { hostOf, SANDBOX_KEY } from "@open-mic/core";
 import { runPair } from "@open-mic/runner";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, repoArg, text } from "./args.ts";
@@ -80,15 +80,17 @@ export function registerAgentComputerTools(server: McpServer) {
       }
       const config = readAgentConfig(pg?.repo ?? args.repo ?? process.cwd());
       const endpoints = endpointsFor(config, pg);
-      const status = await keyStatus(
-        account(),
-        endpoints.map((e) => e.name),
-      );
-      const missing = endpoints.filter((e) => !status[e.name]);
+      // An outside sandbox provider's key is the user's to store; Runta sandboxes use the Runta token setup stores.
+      const sandboxKeys = config.sandbox.mode === "external" ? [SANDBOX_KEY] : [];
+      const status = await keyStatus(account(), [...endpoints.map((e) => e.name), ...sandboxKeys]);
+      const missing = [...endpoints.map((e) => e.name), ...sandboxKeys].filter((n) => !status[n]);
       return text({
-        keys: Object.fromEntries(endpoints.map((e) => [e.name, { kind: e.kind, host: hostOf(e), key: status[e.name] ? "stored" : "missing" }])),
+        keys: Object.fromEntries([
+          ...endpoints.map((e) => [e.name, { kind: e.kind, host: hostOf(e), key: status[e.name] ? "stored" : "missing" }]),
+          ...(config.sandbox.mode === "external" ? [[SANDBOX_KEY, { kind: "sandbox", host: config.sandbox.host, key: status[SANDBOX_KEY] ? "stored" : "missing" }]] : []),
+        ]),
         next: missing.length
-          ? `${askToRun(`cd ${pg?.repo ?? args.repo ?? "<the repo>"} && open-mic keys`)}: it asks for ${missing.map((e) => e.name).join(", ")}, and checks each key and model`
+          ? `${askToRun(`cd ${pg?.repo ?? args.repo ?? "<the repo>"} && open-mic keys`)}: it asks for ${missing.join(", ")}, and checks each key`
           : "all keys stored",
       });
     }),

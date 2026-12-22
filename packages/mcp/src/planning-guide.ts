@@ -37,7 +37,15 @@ llm:     one entry per LLM endpoint the agent calls, exactly these fields:
 env:     plain settings the agent reads, not secrets: e.g. { LLM_BASE_URL: https://api.parasail.io/v1, LLM_MODEL: ... }
 services: one entry per outside service: { name, env: { THEIR_URL_VAR: "http://127.0.0.1:7071/<name>" } }
           If the agent hard-codes a service's address instead of reading it from a setting, change that one line to read an env var that falls back to the real address (nothing changes for the user outside the playground), and say so in the PR.
-sandbox: { mode: none | local | runta | external }
+sandbox: where the agent runs the code it writes, if it does:
+         { mode: none } it runs no code
+         { mode: local, docker: true|false } a subprocess or Docker on the agent computer; docker: true installs
+           Docker during setup (pull any images in setup:, while the network is still open)
+         { mode: runta } it makes Runta computers with Runta's SDK (RUNTA_TOKEN): each starts network-locked, it may
+           use only the ones it made, and they are deleted after each conversation
+         { mode: external, host: api.e2b.dev, env: E2B_API_KEY, header: X-API-Key, value_template: "\${secret}" } an
+           outside provider: its host is allowed and its key swapped at the gateway (open-mic keys asks for it).
+           Tell the user this one is only partly locked down: the provider's computers aren't Open Mic's
 reset:   how to reset between pairs: { mode: none } if it keeps no state; { mode: command, run: "..." } to clear its
          database; { mode: checkpoint } to restore a snapshot of the whole agent computer (16 s per pair). Prefer
          command when a command can clear the state: checkpoint makes a new computer before each pair, so the
