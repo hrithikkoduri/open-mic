@@ -38,6 +38,9 @@ export const pricesFile = (repo: string) => join(playgroundsRoot(repo), "prices.
 export const recordingsFile = (repo: string) => join(playgroundsRoot(repo), "recorded-replies.json");
 /** The token waste found in the last round's requests (the token_findings tool writes it). */
 export const tokenFindingsFile = (pg: PlaygroundRef) => join(stateDir(pg), "token-findings.json");
+/** Which coding agent works on this playground (claude or codex): start_playground writes it from the MCP client. */
+export const driverFile = (pg: PlaygroundRef) => join(playgroundDir(pg), "driver");
+
 /** Written when a playground is set aside (open-mic finish): its work is on the laptop, its computers are gone. */
 export const finishedFile = (pg: PlaygroundRef) => join(playgroundDir(pg), "finished.json");
 

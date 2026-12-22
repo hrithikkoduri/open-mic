@@ -19,6 +19,7 @@ import {
   SETUP_WHY,
   setupForPlayground,
   setupPlaygroundComputer,
+  driverOfClient,
 } from "@open-mic/runta";
 import { markWaiting, readPairRun, readState, refuseRound, reportData, runnerAlive, tokenEconomicsReport, whyStop, writeState } from "@open-mic/runner";
 import { z } from "zod";
@@ -74,13 +75,14 @@ export function registerRoundTools(server: McpServer) {
       // The user said start: the plan as it stands is the one they approved, if the plan form has not already said so.
       if (!readApproved(pg)) writeApproved(pg, readWholePlan(pg));
       const steps = stepLogger(pg.repo, "Moving to Runta: setting up the playground computer", "so the work keeps going when your laptop sleeps", SETUP_WHY);
-      const result = await setupPlaygroundComputer(account(), pg, { ...shippedTools(), log: steps.log });
+      const driver = driverOfClient(server.server.getClientVersion()?.name);
+      const result = await setupPlaygroundComputer(account(), pg, { ...shippedTools(), log: steps.log, driver });
       steps.finish("The playground computer is ready: Claude Code moves there now", "it carries this conversation on");
       if (!inWindow()) return text(result);
       writeFileSync(handoffFile(pg.repo), JSON.stringify({ playground: pg.name, at: new Date().toISOString() }) + "\n");
       return text({
         ...result,
-        next: `The open-mic window moves Claude Code to the playground computer by itself in a few seconds; this conversation continues there. In a few short lines tell the user: it moved so the work keeps going if the laptop sleeps; the watch link (${result.progress_page}); ${"none" in result.github ? `there will be no pull request (${result.github.none})` : `the PR opens at the end from their GitHub account (${result.github.repo})`}; and if Claude Code there asks them to log in, they type /login once (it needs their Claude account on that computer). Then stop: don't call more tools here.`,
+        next: `The open-mic window moves Claude Code to the playground computer by itself in a few seconds; this conversation continues there. In a few short lines tell the user: it moved so the work keeps going if the laptop sleeps; the watch link (${result.progress_page}); ${"none" in result.github ? `there will be no pull request (${result.github.none})` : `the PR opens at the end from their GitHub account (${result.github.repo})`}; and ${driver === "codex" ? "Codex there asks them to sign in once (it offers a device code)" : "if Claude Code there asks them to log in, they type /login once (it needs their Claude account on that computer)"}. Then stop: don't call more tools here.`,
       });
     }),
   );
