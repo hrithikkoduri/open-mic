@@ -792,3 +792,23 @@ that one (`--dangerously-bypass-approvals-and-sandbox`, `resume`), carrying its 
 the watch page (on Runta) or the Run view (on the laptop). It asks the CLI (`open-mic sessions --json`, `open --json`)
 and keeps no logic of its own. **Why:** the user asked for a Rust/Tauri app; one source of truth keeps it from
 drifting from the terminal window.
+
+### 98. The desktop app is a studio, not a terminal in a window
+The first version put two terminals beside a sessions sidebar; the user rejected it ("I should not have the terminal
+feeling", "almost feel like a studio"). Now: a lobby of session cards; the agent's conversation as prose, quiet
+"working" lines and question cards; a stage with Run (journey, Your move with sign-in and key forms, score, goals,
+tests that open their conversation and verdict), Plan, Changes and Documents; the watch page opened inside the app
+with a way back. A sans interface, colour only for pass, fail and live, real logos (Claude, GitHub, Runta), a
+"Powered by Runta" badge. The agent still runs in a real terminal, shown by itself whenever it waits at something
+only a terminal can answer (trusting a folder, signing in). The studio reads the same run data as the watch page
+(core watch.ts), so the two can't drift.
+**Why:** the user asked for a designer's pass and a studio feel; one data model keeps it honest.
+
+### 99. What the live checks on Runta changed (2026-12-22)
+- Checkpoint reset deletes the old agent computer before restoring (Runta allows one computer a name), and waits up
+  to 30 minutes for the save (a real one took 13).
+- `open-mic shutdown` matches this folder's name as well as the repo's hash: a second clone of a repo has the same
+  hash, and its computers are not this one's to delete.
+- `sandboxes-done` deletes with the computer's revision, as Runta requires.
+- The desktop build uses one copy of React (the code shared with the watch page brought a second).
+**Why:** each was a real failure seen on Runta or in the built app, not a guess.
