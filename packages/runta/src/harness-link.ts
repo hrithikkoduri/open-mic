@@ -1,11 +1,11 @@
 // The runner's line to the agent computer: each call runs `open-mic-harness <op>` there through Runta exec.
 // Big requests (an LLM call carrying a whole conversation) go in on stdin.
 import type { AgentConfig, FromAdapter, ServiceCall, Task, UsageEvent } from "@open-mic/core";
-import type { ReplayResult as ReplayedCall, WasteConversation, WasteReport } from "@open-mic/harness";
+import type { ReplayResult as ReplayedCall, SandboxUse, WasteConversation, WasteReport } from "@open-mic/harness";
 import { beforePair, BeforePairFailure } from "./before-pair.ts";
 import { restoreFresh, savedCheckpoint, type Restorable } from "./checkpoint-reset.ts";
 import { HARNESS_PATH, HARNESS_SOCKET } from "./agent-computer.ts";
-import { PROXY_LOG, proxyLogToEvents } from "./counting-proxy.ts";
+import { PROXY_LOG, proxyLogToEvents, TRUST_ENV } from "./counting-proxy.ts";
 import { processLogs } from "./process-logs.ts";
 import { tokenSavingPolicy } from "./network.ts";
 import type { RuntimeLike } from "./shell.ts";
@@ -77,6 +77,11 @@ export function harnessLink(rt: RuntimeLike, config: AgentConfig, patchRuntime?:
       schema?: { name: string; schema: Record<string, unknown> };
     }) => (await call<{ result: { text: string; provider_request_id?: string } }>(rt, "llm", request)).result,
     processLogs: (fromMs: number, toMs: number) => processLogs(rt, fromMs, toMs),
+    sandboxesDone: async (fromMs: number) => {
+      if (config.sandbox.mode !== "runta") return [];
+      const r = await rt.exec(["node", HARNESS_PATH, "sandboxes-done", "--since", String(fromMs)], { timeoutSecs: 120, env: TRUST_ENV });
+      return (JSON.parse(r.stdoutText || "{}") as { sandboxes?: SandboxUse[] }).sandboxes ?? [];
+    },
     countedCalls: async (fromMs: number, toMs: number): Promise<UsageEvent[]> =>
       proxyLogToEvents((await rt.exec(["cat", PROXY_LOG])).stdoutText, rt.id).filter((e) => e.occurred_at_unix_millis >= fromMs && e.occurred_at_unix_millis <= toMs),
   };

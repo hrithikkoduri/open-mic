@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { activePlan, AgentConfig, endpointsNeedingKeys, keySecretName, Plan, planFile, pricesFile, priceTable, type LlmEndpoint, type PlaygroundRef, type PriceTable } from "@open-mic/core";
+import { activePlan, AgentConfig, endpointsNeedingKeys, keySecretName, sandboxKeyNames, Plan, planFile, pricesFile, priceTable, type LlmEndpoint, type PlaygroundRef, type PriceTable } from "@open-mic/core";
 import { Runta } from "@runta/runta-sdk";
 import { parse, parseDocument } from "yaml";
 import { loadRuntaToken } from "./credentials.ts";
@@ -211,12 +211,7 @@ const storedIds = (keys: Record<string, string | undefined>) => Object.fromEntri
 export async function setupForPlayground(acct: Account, pg: PlaygroundRef, harnessBundle: string, log?: (step: string) => void): Promise<SetupResult> {
   const config = readAgentConfig(pg.repo);
   const endpoints = endpointsFor(config, pg);
-  const secretIds = storedIds(
-    await keyStatus(
-      acct,
-      endpoints.map((e) => e.name),
-    ),
-  );
+  const secretIds = storedIds(await keyStatus(acct, [...endpoints.map((e) => e.name), ...sandboxKeyNames(config.sandbox)]));
   const name = agentComputerName(pg);
   return setupAgentComputer(
     {

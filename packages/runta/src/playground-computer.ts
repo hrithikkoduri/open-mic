@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
-import { keepOutOfGit, playgroundBranch, type PlaygroundRef } from "@open-mic/core";
+import { keepOutOfGit, playgroundBranch, sandboxKeyNames, type PlaygroundRef } from "@open-mic/core";
 import { IDLE_SUSPEND_SECS, installNodeCommand } from "./agent-computer.ts";
 import { CLAUDE_LAUNCH, claudeLaunchScript, currentConversation, projectsDirName, tmuxConf } from "./carry-conversation.ts";
 import {
@@ -196,10 +196,8 @@ export async function setupPlaygroundComputer(
   // nothing else (tested 2026-12-08: 200 there; 401 for another computer, the computer list and secrets).
   const agent = await step("create your agent's computer", async () => {
     const found = await createAgentComputer(acct, pg); // empty: the playground computer installs the agent on it
-    const keys = await keyStatus(
-      acct,
-      endpointsFor(readAgentConfig(repoDir), pg).map((e) => e.name),
-    );
+    const config = readAgentConfig(repoDir);
+    const keys = await keyStatus(acct, [...endpointsFor(config, pg).map((e) => e.name), ...sandboxKeyNames(config.sandbox)]);
     const secret_ids = Object.fromEntries(Object.entries(keys).filter((e): e is [string, string] => Boolean(e[1])));
     return { name: agentComputerName(pg), id: found.id, secret_ids };
   });
@@ -211,6 +209,7 @@ export async function setupPlaygroundComputer(
   const wide = readAgentConfig(repoDir).reset.mode === "checkpoint";
   await step(wide ? "give it the Runta token for your computers (checkpoint reset), and your GitHub login for the PR" : "give it the Runta token for its agent computer only, and your GitHub login for the PR", async () => {
     const secret = await acct.runta.secrets.set(RUNTA_TOKEN_SECRET, loadRuntaToken());
+    if (readAgentConfig(repoDir).sandbox.mode === "runta") agent.secret_ids.runta = secret.id; // the agent's sandboxes use it too
     const github =
       repo && ghToken ? githubSecretRules(repo, (await acct.runta.secrets.set(GITHUB_TOKEN_SECRET, ghToken)).id, (await acct.runta.secrets.set(GITHUB_BASIC_SECRET, githubBasic(ghToken))).id) : [];
     await acct.rest.patchRuntime(rt.id, {

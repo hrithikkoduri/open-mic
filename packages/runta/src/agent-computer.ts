@@ -66,6 +66,12 @@ tar -xzf /tmp/node.tgz -C /opt && rm /tmp/node.tgz
 ln -sf /opt/node-${NODE_VERSION}-linux-$a/bin/node /usr/local/bin/node
 node -v`;
 
+/** Docker from the distribution's packages, started under systemd (or by hand where systemd doesn't run it). */
+export const installDockerCommand = `command -v docker >/dev/null || { apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq docker.io >/dev/null; }
+systemctl enable --now docker >/dev/null 2>&1 || (pgrep dockerd >/dev/null || (nohup dockerd >/var/log/dockerd.log 2>&1 &))
+for i in $(seq 30); do docker info >/dev/null 2>&1 && exit 0; sleep 1; done
+echo "Docker installed but its daemon didn't start:" >&2; tail -20 /var/log/dockerd.log >&2 2>/dev/null; exit 1`;
+
 export async function setupAgentComputer(deps: AgentComputerDeps, { name, repoDir, playground, config, endpoints, harnessBundle }: SetupOptions): Promise<SetupResult> {
   const steps: SetupResult["steps"] = [];
   const step = async <T>(label: string, run: () => Promise<T>): Promise<T> => {
@@ -80,7 +86,7 @@ export async function setupAgentComputer(deps: AgentComputerDeps, { name, repoDi
     steps.push({ step: label, seconds: Math.round((Date.now() - start) / 100) / 10 });
     return result;
   };
-  const network = networkPlan(endpoints, deps.secretIds); // fails early if a key is missing
+  const network = networkPlan(endpoints, deps.secretIds, config.sandbox); // fails early if a key is missing
 
   const rt = await step("find or create the agent computer", () => deps.findOrCreate(name));
   // Open the network while setting up (setup commands need package registries); it is locked at the end.
@@ -100,6 +106,8 @@ export async function setupAgentComputer(deps: AgentComputerDeps, { name, repoDi
     await mustSh(rt, `rm -rf ${REPO_DIR} && mkdir -p ${REPO_DIR} && tar -xzf /tmp/open-mic-repo.tgz -C ${REPO_DIR} && rm /tmp/open-mic-repo.tgz`, 300, "unpacking the repo");
   });
   const env = agentEnv(config, "setup", { PATH: "/usr/local/bin:/usr/bin:/bin", HOME: "/root", ...TRUST_ENV });
+  // sandbox: local with Docker: installed while the network is still open, so setup commands can pull images.
+  if (config.sandbox.mode === "local" && config.sandbox.docker) await step("install Docker for the agent's sandbox", () => mustSh(rt, installDockerCommand, 600, "installing Docker"));
   for (const command of config.setup) {
     await step(`setup: ${command}`, () => mustSh(rt, `cd ${REPO_DIR} && ${command}`, 900, `setup command "${command}"`));
   }
