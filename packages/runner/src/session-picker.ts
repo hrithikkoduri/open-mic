@@ -71,7 +71,7 @@ export function sessionLines(choices: SessionChoice[], now = Date.now()): string
     if (c.kind === "new") return green("+ Start something new");
     const name = pad(bold(c.playground), width);
     if (c.kind === "laptop") return `${name}  on your laptop · ${dim(c.note)}`;
-    if (c.kind === "finished") return `${name}  ${dim(`finished · ${finishedWords(c.finished)} · report in ${reportTextPath(c.playground)}`)}`;
+    if (c.kind === "finished") return `${name}  ${dim(`finished · ${finishedWords(c.finished)}${c.finished.report === false ? "" : ` · report in ${reportTextPath(c.playground)}`}`)}`;
     if (c.kind === "wake")
       return c.entry.stopped_why
         ? `${name}  ${dim(`on Runta, shut down · ${c.entry.stopped_why}`)}`

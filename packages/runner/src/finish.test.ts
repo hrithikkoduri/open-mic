@@ -18,11 +18,12 @@ describe("finishedRecord", () => {
       rounds: 3,
       core_pass_rate: 0.91,
       branch: "open-mic/trusted-research",
+      report: false,
     });
   });
 
   it("records no rounds for a playground that never ran one", () => {
     const pg = { repo: mkdtempSync(join(tmpdir(), "open-mic-finish-")), name: "draft" };
-    expect(finishedRecord(pg, undefined, new Date("2026-12-22T00:00:00Z"))).toEqual({ finished_at: "2026-12-22T00:00:00.000Z", rounds: 0 });
+    expect(finishedRecord(pg, undefined, new Date("2026-12-22T00:00:00Z"))).toEqual({ finished_at: "2026-12-22T00:00:00.000Z", rounds: 0, report: false });
   });
 });

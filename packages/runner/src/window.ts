@@ -69,7 +69,10 @@ async function getTmux(): Promise<boolean> {
 export const carryOnMessage = (name: string) => `Open Mic: carry on with the ${name} playground`;
 
 /** Claude Code's first message when the user opens a finished playground: what it found, from its report. */
-export const finishedMessage = (name: string) => `Open Mic: the ${name} playground is finished. Read .open-mic/${name}/report.md and tell me what it found`;
+export const finishedMessage = (name: string, report = true) =>
+  report
+    ? `Open Mic: the ${name} playground is finished. Read .open-mic/${name}/report.md and tell me what it found`
+    : `Open Mic: the ${name} playground is finished, without a report. Read its rounds in .open-mic/${name}/state/ and tell me what it found`;
 
 /** What the window's left pane runs, and what its header says. */
 export interface Opening {
@@ -127,7 +130,7 @@ export async function repoSessions(repo: string, say?: (line: string) => void): 
 export async function openingFor(repo: string, choice: SessionChoice, driver: Driver, acct: Account | undefined, say: (line: string) => void = () => {}): Promise<Opening> {
   if (choice.kind === "new") return agentHere(driver, OPENING);
   if (choice.kind === "laptop") return agentHere(driverOf(repo, choice.playground, driver), carryOnMessage(choice.playground), choice.playground);
-  if (choice.kind === "finished") return agentHere(driver, finishedMessage(choice.playground), choice.playground);
+  if (choice.kind === "finished") return agentHere(driver, finishedMessage(choice.playground, choice.finished.report !== false), choice.playground);
   const there = { ...onPlaygroundComputer(choice.playground), driver: driverOf(repo, choice.playground, driver) };
   if (choice.kind === "runta") return there;
   if (!acct) throw new Error("sign in to Runta first: run open-mic login");

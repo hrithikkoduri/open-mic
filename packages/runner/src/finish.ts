@@ -29,7 +29,8 @@ export function finishedRecord(pg: PlaygroundRef, branch: string | undefined, no
   } catch {
     // no rounds ran
   }
-  return { finished_at: now.toISOString(), rounds, ...(core_pass_rate !== undefined && { core_pass_rate }), ...(branch && { branch }) };
+  const report = existsSync(join(playgroundDir(pg), "report.md"));
+  return { finished_at: now.toISOString(), rounds, ...(core_pass_rate !== undefined && { core_pass_rate }), ...(branch && { branch }), report };
 }
 
 /** .open-mic/<name>/ from the playground computer, over the laptop's copy (the computer's is the newer one). */
@@ -95,8 +96,9 @@ export async function finish(repo: string, name: string | undefined, yes: boolea
     branch = await bringBranchHome(playground, pg);
     if (branch) console.log(ok(`Brought its fixes home on the branch ${bold(branch)}`));
   }
-  writeFileSync(finishedFile(pg), JSON.stringify(finishedRecord(pg, branch), null, 2) + "\n");
+  const record = finishedRecord(pg, branch);
+  writeFileSync(finishedFile(pg), JSON.stringify(record, null, 2) + "\n");
   for (const rt of [playground, agent]) if (rt) await rt.delete();
   if (playground || agent) console.log(ok("Deleted its computers on Runta"));
-  console.log(`  ${ok(`${name} is finished.`)} Its report: ${bold(reportTextPath(name))}. Start something new: run ${bold("open-mic")} in this folder.\n`);
+  console.log(`  ${ok(`${name} is finished.`)} ${record.report ? `Its report: ${bold(reportTextPath(name))}. ` : ""}Start something new: run ${bold("open-mic")} in this folder.\n`);
 }

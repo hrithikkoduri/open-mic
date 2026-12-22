@@ -51,6 +51,8 @@ export interface Finished {
   core_pass_rate?: number;
   /** The branch with the fixes, brought home from the playground computer. */
   branch?: string;
+  /** Whether write_report wrote report.md: a playground stopped early has none. */
+  report?: boolean;
 }
 
 /** The git branch a playground's round commits go on. */
