@@ -38,7 +38,15 @@ if (op === "serve") {
   console.log(`counting proxy for ${Object.keys(options.upstream).join(", ")}; log ${options.logFile}`);
 } else if (op === "sandboxes-done") {
   // Through our own proxy, like the agent's calls: it allows these ids, and Runta's gateway swaps the stub token.
-  const del = async (id: string) => (await fetch(`https://${RUNTA_API_HOST}/v2/runtimes/${id}`, { method: "DELETE", headers: { authorization: "Bearer stub" } })).ok;
+  // Runta deletes a computer only when told its current revision (as its SDK does): read it, then delete.
+  const api = `https://${RUNTA_API_HOST}/v2/runtimes`;
+  const headers = { authorization: "Bearer stub" };
+  const del = async (id: string) => {
+    const now = await fetch(`${api}/${id}`, { headers });
+    if (now.status === 404) return true; // the agent deleted it itself
+    const revision = ((await now.json()) as { data: { revision: number } }).data.revision;
+    return (await fetch(`${api}/${id}?expected_revision=${revision}`, { method: "DELETE", headers })).ok;
+  };
   console.log(JSON.stringify({ ok: true, sandboxes: await sandboxesDone(Number(values.since ?? 0), del) }));
 } else if (op === "health" || op === "start" || op === "send" || op === "stop" || op === "llm" || op === "replay" || op === "waste") {
   // "-" reads the request body from stdin, for big ones (a whole conversation for the judge).
