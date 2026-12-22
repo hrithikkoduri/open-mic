@@ -63,6 +63,7 @@ export function sessionLines(choices: SessionChoice[], now = Date.now()): string
       return c.entry.stopped_why
         ? `${name}  ${dim(`on Runta, shut down · ${c.entry.stopped_why}`)}`
         : `${name}  ${dim("on Runta, shut down · picking it starts it again (about a minute, uses Runta credit)")}`;
+    if (c.entry.computer_state === "suspended" || c.entry.computer_state === "paused") return `${name}  on Runta, asleep · ${dim("nothing ran for a while; picking it wakes it in a few seconds")}`;
     return [`${name}  on Runta · ${statusWords(c.entry)}`, numbers(c.entry), dim(ago(c.entry.last_activity_ms, now))].filter(Boolean).join(" · ");
   });
 }

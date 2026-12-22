@@ -52,6 +52,11 @@ describe("sessionLines", () => {
     expect(line).toBe("trusted-research  on Runta · waiting for its first round");
   });
 
+  it("says a suspended playground is asleep and wakes when picked", () => {
+    const [line] = sessionLines(sessionChoices([], [entry("trusted-research", { computer_state: "suspended", claude_started: undefined })], note)).map(plain);
+    expect(line).toBe("trusted-research  on Runta, asleep · nothing ran for a while; picking it wakes it in a few seconds");
+  });
+
   it("says why Runta shut a playground down, when it says", () => {
     const [line] = sessionLines(sessionChoices([], [entry("trusted-research", { computer_state: "shutdown", stopped_why: "your Runta credit is used up: add credit at https://dashboard.runta.com" })], note)).map(plain);
     expect(line).toBe("trusted-research  on Runta, shut down · your Runta credit is used up: add credit at https://dashboard.runta.com");

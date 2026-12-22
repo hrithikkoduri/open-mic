@@ -66,6 +66,9 @@ async function open(entry: PlaygroundEntry, inWindow = false) {
     console.log(ok("Started again: same files, same watch link"));
     const note = agentNote(woke);
     if (note) console.log(dim(`  ${note}`));
+  } else if (entry.computer_state === "suspended" || entry.computer_state === "paused") {
+    console.log(dim(`  ${entry.playground}'s computer is asleep (nothing ran for a while): waking it…`));
+    await (await account().runta.runtimes.get(entry.runtime_id)).resume();
   }
   const env = { ...process.env, RUNTA_TOKEN: loadRuntaToken() };
   const key = sshKey(env);
