@@ -8,6 +8,14 @@ export interface Session {
   playground?: string;
   /** The picker's row: the name, then where it is and how far it got. */
   line: string;
+  /** How far it got, for the lobby's card. */
+  progress?: { status: string; rounds: number[]; spent_usd: number; limit_usd: number; ago: string };
+  /** Why it can't be opened right now, in Runta's words made plain. */
+  problem?: string;
+  /** Sample sessions only: where in the recorded run this one opens (0 to 1). */
+  opensAt?: number;
+  /** Sample sessions only: it opens paused at that moment (one that waits for you). */
+  holds?: boolean;
 }
 
 export interface SessionList {

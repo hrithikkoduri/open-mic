@@ -1,0 +1,239 @@
+/* The conversation: a reading column. The agent's words are prose, yours are a bubble on the right, and work in
+   between is one quiet line that opens. */
+.convo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg);
+}
+.stream {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px 24px 12px;
+}
+.stream-in {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 640px;
+  margin: 0 auto;
+}
+.stream-in > * {
+  animation: rise 0.3s var(--ease);
+}
+.msg {
+  font-size: 14.5px;
+  line-height: 1.6;
+  user-select: text;
+  cursor: text;
+}
+.msg.you {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin: 6px 0;
+}
+.bubble {
+  max-width: 85%;
+  padding: 9px 14px;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--raise-2);
+}
+.msg.pending .bubble {
+  opacity: 0.6;
+}
+.pending-note {
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.work {
+  border-left: 2px solid var(--line-2);
+  margin-left: 4px;
+  padding-left: 12px;
+  color: var(--text-2);
+}
+.work.active {
+  border-left-color: var(--live);
+}
+.work-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 24px;
+  border-radius: 5px;
+}
+.work-head:disabled {
+  cursor: default;
+}
+.work-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  color: var(--text-3);
+}
+.work-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.work:not(.active) .work-title {
+  color: var(--text-2);
+}
+.work-count {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.work-head:hover .work-count {
+  color: var(--text-2);
+}
+.work-why,
+.work-latest {
+  margin: 1px 0 2px 23px;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.work-latest {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.work-steps {
+  margin: 6px 0 4px 23px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+  animation: rise 0.2s var(--ease);
+}
+.work-steps li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ask {
+  padding: 14px 16px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--card);
+}
+.ask.open {
+  border-color: rgba(226, 160, 78, 0.5);
+}
+.ask-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+.ask-q {
+  margin-top: 4px;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  user-select: text;
+}
+.ask-hint {
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--live);
+}
+.moved {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 9px 12px;
+  border: 1px dashed var(--line-2);
+  border-radius: 10px;
+  font-size: 12.5px;
+  color: var(--text-2);
+  text-align: center;
+}
+.moved em {
+  font-style: normal;
+  color: var(--text-3);
+}
+
+.composer {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  width: calc(100% - 48px);
+  max-width: 640px;
+  margin: 4px auto 20px;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  background: var(--card);
+  transition: border-color 0.2s;
+}
+.composer:focus-within {
+  border-color: #4a4a4a;
+}
+.composer.wanted {
+  border-color: rgba(226, 160, 78, 0.6);
+}
+.composer textarea {
+  flex: 1;
+  min-height: 30px;
+  max-height: 140px;
+  padding: 5px 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  font-size: 14.5px;
+  line-height: 1.4;
+  field-sizing: content;
+}
+.composer textarea::placeholder {
+  color: var(--text-3);
+}
+.send {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--text);
+  color: #0b0b0b;
+  transition: opacity 0.15s, transform 0.1s;
+}
+.send:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+.send:active:not(:disabled) {
+  transform: scale(0.94);
+}
+.convo-terminal {
+  flex: 1;
+  min-height: 0;
+  padding: 12px;
+}
+.terminal-note {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  border: 1px dashed var(--line-2);
+  border-radius: var(--r);
+  color: var(--text-3);
+  text-align: center;
+  padding: 24px;
+}
