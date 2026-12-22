@@ -27,14 +27,6 @@ export const Pause = (p: P) => <Svg {...p}><path d="M5.5 3.5v9M10.5 3.5v9" strok
 export const Screen = (p: P) => <Svg {...p}><rect x="2.5" y="3" width="11" height="8" rx="1.5" /><path d="M6 13.5h4" /></Svg>;
 export const Prompt = (p: P) => <Svg {...p}><path d="m4 5.5 2.5 2.5L4 10.5M8.5 10.5H12" /></Svg>;
 export const Talk = (p: P) => <Svg {...p}><path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h7A1.5 1.5 0 0 1 13 4.5v5a1.5 1.5 0 0 1-1.5 1.5H7l-3 2.5V11A1.5 1.5 0 0 1 3 9.5z" /></Svg>;
+export const Reload = (p: P) => <Svg {...p}><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v2.4h-2.4" /></Svg>;
 export const Moon = (p: P) => <Svg {...p}><path d="M12.5 9.6A5 5 0 0 1 6.4 3.5a5 5 0 1 0 6.1 6.1z" /></Svg>;
 export const Wrench = (p: P) => <Svg {...p}><path d="M10.2 2.8a3 3 0 0 0-3.7 3.9L3 10.2a1.3 1.3 0 0 0 1.8 1.8l3.5-3.5a3 3 0 0 0 3.9-3.7L10.4 6.6 9.4 5.6z" /></Svg>;
-
-/** Claude Code's mark, as the watch page draws it: the clay asterisk. */
-export const ClaudeMark = ({ size = 16 }: P) => (
-  <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true">
-    <g stroke="var(--clay)" strokeWidth="1.9" strokeLinecap="round">
-      <path d="M8 2v12M2.8 5l10.4 6M13.2 5 2.8 11" />
-    </g>
-  </svg>
-);

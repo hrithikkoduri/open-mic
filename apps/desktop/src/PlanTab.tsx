@@ -4,6 +4,15 @@ import { Face } from "@watch/face.tsx";
 import { money, type Model } from "@watch/view.ts";
 
 export function PlanTab({ run, model }: { run: WatchRun; model: Model }) {
+  if (!run.tasks.length)
+    return (
+      <div className="reading">
+        <div className="empty-note">
+          <b>No plan yet</b>
+          <span>After the audit, the plan shows here: the goals, the tasks, and the simulated users who try them.</span>
+        </div>
+      </div>
+    );
   const taskOf = (personaId: string) => Object.entries(run.played).find(([, p]) => p === personaId)?.[0] ?? run.tasks[0]?.id;
   return (
     <div className="plan reading">

@@ -60,6 +60,9 @@
   height: 32px;
 }
 .sessions-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   margin: 36px 0 12px;
   animation: fade 0.5s var(--ease) both;
   animation-delay: 0.1s;
@@ -201,4 +204,78 @@
   background: rgba(226, 160, 78, 0.08);
   color: #e8c18b;
   animation: rise 0.25s var(--ease);
+}
+
+.refresh {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--text-3);
+}
+.refresh:hover {
+  background: var(--raise);
+  color: var(--text);
+}
+.lobby-note {
+  margin-bottom: 12px;
+  color: var(--text-2);
+}
+.lobby-looking,
+.lobby-none {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 22px 18px;
+  border: 1px dashed var(--line-2);
+  border-radius: 12px;
+  color: var(--text-3);
+  animation: fade 0.4s var(--ease);
+}
+.sample-link {
+  margin-top: 20px;
+}
+.sample-tag {
+  padding: 0 10px;
+  height: 24px;
+  line-height: 24px;
+  border: 1px dashed var(--line-2);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.lobby-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 440px;
+  margin: 12vh auto 0;
+  text-align: center;
+  animation: rise 0.45s var(--ease);
+}
+.lobby-empty h1 {
+  margin-top: 28px;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.lobby-empty p {
+  margin-top: 8px;
+  color: var(--text-2);
+}
+.lobby-empty-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 24px;
+}
+.lobby-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px 14px;
+}
+.lobby-foot:has(> :only-child) {
+  justify-content: flex-end;
 }

@@ -5,7 +5,7 @@ import { AgentFace, Face } from "@watch/face.tsx";
 import { Markdown } from "@watch/md.tsx";
 import { BLAME, ending, thread } from "@watch/panes/thread.ts";
 import type { PairView } from "@watch/view.ts";
-import { Check, Cross, Wrench } from "./icons.tsx";
+import { Back, Check, Chevron, Cross, Wrench } from "./icons.tsx";
 
 function Verdict({ p }: { p: PairView }) {
   if (p.status !== "passed" && p.status !== "failed") return null;
@@ -35,25 +35,40 @@ function Verdict({ p }: { p: PairView }) {
   );
 }
 
-export function TestDrawer({ p, onClose }: { p?: PairView; onClose(): void }) {
+/** step: to the test before (-1) or after (+1) this one in its round; the arrow keys do the same. */
+export function TestDrawer({ p, place, onStep, onClose }: { p?: PairView; place?: string; onStep(by: -1 | 1): void; onClose(): void }) {
   useEffect(() => {
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    if (!p) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowLeft") onStep(-1);
+      if (e.key === "ArrowRight") onStep(1);
+    };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [onClose]);
+  }, [p, onStep, onClose]);
   if (!p) return null;
   const items = thread(p.turns, p.pair.turns);
   const over = p.status === "passed" || p.status === "failed";
   return (
     <>
       <div className="scrim" onClick={onClose} />
-      <aside className="drawer" role="dialog" aria-label={`${p.person.name}: ${p.title}`}>
+      <aside className="drawer" role="dialog" aria-label={`${p.person.name}: ${p.title}`} key={p.key}>
         <header className="drawer-head">
           <Face person={p.person} size={44} />
           <div>
             <b>{p.person.name}</b>
             <span>{p.person.behaviour}</span>
           </div>
+          <span className="drawer-nav">
+            {place && <em>{place}</em>}
+            <button className="btn ghost small" onClick={() => onStep(-1)} title="The test before (←)" aria-label="The test before">
+              <Back size={14} />
+            </button>
+            <button className="btn ghost small" onClick={() => onStep(1)} title="The next test (→)" aria-label="The next test">
+              <Chevron size={14} />
+            </button>
+          </span>
           <button className="btn ghost" onClick={onClose}>
             Close
           </button>

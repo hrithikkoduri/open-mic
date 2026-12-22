@@ -222,10 +222,42 @@
 .send:active:not(:disabled) {
   transform: scale(0.94);
 }
-.convo-terminal {
+.convo-body {
+  position: relative;
   flex: 1;
   min-height: 0;
-  padding: 12px;
+}
+.convo-chat,
+.convo-terminal {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  transition: opacity 0.2s var(--ease);
+}
+/* Out of sight but still its full size: the terminal keeps its columns, the conversation its place. */
+.convo-chat.off,
+.convo-terminal.off {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.terminal-why {
+  flex: none;
+  margin: 12px 14px 0;
+  padding: 9px 12px;
+  border-radius: var(--r-s);
+  background: rgba(226, 160, 78, 0.08);
+  color: #e8c18b;
+  font-size: 12.5px;
+}
+.terminal-slot {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 6px 8px 14px;
+}
+.terminal-slot > div {
+  height: 100%;
 }
 .terminal-note {
   display: grid;
@@ -236,4 +268,62 @@
   color: var(--text-3);
   text-align: center;
   padding: 24px;
+}
+.needs-you {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: calc(100% - 48px);
+  max-width: 640px;
+  margin: 0 auto 8px;
+  padding: 8px 12px;
+  border: 1px solid rgba(226, 160, 78, 0.5);
+  border-radius: 10px;
+  color: #e8c18b;
+  font-weight: 500;
+}
+.ask-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.ask-options .btn {
+  height: auto;
+  min-height: 30px;
+  padding: 6px 12px;
+  white-space: normal;
+  text-align: left;
+}
+.ask-answer {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+/* Before the agent has said anything. */
+.stream-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 18vh;
+  text-align: center;
+  color: var(--text-3);
+}
+.stream-empty b {
+  margin-top: 10px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+/* Work that is over steps back: what matters is what was said, and what is happening now. */
+.work:not(.active) {
+  font-size: 12.5px;
+}
+.work:not(.active) .work-head {
+  min-height: 20px;
 }
