@@ -217,6 +217,8 @@ function TestTile({ p, onOpen }: { p: PairView; onOpen(): void }) {
 export function RunTab({
   run,
   snap,
+  where,
+  stage,
   waiting,
   finished,
   todos,
@@ -227,6 +229,8 @@ export function RunTab({
 }: {
   run: WatchRun;
   snap: Snapshot;
+  where: "laptop" | "playground";
+  stage: number;
   waiting?: string;
   finished: boolean;
   todos: Todo[];
@@ -239,7 +243,7 @@ export function RunTab({
   const round = snap.rounds.find((r) => r.n === picked) ?? snap.current;
   return (
     <div className="run">
-      <Journey stage={snap.stage} done={Boolean(snap.pr)} />
+      <Journey stage={stage} done={Boolean(snap.pr)} />
       <Moves todos={todos} forms={forms} confirm={confirm} waiting={waiting} actions={actions} />
       {(snap.events.length > 0 || snap.pr) && <Now snap={snap} />}
       {run.tasks.length ? (
@@ -247,7 +251,7 @@ export function RunTab({
           <div className="tiles">
             <Score rounds={snap.rounds} target={run.target} />
             <Budget spent={snap.spent} limit={run.budget.limit_usd} />
-            <Computers where={snap.where} finished={finished} />
+            <Computers where={where} finished={finished} />
           </div>
           <Goals run={run} round={snap.current} />
         </>

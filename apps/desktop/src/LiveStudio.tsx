@@ -104,6 +104,7 @@ export function LiveStudio({ repo, session, driver, onLeave }: { repo: string; s
       driver={opened.driver ?? driver}
       run={answer?.run ?? NOTHING_YET}
       now={Date.now()}
+      where={opened.where === "the playground computer" ? "playground" : "laptop"}
       finished={session.kind === "finished"}
       todos={answer?.todos ?? []}
       forms={answer?.forms ?? []}

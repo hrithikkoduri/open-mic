@@ -7,7 +7,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 
 /** What on the agent's screen means it is waiting for a key press that the conversation can't give. */
-const WAITS = /enter to confirm|Do you want to|Yes, I (trust|accept)|Select login method|Paste code here|Press Enter to continue/i;
+const WAITS = /enter to (confirm|continue|select)|Do you want to|Yes, I (trust|accept)|Select login method|Paste code here|Press Enter to continue/i;
 
 /** One PTY drawn by xterm.js; closing it stops what runs in it. */
 export class Term {

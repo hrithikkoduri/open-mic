@@ -61,6 +61,8 @@ export interface StudioProps {
   run: WatchRun;
   /** The moment shown: now for a live session, the playhead for the sample. */
   now: number;
+  /** Where the agent runs, when the app knows it (it opened the session there); else the agent's own log says. */
+  where?: "laptop" | "playground";
   finished: boolean;
   todos: Todo[];
   forms: FormMeta[];
@@ -97,6 +99,9 @@ export function StudioView(p: StudioProps) {
   const [split, setSplit] = useState(() => Number(localStorage.getItem("open-mic.split")) || 42);
   const panes = useRef<HTMLDivElement>(null);
 
+  const where = p.where ?? snap.where;
+  // How far along: what the agent's log shows, and at least what the app can see for itself.
+  const stage = Math.max(snap.stage, where === "playground" ? 2 : p.run.tasks.length ? 1 : 0);
   const lastEvent = snap.events.at(-1);
   const waiting = lastEvent?.kind === "tool" && lastEvent.tool === "Ask" && !lastEvent.answer ? lastEvent.title.replace(/^Asked you:\s*/, "") : undefined;
   const opened = snap.rounds.flatMap((r) => r.pairs).find((x) => x.key === test);
@@ -170,7 +175,7 @@ export function StudioView(p: StudioProps) {
           events={snap.events}
           now={p.now}
           driver={p.driver}
-          where={snap.where}
+          where={where}
           waiting={Boolean(waiting)}
           terminal={p.terminal}
           terminalNeeded={p.terminalNeeded}
@@ -186,6 +191,8 @@ export function StudioView(p: StudioProps) {
               <RunTab
                 run={p.run}
                 snap={snap}
+                where={where}
+                stage={stage}
                 waiting={waiting}
                 finished={p.finished}
                 todos={p.todos}

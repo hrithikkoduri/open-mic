@@ -99,14 +99,16 @@ export function TestDrawer({ p, place, onStep, onClose }: { p?: PairView; place?
               if (it.kind === "handoff") return <div key={i} className="aside">Handed over to {it.to}</div>;
               if (it.kind === "tool")
                 return (
-                  <div key={i} className={`aside tool${it.failed ? " failed" : ""}`}>
-                    <Wrench size={12} />
-                    <code>{it.tool}</code>
-                    {it.args.map(([k, v]) => (
-                      <span key={k}>
-                        {k}: <b>{v}</b>
-                      </span>
-                    ))}
+                  <div key={i} className={`did${it.failed ? " failed" : ""}`}>
+                    <Wrench size={13} />
+                    <div>
+                      <code>{it.tool}</code>
+                      {it.args.map(([k, v]) => (
+                        <span key={k}>
+                          {k}: <b>{v}</b>
+                        </span>
+                      ))}
+                    </div>
                   </div>
                 );
               if (it.kind === "guard") return <div key={i} className="aside">Guardrail: {it.text}</div>;
