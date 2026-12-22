@@ -55,7 +55,8 @@ export function PlanTab({ run, model }: { run: WatchRun; model: Model }) {
               <li key={p.id}>
                 <Face person={person} size={44} />
                 <div>
-                  <b>{person.behaviour}</b>
+                  <b>{person.name === person.behaviour ? person.behaviour : person.name}</b>
+                  {person.name !== person.behaviour && <span className="manner">{person.behaviour}</span>}
                   <p>{p.voice}</p>
                 </div>
               </li>

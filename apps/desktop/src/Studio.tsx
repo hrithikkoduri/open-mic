@@ -137,9 +137,9 @@ export function StudioView(p: StudioProps) {
         right={
           <>
             {p.barExtra}
-            <span className={`phase phase-${snap.phase.key}`}>
+            <span className={`phase phase-${p.finished ? "done" : snap.phase.key}`}>
               <i />
-              {snap.phase.label}
+              {p.finished ? "Finished" : snap.phase.label}
             </span>
             <button className="btn" onClick={() => setWatching(true)} disabled={!p.watch} title={p.watch ? "The live page anyone with the link can watch" : "There is a watch page once the session is on Runta"}>
               <Screen /> Watch page
