@@ -27,6 +27,7 @@ const commands: Record<string, string> = {
   "connect [playground]": "open Claude Code on a playground's playground computer (picks if there are several)",
   "link [playground]": "print a playground's progress page link (it holds the secret token)",
   logoff: "close the window; the run keeps going on Runta, and open-mic here comes back to it",
+  "finish <playground>": "set a finished playground aside: bring its work and fixes home, delete its computers",
   shutdown: "end everything for this repo: delete its computers on Runta, the stored keys and sign-in, the window",
 };
 // Run by Open Mic itself, never by you, so they stay out of the help:
@@ -231,6 +232,7 @@ try {
     else await leave.shutdown(repo, process.argv.includes("--yes"));
   } else if (command === "progress-page") await progressPage();
   else if (command === "keep-awake") await keepAwakeCommand();
+  else if (command === "finish") await (await import("./finish.ts")).finish(gitRoot() ?? process.cwd(), sub?.startsWith("--") ? undefined : sub, process.argv.includes("--yes"));
   else if (command === "keys") await keysCommand(process.argv.slice(3));
   else if (command === "panel") await panelApp(parseArgs({ args: process.argv.slice(3), options: { repo: { type: "string" } } }).values.repo ?? process.cwd());
   else if (!command && gitRoot() && process.stdout.isTTY) await openWindow(gitRoot()!);
