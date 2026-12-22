@@ -7,6 +7,9 @@ import { networkPlan, tokenSavingPolicy, type SecretRule } from "./network.ts";
 import { repoArchive } from "./repo-archive.ts";
 import { mustSh, sh, startUnit, waitUntil, type RuntimeLike } from "./shell.ts";
 
+/** Runta suspends a computer after this long with no calls from outside; open-mic keep-awake calls in while work runs. */
+export const IDLE_SUSPEND_SECS = 20 * 60;
+
 export const REPO_DIR = "/work/repo";
 export const HARNESS_PATH = "/opt/open-mic/open-mic-harness.mjs";
 export const HARNESS_SOCKET = "/run/open-mic/harness.sock";
@@ -83,7 +86,7 @@ export async function setupAgentComputer(deps: AgentComputerDeps, { name, repoDi
   await step("open the network for setup", async () => {
     await deps.patchRuntime(rt.id, { secret_configuration: [], llm_token_saving_policy: tokenSavingPolicy(false) });
     await rt.egress.setPolicy({ mode: "denylist", allowedHosts: [], deniedHosts: [] });
-    await rt.updateIdleSuspendAfterSecs(null);
+    await rt.updateIdleSuspendAfterSecs(IDLE_SUSPEND_SECS); // the playground computer's keep-awake calls in while work runs
   });
   await step("install Node", () => mustSh(rt, installNodeCommand, 300, "installing Node"));
   await step("upload the harness", async () => {

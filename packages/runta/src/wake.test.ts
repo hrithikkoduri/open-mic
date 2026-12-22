@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("./playground-computer.ts", () => ({ startProgressPage: async () => "https://watch" }));
+vi.mock("./playground-computer.ts", () => ({ startProgressPage: async () => "https://watch", startKeepAwake: async () => {} }));
 import { bootIfShutDown, type Account } from "./playground.ts";
 import { agentNote, wakePlayground } from "./wake.ts";
 
@@ -42,6 +42,7 @@ describe("wakePlayground", () => {
         name,
         cachedInfo: { status },
         boot: () => (calls.push("boot"), boot()),
+        updateIdleSuspendAfterSecs: async () => {},
         exec: async (cmd: string) => (calls.push(cmd.slice(0, 20)), { exitCode: 0, stdoutText: "/work/dexter\n", stderrText: "" }),
         files: { upload: async () => {} },
       },

@@ -9,7 +9,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { keepOutOfGit, playgroundBranch, type PlaygroundRef } from "@open-mic/core";
-import { installNodeCommand } from "./agent-computer.ts";
+import { IDLE_SUSPEND_SECS, installNodeCommand } from "./agent-computer.ts";
 import { CLAUDE_LAUNCH, claudeLaunchScript, currentConversation, projectsDirName, tmuxConf } from "./carry-conversation.ts";
 import {
   baseBranch,
@@ -69,6 +69,13 @@ export async function startProgressPage(rt: RuntimeLike, repoPath: string, playg
   });
   await waitUntil(rt, `curl -sf -o /dev/null 'http://127.0.0.1:${PROGRESS_PORT}/api/state?t=${token}'`, 30, "open-mic-progress");
   return url;
+}
+
+/** The idle watchdog (runner/keep-awake.ts) as a systemd unit; like the progress page, started again after every wake. */
+export async function startKeepAwake(rt: RuntimeLike, repoPath: string, playground: string) {
+  await startUnit(rt, "open-mic-keep-awake", `bash -lc 'exec node ${TOOLS_DIR}/dist/open-mic.mjs keep-awake --repo ${repoPath} --playground ${playground}'`, {
+    env: { PATH: "/usr/local/bin:/usr/bin:/bin", HOME: "/root" },
+  });
 }
 
 /** The repo with its git history: tracked files, new files git doesn't ignore, and .git. Never .env. */
@@ -172,8 +179,8 @@ export async function setupPlaygroundComputer(
     return (found ??
       (await acct.runta.runtimes.create(name, { vcpus: 2, memoryMib: 4096, timeoutMs: 600_000, ingressSpecs: [{ protocol: "http", runtimePort: PROGRESS_PORT }] }))) as unknown as RuntimeLike;
   });
-  await step("keep it awake, network open", async () => {
-    await rt.updateIdleSuspendAfterSecs(null);
+  await step("let Runta suspend it when quiet, network open", async () => {
+    await rt.updateIdleSuspendAfterSecs(IDLE_SUSPEND_SECS); // open-mic keep-awake calls in while work runs
     await rt.egress.setPolicy({ mode: "denylist", allowedHosts: [], deniedHosts: [] });
   });
   // The playground Claude runs commands without asking (Everything mode), so the Runta token it gets is good only
@@ -279,6 +286,7 @@ export async function setupPlaygroundComputer(
     return { repo: `${pinned.owner}/${pinned.name}`, base_branch: pinned.base_branch };
   });
   const progressPage = await step("start the progress page", () => startProgressPage(rt, repoPath, pg.name));
+  await step("start the idle watchdog", () => startKeepAwake(rt, repoPath, pg.name));
   const carried = await step("carry this conversation over, ready Claude Code in tmux", async () => {
     // Only the first time: later, the copy there is the one that grows; never overwrite it.
     const conversation = currentConversation(repoDir);

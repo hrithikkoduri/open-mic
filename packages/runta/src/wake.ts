@@ -3,8 +3,9 @@
 // computer comes first and alone: the conversation and the watch page live there. The agent computer is only needed for
 // rounds, and Runta can refuse it on its own (no room on its server, FRICTION "a shut-down computer keeps its disk"), so
 // its refusal is reported, not fatal: setup_agent_computer starts or rebuilds it before the next round.
+import { IDLE_SUSPEND_SECS } from "./agent-computer.ts";
 import { bootIfShutDown, parseComputerName, type Account } from "./playground.ts";
-import { startProgressPage } from "./playground-computer.ts";
+import { startKeepAwake, startProgressPage } from "./playground-computer.ts";
 import { sh, type RuntimeLike } from "./shell.ts";
 
 type Computer = Awaited<ReturnType<Account["runta"]["runtimes"]["list"]>>[number];
@@ -23,9 +24,11 @@ export async function wakePlayground(acct: Account, playground: Computer): Promi
   if (parts?.role !== "playground") throw new Error(`${playground.name} isn't a playground computer`);
   await bootIfShutDown(acct, playground);
   const rt = playground as unknown as RuntimeLike;
+  await rt.updateIdleSuspendAfterSecs(IDLE_SUSPEND_SECS); // computers set up before the watchdog had it off
   const repoPath = (await sh(rt, `d=$(ls -d /work/*/.open-mic/${parts.playground} 2>/dev/null | head -1) && dirname "$(dirname "$d")"`, 30)).out.trim();
   if (!repoPath) throw new Error(`${playground.name} started again, but its repo isn't under /work`);
   await startProgressPage(rt, repoPath, parts.playground);
+  await startKeepAwake(rt, repoPath, parts.playground);
   return { agent: await wakeAgent(acct, agentNameFor(playground.name)) };
 }
 
@@ -34,6 +37,7 @@ async function wakeAgent(acct: Account, name: string): Promise<WakeResult["agent
   if (!agent) return { state: "missing" };
   try {
     await bootIfShutDown(acct, agent);
+    await agent.updateIdleSuspendAfterSecs(IDLE_SUSPEND_SECS);
     return { state: "up" };
   } catch (err) {
     return { state: "off", why: (err as Error).message };

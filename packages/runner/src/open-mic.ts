@@ -33,6 +33,7 @@ const commands: Record<string, string> = {
 //   open-mic panel --repo <dir>   the live panel in the window's right pane
 //   open-mic runner --repo <dir> --playground <name> --round <n> [--max-pairs <k>] [--token-saving]   one round (start_round launches it)
 //   open-mic progress-page --repo <dir> --playground <name> [--port <n>]   the progress page (setup runs it on the playground computer)
+//   open-mic keep-awake --repo <dir> --playground <name>     the idle watchdog (setup runs it on the playground computer)
 const usage = [
   "usage: open-mic            in your agent's repo: the Open Mic window (Claude Code beside a live panel)",
   "       open-mic <command>",
@@ -173,6 +174,14 @@ async function progressPage() {
   console.log(`progress page for ${values.playground} on port ${server.port}`);
 }
 
+/** The idle watchdog; setup runs it under systemd on the playground computer (keep-awake.ts). */
+async function keepAwakeCommand() {
+  const { keepAwake } = await import("./keep-awake.ts");
+  const { values } = parseArgs({ args: process.argv.slice(3), options: { repo: { type: "string" }, playground: { type: "string" } } });
+  if (!values.repo || !values.playground) throw new Error("usage: open-mic keep-awake --repo <dir> --playground <name>");
+  await keepAwake(resolvePlayground(values.repo, values.playground));
+}
+
 /** The repo open-mic runs in (git's top folder), or undefined outside one. */
 function gitRoot(): string | undefined {
   try {
@@ -221,6 +230,7 @@ try {
     if (command === "logoff") leave.logoff(repo);
     else await leave.shutdown(repo, process.argv.includes("--yes"));
   } else if (command === "progress-page") await progressPage();
+  else if (command === "keep-awake") await keepAwakeCommand();
   else if (command === "keys") await keysCommand(process.argv.slice(3));
   else if (command === "panel") await panelApp(parseArgs({ args: process.argv.slice(3), options: { repo: { type: "string" } } }).values.repo ?? process.cwd());
   else if (!command && gitRoot() && process.stdout.isTTY) await openWindow(gitRoot()!);
