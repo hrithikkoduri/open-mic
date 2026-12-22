@@ -4,7 +4,7 @@
 import { assignUsage, costUsd, totalTokens, UsageEvent, type FromAdapter, type NormalizedUsage, type PlaygroundRef, type ServiceCall, type Tokens } from "@open-mic/core";
 import { PROXY_LOG, proxyLogToEvents } from "./counting-proxy.ts";
 import { beforePair, type BeforePairNote } from "./before-pair.ts";
-import { findAgentComputer, readAgentConfig, readPlan, readPrices, type Account } from "./playground.ts";
+import { agentComputerReady, readAgentConfig, readPlan, readPrices, type Account } from "./playground.ts";
 import { processLogs } from "./process-logs.ts";
 import type { RuntimeLike } from "./shell.ts";
 import { HARNESS_PATH, HARNESS_SOCKET } from "./agent-computer.ts";
@@ -78,7 +78,7 @@ function priceLine(usages: NormalizedUsage[], prices: ReturnType<typeof readPric
 }
 
 export async function tryPair(acct: Account, pg: PlaygroundRef, { task_id, lines, timeout_s = 120, usage_wait_s = 30 }: TryPairOptions): Promise<TryPairResult> {
-  const rt = await findAgentComputer(acct, pg);
+  const rt = await agentComputerReady(acct, pg);
   if (!rt) throw new Error(`no agent computer for playground ${pg.name}: run setup_agent_computer first`);
 
   let task: { id: string; prepare?: string } = { id: task_id };

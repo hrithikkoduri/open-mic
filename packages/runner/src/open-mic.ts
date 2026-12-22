@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { hostOf, resolvePlayground } from "@open-mic/core";
 import { keySecretName } from "@open-mic/core";
-import { account, credentialsPath, endpointsFor, findAgentComputer, pinnedAgentComputer, harnessLink, keyStatus, readAgentConfig, readPlan, readPrices, saveRuntaToken } from "@open-mic/runta";
+import { account, credentialsPath, endpointsFor, agentComputerReady, pinnedAgentComputer, harnessLink, keyStatus, readAgentConfig, readPlan, readPrices, saveRuntaToken } from "@open-mic/runta";
 import { claudeCodeProblem, claudeInstalled, installPlugin } from "./claude-setup.ts";
 import { connect, list } from "./connect.ts";
 import { checkRuntaToken } from "./key-flows.ts";
@@ -132,7 +132,7 @@ async function runner() {
   if (!values.repo || !values.playground || !values.round) throw new Error("usage: open-mic runner --repo <dir> --playground <name> --round <n> [--max-pairs <k>]");
   const pg = resolvePlayground(values.repo, values.playground);
   const acct = account();
-  const rt = await findAgentComputer(acct, pg);
+  const rt = await agentComputerReady(acct, pg);
   if (!rt) throw new Error(`no agent computer for playground ${pg.name}: run setup_agent_computer first`);
   const state = await runRound({
     playground: pg,

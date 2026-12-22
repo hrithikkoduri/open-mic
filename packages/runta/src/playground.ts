@@ -9,6 +9,7 @@ import { parse, parseDocument } from "yaml";
 import { loadRuntaToken } from "./credentials.ts";
 
 import { runtaRest } from "./rest.ts";
+import { startProblem } from "./start-errors.ts";
 import type { RuntimeLike } from "./shell.ts";
 import { setupAgentComputer, type SetupResult } from "./agent-computer.ts";
 
@@ -130,10 +131,10 @@ export async function bootIfShutDown({ rest }: Account, rt: { id: string; cached
     await rt.boot();
   } catch (err) {
     // The SDK only says "entered error state"; Runta's own reason (balance_exhausted, …) is on the computer.
+    const message = (err as Error).message;
     const info = await rest.api<{ data: { error_code?: string } }>("GET", `/v2/runtimes/${rt.id}`).catch(() => undefined);
-    const why = info?.data.error_code;
-    if (why === "balance_exhausted") throw new Error("Runta couldn't start it: your Runta balance is used up. Add credit at https://dashboard.runta.com, then try again.");
-    throw new Error(`Runta couldn't start it${why ? ` (${why})` : ""}: ${(err as Error).message}`);
+    const why = startProblem(info?.data.error_code, message);
+    throw new Error(why ? `Runta couldn't start it: ${why}.` : `Runta couldn't start it: ${message}`);
   }
 }
 
@@ -168,6 +169,20 @@ export async function findAgentComputer({ runta }: Account, pg: PlaygroundRef): 
     }
   }
   return (await runta.runtimes.list(USABLE)).find((r) => r.name === name) as unknown as RuntimeLike | undefined;
+}
+
+/**
+ * The agent computer, started again first if Runta shut it down or it was suspended (the idle watchdog suspends it after a
+ * quiet spell): what a round, a pair or setup needs. Undefined when there is none.
+ */
+export async function agentComputerReady(acct: Account, pg: PlaygroundRef): Promise<RuntimeLike | undefined> {
+  const rt = await findAgentComputer(acct, pg);
+  if (!rt) return undefined;
+  const live = rt as unknown as { id: string; cachedInfo: { status: string }; boot(): Promise<void>; resume(): Promise<void> };
+  const state = String(live.cachedInfo?.status ?? "running");
+  if (state === "shutdown") await bootIfShutDown(acct, live);
+  else if (state === "suspended" || state === "paused") await live.resume();
+  return rt;
 }
 
 /** Which endpoint keys are stored in Runta (`open-mic keys`), by endpoint name: secret id or missing. */
@@ -206,7 +221,7 @@ export async function setupForPlayground(acct: Account, pg: PlaygroundRef, harne
   return setupAgentComputer(
     {
       findOrCreate: async () => {
-        const found = await findAgentComputer(acct, pg);
+        const found = await agentComputerReady(acct, pg);
         if (found) return found;
         if (pinnedAgentComputer()) throw new Error(`the agent computer ${name} is gone; the playground computer can't make one. Run setup_playground_computer from the laptop again`);
         return createAgentComputer(acct, pg);

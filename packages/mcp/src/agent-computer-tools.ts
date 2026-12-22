@@ -6,6 +6,7 @@ import {
   BeforePairFailure,
   SetupFailure,
   buildHarnessBundle,
+  agentComputerReady,
   findAgentComputer,
   harnessLink,
   keyStatus,
@@ -141,7 +142,7 @@ export function registerAgentComputerTools(server: McpServer) {
     safely(async ({ task_id, persona_id, max_turns, ...args }) => {
       if (!roundsAllowedHere()) return laptopRefusal();
       const pg = playgroundOf(args);
-      const rt = await findAgentComputer(account(), pg);
+      const rt = await agentComputerReady(account(), pg);
       if (!rt) return text(`no agent computer for playground ${pg.name}: run setup_agent_computer first`, true);
       return text(await runPair(harnessLink(rt, readAgentConfig(pg.repo)), readPlan(pg), { task_id, persona_id, kind: "core" }, readPrices(pg.repo), { max_turns }));
     }),
