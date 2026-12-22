@@ -7,7 +7,7 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { createInterface } from "node:readline/promises";
-import { listPlaygrounds } from "@open-mic/core";
+import { listFinishedPlaygrounds, listPlaygrounds } from "@open-mic/core";
 import { account, agentNote, CLAUDE_STARTED, listPlaygroundEntries, loadRuntaToken, repoHash, sh, wakePlayground, type Account, type PlaygroundEntry, type RuntimeLike } from "@open-mic/runta";
 import { claudeInstalled } from "./claude-setup.ts";
 import { laptopNote, pickSession, sessionChoices, type SessionChoice } from "./session-picker.ts";
@@ -67,6 +67,9 @@ async function getTmux(): Promise<boolean> {
 /** Claude Code's first message when the user picks a playground whose work is on this laptop. */
 export const carryOnMessage = (name: string) => `Open Mic: carry on with the ${name} playground`;
 
+/** Claude Code's first message when the user opens a finished playground: what it found, from its report. */
+export const finishedMessage = (name: string) => `Open Mic: the ${name} playground is finished. Read .open-mic/${name}/report.md and tell me what it found`;
+
 /** What the window's left pane runs, and what its header says. */
 interface Opening {
   left: string;
@@ -105,8 +108,8 @@ async function onRunta(repo: string): Promise<{ acct?: Account; entries: Playgro
 async function chooseSession(repo: string): Promise<Opening | undefined> {
   console.log(dim("  Looking for this repo's playgrounds…"));
   const { acct, entries } = await onRunta(repo);
-  const choices = sessionChoices(listPlaygrounds(repo), entries, (name) => laptopNote(repo, name));
-  if (choices.length === 1) return claudeHere(OPENING);
+  const choices = sessionChoices(listPlaygrounds(repo), entries, (name) => laptopNote(repo, name), listFinishedPlaygrounds(repo));
+  if (choices.length === 1 && choices[0].kind === "new") return claudeHere(OPENING);
   for (;;) {
     let choice: SessionChoice;
     try {
@@ -116,6 +119,7 @@ async function chooseSession(repo: string): Promise<Opening | undefined> {
     }
     if (choice.kind === "new") return claudeHere(OPENING);
     if (choice.kind === "laptop") return claudeHere(carryOnMessage(choice.playground), choice.playground);
+    if (choice.kind === "finished") return claudeHere(finishedMessage(choice.playground), choice.playground);
     if (choice.kind === "runta") return onPlaygroundComputer(choice.playground);
     console.log(dim(`  Starting ${choice.playground}'s computers again (about a minute)…`));
     try {

@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import search from "@inquirer/search";
-import { PlaygroundState, stateDir } from "@open-mic/core";
+import { type Finished, PlaygroundState, reportTextPath, stateDir } from "@open-mic/core";
 import type { PlaygroundEntry } from "@open-mic/runta";
 import { ago, numbers, statusWords } from "./playground-picker.ts";
 import { bold, dim, green } from "./style.ts";
@@ -15,6 +15,8 @@ export type SessionChoice =
   | { kind: "wake"; playground: string; entry: PlaygroundEntry }
   /** Its work is on this laptop: Claude Code here, on that playground. */
   | { kind: "laptop"; playground: string; note: string }
+  /** Set aside with open-mic finish: its report is on this laptop. */
+  | { kind: "finished"; playground: string; finished: Finished }
   | { kind: "new" };
 
 /** A laptop playground in a few words, from its state file if it has one. */
@@ -34,7 +36,7 @@ export function laptopNote(repo: string, name: string): string {
  * then "Start something new". On Runta first, most recently active first; a playground whose computers are set up but
  * whose Claude Code is still on the laptop counts as on the laptop.
  */
-export function sessionChoices(local: string[], entries: PlaygroundEntry[], note: (name: string) => string): SessionChoice[] {
+export function sessionChoices(local: string[], entries: PlaygroundEntry[], note: (name: string) => string, finished: Array<{ name: string; finished: Finished }> = []): SessionChoice[] {
   const onRunta = [...entries].sort((a, b) => (b.last_activity_ms ?? 0) - (a.last_activity_ms ?? 0) || a.playground.localeCompare(b.playground));
   const remote: SessionChoice[] = onRunta.flatMap((entry): SessionChoice[] => {
     if (entry.computer_state === "shutdown") return [{ kind: "wake", playground: entry.playground, entry }];
@@ -45,7 +47,17 @@ export function sessionChoices(local: string[], entries: PlaygroundEntry[], note
     .sort()
     .filter((name) => !shown.has(name))
     .map((name) => ({ kind: "laptop", playground: name, note: note(name) }));
-  return [...remote, ...laptop, { kind: "new" }];
+  const done: SessionChoice[] = finished.filter((f) => !shown.has(f.name)).map((f) => ({ kind: "finished", playground: f.name, finished: f.finished }));
+  const finishedNames = new Set(finished.map((f) => f.name));
+  return [...remote, ...laptop.filter((c) => c.kind === "new" || !finishedNames.has(c.playground)), { kind: "new" }, ...done];
+}
+
+/** A finished playground in a few words: rounds, last core pass rate, the branch its fixes came home on. */
+export function finishedWords(f: Finished): string {
+  const parts = [`${f.rounds} round${f.rounds === 1 ? "" : "s"}`];
+  if (f.core_pass_rate !== undefined) parts.push(`core ${Math.round(f.core_pass_rate * 100)}%`);
+  if (f.branch) parts.push(`fixes on ${f.branch}`);
+  return parts.join(", ");
 }
 
 const visible = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "").length;
@@ -59,6 +71,7 @@ export function sessionLines(choices: SessionChoice[], now = Date.now()): string
     if (c.kind === "new") return green("+ Start something new");
     const name = pad(bold(c.playground), width);
     if (c.kind === "laptop") return `${name}  on your laptop · ${dim(c.note)}`;
+    if (c.kind === "finished") return `${name}  ${dim(`finished · ${finishedWords(c.finished)} · report in ${reportTextPath(c.playground)}`)}`;
     if (c.kind === "wake")
       return c.entry.stopped_why
         ? `${name}  ${dim(`on Runta, shut down · ${c.entry.stopped_why}`)}`

@@ -61,4 +61,12 @@ describe("sessionLines", () => {
     const [line] = sessionLines(sessionChoices([], [entry("trusted-research", { computer_state: "shutdown", stopped_why: "your Runta credit is used up: add credit at https://dashboard.runta.com" })], note)).map(plain);
     expect(line).toBe("trusted-research  on Runta, shut down · your Runta credit is used up: add credit at https://dashboard.runta.com");
   });
+
+  it("lists a finished playground last, after Start something new, with what it found", () => {
+    const choices = sessionChoices([], [], note, [{ name: "trusted-research", finished: { finished_at: "2026-12-22T00:00:00Z", rounds: 3, core_pass_rate: 0.91, branch: "open-mic/trusted-research" } }]);
+    expect(kinds(choices)).toEqual(["new", "finished:trusted-research"]);
+    expect(sessionLines(choices).map(plain)[1]).toBe(
+      "trusted-research  finished · 3 rounds, core 91%, fixes on open-mic/trusted-research · report in .open-mic/trusted-research/report.md",
+    );
+  });
 });
