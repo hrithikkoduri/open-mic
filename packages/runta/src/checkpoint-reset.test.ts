@@ -35,7 +35,7 @@ describe("checkpoint reset", () => {
     expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({ checkpoint_id: "cp-1", network });
   });
 
-  it("restores into a fresh computer, puts the lock and key rules back, carries the recordings, then deletes the old one", async () => {
+  it("deletes the old computer, restores under its name, puts the lock and key rules back, and carries the recordings", async () => {
     const log: string[] = [];
     const pinned = join(mkdtempSync(join(tmpdir(), "open-mic-cp-")), "pinned.json");
     writeFileSync(pinned, JSON.stringify({ name: "agent", id: "rt-old", secret_ids: {} }));
@@ -44,13 +44,26 @@ describe("checkpoint reset", () => {
     expect(fresh.id).toBe("rt-new");
     expect(patched).toEqual([["rt-new", { secret_configuration: network.secretRules }]]);
     expect(log).toEqual([
+      "rt-old delete",
       "rt-old restore cp-1 as open-mic-agent-dexter-aaaaaa--trusted-research locked api.openai.com",
       "rt-new lock api.openai.com",
       'rt-new write /work/repo/.open-mic/recorded-replies.json {"a":1}',
-      "rt-old delete",
     ]);
     expect(JSON.parse(readFileSync(pinned, "utf8")).id).toBe("rt-new");
   });
+
+  it("tries again while Runta still holds the deleted computer's name", async () => {
+    const log: string[] = [];
+    let refusals = 2;
+    const old = computer("rt-old", log);
+    const restore = old.restore;
+    old.restore = async (cp, opts) => {
+      if (refusals-- > 0) throw Object.assign(new Error("a runtime with this name exists"), { code: "already_exists" });
+      return restore(cp, opts);
+    };
+    const fresh = await restoreFresh(old, { checkpoint_id: "cp-1", network }, async () => undefined, "/nonexistent/pinned.json");
+    expect(fresh.id).toBe("rt-new");
+  }, 15_000);
 
   it("widens the playground computer's token only for checkpoint reset", () => {
     expect(runtaTokenPaths(false, "rt-1")).toEqual(["/v2/runtimes/rt-1*"]);
