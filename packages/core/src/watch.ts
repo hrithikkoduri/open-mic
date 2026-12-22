@@ -102,7 +102,21 @@ export type ClaudeEvent =
   | { at: string; where: Where; kind: "status"; now: string; why?: string }
   | { at: string; where: Where; kind: "user"; text: string }
   | { at: string; where: Where; kind: "moved" }
-  | { at: string; where: Where; kind: "tool"; tool: string; title: string; detail?: string; file?: string; added?: number; removed?: number; diff?: string };
+  | {
+      at: string;
+      where: Where;
+      kind: "tool";
+      tool: string;
+      title: string;
+      detail?: string;
+      file?: string;
+      added?: number;
+      removed?: number;
+      diff?: string;
+      /** An "Ask" (AskUserQuestion): the choices offered for its first question, and what the user answered once they did. */
+      options?: string[];
+      answer?: string;
+    };
 
 export interface WatchFile {
   path: string;
@@ -214,6 +228,8 @@ function playgroundTool(name: string, input: Input): { title: string; detail?: s
 export function claudeEvents(jsonl: string): ClaudeEvent[] {
   const out: ClaudeEvent[] = [];
   let where: Where = "laptop";
+  /** Questions asked and not answered yet, by the tool call's id. */
+  const asked = new Map<string, Extract<ClaudeEvent, { kind: "tool" }>>();
   const push = (e: ClaudeEvent) => {
     const last = out.at(-1);
     if (e.kind === "tool" && last?.kind === "tool" && last.title === e.title && !e.diff) return; // a repeated poll
@@ -237,8 +253,19 @@ export function claudeEvents(jsonl: string): ClaudeEvent[] {
       } else if (!content.startsWith("<") && content.trim()) push({ at, where, kind: "user", text: redact(short(content.trim(), 400)) });
       continue;
     }
+    if (row.type === "user" && Array.isArray(content)) {
+      // The answer to a question comes back as that tool call's result.
+      for (const block of content as Array<{ type: string; tool_use_id?: string; content?: unknown }>) {
+        const ask = block.type === "tool_result" && block.tool_use_id ? asked.get(block.tool_use_id) : undefined;
+        if (!ask) continue;
+        const text = typeof block.content === "string" ? block.content : ((block.content as Array<{ text?: string }> | undefined)?.map((c) => c.text ?? "").join(" ") ?? "");
+        ask.answer = redact(short(text.trim(), 300)) || "answered";
+        asked.delete(block.tool_use_id!);
+      }
+      continue;
+    }
     if (row.type !== "assistant" || !Array.isArray(content)) continue;
-    for (const block of content as Array<{ type: string; text?: string; name?: string; input?: Input }>) {
+    for (const block of content as Array<{ type: string; id?: string; text?: string; name?: string; input?: Input }>) {
       if (block.type === "text" && block.text?.trim()) push({ at, where, kind: "say", text: redact(block.text.trim()) });
       if (block.type !== "tool_use" || !block.name) continue;
       const input = block.input ?? {};
@@ -257,8 +284,13 @@ export function claudeEvents(jsonl: string): ClaudeEvent[] {
         push({ at, where, kind: "tool", tool: "Write", title: `Wrote ${file}`, file, added: lines(body), removed: 0, diff: redact(editDiff("", body, 24).replace(/^-\n?/, "")) });
       } else if (block.name === "Bash") push({ at, where, kind: "tool", tool: "Bash", title: str(input.description) || short(str(input.command), 70), detail: redact(short(str(input.command), 400)) });
       else if (block.name === "AskUserQuestion") {
-        const q = (input.questions as Array<{ question: string }> | undefined)?.[0]?.question;
-        if (q) push({ at, where, kind: "tool", tool: "Ask", title: `Asked you: ${q}` });
+        const first = (input.questions as Array<{ question: string; options?: Array<{ label?: string }> }> | undefined)?.[0];
+        if (first?.question) {
+          const options = (first.options ?? []).flatMap((o) => (o.label ? [o.label] : []));
+          const ask: Extract<ClaudeEvent, { kind: "tool" }> = { at, where, kind: "tool", tool: "Ask", title: `Asked you: ${first.question}`, ...(options.length && { options }) };
+          push(ask);
+          if (block.id) asked.set(block.id, ask);
+        }
       }
     }
   }

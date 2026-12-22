@@ -38,6 +38,15 @@ describe("claudeEvents", () => {
     expect(claudeEvents(log).every((e) => e.where === "playground")).toBe(true);
   });
 
+  it("keeps a question's choices, and the answer once it is given", () => {
+    const ask = { type: "tool_use", id: "t1", name: "AskUserQuestion", input: { questions: [{ question: "Where do you want to start?", options: [{ label: "Audit my agent" }, { label: "Test something" }] }] } };
+    const asked = [row({ type: "assistant", message: { content: [ask] } })];
+    expect(claudeEvents(asked.join("\n"))).toMatchObject([{ kind: "tool", tool: "Ask", title: "Asked you: Where do you want to start?", options: ["Audit my agent", "Test something"] }]);
+    expect(claudeEvents(asked.join("\n"))[0]).not.toHaveProperty("answer");
+    const answered = [...asked, row({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: "t1", content: "Audit my agent" }] } })];
+    expect(claudeEvents(answered.join("\n"))).toMatchObject([{ tool: "Ask", answer: "Audit my agent" }]);
+  });
+
   it("never keeps the progress link's token", () => {
     expect(redact("https://8080-x.runta.dev/?t=zH7abcdefghijklmnop")).toBe("https://8080-x.runta.dev/?t=[hidden]");
     expect(redact("cd /Users/someone/dev/airline && ls")).toBe("cd ~/dev/airline && ls");
