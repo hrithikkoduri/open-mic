@@ -11,6 +11,7 @@ import { basename, join, resolve } from "node:path";
 import { keepOutOfGit, playgroundBranch, sandboxKeyNames, type PlaygroundRef } from "@open-mic/core";
 import { IDLE_SUSPEND_SECS, installNodeCommand } from "./agent-computer.ts";
 import { CLAUDE_LAUNCH, claudeLaunchScript, currentConversation, projectsDirName, tmuxConf } from "./carry-conversation.ts";
+import { currentCodexSession, type Driver, driverName, installDriverCommand, signInWords } from "./drivers.ts";
 import {
   baseBranch,
   gitStubCredentials,
@@ -47,8 +48,10 @@ export interface PlaygroundSetup {
   progress_page: string;
   /** Where the PR goes, or why there won't be one yet. */
   github: { repo: string; base_branch: string } | { none: string };
-  /** The laptop conversation Claude Code resumes there, when one was found and copied this time. */
+  /** The laptop conversation the driver resumes there, when one was found and copied this time. */
   conversation_carried?: string;
+  /** Who drives the rounds there: Claude Code or Codex (the MCP client that ran this setup). */
+  driver: Driver;
   steps: Array<{ step: string; seconds: number }>;
   next: string;
 }
@@ -84,6 +87,24 @@ export async function startKeepAwake(rt: RuntimeLike, repoPath: string, playgrou
   await startUnit(rt, "open-mic-keep-awake", `bash -lc 'exec node ${TOOLS_DIR}/dist/open-mic.mjs keep-awake --repo ${repoPath} --playground ${playground}'`, {
     env: { PATH: "/usr/local/bin:/usr/bin:/bin", HOME: "/root" },
   });
+}
+
+/** The laptop conversation, copied where the driver looks for it on the playground computer; its id, or undefined. */
+async function carryConversation(rt: RuntimeLike, driver: Driver, repoDir: string, repoPath: string): Promise<string | undefined> {
+  if (driver === "codex") {
+    const session = currentCodexSession(repoDir);
+    if (!session) return undefined;
+    const remote = `/root/.codex/sessions/${session.relative}`;
+    await mustSh(rt, `mkdir -p "$(dirname ${remote})"`);
+    await rt.files.upload(session.file, remote);
+    return session.id;
+  }
+  const conversation = currentConversation(repoDir);
+  if (!conversation) return undefined;
+  const remoteDir = `/root/.claude/projects/${projectsDirName(repoPath)}`;
+  await mustSh(rt, `mkdir -p ${remoteDir}`);
+  await rt.files.upload(conversation.file, `${remoteDir}/${conversation.id}.jsonl`);
+  return conversation.id;
 }
 
 /** The repo with its git history: tracked files, new files git doesn't ignore, and .git. Never .env. */
@@ -163,7 +184,7 @@ export const SETUP_WHY: Record<string, string> = {
 export async function setupPlaygroundComputer(
   acct: Account,
   pg: PlaygroundRef,
-  { distDir, skillsDir, log }: { distDir: string; skillsDir: string; log?: (s: string) => void },
+  { distDir, skillsDir, log, driver = "claude" }: { distDir: string; skillsDir: string; log?: (s: string) => void; driver?: Driver },
 ): Promise<PlaygroundSetup> {
   const steps: PlaygroundSetup["steps"] = [];
   const step = async <T>(label: string, run: () => Promise<T>): Promise<T> => {
@@ -223,14 +244,7 @@ export async function setupPlaygroundComputer(
     });
   });
   await step("install Node", () => mustSh(rt, installNodeCommand, 300, "installing Node"));
-  await step("install Claude Code", () =>
-    mustSh(
-      rt,
-      "command -v claude >/dev/null || (curl -fsSL https://claude.ai/install.sh | bash) && ln -sf /root/.local/bin/claude /usr/local/bin/claude && claude --version",
-      600,
-      "installing Claude Code",
-    ),
-  );
+  await step(`install ${driverName(driver)}`, () => mustSh(rt, installDriverCommand(driver), 600, `installing ${driverName(driver)}`));
   await step("install tmux", () =>
     mustSh(rt, "command -v tmux >/dev/null || apt-get install -y -qq tmux >/dev/null 2>&1 || (apt-get update -qq && apt-get install -y -qq tmux >/dev/null)", 300, "installing tmux"),
   );
@@ -297,19 +311,14 @@ export async function setupPlaygroundComputer(
   });
   const progressPage = await step("start the progress page", () => startProgressPage(rt, repoPath, pg.name));
   await step("start the idle watchdog", () => startKeepAwake(rt, repoPath, pg.name));
-  const carried = await step("carry this conversation over, ready Claude Code in tmux", async () => {
+  const carried = await step(`carry this conversation over, ready ${driverName(driver)} in tmux`, async () => {
     // Only the first time: later, the copy there is the one that grows; never overwrite it.
-    const conversation = currentConversation(repoDir);
-    const remoteDir = `/root/.claude/projects/${projectsDirName(repoPath)}`;
     const first = (await sh(rt, `test -e ${CLAUDE_LAUNCH}`)).code !== 0;
     if (!first) return undefined;
-    if (conversation) {
-      await mustSh(rt, `mkdir -p ${remoteDir}`);
-      await rt.files.upload(conversation.file, `${remoteDir}/${conversation.id}.jsonl`);
-    }
+    const conversation = await carryConversation(rt, driver, repoDir, repoPath);
     await putFile(rt, "/root/.tmux.conf", tmuxConf(pg.name));
-    await putFile(rt, CLAUDE_LAUNCH, claudeLaunchScript({ playground: pg.name, repoPath, conversationId: conversation?.id }), "755");
-    return conversation?.id;
+    await putFile(rt, CLAUDE_LAUNCH, claudeLaunchScript({ playground: pg.name, repoPath, conversationId: conversation, driver }), "755");
+    return conversation;
   });
   return {
     playground: pg.name,
@@ -321,7 +330,8 @@ export async function setupPlaygroundComputer(
     progress_page: progressPage,
     github,
     ...(carried && { conversation_carried: carried }),
+    driver,
     steps,
-    next: `Tell the user, and stop there: run \`open-mic connect ${pg.name}\` in your terminal. Claude Code opens on the playground computer and carries this conversation on (type /login there the first time). Give them the progress page link too.`,
+    next: `Tell the user, and stop there: run \`open-mic connect ${pg.name}\` in your terminal. ${driverName(driver)} opens on the playground computer and carries this conversation on (${signInWords(driver)}). Give them the progress page link too.`,
   };
 }

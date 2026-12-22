@@ -5,6 +5,7 @@ import { existsSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { playgroundBranch } from "@open-mic/core";
+import { continueArgs, type Driver, driverName, everythingCommand, resumeArgs } from "./drivers.ts";
 
 export const projectsDirName = (folder: string) => folder.replace(/[^a-zA-Z0-9]/g, "-");
 export const projectsDir = (folder: string, home = homedir()) => join(home, ".claude", "projects", projectsDirName(folder));
@@ -31,26 +32,26 @@ export const CLAUDE_STARTED = "/opt/open-mic/claude-started";
 export const TMUX_SESSION = "open-mic";
 
 /** What the playground Claude is told when it first starts. */
-export const firstPrompt = (playground: string, repoPath: string) =>
-  `open mic: setup_playground_computer finished. You are now Claude Code on the playground computer for the playground ${playground}, in ${repoPath} on branch ${playgroundBranch(playground)}. Call rounds_guide and follow it.`;
+export const firstPrompt = (playground: string, repoPath: string, driver: Driver = "claude") =>
+  `open mic: setup_playground_computer finished. You are now ${driverName(driver)} on the playground computer for the playground ${playground}, in ${repoPath} on branch ${playgroundBranch(playground)}. Call rounds_guide and follow it.`;
 
 const shellQuote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 
 /**
- * The script tmux runs: the first time, Claude Code resumes the laptop conversation (or starts fresh) with the first
+ * The script tmux runs: the first time, the driver resumes the laptop conversation (or starts fresh) with the first
  * prompt; after that, it continues the latest conversation in the repo, so quitting and reconnecting loses nothing.
- * Everything mode (--dangerously-skip-permissions): the user approves the plan once and the rounds run without
- * stopping to ask. Safe because this computer holds no keys and its Runta token only reaches its own agent computer.
- * Claude Code allows the mode as root only with IS_SANDBOX=1.
+ * Everything mode: the user approves the plan once and the rounds run without stopping to ask. Safe because this
+ * computer holds no keys and its Runta token only reaches its own agent computer. Claude Code allows the mode as root
+ * only with IS_SANDBOX=1.
  */
-export function claudeLaunchScript({ playground, repoPath, conversationId }: { playground: string; repoPath: string; conversationId?: string }) {
-  const first = ["claude", "--dangerously-skip-permissions", ...(conversationId ? ["--resume", conversationId] : []), shellQuote(firstPrompt(playground, repoPath))].join(" ");
+export function claudeLaunchScript({ playground, repoPath, conversationId, driver = "claude" }: { playground: string; repoPath: string; conversationId?: string; driver?: Driver }) {
+  const first = everythingCommand(driver, [...(conversationId ? resumeArgs(driver, conversationId) : []), shellQuote(firstPrompt(playground, repoPath, driver))]);
   return [
     "#!/bin/bash -l",
     "# Written by setup_playground_computer; tmux runs it when the user connects (open-mic connect).",
     `cd ${shellQuote(repoPath)}`,
     "export IS_SANDBOX=1",
-    `if [ -e ${CLAUDE_STARTED} ]; then exec claude --dangerously-skip-permissions --continue; fi`,
+    `if [ -e ${CLAUDE_STARTED} ]; then exec ${everythingCommand(driver, continueArgs(driver))}; fi`,
     `touch ${CLAUDE_STARTED}`,
     `exec ${first}`,
     "",
