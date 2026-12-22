@@ -7,9 +7,10 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { createInterface } from "node:readline/promises";
-import { listFinishedPlaygrounds, listPlaygrounds } from "@open-mic/core";
-import { account, agentNote, CLAUDE_STARTED, listPlaygroundEntries, loadRuntaToken, repoHash, sh, wakePlayground, type Account, type PlaygroundEntry, type RuntimeLike } from "@open-mic/runta";
+import { driverFile, listFinishedPlaygrounds, listPlaygrounds } from "@open-mic/core";
+import { account, agentNote, CLAUDE_STARTED, DRIVERS, driverName, type Driver, listPlaygroundEntries, loadRuntaToken, repoHash, sh, wakePlayground, type Account, type PlaygroundEntry, type RuntimeLike } from "@open-mic/runta";
 import { claudeInstalled } from "./claude-setup.ts";
+import { codexInstalled } from "./codex-setup.ts";
 import { laptopNote, pickSession, sessionChoices, type SessionChoice } from "./session-picker.ts";
 import { bad, bold, dim, ok } from "./style.ts";
 import { commandsShell, panelColumns, toggleTabArgs, WINDOW_STYLE } from "./window-look.ts";
@@ -73,11 +74,24 @@ export const finishedMessage = (name: string) => `Open Mic: the ${name} playgrou
 /** What the window's left pane runs, and what its header says. */
 interface Opening {
   left: string;
+  /** The agent on the left, when the window knows it (on the playground computer, whoever setup installed there). */
+  driver?: Driver;
   where: "the playground computer" | "your laptop";
   title?: string;
 }
 
-const claudeHere = (message: string, title?: string): Opening => ({ left: `claude ${JSON.stringify(message)}`, where: "your laptop", title });
+/** The coding agent on the laptop with its first message: Claude Code or Codex, with the user's own permissions. */
+const agentHere = (driver: Driver, message: string, title?: string): Opening => ({ left: `${driver} ${JSON.stringify(message)}`, where: "your laptop", title, driver });
+
+/** Which agent a laptop playground reopens with: the one that started it (start_playground wrote it), else the default. */
+function driverOf(repo: string, name: string, fallback: Driver): Driver {
+  try {
+    const d = readFileSync(driverFile({ repo, name }), "utf8").trim();
+    return DRIVERS.includes(d as Driver) ? (d as Driver) : fallback;
+  } catch {
+    return fallback;
+  }
+}
 const onPlaygroundComputer = (name: string): Opening => ({
   left: `${JSON.stringify(process.execPath)} ${JSON.stringify(process.argv[1])} connect ${name} --in-window`,
   where: "the playground computer",
@@ -105,11 +119,11 @@ async function onRunta(repo: string): Promise<{ acct?: Account; entries: Playgro
  * playgrounds (sessionChoices) or starts something new. A shut-down playground is started again first; if Runta refuses,
  * the user is told why and picks again: the window never falls back to the laptop on its own. Undefined: they quit.
  */
-async function chooseSession(repo: string): Promise<Opening | undefined> {
+async function chooseSession(repo: string, driver: Driver): Promise<Opening | undefined> {
   console.log(dim("  Looking for this repo's playgrounds…"));
   const { acct, entries } = await onRunta(repo);
   const choices = sessionChoices(listPlaygrounds(repo), entries, (name) => laptopNote(repo, name), listFinishedPlaygrounds(repo));
-  if (choices.length === 1 && choices[0].kind === "new") return claudeHere(OPENING);
+  if (choices.length === 1 && choices[0].kind === "new") return agentHere(driver, OPENING);
   for (;;) {
     let choice: SessionChoice;
     try {
@@ -117,10 +131,10 @@ async function chooseSession(repo: string): Promise<Opening | undefined> {
     } catch {
       return undefined; // Ctrl-C or Esc
     }
-    if (choice.kind === "new") return claudeHere(OPENING);
-    if (choice.kind === "laptop") return claudeHere(carryOnMessage(choice.playground), choice.playground);
-    if (choice.kind === "finished") return claudeHere(finishedMessage(choice.playground), choice.playground);
-    if (choice.kind === "runta") return onPlaygroundComputer(choice.playground);
+    if (choice.kind === "new") return agentHere(driver, OPENING);
+    if (choice.kind === "laptop") return agentHere(driverOf(repo, choice.playground, driver), carryOnMessage(choice.playground), choice.playground);
+    if (choice.kind === "finished") return agentHere(driver, finishedMessage(choice.playground), choice.playground);
+    if (choice.kind === "runta") return { ...onPlaygroundComputer(choice.playground), driver: driverOf(repo, choice.playground, driver) };
     console.log(dim(`  Starting ${choice.playground}'s computers again (about a minute)…`));
     try {
       const rt = await acct!.runta.runtimes.get(choice.entry.runtime_id);
@@ -129,7 +143,7 @@ async function chooseSession(repo: string): Promise<Opening | undefined> {
       const note = agentNote(woke);
       if (note) console.log(dim(`  ${note}`));
       const moved = (await sh(rt as unknown as RuntimeLike, `test -e ${CLAUDE_STARTED}`, 30)).code === 0;
-      return moved ? onPlaygroundComputer(choice.playground) : claudeHere(carryOnMessage(choice.playground), choice.playground);
+      return moved ? { ...onPlaygroundComputer(choice.playground), driver: driverOf(repo, choice.playground, driver) } : agentHere(driverOf(repo, choice.playground, driver), carryOnMessage(choice.playground), choice.playground);
     } catch (err) {
       console.log(`  ${bad((err as Error).message)}`);
       console.log(dim("  Nothing opened. Pick another session, or try this one again in a few minutes."));
@@ -168,10 +182,22 @@ async function closeLaptopWindow(repo: string, session: string): Promise<boolean
 /** The panel, restarted if it ever exits, so the window never loses it. */
 export const panelCommand = (repo: string) => `while true; do ${JSON.stringify(process.execPath)} ${JSON.stringify(process.argv[1])} panel --repo ${JSON.stringify(repo)}; sleep 1; done`;
 
-export async function openWindow(repo: string) {
+/** The agent a new session opens with: the one asked for (open-mic --codex), else Claude Code if installed, else Codex. */
+function pickDriver(asked?: Driver): Driver | undefined {
+  const installed = { claude: claudeInstalled(), codex: codexInstalled() };
+  if (asked) return installed[asked] ? asked : undefined;
+  return installed.claude ? "claude" : installed.codex ? "codex" : undefined;
+}
+
+export async function openWindow(repo: string, asked?: Driver) {
   if (!hasTmux() && !(await getTmux())) return;
-  if (!claudeInstalled()) {
-    console.log(`\n  Open Mic runs inside Claude Code, and it isn't installed here. Install it from ${bold("https://claude.com/claude-code")}, then run ${bold("open-mic")} again.\n`);
+  const driver = pickDriver(asked);
+  if (!driver) {
+    console.log(
+      asked === "codex"
+        ? `\n  Codex isn't installed here. Install it from ${bold("https://developers.openai.com/codex")}, run ${bold("open-mic setup")}, then ${bold("open-mic --codex")} again.\n`
+        : `\n  Open Mic runs inside Claude Code or Codex, and neither is installed here. Install Claude Code from ${bold("https://claude.com/claude-code")}, then run ${bold("open-mic")} again.\n`,
+    );
     return;
   }
   const session = windowSession(repo);
@@ -183,7 +209,7 @@ export async function openWindow(repo: string) {
   }
   if (exists && (await closeLaptopWindow(repo, session))) exists = false;
   if (!exists) {
-    const opening = await chooseSession(repo);
+    const opening = await chooseSession(repo, driver);
     if (!opening) return;
     const cols = String(process.stdout.columns ?? 160);
     const rows = String(process.stdout.rows ?? 45);
@@ -195,6 +221,7 @@ export async function openWindow(repo: string) {
     tmux("set", "-as", "terminal-features", ",*:hyperlinks"); // keep Claude Code's file links clickable
     for (const [option, value] of WINDOW_STYLE) tmux("set", "-t", session, option, value);
     tmux("set", "-t", session, "@open_mic_where", opening.where);
+    tmux("set", "-t", session, "@open_mic_agent", driverName(opening.driver ?? driver));
     tmux("set", "-t", session, "@open_mic_title", opening.title ? `${opening.title} · ${basename(repo)}` : basename(repo));
     tmux("split-window", "-h", "-l", String(panelColumns(Number(cols))), "-t", session, "-c", repo, panelCommand(repo));
     // Commands is the right side's second tab: it waits in a hidden window until a click on the title (or t in the Run

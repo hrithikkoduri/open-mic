@@ -15,6 +15,7 @@ import { panelApp } from "./panel-app.ts";
 import { runRound } from "./round.ts";
 import { wakeClaude } from "./wake.ts";
 import { openWindow } from "./window.ts";
+import { codexInstalled, codexProblem, installCodexPlugin } from "./codex-setup.ts";
 import { toggleTabArgs } from "./window-look.ts";
 import { bad, bold, link as linkText, next, ok, optional, spin, table, tilde } from "./style.ts";
 
@@ -37,6 +38,7 @@ const commands: Record<string, string> = {
 //   open-mic keep-awake --repo <dir> --playground <name>     the idle watchdog (setup runs it on the playground computer)
 const usage = [
   "usage: open-mic            in your agent's repo: the Open Mic window (Claude Code beside a live panel)",
+  "       open-mic --codex    the same window with Codex instead of Claude Code",
   "       open-mic <command>",
   "",
   ...Object.entries(commands).map(([c, d]) => `  ${c.padEnd(22)} ${d}`),
@@ -106,23 +108,39 @@ const version = (): string => {
 
 /** Adds Open Mic to Claude Code as a plugin (the MCP server and the skill), then checks Claude Code has it. Safe to run again after an upgrade. */
 async function setup() {
-  if (!claudeInstalled()) {
-    console.log(bad("Open Mic runs inside Claude Code, and it isn't installed here (no claude command)."));
-    console.log(`  Install it from ${bold("https://claude.com/claude-code")}, then run ${bold("open-mic setup")} again.\n`);
+  const claude = claudeInstalled();
+  const codex = codexInstalled();
+  if (!claude && !codex) {
+    console.log(bad("Open Mic runs inside Claude Code or Codex, and neither is installed here."));
+    console.log(`  Install Claude Code from ${bold("https://claude.com/claude-code")} or Codex from ${bold("https://developers.openai.com/codex")}, then run ${bold("open-mic setup")} again.\n`);
     process.exitCode = 1;
     return;
   }
-  installPlugin(packageRoot());
-  const problem = await claudeCodeProblem(packageRoot());
-  if (problem) {
-    console.log(bad(`Installed, but the check failed: ${problem}.`));
-    console.log(`  Run ${bold("open-mic setup")} again; if it fails the same way, that line is the error to report.\n`);
-    process.exitCode = 1;
-    return;
+  const added: string[] = [];
+  if (claude) {
+    installPlugin(packageRoot());
+    const problem = await claudeCodeProblem(packageRoot());
+    if (problem) {
+      console.log(bad(`Installed in Claude Code, but the check failed: ${problem}.`));
+      console.log(`  Run ${bold("open-mic setup")} again; if it fails the same way, that line is the error to report.\n`);
+      process.exitCode = 1;
+      return;
+    }
+    added.push("Claude Code");
   }
-  console.log(ok(`Added Open Mic ${version()} to Claude Code, and checked it: the plugin is on and its tools answer`));
-  console.log(`\n  Next: in your agent's repo, run ${bold("open-mic")}. It opens your Claude Code beside the Open Mic panel,`);
-  console.log(`  and Claude Code walks you through from there, starting with a free audit.\n`);
+  if (codex) {
+    installCodexPlugin(packageRoot());
+    const problem = codexProblem();
+    if (problem) {
+      console.log(bad(`Installed in Codex, but the check failed: ${problem}.`));
+      process.exitCode = 1;
+      return;
+    }
+    added.push("Codex");
+  }
+  console.log(ok(`Added Open Mic ${version()} to ${added.join(" and ")}, and checked it: the plugin is on and its tools answer`));
+  console.log(`\n  Next: in your agent's repo, run ${bold("open-mic")}${codex && claude ? ` (or ${bold("open-mic --codex")} to work with Codex)` : ""}. It opens ${added[0]} beside the Open Mic panel,`);
+  console.log(`  and it walks you through from there, starting with a free audit.\n`);
 }
 
 /** One round in this process; start_round launches it in the background and round_status reads its progress. */
@@ -235,7 +253,7 @@ try {
   else if (command === "finish") await (await import("./finish.ts")).finish(gitRoot() ?? process.cwd(), sub?.startsWith("--") ? undefined : sub, process.argv.includes("--yes"));
   else if (command === "keys") await keysCommand(process.argv.slice(3));
   else if (command === "panel") await panelApp(parseArgs({ args: process.argv.slice(3), options: { repo: { type: "string" } } }).values.repo ?? process.cwd());
-  else if (!command && gitRoot() && process.stdout.isTTY) await openWindow(gitRoot()!);
+  else if ((!command || command === "--codex") && gitRoot() && process.stdout.isTTY) await openWindow(gitRoot()!, command === "--codex" ? "codex" : undefined);
   else if (!command || ["help", "--help", "-h"].includes(command)) console.log(command ? usage : `${usage}\n\n  Run ${bold("open-mic")} in your agent's repo to open the Open Mic window.`);
   else {
     console.error(`open-mic ${command}: no such command\n\n${usage}`);
