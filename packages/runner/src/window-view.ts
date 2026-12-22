@@ -45,7 +45,7 @@ const pct = (r?: number) => (r === undefined ? "–" : `${Math.round(r * 100)}%`
  * Everything that is the user's to do now, in order: signing in and the key are both listed while both are pending
  * (Enter runs the first one with an open-mic command). Empty when nothing is theirs.
  */
-function todos(f: WindowFacts): Todo[] {
+export function todos(f: WindowFacts): Todo[] {
   // Claude Code's welcome asks where to start; the panel points there rather than giving its own words to type.
   if (!f.playground)
     return [

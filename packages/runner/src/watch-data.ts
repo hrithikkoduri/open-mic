@@ -66,10 +66,11 @@ const readJson = (path: string): WatchPairFile | undefined => {
   }
 };
 
-export function watchRun(pg: PlaygroundRef, home?: string): WatchRun {
+/** claudeLog: the session log to show instead of the repo's newest one (the desktop app's: only the conversation it opened); null for none. */
+export function watchRun(pg: PlaygroundRef, home?: string, claudeLog?: string | null): WatchRun {
   const plan = readPlan(pg);
   const branch = playgroundBranch(pg.name);
-  const log = currentConversation(pg.repo, home)?.file;
+  const log = claudeLog === undefined ? currentConversation(pg.repo, home)?.file : (claudeLog ?? undefined);
   return assembleRun({
     playground: pg.name,
     repo: basename(resolve(pg.repo)),
