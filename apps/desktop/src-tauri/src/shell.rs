@@ -2,7 +2,8 @@
 //! `open-mic`, `claude`, `codex`, `node` and `tmux` where they put them. The login shell runs once, to read that PATH.
 
 use std::path::Path;
-use std::process::Command;
+use std::io::Write;
+use std::process::{Command, Stdio};
 use std::sync::OnceLock;
 
 /// The person's PATH, as their login shell sets it.
@@ -27,13 +28,28 @@ pub fn cli() -> String {
 
 /// `script` through `sh -c` with the person's PATH, in `dir`: its stdout when it succeeds, else its stderr.
 pub fn run(script: &str, dir: &Path) -> Result<String, String> {
-    let output = Command::new("/bin/sh")
+    run_with(script, dir, &[], None)
+}
+
+/// As `run`, with extra environment (a watch link's token stays out of the process list) and text for its stdin (a key).
+pub fn run_with(script: &str, dir: &Path, env: &[(&str, &str)], stdin: Option<&str>) -> Result<String, String> {
+    let mut child = Command::new("/bin/sh")
         .arg("-c")
         .arg(script)
         .env("PATH", login_path())
+        .envs(env.iter().copied())
         .current_dir(dir)
-        .output()
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
         .map_err(|error| error.to_string())?;
+    if let Some(mut pipe) = child.stdin.take() {
+        if let Some(text) = stdin {
+            let _ = pipe.write_all(text.as_bytes());
+        }
+    }
+    let output = child.wait_with_output().map_err(|error| error.to_string())?;
     if output.status.success() {
         Ok(String::from_utf8_lossy(&output.stdout).to_string())
     } else {
