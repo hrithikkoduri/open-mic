@@ -1,0 +1,43 @@
+//! Running a tool the way the person's own terminal would: with their login shell's PATH, so a GUI app finds
+//! `open-mic`, `claude`, `codex`, `node` and `tmux` where they put them. The login shell runs once, to read that PATH.
+
+use std::path::Path;
+use std::process::Command;
+use std::sync::OnceLock;
+
+/// The person's PATH, as their login shell sets it.
+pub fn login_path() -> &'static str {
+    static PATH: OnceLock<String> = OnceLock::new();
+    PATH.get_or_init(|| {
+        let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/zsh".into());
+        Command::new(shell)
+            .args(["-lc", "printf %s \"$PATH\""])
+            .output()
+            .ok()
+            .map(|out| String::from_utf8_lossy(&out.stdout).to_string())
+            .filter(|path| !path.is_empty())
+            .unwrap_or_else(|| std::env::var("PATH").unwrap_or_default())
+    })
+}
+
+/// How to run Open Mic's CLI: OPEN_MIC_CLI when set (a checkout: `node …/dist/open-mic.mjs`), else `open-mic`.
+pub fn cli() -> String {
+    std::env::var("OPEN_MIC_CLI").unwrap_or_else(|_| "open-mic".into())
+}
+
+/// `script` through `sh -c` with the person's PATH, in `dir`: its stdout when it succeeds, else its stderr.
+pub fn run(script: &str, dir: &Path) -> Result<String, String> {
+    let output = Command::new("/bin/sh")
+        .arg("-c")
+        .arg(script)
+        .env("PATH", login_path())
+        .current_dir(dir)
+        .output()
+        .map_err(|error| error.to_string())?;
+    if output.status.success() {
+        Ok(String::from_utf8_lossy(&output.stdout).to_string())
+    } else {
+        let err = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        Err(if err.is_empty() { format!("exited with {}", output.status) } else { err })
+    }
+}

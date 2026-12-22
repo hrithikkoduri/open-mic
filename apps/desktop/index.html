@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Open Mic</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <div class="titlebar" data-tauri-drag-region>
+      <span class="wordmark" data-tauri-drag-region></span>
+    </div>
+    <div class="app">
+      <aside class="side">
+        <section class="repo">
+          <div class="label">Repo</div>
+          <div class="repo-name" id="repo-name">No repo yet</div>
+          <div class="repo-path" id="repo-path">Pick your agent's repo to see its sessions.</div>
+          <button class="btn" id="pick-repo">Choose repo…</button>
+        </section>
+        <section class="agent">
+          <div class="label">Works with</div>
+          <div class="segmented" role="radiogroup" aria-label="Coding agent">
+            <button role="radio" data-driver="claude">Claude Code</button>
+            <button role="radio" data-driver="codex">Codex</button>
+          </div>
+        </section>
+        <section class="sessions">
+          <div class="label row">
+            <span>Sessions</span>
+            <button class="icon-btn" id="refresh" title="Look again">↻</button>
+          </div>
+          <ul id="session-list" class="session-list"></ul>
+          <div class="side-note" id="side-note"></div>
+        </section>
+      </aside>
+      <main class="main">
+        <section class="empty" id="empty">
+          <div class="big-mark" id="big-mark"></div>
+          <h1>Pick a session</h1>
+          <p>Each playground in your repo is listed on the left: where it runs, and how far it got. Open one, or start something new.</p>
+        </section>
+        <section class="session" id="session" hidden>
+          <header class="session-head">
+            <div class="title">
+              <span id="session-title"></span>
+              <span class="pill" id="session-where"></span>
+            </div>
+            <div class="actions">
+              <button class="btn ghost" id="open-watch" hidden>Watch page in browser</button>
+              <button class="btn ghost" id="close-session">Close</button>
+            </div>
+          </header>
+          <div class="banner" id="banner" hidden></div>
+          <div class="panes" id="panes">
+            <div class="pane">
+              <div class="pane-title" id="agent-title">Claude Code</div>
+              <div class="term" id="agent-term"></div>
+            </div>
+            <div class="divider" id="divider"></div>
+            <div class="pane">
+              <div class="pane-title" id="side-title">Run view</div>
+              <div class="term" id="side-term"></div>
+              <iframe id="watch" title="Watch page" hidden></iframe>
+            </div>
+          </div>
+        </section>
+        <section class="opening" id="opening" hidden>
+          <div class="spinner"></div>
+          <div id="opening-text">Opening…</div>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
