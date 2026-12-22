@@ -36,6 +36,7 @@ const commands: Record<string, string> = {
 //   open-mic runner --repo <dir> --playground <name> --round <n> [--max-pairs <k>] [--token-saving]   one round (start_round launches it)
 //   open-mic progress-page --repo <dir> --playground <name> [--port <n>]   the progress page (setup runs it on the playground computer)
 //   open-mic keep-awake --repo <dir> --playground <name>     the idle watchdog (setup runs it on the playground computer)
+//   open-mic sessions --json / open --json                   the desktop app's questions (app-bridge.ts)
 const usage = [
   "usage: open-mic            in your agent's repo: the Open Mic window (Claude Code beside a live panel)",
   "       open-mic --codex    the same window with Codex instead of Claude Code",
@@ -252,6 +253,8 @@ try {
   else if (command === "keep-awake") await keepAwakeCommand();
   else if (command === "finish") await (await import("./finish.ts")).finish(gitRoot() ?? process.cwd(), sub?.startsWith("--") ? undefined : sub, process.argv.includes("--yes"));
   else if (command === "keys") await keysCommand(process.argv.slice(3));
+  else if (command === "sessions" && process.argv.includes("--json")) await (await import("./app-bridge.ts")).sessionsJson(gitRoot() ?? process.cwd());
+  else if (command === "open" && process.argv.includes("--json")) await (await import("./app-bridge.ts")).openJson(gitRoot() ?? process.cwd());
   else if (command === "panel") await panelApp(parseArgs({ args: process.argv.slice(3), options: { repo: { type: "string" } } }).values.repo ?? process.cwd());
   else if ((!command || command === "--codex") && gitRoot() && process.stdout.isTTY) await openWindow(gitRoot()!, command === "--codex" ? "codex" : undefined);
   else if (!command || ["help", "--help", "-h"].includes(command)) console.log(command ? usage : `${usage}\n\n  Run ${bold("open-mic")} in your agent's repo to open the Open Mic window.`);

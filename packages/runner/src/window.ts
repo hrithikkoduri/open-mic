@@ -72,7 +72,7 @@ export const carryOnMessage = (name: string) => `Open Mic: carry on with the ${n
 export const finishedMessage = (name: string) => `Open Mic: the ${name} playground is finished. Read .open-mic/${name}/report.md and tell me what it found`;
 
 /** What the window's left pane runs, and what its header says. */
-interface Opening {
+export interface Opening {
   left: string;
   /** The agent on the left, when the window knows it (on the playground computer, whoever setup installed there). */
   driver?: Driver;
@@ -99,7 +99,7 @@ const onPlaygroundComputer = (name: string): Opening => ({
 });
 
 /** This repo's playgrounds on Runta; none when not signed in, and a note when Runta can't be reached. */
-async function onRunta(repo: string): Promise<{ acct?: Account; entries: PlaygroundEntry[] }> {
+async function onRunta(repo: string, say: (line: string) => void = (l) => console.log(dim(`  ${l}`))): Promise<{ acct?: Account; entries: PlaygroundEntry[] }> {
   try {
     loadRuntaToken();
   } catch {
@@ -109,20 +109,46 @@ async function onRunta(repo: string): Promise<{ acct?: Account; entries: Playgro
     const acct = account();
     return { acct, entries: await listPlaygroundEntries(acct, repoHash(repo)) };
   } catch (err) {
-    console.log(dim(`  Couldn't reach Runta (${(err as Error).message}): showing this laptop's playgrounds only.`));
+    say(`Couldn't reach Runta (${(err as Error).message}): showing this laptop's playgrounds only.`);
     return { entries: [] };
   }
 }
 
+/** The repo's sessions (sessionChoices), with the Runta account when signed in. */
+export async function repoSessions(repo: string, say?: (line: string) => void): Promise<{ acct?: Account; choices: SessionChoice[] }> {
+  const { acct, entries } = await onRunta(repo, say);
+  return { acct, choices: sessionChoices(listPlaygrounds(repo), entries, (name) => laptopNote(repo, name), listFinishedPlaygrounds(repo)) };
+}
+
+/**
+ * What opening one session means: the command for the agent's pane and where it runs. A shut-down playground is
+ * started again first; if Runta refuses, this throws with Runta's reason (never a quiet fall back to the laptop).
+ */
+export async function openingFor(repo: string, choice: SessionChoice, driver: Driver, acct: Account | undefined, say: (line: string) => void = () => {}): Promise<Opening> {
+  if (choice.kind === "new") return agentHere(driver, OPENING);
+  if (choice.kind === "laptop") return agentHere(driverOf(repo, choice.playground, driver), carryOnMessage(choice.playground), choice.playground);
+  if (choice.kind === "finished") return agentHere(driver, finishedMessage(choice.playground), choice.playground);
+  const there = { ...onPlaygroundComputer(choice.playground), driver: driverOf(repo, choice.playground, driver) };
+  if (choice.kind === "runta") return there;
+  if (!acct) throw new Error("sign in to Runta first: run open-mic login");
+  say(`Starting ${choice.playground}'s computers again (about a minute)…`);
+  const rt = await acct.runta.runtimes.get(choice.entry.runtime_id);
+  const woke = await wakePlayground(acct, rt);
+  say("Started again: same files, same watch link");
+  const note = agentNote(woke);
+  if (note) say(note);
+  const moved = (await sh(rt as unknown as RuntimeLike, `test -e ${CLAUDE_STARTED}`, 30)).code === 0;
+  return moved ? there : agentHere(driverOf(repo, choice.playground, driver), carryOnMessage(choice.playground), choice.playground);
+}
+
 /**
  * Which session the window opens: with no playground yet, a new one; otherwise the user picks from the repo's
- * playgrounds (sessionChoices) or starts something new. A shut-down playground is started again first; if Runta refuses,
- * the user is told why and picks again: the window never falls back to the laptop on its own. Undefined: they quit.
+ * playgrounds (sessionChoices) or starts something new. If Runta refuses to start a shut-down one, the user is told
+ * why and picks again: the window never falls back to the laptop on its own. Undefined: they quit.
  */
 async function chooseSession(repo: string, driver: Driver): Promise<Opening | undefined> {
   console.log(dim("  Looking for this repo's playgrounds…"));
-  const { acct, entries } = await onRunta(repo);
-  const choices = sessionChoices(listPlaygrounds(repo), entries, (name) => laptopNote(repo, name), listFinishedPlaygrounds(repo));
+  const { acct, choices } = await repoSessions(repo);
   if (choices.length === 1 && choices[0].kind === "new") return agentHere(driver, OPENING);
   for (;;) {
     let choice: SessionChoice;
@@ -131,19 +157,8 @@ async function chooseSession(repo: string, driver: Driver): Promise<Opening | un
     } catch {
       return undefined; // Ctrl-C or Esc
     }
-    if (choice.kind === "new") return agentHere(driver, OPENING);
-    if (choice.kind === "laptop") return agentHere(driverOf(repo, choice.playground, driver), carryOnMessage(choice.playground), choice.playground);
-    if (choice.kind === "finished") return agentHere(driver, finishedMessage(choice.playground), choice.playground);
-    if (choice.kind === "runta") return { ...onPlaygroundComputer(choice.playground), driver: driverOf(repo, choice.playground, driver) };
-    console.log(dim(`  Starting ${choice.playground}'s computers again (about a minute)…`));
     try {
-      const rt = await acct!.runta.runtimes.get(choice.entry.runtime_id);
-      const woke = await wakePlayground(acct!, rt);
-      console.log(ok("Started again: same files, same watch link"));
-      const note = agentNote(woke);
-      if (note) console.log(dim(`  ${note}`));
-      const moved = (await sh(rt as unknown as RuntimeLike, `test -e ${CLAUDE_STARTED}`, 30)).code === 0;
-      return moved ? { ...onPlaygroundComputer(choice.playground), driver: driverOf(repo, choice.playground, driver) } : agentHere(driverOf(repo, choice.playground, driver), carryOnMessage(choice.playground), choice.playground);
+      return await openingFor(repo, choice, driver, acct, (line) => console.log(line.startsWith("Started") ? ok(line) : dim(`  ${line}`)));
     } catch (err) {
       console.log(`  ${bad((err as Error).message)}`);
       console.log(dim("  Nothing opened. Pick another session, or try this one again in a few minutes."));
@@ -183,7 +198,7 @@ async function closeLaptopWindow(repo: string, session: string): Promise<boolean
 export const panelCommand = (repo: string) => `while true; do ${JSON.stringify(process.execPath)} ${JSON.stringify(process.argv[1])} panel --repo ${JSON.stringify(repo)}; sleep 1; done`;
 
 /** The agent a new session opens with: the one asked for (open-mic --codex), else Claude Code if installed, else Codex. */
-function pickDriver(asked?: Driver): Driver | undefined {
+export function pickDriver(asked?: Driver): Driver | undefined {
   const installed = { claude: claudeInstalled(), codex: codexInstalled() };
   if (asked) return installed[asked] ? asked : undefined;
   return installed.claude ? "claude" : installed.codex ? "codex" : undefined;
