@@ -4,7 +4,7 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { listPlaygrounds, nameProblem, Plan, planFile, playgroundDir, readConfirm, resolvePlayground, samplePairs, writeActivity, writeApproved, writeConfirm, writeMove } from "@open-mic/core";
+import { finishedFile, listPlaygrounds, nameProblem, Plan, planFile, playgroundDir, readConfirm, reportTextPath, resolvePlayground, samplePairs, writeActivity, writeApproved, writeConfirm, writeMove } from "@open-mic/core";
 import { readState } from "@open-mic/runner";
 import { account, endpointsFor, keyStatus, loadRuntaToken, readAgentConfig, readPlan, readWholePlan } from "@open-mic/runta";
 import { parse } from "yaml";
@@ -223,6 +223,12 @@ export function startPlayground(repo: string, name: string, goal?: string) {
   const problem = nameProblem(name);
   if (problem) return { ok: false as const, error: problem };
   const others = listPlaygrounds(repo).filter((n) => n !== name);
+  if (existsSync(finishedFile({ repo, name })))
+    return {
+      ok: false as const,
+      error: `${name} is finished and set aside: its report is in ${reportTextPath(name)}`,
+      next: "Pick another name for the new playground, for example by adding -2. The finished one stays as it is.",
+    };
   if (existsSync(planFile({ repo, name })))
     return {
       ok: true as const,

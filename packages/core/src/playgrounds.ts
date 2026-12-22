@@ -6,8 +6,9 @@
 //   .open-mic/<name>/state/            its rounds
 //   .open-mic/<name>/report.json       write_report's data
 //   .open-mic/<name>/report.md         the report in plain words: the pull request's text
+//   .open-mic/<name>/finished.json     set aside (open-mic finish): its computers are deleted, its work kept here
 // None of it is ever committed (own-files.ts).
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 export interface PlaygroundRef {
@@ -37,17 +38,46 @@ export const pricesFile = (repo: string) => join(playgroundsRoot(repo), "prices.
 export const recordingsFile = (repo: string) => join(playgroundsRoot(repo), "recorded-replies.json");
 /** The token waste found in the last round's requests (the token_findings tool writes it). */
 export const tokenFindingsFile = (pg: PlaygroundRef) => join(stateDir(pg), "token-findings.json");
+/** Written when a playground is set aside (open-mic finish): its work is on the laptop, its computers are gone. */
+export const finishedFile = (pg: PlaygroundRef) => join(playgroundDir(pg), "finished.json");
+
+export interface Finished {
+  finished_at: string;
+  rounds: number;
+  /** The last round's pass rate on core tests, 0..1, when there was a round. */
+  core_pass_rate?: number;
+  /** The branch with the fixes, brought home from the playground computer. */
+  branch?: string;
+}
+
 /** The git branch a playground's round commits go on. */
 export const playgroundBranch = (name: string) => `open-mic/${name}`;
 
-/** The repo's playgrounds: folders under .open-mic/ with a valid name and a plan.yaml. */
-export function listPlaygrounds(repo: string): string[] {
+function playgroundFolders(repo: string): string[] {
   const root = playgroundsRoot(repo);
   if (!existsSync(root)) return [];
   return readdirSync(root, { withFileTypes: true })
     .filter((d) => d.isDirectory() && !nameProblem(d.name) && existsSync(join(root, d.name, "plan.yaml")))
     .map((d) => d.name)
     .sort();
+}
+
+/** The repo's playgrounds still in use: folders under .open-mic/ with a valid name and a plan.yaml, not set aside. */
+export function listPlaygrounds(repo: string): string[] {
+  return playgroundFolders(repo).filter((name) => !existsSync(finishedFile({ repo, name })));
+}
+
+/** Playgrounds set aside with open-mic finish, with what finish recorded. */
+export function listFinishedPlaygrounds(repo: string): Array<{ name: string; finished: Finished }> {
+  return playgroundFolders(repo).flatMap((name) => {
+    const file = finishedFile({ repo, name });
+    if (!existsSync(file)) return [];
+    try {
+      return [{ name, finished: JSON.parse(readFileSync(file, "utf8")) as Finished }];
+    } catch {
+      return [{ name, finished: { finished_at: "", rounds: 0 } }];
+    }
+  });
 }
 
 /** The playground a call means: the one named, or the repo's only one. Errors say what to do. */
