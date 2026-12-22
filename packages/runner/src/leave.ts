@@ -8,10 +8,9 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
-import { activityFile, handoffFile, keySecretName, listPlaygrounds, moveFile, playgroundBranch } from "@open-mic/core";
+import { activityFile, handoffFile, keySecretName, moveFile, playgroundBranch } from "@open-mic/core";
 import {
   account,
-  computerName,
   configDir,
   credentialsPath,
   loadRuntaToken,
@@ -19,6 +18,7 @@ import {
   GITHUB_TOKEN_SECRET,
   parseComputerName,
   playgroundRepoPath,
+  repoHash,
   RUNTA_TOKEN_SECRET,
   sh,
   type Account,
@@ -63,6 +63,8 @@ export interface ShutdownFacts {
   computers: Array<{ name: string; role: "agent" | "playground"; playground: string }>;
   /** Commits on a playground's branch that only its playground computer holds. */
   unpushed: Array<{ playground: string; commits: number }>;
+  /** Playgrounds whose computer couldn't be asked (Runta shut it down): it may hold fixes that aren't pushed. */
+  unchecked?: string[];
   /** Open Mic computers of other repos: while any exist, the stored keys stay. */
   otherComputers: number;
   secrets: string[];
@@ -76,6 +78,8 @@ export function shutdownSummary(f: ShutdownFacts): string[] {
   const lines = ["This ends Open Mic for this repo:", ""];
   if (f.computers.length) for (const c of f.computers) lines.push(`  delete   the ${c.role} computer for ${c.playground} (${c.name}), and any run in progress on it`);
   else lines.push("  (no computers of this repo are on Runta)");
+  for (const p of f.unchecked ?? [])
+    lines.push(`  UNKNOWN  whether ${p} has fixes that exist only on its playground computer: Runta shut it down. To check first, run open-mic and pick ${p}`);
   for (const u of f.unpushed) lines.push(`  LOST     ${u.commits} commit${u.commits === 1 ? "" : "s"} of fixes for ${u.playground} that exist only on its playground computer (not pushed)`);
   if (f.computers.some((c) => c.role === "playground")) lines.push("  LOST     the recorded test conversations kept on the playground computer");
   if (f.otherComputers) lines.push(`  keep     the stored keys and your Runta sign-in: ${f.otherComputers} computer${f.otherComputers === 1 ? "" : "s"} of another repo's playground still use them`);
@@ -89,20 +93,35 @@ export function shutdownSummary(f: ShutdownFacts): string[] {
   return lines;
 }
 
+/** Every state a computer of ours can be in, shut down included: Runta still keeps (and bills the disk of) those. */
+const ANY_STATE = ["running", "suspended", "paused", "creating", "shutdown"];
+
 async function find(acct: Account, repo: string) {
-  const mine = new Map(listPlaygrounds(repo).flatMap((name) => (["agent", "playground"] as const).map((role) => [computerName(role, { repo, name }), { role, playground: name }] as const)));
-  const all = await acct.runta.runtimes.list(["running", "suspended", "paused", "creating"]);
-  const computers = all.flatMap((rt) => (mine.has(rt.name) ? [{ rt: rt as unknown as RuntimeLike, name: rt.name, ...mine.get(rt.name)! }] : []));
-  const otherComputers = all.filter((rt) => !mine.has(rt.name) && parseComputerName(rt.name)).length;
+  // This repo's computers by their name's repo hash, so a playground whose folder is gone from .open-mic/ is found too.
+  const hash = repoHash(repo);
+  const all = await acct.runta.runtimes.list(ANY_STATE);
+  const computers = all.flatMap((rt) => {
+    const parts = parseComputerName(rt.name);
+    return parts?.repo_hash === hash ? [{ rt: rt as unknown as RuntimeLike & { cachedInfo: { status: string }; resume(): Promise<void> }, name: rt.name, role: parts.role, playground: parts.playground }] : [];
+  });
+  const otherComputers = all.filter((rt) => parseComputerName(rt.name) && parseComputerName(rt.name)!.repo_hash !== hash).length;
   const unpushed: ShutdownFacts["unpushed"] = [];
+  const unchecked: string[] = [];
   for (const c of computers.filter((c) => c.role === "playground")) {
+    const state = String(c.rt.cachedInfo.status);
+    if (state === "shutdown" || state === "creating") {
+      unchecked.push(c.playground); // booting it only to look would cost credit and a minute: say so instead
+      continue;
+    }
+    if (state === "suspended" || state === "paused") await c.rt.resume().catch(() => undefined);
     const r = await sh(c.rt, `git -C ${playgroundRepoPath(repo)} rev-list --count refs/heads/${playgroundBranch(c.playground)} --not --remotes`, 30).catch(() => undefined);
     const commits = Number(r?.out.trim());
-    if (r?.code === 0 && commits > 0) unpushed.push({ playground: c.playground, commits });
+    if (r?.code !== 0) unchecked.push(c.playground);
+    else if (commits > 0) unpushed.push({ playground: c.playground, commits });
   }
   const names = new Set([GITHUB_TOKEN_SECRET, GITHUB_BASIC_SECRET, RUNTA_TOKEN_SECRET]);
   const secrets = (await acct.runta.secrets.list()).map((s) => s.displayName).filter((n) => names.has(n) || n.startsWith(keySecretName("")));
-  return { computers, otherComputers, unpushed, secrets };
+  return { computers, otherComputers, unpushed, unchecked, secrets };
 }
 
 const sshKeyFile = () => join(configDir(), "ssh_ed25519");
@@ -116,7 +135,7 @@ export async function shutdown(repo: string, yes: boolean) {
     acct = undefined; // not signed in: nothing of theirs is on Runta that we could reach
   }
   console.log(dim("\n  Looking at what is running…"));
-  const found = acct ? await find(acct, repo) : { computers: [], otherComputers: 0, unpushed: [], secrets: [] };
+  const found = acct ? await find(acct, repo) : { computers: [], otherComputers: 0, unpushed: [], unchecked: [], secrets: [] };
   const facts: ShutdownFacts = { ...found, sshKey: existsSync(sshKeyFile()), signedIn: Boolean(acct) && existsSync(credentialsPath()), window: sessionOpen(session) };
   console.log(
     `\n${shutdownSummary(facts)

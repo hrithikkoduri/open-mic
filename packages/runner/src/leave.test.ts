@@ -33,4 +33,9 @@ describe("shutdownSummary", () => {
   it("says so when nothing of this repo is on Runta", () => {
     expect(shutdownSummary(facts({})).join("\n")).toContain("(no computers of this repo are on Runta)");
   });
+
+  it("says it can't tell whether a shut-down playground holds fixes that aren't pushed", () => {
+    const lines = shutdownSummary(facts({ computers: [{ name: "pg", role: "playground", playground: "trusted-research" }], unchecked: ["trusted-research"] })).join("\n");
+    expect(lines).toContain("UNKNOWN  whether trusted-research has fixes that exist only on its playground computer");
+  });
 });
