@@ -5,6 +5,7 @@ import { agentEnv } from "@open-mic/harness";
 import { countingProxyCommand, TRUST_ENV } from "./counting-proxy.ts";
 import { networkPlan, tokenSavingPolicy, type SecretRule } from "./network.ts";
 import { repoArchive } from "./repo-archive.ts";
+import { saveCheckpoint, type Restorable } from "./checkpoint-reset.ts";
 import { mustSh, sh, startUnit, waitUntil, type RuntimeLike } from "./shell.ts";
 
 /** Runta suspends a computer after this long with no calls from outside; open-mic keep-awake calls in while work runs. */
@@ -120,6 +121,7 @@ export async function setupAgentComputer(deps: AgentComputerDeps, { name, repoDi
     // Rule changes take a few seconds to apply, with no signal: wait until a blocked host is blocked.
     await waitUntil(rt, `test "$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 https://github.com)" = "000"`, 30);
   });
+  if (config.reset.mode === "checkpoint") await step("save a checkpoint to reset from before each conversation", () => saveCheckpoint(rt as Restorable, network));
   return { runtime_id: rt.id, steps };
 }
 
