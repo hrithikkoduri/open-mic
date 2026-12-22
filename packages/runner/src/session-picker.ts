@@ -59,7 +59,10 @@ export function sessionLines(choices: SessionChoice[], now = Date.now()): string
     if (c.kind === "new") return green("+ Start something new");
     const name = pad(bold(c.playground), width);
     if (c.kind === "laptop") return `${name}  on your laptop · ${dim(c.note)}`;
-    if (c.kind === "wake") return `${name}  ${dim("on Runta, shut down · picking it starts it again (about a minute, uses Runta credit)")}`;
+    if (c.kind === "wake")
+      return c.entry.stopped_why
+        ? `${name}  ${dim(`on Runta, shut down · ${c.entry.stopped_why}`)}`
+        : `${name}  ${dim("on Runta, shut down · picking it starts it again (about a minute, uses Runta credit)")}`;
     return [`${name}  on Runta · ${statusWords(c.entry)}`, numbers(c.entry), dim(ago(c.entry.last_activity_ms, now))].filter(Boolean).join(" · ");
   });
 }

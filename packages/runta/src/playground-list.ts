@@ -3,6 +3,7 @@
 import { PlaygroundState } from "@open-mic/core";
 import { CLAUDE_STARTED } from "./carry-conversation.ts";
 import { parseComputerName, type Account } from "./playground.ts";
+import { startProblem } from "./start-errors.ts";
 import { sh, type RuntimeLike } from "./shell.ts";
 
 export interface PlaygroundEntry {
@@ -16,6 +17,8 @@ export interface PlaygroundEntry {
   state?: PlaygroundState;
   /** Claude Code has moved to the playground computer (known only while the computer runs). */
   claude_started?: boolean;
+  /** Why Runta shut it down, in the user's words, when it says (credit used up, …): shown on the picker row. */
+  stopped_why?: string;
   /** When the state file last changed (ms since 1970), as a stand-in for the last activity. */
   last_activity_ms?: number;
 }
@@ -30,7 +33,7 @@ const readStateCommand = (playground: string) =>
   `test -e ${CLAUDE_STARTED} && echo claude || echo laptop; f=$(ls /work/*/.open-mic/${playground}/state/state.json 2>/dev/null | head -1); [ -n "$f" ] && stat -c %Y "$f" && cat "$f"; true`;
 
 /** repoHash: only that repo's playgrounds, so no other repo's computer is asked anything. */
-export async function listPlaygroundEntries({ runta }: Account, repoHash?: string): Promise<PlaygroundEntry[]> {
+export async function listPlaygroundEntries({ runta, rest }: Account, repoHash?: string): Promise<PlaygroundEntry[]> {
   const computers = (await runta.runtimes.list(LISTED)).flatMap((r) => {
     const parts = parseComputerName(r.name);
     return parts?.role === "playground" && (!repoHash || parts.repo_hash === repoHash) ? [{ r, parts }] : [];
@@ -39,6 +42,7 @@ export async function listPlaygroundEntries({ runta }: Account, repoHash?: strin
     computers.map(async ({ r, parts }) => {
       const state = String(r.cachedInfo.status);
       const entry: PlaygroundEntry = { playground: parts.playground, repo_slug: parts.repo_slug, repo_hash: parts.repo_hash, runtime_id: r.id, computer: r.name, computer_state: state };
+      if (state === "shutdown") return { ...entry, stopped_why: await stoppedWhy(rest, r.id) };
       if (state !== "running") return entry;
       try {
         const out = await sh(r as unknown as RuntimeLike, readStateCommand(parts.playground), 20);
@@ -52,4 +56,10 @@ export async function listPlaygroundEntries({ runta }: Account, repoHash?: strin
       }
     }),
   );
+}
+
+/** Runta's reason for a shut-down computer (its error_code), in plain words; undefined when it gives none or can't be asked. */
+async function stoppedWhy(rest: Account["rest"], id: string): Promise<string | undefined> {
+  const info = await rest.api<{ data: { error_code?: string } }>("GET", `/v2/runtimes/${id}`).catch(() => undefined);
+  return startProblem(info?.data.error_code);
 }
