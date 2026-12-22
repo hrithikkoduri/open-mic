@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { listPlaygrounds } from "@open-mic/core";
-import { account, CLAUDE_STARTED, listPlaygroundEntries, loadRuntaToken, repoHash, sh, wakePlayground, type Account, type PlaygroundEntry, type RuntimeLike } from "@open-mic/runta";
+import { account, agentNote, CLAUDE_STARTED, listPlaygroundEntries, loadRuntaToken, repoHash, sh, wakePlayground, type Account, type PlaygroundEntry, type RuntimeLike } from "@open-mic/runta";
 import { claudeInstalled } from "./claude-setup.ts";
 import { laptopNote, pickSession, sessionChoices, type SessionChoice } from "./session-picker.ts";
 import { bad, bold, dim, ok } from "./style.ts";
@@ -120,8 +120,10 @@ async function chooseSession(repo: string): Promise<Opening | undefined> {
     console.log(dim(`  Starting ${choice.playground}'s computers again (about a minute)…`));
     try {
       const rt = await acct!.runta.runtimes.get(choice.entry.runtime_id);
-      await wakePlayground(acct!, rt);
+      const woke = await wakePlayground(acct!, rt);
       console.log(ok("Started again: same files, same watch link"));
+      const note = agentNote(woke);
+      if (note) console.log(dim(`  ${note}`));
       const moved = (await sh(rt as unknown as RuntimeLike, `test -e ${CLAUDE_STARTED}`, 30)).code === 0;
       return moved ? onPlaygroundComputer(choice.playground) : claudeHere(carryOnMessage(choice.playground), choice.playground);
     } catch (err) {

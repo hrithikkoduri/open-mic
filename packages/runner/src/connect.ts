@@ -2,7 +2,7 @@
 // its playground computer, inside tmux, so closing the laptop leaves it running and `open-mic connect` comes back to it.
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { account, CLAUDE_LAUNCH, configDir, listPlaygroundEntries, loadRuntaToken, repoHash, TMUX_SESSION, wakePlayground, type PlaygroundEntry } from "@open-mic/runta";
+import { account, agentNote, CLAUDE_LAUNCH, configDir, listPlaygroundEntries, loadRuntaToken, repoHash, TMUX_SESSION, wakePlayground, type PlaygroundEntry } from "@open-mic/runta";
 import { pickPlayground, rows, sortEntries } from "./playground-picker.ts";
 import { bold, dim, ok, tilde } from "./style.ts";
 
@@ -62,8 +62,10 @@ async function open(entry: PlaygroundEntry, inWindow = false) {
   if (entry.computer_state === "shutdown") {
     console.log(dim(`  Runta shut down ${entry.playground}'s computers: starting them again (about a minute)…`));
     const acct = account();
-    await wakePlayground(acct, await acct.runta.runtimes.get(entry.runtime_id));
+    const woke = await wakePlayground(acct, await acct.runta.runtimes.get(entry.runtime_id));
     console.log(ok("Started again: same files, same watch link"));
+    const note = agentNote(woke);
+    if (note) console.log(dim(`  ${note}`));
   }
   const env = { ...process.env, RUNTA_TOKEN: loadRuntaToken() };
   const key = sshKey(env);
