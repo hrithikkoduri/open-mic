@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { Back, Check, Copy, Out } from "./icons.tsx";
 
-export function WatchView({ url, shown, onBack }: { url: string; shown: string; onBack(): void }) {
+/** url: the page to show. link: what Copy copies and the browser opens (the real link, with its token). shown: the link with its token hidden. */
+export function WatchView({ url, link, shown, onBack, onOpen }: { url: string; link: string; shown: string; onBack(): void; onOpen(url: string): void }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     const key = (e: KeyboardEvent) => e.key === "Escape" && onBack();
@@ -11,7 +12,7 @@ export function WatchView({ url, shown, onBack }: { url: string; shown: string; 
     return () => window.removeEventListener("keydown", key);
   }, [onBack]);
   const copy = () => {
-    void navigator.clipboard?.writeText(shown);
+    void navigator.clipboard?.writeText(link);
     setCopied(true);
     setTimeout(() => setCopied(false), 1600);
   };
@@ -30,9 +31,9 @@ export function WatchView({ url, shown, onBack }: { url: string; shown: string; 
           <button className="btn" onClick={copy}>
             {copied ? <Check /> : <Copy />} {copied ? "Copied" : "Copy link"}
           </button>
-          <a className="btn" href={url} target="_blank" rel="noreferrer">
+          <button className="btn" onClick={() => onOpen(link)}>
             Open in browser <Out size={13} />
-          </a>
+          </button>
         </div>
       </header>
       <p className="watch-note">Anyone with this link can watch every conversation. It holds a secret token: share it only with people who should see this playground.</p>

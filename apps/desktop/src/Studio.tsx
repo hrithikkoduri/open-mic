@@ -1,38 +1,51 @@
 // One session: the conversation with the agent on the left, the stage on the right (Run, Plan, Changes, Documents),
-// and the watch page one click away. Everything shown comes from one run (core watch.ts WatchRun) at one moment.
-import { useEffect, useMemo, useRef, useState } from "react";
+// and the watch page one click away. Everything shown comes from one run (core watch.ts WatchRun) at one moment;
+// SampleStudio and LiveStudio say where the run comes from.
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { WatchRun } from "@open-mic/core";
 import { prepare, snapshot } from "@watch/view.ts";
 import { ChangesTab } from "./ChangesTab.tsx";
 import { Conversation } from "./Conversation.tsx";
 import { DocsTab, type StudioDoc } from "./DocsTab.tsx";
-import { Back, Pause, Play, Screen } from "./icons.tsx";
+import { Back, Screen } from "./icons.tsx";
+import type { FormMeta, Submitted, Todo } from "./live.ts";
 import { PlanTab } from "./PlanTab.tsx";
 import { RunTab } from "./RunTab.tsx";
-import { SAMPLE_WATCH, sampleAudit, sampleReport } from "./sample.ts";
-import type { Driver, Session } from "./sessions.ts";
+import type { Driver } from "./sessions.ts";
 import { TestDrawer } from "./TestDrawer.tsx";
 import { TopBar } from "./TopBar.tsx";
-import { useReplay } from "./use-replay.ts";
 import { WatchView } from "./WatchView.tsx";
 
 const TABS = ["Run", "Plan", "Changes", "Documents"] as const;
 type Tab = (typeof TABS)[number];
 
 /** The tab bar, with one underline that slides to the tab in use. */
-function Tabs({ tab, onTab, counts }: { tab: Tab; onTab(t: Tab): void; counts: Partial<Record<Tab, number>> }) {
+function Tabs({ tab, onTab, counts, yours }: { tab: Tab; onTab(t: Tab): void; counts: Partial<Record<Tab, number>>; yours: boolean }) {
   const bar = useRef<HTMLDivElement>(null);
   const [line, setLine] = useState({ left: 0, width: 0 });
   useEffect(() => {
     const el = bar.current?.querySelector<HTMLElement>(`[data-tab="${tab}"]`);
     if (el) setLine({ left: el.offsetLeft, width: el.offsetWidth });
-  }, [tab, counts.Changes]);
+  }, [tab, counts.Changes, yours]);
+  // ⌘1 to ⌘4 switch tabs.
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const n = Number(e.key);
+      if (e.metaKey && n >= 1 && n <= TABS.length) {
+        e.preventDefault();
+        onTab(TABS[n - 1]);
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [onTab]);
   return (
     <div className="tabs" ref={bar} role="tablist">
-      {TABS.map((t) => (
-        <button key={t} role="tab" data-tab={t} aria-selected={t === tab} onClick={() => onTab(t)}>
+      {TABS.map((t, i) => (
+        <button key={t} role="tab" data-tab={t} aria-selected={t === tab} onClick={() => onTab(t)} title={`⌘${i + 1}`}>
           {t}
           {counts[t] ? <span className="count">{counts[t]}</span> : null}
+          {t === "Run" && yours && tab !== "Run" && <i className="yours-dot" title="Something is yours to do" />}
         </button>
       ))}
       <i className="tab-line" style={{ transform: `translateX(${line.left}px)`, width: line.width }} />
@@ -40,24 +53,67 @@ function Tabs({ tab, onTab, counts }: { tab: Tab; onTab(t: Tab): void; counts: P
   );
 }
 
-export function Studio({ repo, session, run, driver, onLeave }: { repo: string; session: Session; run: WatchRun; driver: Driver; onLeave(): void }) {
-  const model = useMemo(() => prepare(run), [run]);
-  const replay = useReplay(run, session.opensAt ?? 0, session.holds);
-  const snap = useMemo(() => snapshot(model, replay.now), [model, replay.now]);
+export interface StudioProps {
+  repo: string;
+  /** The playground's name, once it has one. */
+  name?: string;
+  driver: Driver;
+  run: WatchRun;
+  /** The moment shown: now for a live session, the playhead for the sample. */
+  now: number;
+  finished: boolean;
+  todos: Todo[];
+  forms: FormMeta[];
+  confirm: boolean;
+  /** Why the newest facts couldn't be read. */
+  problem?: string;
+  /** The watch page: what to show in the app, the real link, and the link with its token hidden. */
+  watch?: { url: string; link: string; shown: string };
+  /** Shown in the bar: the sample run's playback. */
+  barExtra?: ReactNode;
+  terminal: ReactNode;
+  terminalNeeded?: boolean;
+  /** A live session: its terminal shows until the agent has said something. */
+  live?: boolean;
+  /** Leaving stops the agent (it runs on this Mac): ask first. */
+  leaveStops?: boolean;
+  onSend?(text: string): void;
+  onPick?(index: number): void;
+  onSubmit(form: string, value: string): Promise<Submitted>;
+  onConfirm(): Promise<void>;
+  onOpenLink(url: string): void;
+  onReopen?(): void;
+  loadDoc(id: string): Promise<string | undefined>;
+  onLeave(): void;
+}
+
+export function StudioView(p: StudioProps) {
+  const model = useMemo(() => prepare(p.run), [p.run]);
+  const snap = useMemo(() => snapshot(model, p.now), [model, p.now]);
   const [tab, setTab] = useState<Tab>("Run");
   const [test, setTest] = useState<string | undefined>();
   const [watching, setWatching] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [split, setSplit] = useState(() => Number(localStorage.getItem("open-mic.split")) || 42);
   const panes = useRef<HTMLDivElement>(null);
 
   const lastEvent = snap.events.at(-1);
-  const waiting = lastEvent?.kind === "tool" && lastEvent.tool === "Ask" ? lastEvent.title.replace(/^Asked you:\s*/, "") : undefined;
-  const opened = snap.rounds.flatMap((r) => r.pairs).find((p) => p.key === test);
-  const onRunta = snap.where === "playground";
-  const name = session.playground ?? "New session";
+  const waiting = lastEvent?.kind === "tool" && lastEvent.tool === "Ask" && !lastEvent.answer ? lastEvent.title.replace(/^Asked you:\s*/, "") : undefined;
+  const opened = snap.rounds.flatMap((r) => r.pairs).find((x) => x.key === test);
+  // The opened test's neighbours in its round that have something to show.
+  const peers = opened ? (snap.rounds.find((r) => r.n === opened.round)?.pairs.filter((x) => x.status !== "queued") ?? []) : [];
+  const stepTest = useCallback(
+    (by: -1 | 1) => {
+      const i = peers.findIndex((x) => x.key === test);
+      const next = peers[i + by];
+      if (next) setTest(next.key);
+    },
+    [peers, test],
+  );
+  const closeTest = useCallback(() => setTest(undefined), []);
   const docs: StudioDoc[] = [
-    { id: "audit", title: "Audit", path: ".open-mic/audit.md", text: snap.stage >= 1 ? sampleAudit : undefined, pending: "Written first, before any plan" },
-    { id: "report", title: "Report", path: `.open-mic/${run.playground}/report.md`, text: snap.pr ? sampleReport(run) : undefined, pending: "Written when the rounds are over" },
+    { id: "audit", title: "Audit", path: ".open-mic/audit.md", pending: "Written first, before any plan" },
+    { id: "report", title: "Report", path: p.name ? `.open-mic/${p.name}/report.md` : "report.md", pending: "Written when the rounds are over" },
   ];
 
   const drag = (down: React.PointerEvent) => {
@@ -75,54 +131,86 @@ export function Studio({ repo, session, run, driver, onLeave }: { repo: string; 
       <TopBar
         right={
           <>
-            <div className="sample-bar" title="This is a recorded run, played back">
-              <button onClick={replay.toggle} aria-label={replay.playing ? "Pause" : "Play"}>
-                {replay.playing ? <Pause size={13} /> : <Play size={13} />}
-              </button>
-              <span>Sample run</span>
-              <input type="range" min={0} max={1000} value={Math.round(replay.at * 1000)} onChange={(e) => replay.seek(Number(e.target.value) / 1000)} aria-label="Where in the run" />
-            </div>
+            {p.barExtra}
             <span className={`phase phase-${snap.phase.key}`}>
               <i />
               {snap.phase.label}
             </span>
-            <button className="btn" onClick={() => setWatching(true)} disabled={!onRunta} title={onRunta ? "The live page anyone with the link can watch" : "There is a watch page once the session is on Runta"}>
+            <button className="btn" onClick={() => setWatching(true)} disabled={!p.watch} title={p.watch ? "The live page anyone with the link can watch" : "There is a watch page once the session is on Runta"}>
               <Screen /> Watch page
             </button>
           </>
         }
       >
-        <button className="crumb" onClick={onLeave}>
-          <Back size={14} />
-          {repo.split("/").pop()}
-        </button>
-        <span className="crumb-sep">/</span>
-        <span className="crumb here">{name}</span>
+        {leaving ? (
+          <span className="leave-ask">
+            Leaving stops the agent on this Mac.
+            <button className="btn small" onClick={p.onLeave}>
+              Leave
+            </button>
+            <button className="btn small ghost" onClick={() => setLeaving(false)}>
+              Stay
+            </button>
+          </span>
+        ) : (
+          <>
+            <button className="crumb" onClick={() => (p.leaveStops ? setLeaving(true) : p.onLeave())}>
+              <Back size={14} />
+              {p.repo.split("/").pop()}
+            </button>
+            <span className="crumb-sep">/</span>
+            <span className="crumb here">{p.name ?? "New session"}</span>
+          </>
+        )}
       </TopBar>
+      {p.problem && <div className="trouble">{p.problem}</div>}
 
       <div className="studio" ref={panes} style={{ "--split": `${split}%` } as React.CSSProperties}>
         <Conversation
           events={snap.events}
-          now={replay.now}
-          driver={driver}
+          now={p.now}
+          driver={p.driver}
           where={snap.where}
           waiting={Boolean(waiting)}
-          terminal={<div className="terminal-note">The agent's own terminal shows here in the app. The sample run has none.</div>}
+          terminal={p.terminal}
+          terminalNeeded={p.terminalNeeded}
+          quiet={Boolean(p.live) && snap.events.length === 0}
+          onSend={p.onSend}
+          onPick={p.onPick}
         />
         <div className="divider" onPointerDown={drag} />
         <section className="stage">
-          <Tabs tab={tab} onTab={setTab} counts={{ Changes: snap.commits.length }} />
+          <Tabs tab={tab} onTab={setTab} counts={{ Changes: snap.commits.length }} yours={p.todos.length > 0 || Boolean(waiting)} />
           <div className="stage-body" key={tab}>
-            {tab === "Run" && <RunTab run={run} snap={snap} waiting={waiting} finished={session.kind === "finished"} onAnswer={() => document.querySelector<HTMLTextAreaElement>(".composer textarea")?.focus()} onOpenTest={setTest} />}
-            {tab === "Plan" && <PlanTab run={run} model={model} />}
-            {tab === "Changes" && <ChangesTab commits={snap.commits} branch={run.branch} drafts={snap.drafts} />}
-            {tab === "Documents" && <DocsTab docs={docs} />}
+            {tab === "Run" && (
+              <RunTab
+                run={p.run}
+                snap={snap}
+                waiting={waiting}
+                finished={p.finished}
+                todos={p.todos}
+                forms={p.forms}
+                confirm={p.confirm}
+                actions={{
+                  submit: p.onSubmit,
+                  confirmPlan: p.onConfirm,
+                  showPlan: () => setTab("Plan"),
+                  answer: () => document.querySelector<HTMLTextAreaElement>(".composer textarea")?.focus(),
+                  open: p.onOpenLink,
+                  reopen: p.onReopen,
+                }}
+                onOpenTest={setTest}
+              />
+            )}
+            {tab === "Plan" && <PlanTab run={p.run} model={model} />}
+            {tab === "Changes" && <ChangesTab commits={snap.commits} branch={p.run.branch} drafts={snap.drafts} />}
+            {tab === "Documents" && <DocsTab docs={docs} load={p.loadDoc} />}
           </div>
-          <TestDrawer p={opened} onClose={() => setTest(undefined)} />
+          <TestDrawer p={opened} place={opened ? `${peers.findIndex((x) => x.key === test) + 1} of ${peers.length}` : undefined} onStep={stepTest} onClose={closeTest} />
         </section>
       </div>
 
-      {watching && <WatchView url="/demo-watch/index.html" shown={SAMPLE_WATCH} onBack={() => setWatching(false)} />}
+      {watching && p.watch && <WatchView url={p.watch.url} link={p.watch.link} shown={p.watch.shown} onBack={() => setWatching(false)} onOpen={p.onOpenLink} />}
     </div>
   );
 }

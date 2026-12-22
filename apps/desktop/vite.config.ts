@@ -26,7 +26,9 @@ const demoWatch = (): Plugin => ({
 export default defineConfig({
   clearScreen: false,
   plugins: [react(), demoWatch()],
-  resolve: { alias: { "@watch": join(__dirname, "../../packages/progress-page/src"), "@open-mic/core": join(__dirname, "../../packages/core/src/watch.ts") } },
+  // One React: the code shared with the watch page (packages/progress-page) would otherwise bring the repo root's copy
+  // into a build beside this app's own, and hooks called through the second copy fail.
+  resolve: { dedupe: ["react", "react-dom"], alias: { "@watch": join(__dirname, "../../packages/progress-page/src"), "@open-mic/core": join(__dirname, "../../packages/core/src/watch.ts") } },
   // Polling: npm doesn't run fsevents' install script here, and without it the server never sees a file change.
   server: { port: 5183, strictPort: true, fs: { allow: ["../.."] }, watch: { usePolling: true, interval: 250 } },
   build: { outDir: "dist", target: "safari16" },

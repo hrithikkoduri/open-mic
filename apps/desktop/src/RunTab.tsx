@@ -5,6 +5,9 @@ import type { WatchRun } from "@open-mic/core";
 import { Face } from "@watch/face.tsx";
 import { money, STAGES, type PairView, type RoundView, type Snapshot } from "@watch/view.ts";
 import { Check, Cloud, Cross, Lock, Out } from "./icons.tsx";
+import type { FormMeta, Todo } from "./live.ts";
+import { GithubLogo, RuntaLogo } from "./logos.tsx";
+import { Moves, type MoveActions } from "./Moves.tsx";
 
 /** Status notes come in lower case; a line on its own starts with a capital. */
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -25,24 +28,14 @@ function Journey({ stage, done }: { stage: number; done: boolean }) {
   );
 }
 
-function Now({ snap, waiting, onAnswer }: { snap: Snapshot; waiting?: string; onAnswer(): void }) {
-  if (waiting)
-    return (
-      <section className="now yours">
-        <div className="eyebrow">Your move</div>
-        <h2>{waiting}</h2>
-        <button className="btn primary" onClick={onAnswer}>
-          Answer in the conversation
-        </button>
-      </section>
-    );
+function Now({ snap }: { snap: Snapshot }) {
   return (
     <section className={`now phase-${snap.phase.key}`}>
       <div className="eyebrow">{snap.phase.key === "done" ? "Done" : "Now"}</div>
       <h2>{snap.pr ? `Pull request #${snap.pr.number} is open` : (snap.status?.now ?? snap.phase.label)}</h2>
       {snap.pr ? (
         <a className="btn" href={snap.pr.url} target="_blank" rel="noreferrer">
-          Open the pull request <Out size={13} />
+          <GithubLogo /> Open the pull request <Out size={13} />
         </a>
       ) : (
         snap.status?.why && <p>{sentence(snap.status.why)}</p>
@@ -93,7 +86,7 @@ function Budget({ spent, limit }: { spent: number; limit: number }) {
         <span>of {money(limit)}</span>
       </div>
       <div className="meter">
-        <i style={{ width: `${Math.min(100, (spent / limit) * 100)}%` }} />
+        <i style={{ width: `${limit ? Math.min(100, (spent / limit) * 100) : 0}%` }} />
       </div>
       <p>Your agent's own LLM calls, plus the simulated users, services and judge. Rounds stop at the budget.</p>
     </section>
@@ -119,7 +112,12 @@ function Computers({ where, finished }: { where: "laptop" | "playground"; finish
     );
   return (
     <section className="tile computers">
-      <div className="eyebrow">Where it runs</div>
+      <div className="eyebrow with-logo">
+        Where it runs
+        <span>
+          <RuntaLogo size={13} /> Runta
+        </span>
+      </div>
       <ul>
         <li className={up ? "up" : ""}>
           <Cloud />
@@ -165,6 +163,32 @@ function Goals({ run, round }: { run: WatchRun; round?: RoundView }) {
   );
 }
 
+/** Before there is a plan: what is about to happen, so the empty stage says something. */
+function FirstSteps() {
+  const steps = [
+    ["A free audit", "Your agent's code is read on this Mac: what it can change, which keys and outside hosts it uses, and what is worth testing. No account needed."],
+    ["A plan you approve", "Goals that must always hold, tasks to try, and simulated users with different manners. Nothing runs until you say go."],
+    ["Rounds on Runta", "Your agent runs on its own locked-down computer. Simulated users talk to it, a judge grades each conversation, and what fails gets fixed."],
+    ["A pull request", "The fixes land on their own branch, with a report of what was tested and what changed."],
+  ];
+  return (
+    <section className="first-steps">
+      <div className="eyebrow">How it goes</div>
+      <ol>
+        {steps.map(([title, text], i) => (
+          <li key={title} style={{ "--i": i } as React.CSSProperties}>
+            <span>{i + 1}</span>
+            <div>
+              <b>{title}</b>
+              <p>{text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 const STATUS_WORD: Record<PairView["status"], string> = { queued: "Waiting", live: "Talking now", judging: "Being judged", passed: "Passed", failed: "Didn't pass", broken: "Couldn't run" };
 
 function TestTile({ p, onOpen }: { p: PairView; onOpen(): void }) {
@@ -190,19 +214,46 @@ function TestTile({ p, onOpen }: { p: PairView; onOpen(): void }) {
   );
 }
 
-export function RunTab({ run, snap, waiting, finished, onAnswer, onOpenTest }: { run: WatchRun; snap: Snapshot; waiting?: string; finished: boolean; onAnswer(): void; onOpenTest(key: string): void }) {
+export function RunTab({
+  run,
+  snap,
+  waiting,
+  finished,
+  todos,
+  forms,
+  confirm,
+  actions,
+  onOpenTest,
+}: {
+  run: WatchRun;
+  snap: Snapshot;
+  waiting?: string;
+  finished: boolean;
+  todos: Todo[];
+  forms: FormMeta[];
+  confirm: boolean;
+  actions: MoveActions;
+  onOpenTest(key: string): void;
+}) {
   const [picked, setPicked] = useState<number | undefined>();
   const round = snap.rounds.find((r) => r.n === picked) ?? snap.current;
   return (
     <div className="run">
       <Journey stage={snap.stage} done={Boolean(snap.pr)} />
-      <Now snap={snap} waiting={waiting} onAnswer={onAnswer} />
-      <div className="tiles">
-        <Score rounds={snap.rounds} target={run.target} />
-        <Budget spent={snap.spent} limit={run.budget.limit_usd} />
-        <Computers where={snap.where} finished={finished} />
-      </div>
-      <Goals run={run} round={snap.current} />
+      <Moves todos={todos} forms={forms} confirm={confirm} waiting={waiting} actions={actions} />
+      {(snap.events.length > 0 || snap.pr) && <Now snap={snap} />}
+      {run.tasks.length ? (
+        <>
+          <div className="tiles">
+            <Score rounds={snap.rounds} target={run.target} />
+            <Budget spent={snap.spent} limit={run.budget.limit_usd} />
+            <Computers where={snap.where} finished={finished} />
+          </div>
+          <Goals run={run} round={snap.current} />
+        </>
+      ) : (
+        <FirstSteps />
+      )}
       {round && (
         <section className="tests">
           <header>

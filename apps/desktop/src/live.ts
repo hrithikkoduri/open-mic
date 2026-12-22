@@ -1,0 +1,125 @@
+// The app's questions to the CLI, through its own commands (src-tauri/src/lib.rs): the repo's sessions, opening one,
+// and everything the studio shows for it (packages/runner/src/app-bridge.ts, app-studio.ts). The app decides nothing.
+import { useEffect, useRef, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import type { WatchRun } from "@open-mic/core";
+import type { Driver, Opened, SessionList } from "./sessions.ts";
+
+/** Running as the desktop app (not a browser tab showing the sample). */
+export const inApp = "__TAURI_INTERNALS__" in window;
+
+/** One thing that is the user's to do (runner window-view.ts todos). */
+export interface Todo {
+  text: string;
+  why?: string;
+  /** "open-mic login", "open-mic keys": the app draws that form. "press c": the session is waiting on Runta. */
+  command?: string;
+  url?: string;
+}
+
+/** A key's form, as the CLI describes it (runner key-flows.ts FormStep, without its functions). */
+export interface FormMeta {
+  id: string;
+  title: string;
+  about: string;
+  steps: Array<{ label: string; detail: string; note?: string; link?: string }>;
+  kept: string[];
+  input: string;
+  page?: string;
+  checking: string;
+}
+
+export interface StudioAnswer {
+  playground?: string;
+  where: "your laptop" | "the playground computer";
+  run: WatchRun;
+  todos: Todo[];
+  forms: FormMeta[];
+  confirm: boolean;
+  handoff?: string;
+  problem?: string;
+}
+
+export interface Submitted {
+  ok: boolean;
+  saved?: string;
+  refused?: string;
+  notes?: string[];
+}
+
+const cliError = (err: unknown) => String(err).replace(/^.*open-mic: /s, "").replace(/\x1b\[[0-9;]*m/g, "").trim();
+
+export const pickRepo = () => invoke<string | null>("pick_repo");
+export const initialRepo = () => invoke<string | null>("initial_repo").catch(() => null);
+export const initialSession = () => invoke<string | null>("initial_session").catch(() => null);
+export const openInBrowser = (url: string) => (inApp ? void invoke("open_in_browser", { url }).catch(() => undefined) : void window.open(url, "_blank", "noreferrer"));
+export const listSessions = async (repo: string, driver: Driver) => JSON.parse(await invoke<string>("sessions", { repo, codex: driver === "codex" })) as SessionList;
+
+export async function openSession(repo: string, index: number, driver: Driver): Promise<Opened> {
+  try {
+    return JSON.parse(await invoke<string>("open_session", { repo, index, codex: driver === "codex" })) as Opened;
+  } catch (err) {
+    throw new Error(cliError(err));
+  }
+}
+
+export async function submitForm(repo: string, form: string, value?: string): Promise<Submitted> {
+  try {
+    return JSON.parse(await invoke<string>("submit", { repo, form, value })) as Submitted;
+  } catch (err) {
+    return { ok: false, refused: cliError(err) };
+  }
+}
+
+export async function readDoc(repo: string, playground: string | undefined, id: string, watch?: string | null): Promise<string | undefined> {
+  try {
+    return (JSON.parse(await invoke<string>("doc", { repo, playground, id, watch })) as { text?: string }).text;
+  } catch {
+    return undefined;
+  }
+}
+
+const POLL_MS = 2500;
+
+/** The studio's facts for one session, asked again every couple of seconds; the last good answer stays while one fails. */
+export function useStudio(repo: string, playground: string | undefined, since: number, movedAt: string | undefined, watch: string | null | undefined, on: boolean) {
+  const [answer, setAnswer] = useState<StudioAnswer>();
+  const [problem, setProblem] = useState<string>();
+  const raw = useRef("");
+  useEffect(() => {
+    if (!on) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const ask = async () => {
+      try {
+        const text = await invoke<string>("studio", { repo, playground, since, movedAt, watch });
+        if (stopped) return;
+        if (text !== raw.current) {
+          raw.current = text;
+          setAnswer(JSON.parse(text) as StudioAnswer);
+        }
+        setProblem(undefined);
+      } catch (err) {
+        if (!stopped) setProblem(cliError(err));
+      }
+      if (!stopped) timer = setTimeout(ask, POLL_MS);
+    };
+    void ask();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [repo, playground, since, movedAt, watch, on]);
+  return { answer, problem: problem ?? answer?.problem };
+}
+
+/** Links in what the agent and the documents write open in the person's browser, not in the app's own window. */
+export function linksOpenOutside() {
+  if (!inApp) return;
+  document.addEventListener("click", (e) => {
+    const a = (e.target as HTMLElement).closest?.("a[href^='http']") as HTMLAnchorElement | null;
+    if (!a) return;
+    e.preventDefault();
+    openInBrowser(a.href);
+  });
+}

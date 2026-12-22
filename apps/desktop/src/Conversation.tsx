@@ -2,12 +2,13 @@
 // "working" blocks under the step it was on, and what it asks is a card. Built from the same events the watch page
 // shows (core watch.ts ClaudeEvent). The agent's own terminal is one switch away, for sign-in and anything a chat
 // can't show.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ClaudeEvent } from "@open-mic/core";
 import { Markdown } from "@watch/md.tsx";
 import { useStick } from "@watch/use-stick.ts";
 import { closeMarks, ms, reveal } from "@watch/view.ts";
-import { Check, Chevron, ClaudeMark, Cloud, Prompt, Talk, Up } from "./icons.tsx";
+import { Check, Chevron, Cloud, Prompt, Talk, Up } from "./icons.tsx";
+import { ClaudeLogo } from "./logos.tsx";
 import type { Driver } from "./sessions.ts";
 
 type Tool = Extract<ClaudeEvent, { kind: "tool" }>;
@@ -15,7 +16,7 @@ type Block =
   | { kind: "user"; text: string; at: string }
   | { kind: "say"; text: string; at: string }
   | { kind: "work"; title?: string; why?: string; tools: Tool[]; at: string }
-  | { kind: "ask"; question: string; at: string }
+  | { kind: "ask"; question: string; at: string; options?: string[]; answer?: string }
   | { kind: "moved"; at: string };
 
 /** Events in the order they happened, with each run of tool calls gathered under the step it belongs to. */
@@ -27,7 +28,7 @@ export function blocks(events: ClaudeEvent[]): Block[] {
     else if (e.kind === "say") out.push({ kind: "say", text: e.text, at: e.at });
     else if (e.kind === "moved") out.push({ kind: "moved", at: e.at });
     else if (e.kind === "status") out.push({ kind: "work", title: e.now, why: e.why, tools: [], at: e.at });
-    else if (e.tool === "Ask") out.push({ kind: "ask", question: e.title.replace(/^Asked you:\s*/, ""), at: e.at });
+    else if (e.tool === "Ask") out.push({ kind: "ask", question: e.title.replace(/^Asked you:\s*/, ""), at: e.at, options: e.options, answer: e.answer });
     else if (last?.kind === "work") last.tools.push(e);
     else out.push({ kind: "work", tools: [e], at: e.at });
   }
@@ -80,6 +81,10 @@ export function Conversation({
   where,
   waiting,
   terminal,
+  terminalNeeded = false,
+  quiet = false,
+  onSend,
+  onPick,
 }: {
   events: ClaudeEvent[];
   now: number;
@@ -87,49 +92,84 @@ export function Conversation({
   where: "laptop" | "playground";
   /** The agent asked something and nobody has answered yet. */
   waiting: boolean;
+  /** The agent's own terminal: always there, shown when asked for or needed. */
   terminal: React.ReactNode;
+  /** The agent waits at something only its terminal can answer (trusting the folder, signing in). */
+  terminalNeeded?: boolean;
+  /** A live session that has said nothing yet: its terminal is all there is to see. */
+  quiet?: boolean;
+  /** Sends a message to the agent. Without it (the sample run) a message is only shown. */
+  onSend?: (text: string) => void;
+  /** Picks one of a question's choices, by its place in the list. */
+  onPick?: (index: number) => void;
 }) {
-  const [mode, setMode] = useState<"chat" | "terminal">("chat");
+  const [choice, setChoice] = useState<"chat" | "terminal" | undefined>();
   const [draft, setDraft] = useState("");
-  const [sent, setSent] = useState<string[]>([]);
+  const [sent, setSent] = useState<Array<{ text: string; at: number }>>([]);
+  const [picked, setPicked] = useState<string>();
   const list = useMemo(() => blocks(events), [events]);
-  const stick = useStick<HTMLDivElement>(`${events.length}:${sent.length}`);
   const name = driver === "codex" ? "Codex" : "Claude Code";
+  // The terminal shows itself when the agent needs it, and steps back when it no longer does.
+  useEffect(() => setChoice(undefined), [terminalNeeded]);
+  const mode = choice ?? (terminalNeeded || quiet ? "terminal" : "chat");
+  // A message stays "sending" until the agent's own log shows it.
+  const heard = (m: { text: string; at: number }) => events.some((e) => e.kind === "user" && ms(e.at) >= m.at - 2000 && e.text.trim() === m.text);
+  const pending = onSend ? sent.filter((m) => !heard(m)) : sent;
+  const stick = useStick<HTMLDivElement>(`${events.length}:${pending.length}:${mode}`);
   const last = list.at(-1);
   // What the agent is writing right now appears as it is written.
   const typing = last?.kind === "say" && now - ms(last.at) < 1700 ? closeMarks(reveal(last.text, ms(last.at), now)) : undefined;
   if (typing) queueMicrotask(stick.nudge);
 
   const send = () => {
-    if (!draft.trim()) return;
-    setSent((s) => [...s, draft.trim()]);
+    const text = draft.trim();
+    if (!text) return;
+    setSent((s) => [...s, { text, at: Date.now() }]);
     setDraft("");
+    onSend?.(text);
+  };
+  const pick = (index: number, label: string) => {
+    setPicked(label);
+    onPick?.(index);
+    // If the choice didn't land, the question is still on the agent's own screen: show it.
+    setTimeout(() => setChoice((c) => c ?? (document.querySelector(".ask.open") ? "terminal" : c)), 6000);
   };
 
   return (
     <section className="convo">
       <header className="pane-head">
         <span className="who">
-          {driver === "claude" && <ClaudeMark />}
+          {driver === "claude" && <ClaudeLogo />}
           <b>{name}</b>
           <span className="who-where">{where === "playground" ? "on the playground computer" : "on this Mac"}</span>
         </span>
         <div className="segmented icons" role="radiogroup" aria-label="Show">
-          <button role="radio" aria-checked={mode === "chat"} onClick={() => setMode("chat")} title="Conversation">
+          <button role="radio" aria-checked={mode === "chat"} onClick={() => setChoice("chat")} title="Conversation">
             <Talk />
           </button>
-          <button role="radio" aria-checked={mode === "terminal"} onClick={() => setMode("terminal")} title={`${name}'s own terminal`}>
+          <button role="radio" aria-checked={mode === "terminal"} onClick={() => setChoice("terminal")} title={`${name}'s own terminal`}>
             <Prompt />
           </button>
         </div>
       </header>
 
-      {mode === "terminal" ? (
-        <div className="convo-terminal">{terminal}</div>
-      ) : (
-        <>
+      <div className="convo-body">
+        <div className={`convo-terminal${mode === "terminal" ? "" : " off"}`}>
+          {(terminalNeeded || quiet) && mode === "terminal" && (
+            <div className="terminal-why">{terminalNeeded ? `${name} is waiting for you here. Answer it, and the conversation comes back.` : `${name} is starting. What it says shows as a conversation in a moment.`}</div>
+          )}
+          <div className="terminal-slot">{terminal}</div>
+        </div>
+        <div className={`convo-chat${mode === "chat" ? "" : " off"}`}>
           <div className="stream" ref={stick.ref} onScroll={stick.onScroll}>
             <div className="stream-in">
+              {!list.length && !pending.length && (
+                <div className="stream-empty">
+                  {driver === "claude" && <ClaudeLogo size={22} />}
+                  <b>{name} is getting started</b>
+                  <span>What it says and does shows here as it goes.</span>
+                </div>
+              )}
               {list.map((b, i) => {
                 const isLast = i === list.length - 1;
                 if (b.kind === "user")
@@ -144,14 +184,26 @@ export function Conversation({
                       <Markdown text={isLast && typing !== undefined ? typing : b.text} />
                     </div>
                   );
-                if (b.kind === "ask")
+                if (b.kind === "ask") {
+                  const open = isLast && waiting;
                   return (
-                    <div key={i} className={`ask${isLast && waiting ? " open" : ""}`}>
+                    <div key={i} className={`ask${open ? " open" : ""}`}>
                       <div className="ask-label">{name} asked</div>
                       <div className="ask-q">{b.question}</div>
-                      {isLast && waiting && <div className="ask-hint">Answer below. It waits for you.</div>}
+                      {open && b.options && onPick && (
+                        <div className="ask-options">
+                          {b.options.map((o, k) => (
+                            <button key={k} className="btn" disabled={Boolean(picked)} onClick={() => pick(k, o)}>
+                              {o}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {open && <div className="ask-hint">{picked ? `Sent: ${picked}` : b.options && onPick ? "Pick one, or switch to the terminal for more." : "It waits for your answer."}</div>}
+                      {!open && b.answer && b.answer !== "answered" && <div className="ask-answer">{b.answer}</div>}
                     </div>
                   );
+                }
                 if (b.kind === "moved")
                   return (
                     <div key={i} className="moved">
@@ -163,14 +215,19 @@ export function Conversation({
                   );
                 return <Work key={i} block={b} active={isLast && !waiting} />;
               })}
-              {sent.map((text, i) => (
+              {pending.map((m, i) => (
                 <div key={`s${i}`} className="msg you pending">
-                  <div className="bubble">{text}</div>
-                  <div className="pending-note">Not sent: this is the sample run</div>
+                  <div className="bubble">{m.text}</div>
+                  <div className="pending-note">{onSend ? "Sending…" : "Not sent: this is the sample run"}</div>
                 </div>
               ))}
             </div>
           </div>
+          {terminalNeeded && (
+            <button className="needs-you" onClick={() => setChoice("terminal")}>
+              {name} is waiting for you in its terminal <Prompt size={14} />
+            </button>
+          )}
           <form
             className={`composer${waiting ? " wanted" : ""}`}
             onSubmit={(e) => {
@@ -194,8 +251,8 @@ export function Conversation({
               <Up />
             </button>
           </form>
-        </>
-      )}
+        </div>
+      </div>
     </section>
   );
 }

@@ -1,5 +1,5 @@
 // The documents the session wrote, set to be read: the audit, and the report once the rounds are over.
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Markdown } from "@watch/md.tsx";
 import { Doc } from "./icons.tsx";
 
@@ -7,9 +7,8 @@ export interface StudioDoc {
   id: string;
   title: string;
   path: string;
-  /** Undefined: not written yet, with when it will be. */
-  text?: string;
-  pending?: string;
+  /** Shown while it isn't written yet: when it will be. */
+  pending: string;
 }
 
 /** Markdown with real headings: the watch page's renderer sets every heading the same, a document needs its levels. */
@@ -34,9 +33,25 @@ function Reader({ text }: { text: string }) {
   return <article className="doc">{out}</article>;
 }
 
-export function DocsTab({ docs }: { docs: StudioDoc[] }) {
+/** load: a document's text, or undefined while it isn't written. Asked when a document is opened. */
+export function DocsTab({ docs, load }: { docs: StudioDoc[]; load(id: string): Promise<string | undefined> }) {
   const [id, setId] = useState(docs[0]?.id);
+  const [text, setText] = useState<Record<string, string | undefined>>({});
+  const [loading, setLoading] = useState(true);
   const doc = docs.find((d) => d.id === id) ?? docs[0];
+  useEffect(() => {
+    let gone = false;
+    setLoading(true);
+    void load(doc.id).then((t) => {
+      if (gone) return;
+      setText((all) => ({ ...all, [doc.id]: t }));
+      setLoading(false);
+    });
+    return () => {
+      gone = true;
+    };
+  }, [doc.id, load]);
+  const body = text[doc.id];
   return (
     <div className="docs">
       <nav>
@@ -45,18 +60,18 @@ export function DocsTab({ docs }: { docs: StudioDoc[] }) {
             <Doc />
             <span>
               <b>{d.title}</b>
-              <em>{d.text ? d.path : d.pending}</em>
+              <em>{d.path}</em>
             </span>
           </button>
         ))}
       </nav>
       <div className="doc-scroll" key={doc.id}>
-        {doc.text ? (
-          <Reader text={doc.text} />
+        {body ? (
+          <Reader text={body} />
         ) : (
           <div className="empty-note">
-            <b>{doc.title} isn't written yet</b>
-            <span>{doc.pending}</span>
+            <b>{loading ? `Opening ${doc.title.toLowerCase()}…` : `${doc.title} isn't written yet`}</b>
+            {!loading && <span>{doc.pending}</span>}
           </div>
         )}
       </div>
