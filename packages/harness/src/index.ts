@@ -15,3 +15,4 @@ export * from "./llm-proxy.ts";
 export * from "./llm-call.ts";
 export * from "./replay.ts";
 export * from "./waste.ts";
+export * from "./sandbox-gate.ts";
