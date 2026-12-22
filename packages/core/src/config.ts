@@ -50,14 +50,40 @@ export const StartProcess = z.strictObject({
   ready: z.string().min(1).optional(),
 });
 
-/** Where the agent's own sandbox runs (SPEC 5.2.1). */
+/**
+ * Where the agent runs the code it writes (SPEC 5.2.1):
+ *   none:     it runs no code
+ *   local:    in a subprocess or Docker on the agent computer itself (docker: true installs Docker during setup)
+ *   runta:    in Runta computers it makes with Runta's SDK: each starts network-locked, the agent may reach only the ones
+ *             it made, and they are deleted after each conversation (harness sandbox-gate.ts)
+ *   external: an outside provider (E2B, Daytona, …): its host is allowlisted and its key swapped at the gateway (header
+ *             and value_template say how the provider expects it). Partly locked down: that provider's computers aren't ours.
+ */
 export const Sandbox = z.discriminatedUnion("mode", [
   z.strictObject({ mode: z.literal("none") }),
-  z.strictObject({ mode: z.literal("local") }),
+  z.strictObject({ mode: z.literal("local"), docker: z.boolean().default(false) }),
   z.strictObject({ mode: z.literal("runta") }),
-  /** An outside provider: its host is allowlisted and its key swapped at the gateway. Partly sealed. */
-  z.strictObject({ mode: z.literal("external"), host: z.string().min(1), env: z.string().regex(/^[A-Z_][A-Z0-9_]*$/) }),
+  z.strictObject({
+    mode: z.literal("external"),
+    host: z.string().regex(/^[a-z0-9.-]+$/, "a host name, like api.e2b.dev"),
+    env: z.string().regex(/^[A-Z_][A-Z0-9_]*$/),
+    header: z.string().min(1).default("Authorization"),
+    value_template: z.string().includes("${secret}").default("Bearer ${secret}"),
+  }),
 ]);
+
+/** The stored key's name (Runta secret open-mic-sandbox) for an external sandbox provider. */
+export const SANDBOX_KEY = "sandbox";
+
+/**
+ * The stored keys the agent's sandbox needs besides its LLM keys: an external provider's key (the user stores it with
+ * open-mic keys), or for Runta sandboxes the user's Runta token (open-mic-runta, stored by playground setup).
+ */
+export function sandboxKeyNames(sandbox: z.infer<typeof Sandbox>): string[] {
+  if (sandbox.mode === "external") return [SANDBOX_KEY];
+  if (sandbox.mode === "runta") return ["runta"];
+  return [];
+}
 
 /**
  * How the agent computer is reset between pairs, so one pair never sees another's changes (SPEC §5.4).
