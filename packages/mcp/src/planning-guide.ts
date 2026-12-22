@@ -39,7 +39,10 @@ services: one entry per outside service: { name, env: { THEIR_URL_VAR: "http://1
           If the agent hard-codes a service's address instead of reading it from a setting, change that one line to read an env var that falls back to the real address (nothing changes for the user outside the playground), and say so in the PR.
 sandbox: { mode: none | local | runta | external }
 reset:   how to reset between pairs: { mode: none } if it keeps no state; { mode: command, run: "..." } to clear its
-         database; { mode: checkpoint } to restore a snapshot of the whole agent computer (16 s per pair)
+         database; { mode: checkpoint } to restore a snapshot of the whole agent computer (16 s per pair). Prefer
+         command when a command can clear the state: checkpoint makes a new computer before each pair, so the
+         playground computer's Runta token must reach all the user's computers, not just this agent computer. Tell
+         the user that in one line before choosing it.
 
 If the code doesn't say which endpoint and model the agent really runs with (it reads a base URL or model from the
 environment, or has several), ask the user, in one line: "Which provider and model do you run it with?". From an answer

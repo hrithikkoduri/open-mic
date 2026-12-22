@@ -71,6 +71,14 @@ export async function startProgressPage(rt: RuntimeLike, repoPath: string, playg
   return url;
 }
 
+/**
+ * The Runta API paths the playground computer's stub token is swapped for the real one on. Usually only its own agent
+ * computer's; with checkpoint reset, every computer's and checkpoint's, since each restore makes a new computer.
+ */
+export function runtaTokenPaths(wide: boolean, agentId: string): string[] {
+  return wide ? ["/v2/runtimes*", "/v2/checkpoints*"] : [`/v2/runtimes/${agentId}*`];
+}
+
 /** The idle watchdog (runner/keep-awake.ts) as a systemd unit; like the progress page, started again after every wake. */
 export async function startKeepAwake(rt: RuntimeLike, repoPath: string, playground: string) {
   await startUnit(rt, "open-mic-keep-awake", `bash -lc 'exec node ${TOOLS_DIR}/dist/open-mic.mjs keep-awake --repo ${repoPath} --playground ${playground}'`, {
@@ -198,7 +206,10 @@ export async function setupPlaygroundComputer(
   // The pull request at the end goes from the user's own GitHub account: the laptop's gh login, kept in Runta.
   const repo = githubRepoOf(repoDir);
   const ghToken = repo ? laptopGithubToken() : undefined;
-  await step("give it the Runta token for its agent computer only, and your GitHub login for the PR", async () => {
+  // reset: checkpoint restores into a new computer before each conversation (checkpoint-reset.ts): making one needs the
+  // account's computer and checkpoint paths, so only then does the token reach beyond this agent computer.
+  const wide = readAgentConfig(repoDir).reset.mode === "checkpoint";
+  await step(wide ? "give it the Runta token for your computers (checkpoint reset), and your GitHub login for the PR" : "give it the Runta token for its agent computer only, and your GitHub login for the PR", async () => {
     const secret = await acct.runta.secrets.set(RUNTA_TOKEN_SECRET, loadRuntaToken());
     const github =
       repo && ghToken ? githubSecretRules(repo, (await acct.runta.secrets.set(GITHUB_TOKEN_SECRET, ghToken)).id, (await acct.runta.secrets.set(GITHUB_BASIC_SECRET, githubBasic(ghToken))).id) : [];
@@ -206,7 +217,7 @@ export async function setupPlaygroundComputer(
       secret_configuration: [
         {
           secret_id: secret.id,
-          egress_rules: [{ host_pattern: "api.runta.com", path_pattern: `/v2/runtimes/${agent.id}*`, action: "header", name: "Authorization", value_template: "Bearer ${secret}" }],
+          egress_rules: runtaTokenPaths(wide, agent.id).map((path_pattern) => ({ host_pattern: "api.runta.com", path_pattern, action: "header" as const, name: "Authorization", value_template: "Bearer ${secret}" })),
         },
         ...github,
       ],
@@ -267,11 +278,11 @@ export async function setupPlaygroundComputer(
       "setting the git identity",
     );
   });
-  await step("check the token reaches the agent computer and nothing else", async () => {
+  await step(wide ? "check the token reaches your computers" : "check the token reaches the agent computer and nothing else", async () => {
     await putFile(rt, PINNED_FILE, JSON.stringify(agent) + "\n");
     const code = (path: string) => `$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer stub' https://api.runta.com${path})`;
     // Rule changes take a few seconds to apply.
-    await waitUntil(rt, `test "${code(`/v2/runtimes/${agent.id}`)}" = 200 && test "${code("/v2/runtimes")}" = 401`, 30);
+    await waitUntil(rt, `test "${code(`/v2/runtimes/${agent.id}`)}" = 200 && test "${code("/v2/runtimes")}" = ${wide ? 200 : 401}`, 30);
   });
   const github = await step("let git and gh use your GitHub login", async (): Promise<PlaygroundSetup["github"]> => {
     if (!repo) return { none: "the repo has no GitHub remote: the rounds run, but there is no PR at the end" };
