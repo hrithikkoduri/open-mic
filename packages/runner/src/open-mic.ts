@@ -1,5 +1,5 @@
 // open-mic: the user's terminal entry point (SPEC §5.4, §7). Secrets are typed here, hidden, never in chat.
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -27,6 +27,7 @@ const commands: Record<string, string> = {
   list: "your playgrounds: status, rounds, pass rates, budget; type to search, Enter to connect",
   "connect [playground]": "open Claude Code on a playground's playground computer (picks if there are several)",
   "link [playground]": "print a playground's progress page link (it holds the secret token)",
+  "app [playground]": "open this repo in the Open Mic desktop app (a studio in place of the terminal window)",
   logoff: "close the window; the run keeps going on Runta, and open-mic here comes back to it",
   "finish <playground>": "set a finished playground aside: bring its work and fixes home, delete its computers",
   shutdown: "end everything for this repo: delete its computers on Runta, the stored keys and sign-in, the window",
@@ -202,6 +203,14 @@ async function keepAwakeCommand() {
   await keepAwake(resolvePlayground(values.repo, values.playground));
 }
 
+/** Opens the desktop app in this repo, on a playground when one is named. The app must be in Applications. */
+function openApp(repo: string, playground?: string) {
+  const r = spawnSync("open", ["-a", "Open Mic", "--args", repo, ...(playground ? [playground] : [])], { stdio: "ignore" });
+  if (r.status === 0) return;
+  console.log(`\n  The Open Mic app isn't installed. Build it from this package's apps/desktop (${bold("npx tauri build")}) and move ${bold("Open Mic.app")} to Applications.\n`);
+  process.exitCode = 1;
+}
+
 /** The repo open-mic runs in (git's top folder), or undefined outside one. */
 function gitRoot(): string | undefined {
   try {
@@ -252,6 +261,7 @@ try {
   } else if (command === "progress-page") await progressPage();
   else if (command === "keep-awake") await keepAwakeCommand();
   else if (command === "finish") await (await import("./finish.ts")).finish(gitRoot() ?? process.cwd(), sub?.startsWith("--") ? undefined : sub, process.argv.includes("--yes"));
+  else if (command === "app") openApp(gitRoot() ?? process.cwd(), sub);
   else if (command === "keys") await keysCommand(process.argv.slice(3));
   else if (command === "sessions" && process.argv.includes("--json")) await (await import("./app-bridge.ts")).sessionsJson(gitRoot() ?? process.cwd());
   else if (command === "open" && process.argv.includes("--json")) await (await import("./app-bridge.ts")).openJson(gitRoot() ?? process.cwd());
