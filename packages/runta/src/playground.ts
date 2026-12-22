@@ -70,7 +70,8 @@ export function repoIdentity(repoDir: string): string {
   }
 }
 
-const slugOf = (repoDir: string) =>
+/** The repo's folder name as it appears in its computers' names. */
+export const repoSlug = (repoDir: string) =>
   basename(resolve(repoDir))
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
@@ -85,7 +86,7 @@ export const repoHash = (repoDir: string) => createHash("sha256").update(repoIde
  * open-mic-<role>-<repo folder>-<repo hash>--<playground>. Slugs never hold "--", so the name splits back unambiguously.
  */
 export function computerName(role: "agent" | "playground", pg: PlaygroundRef) {
-  return `open-mic-${role}-${slugOf(pg.repo)}-${repoHash(pg.repo)}--${pg.name}`;
+  return `open-mic-${role}-${repoSlug(pg.repo)}-${repoHash(pg.repo)}--${pg.name}`;
 }
 
 export interface ComputerNameParts {

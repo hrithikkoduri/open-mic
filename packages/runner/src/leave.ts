@@ -19,6 +19,7 @@ import {
   parseComputerName,
   playgroundRepoPath,
   repoHash,
+  repoSlug,
   RUNTA_TOKEN_SECRET,
   sh,
   type Account,
@@ -97,14 +98,21 @@ export function shutdownSummary(f: ShutdownFacts): string[] {
 const ANY_STATE = ["running", "suspended", "paused", "creating", "shutdown"];
 
 async function find(acct: Account, repo: string) {
-  // This repo's computers by their name's repo hash, so a playground whose folder is gone from .open-mic/ is found too.
+  // This repo's computers by the two parts of their name that say whose they are (the folder's name and the repo's
+  // hash), so a playground whose folder is gone from .open-mic/ is found too. Both must match: another clone of the same
+  // repo has the same hash, and its computers are not this one's to delete.
   const hash = repoHash(repo);
+  const slug = repoSlug(repo);
   const all = await acct.runta.runtimes.list(ANY_STATE);
+  const mine = (name: string) => {
+    const parts = parseComputerName(name);
+    return parts?.repo_hash === hash && parts.repo_slug === slug ? parts : undefined;
+  };
   const computers = all.flatMap((rt) => {
-    const parts = parseComputerName(rt.name);
-    return parts?.repo_hash === hash ? [{ rt: rt as unknown as RuntimeLike & { cachedInfo: { status: string }; resume(): Promise<void> }, name: rt.name, role: parts.role, playground: parts.playground }] : [];
+    const parts = mine(rt.name);
+    return parts ? [{ rt: rt as unknown as RuntimeLike & { cachedInfo: { status: string }; resume(): Promise<void> }, name: rt.name, role: parts.role, playground: parts.playground }] : [];
   });
-  const otherComputers = all.filter((rt) => parseComputerName(rt.name) && parseComputerName(rt.name)!.repo_hash !== hash).length;
+  const otherComputers = all.filter((rt) => parseComputerName(rt.name) && !mine(rt.name)).length;
   const unpushed: ShutdownFacts["unpushed"] = [];
   const unchecked: string[] = [];
   for (const c of computers.filter((c) => c.role === "playground")) {
