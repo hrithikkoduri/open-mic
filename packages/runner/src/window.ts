@@ -1,15 +1,16 @@
 // `open-mic` in an agent's repo: the Open Mic window (SPEC §5.10). One tmux window: the user's own Claude Code on the
 // left; on the right the Run view (the live panel) over a Commands area (a shell for open-mic); a four-row header
 // (window-look.ts). Its own tmux server (-L open-mic, no user config), so the user's tmux is untouched. Run it again to come
-// back: if the work has moved to the playground computer, Claude Code reopens there.
+// back: it asks which of the repo's sessions to open (session-picker.ts), and one on the playground computer reopens there.
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { listPlaygrounds } from "@open-mic/core";
-import { account, CLAUDE_STARTED, computerName, isShutDown, loadRuntaToken, repoHash, sh, wakePlayground, type RuntimeLike } from "@open-mic/runta";
+import { account, CLAUDE_STARTED, listPlaygroundEntries, loadRuntaToken, repoHash, sh, wakePlayground, type Account, type PlaygroundEntry, type RuntimeLike } from "@open-mic/runta";
 import { claudeInstalled } from "./claude-setup.ts";
+import { laptopNote, pickSession, sessionChoices, type SessionChoice } from "./session-picker.ts";
 import { bad, bold, dim, ok } from "./style.ts";
 import { commandsShell, panelColumns, toggleTabArgs, WINDOW_STYLE } from "./window-look.ts";
 
@@ -63,38 +64,99 @@ async function getTmux(): Promise<boolean> {
   return spawnSync("brew", ["install", "tmux"], { stdio: "inherit" }).status === 0;
 }
 
-/**
- * The playground whose Claude Code already runs on its playground computer, if any: reopening the window then puts the
- * user back there instead of starting a new conversation on the laptop. A playground Runta shut down is started again
- * first (wakePlayground); if it can't be, the user is told why and the window opens on the laptop.
- */
-async function runningOnRunta(repo: string): Promise<string | undefined> {
+/** Claude Code's first message when the user picks a playground whose work is on this laptop. */
+export const carryOnMessage = (name: string) => `Open Mic: carry on with the ${name} playground`;
+
+/** What the window's left pane runs, and what its header says. */
+interface Opening {
+  left: string;
+  where: "the playground computer" | "your laptop";
+  title?: string;
+}
+
+const claudeHere = (message: string, title?: string): Opening => ({ left: `claude ${JSON.stringify(message)}`, where: "your laptop", title });
+const onPlaygroundComputer = (name: string): Opening => ({
+  left: `${JSON.stringify(process.execPath)} ${JSON.stringify(process.argv[1])} connect ${name} --in-window`,
+  where: "the playground computer",
+  title: name,
+});
+
+/** This repo's playgrounds on Runta; none when not signed in, and a note when Runta can't be reached. */
+async function onRunta(repo: string): Promise<{ acct?: Account; entries: PlaygroundEntry[] }> {
   try {
     loadRuntaToken();
   } catch {
-    return undefined; // not signed in: nothing of theirs can be running
+    return { entries: [] }; // not signed in: nothing of theirs can be on Runta
   }
-  const names = listPlaygrounds(repo);
-  if (!names.length) return undefined;
-  const acct = account();
-  const computers = await acct.runta.runtimes.list(["running", "suspended", "paused", "shutdown"]);
-  for (const name of names) {
-    const found = computers.find((r) => r.name === computerName("playground", { repo, name }));
-    if (!found) continue;
-    if (isShutDown(found)) {
-      console.log(dim(`  Runta shut down ${name}'s computers: starting them again (about a minute)…`));
-      try {
-        await wakePlayground(acct, found);
-        console.log(ok("Started again: same files, same watch link"));
-      } catch (err) {
-        console.log(`  ${bad((err as Error).message)}`);
-        continue;
-      }
+  try {
+    const acct = account();
+    return { acct, entries: await listPlaygroundEntries(acct, repoHash(repo)) };
+  } catch (err) {
+    console.log(dim(`  Couldn't reach Runta (${(err as Error).message}): showing this laptop's playgrounds only.`));
+    return { entries: [] };
+  }
+}
+
+/**
+ * Which session the window opens: with no playground yet, a new one; otherwise the user picks from the repo's
+ * playgrounds (sessionChoices) or starts something new. A shut-down playground is started again first; if Runta refuses,
+ * the user is told why and picks again: the window never falls back to the laptop on its own. Undefined: they quit.
+ */
+async function chooseSession(repo: string): Promise<Opening | undefined> {
+  console.log(dim("  Looking for this repo's playgrounds…"));
+  const { acct, entries } = await onRunta(repo);
+  const choices = sessionChoices(listPlaygrounds(repo), entries, (name) => laptopNote(repo, name));
+  if (choices.length === 1) return claudeHere(OPENING);
+  for (;;) {
+    let choice: SessionChoice;
+    try {
+      choice = await pickSession(choices);
+    } catch {
+      return undefined; // Ctrl-C or Esc
     }
-    const rt = found as unknown as RuntimeLike;
-    if ((await sh(rt, `test -e ${CLAUDE_STARTED}`, 30)).code === 0) return name;
+    if (choice.kind === "new") return claudeHere(OPENING);
+    if (choice.kind === "laptop") return claudeHere(carryOnMessage(choice.playground), choice.playground);
+    if (choice.kind === "runta") return onPlaygroundComputer(choice.playground);
+    console.log(dim(`  Starting ${choice.playground}'s computers again (about a minute)…`));
+    try {
+      const rt = await acct!.runta.runtimes.get(choice.entry.runtime_id);
+      await wakePlayground(acct!, rt);
+      console.log(ok("Started again: same files, same watch link"));
+      const moved = (await sh(rt as unknown as RuntimeLike, `test -e ${CLAUDE_STARTED}`, 30)).code === 0;
+      return moved ? onPlaygroundComputer(choice.playground) : claudeHere(carryOnMessage(choice.playground), choice.playground);
+    } catch (err) {
+      console.log(`  ${bad((err as Error).message)}`);
+      console.log(dim("  Nothing opened. Pick another session, or try this one again in a few minutes."));
+    }
   }
-  return undefined;
+}
+
+/**
+ * The window is open with Claude Code on the laptop, but some of this repo's playgrounds are on Runta (an old window
+ * would otherwise hide them): offer to close it and pick. True: closed.
+ */
+async function closeLaptopWindow(repo: string, session: string): Promise<boolean> {
+  let where = "";
+  try {
+    where = tmux("show", "-t", session, "-v", "@open_mic_where");
+  } catch {
+    return false;
+  }
+  if (where !== "your laptop") return false;
+  const away = sessionChoices([], (await onRunta(repo)).entries, () => "").flatMap((c) => (c.kind === "runta" || c.kind === "wake" ? [c.playground] : []));
+  if (!away.length) return false;
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  const answer = (
+    await rl.question(
+      `\n  This window has Claude Code on your laptop, but ${away.map((n) => bold(n)).join(", ")} ${away.length === 1 ? "is" : "are"} on Runta.\n  Close this window and pick a session? Claude Code here stops. [y/N] `,
+    )
+  )
+    .trim()
+    .toLowerCase();
+  rl.close();
+  if (answer !== "y" && answer !== "yes") return false;
+  tmux("kill-session", "-t", session);
+  return true;
 }
 
 /** The panel, restarted if it ever exits, so the window never loses it. */
@@ -113,22 +175,21 @@ export async function openWindow(repo: string) {
   } catch {
     exists = false;
   }
+  if (exists && (await closeLaptopWindow(repo, session))) exists = false;
   if (!exists) {
+    const opening = await chooseSession(repo);
+    if (!opening) return;
     const cols = String(process.stdout.columns ?? 160);
     const rows = String(process.stdout.rows ?? 45);
-    console.log(dim("  Checking whether this repo's playground is already running on Runta…"));
-    const onRunta = await runningOnRunta(repo).catch(() => undefined);
-    if (onRunta) console.log(dim(`  It is: opening ${onRunta} where you left it.`));
-    const left = onRunta ? `${JSON.stringify(process.execPath)} ${JSON.stringify(process.argv[1])} connect ${onRunta} --in-window` : `claude "${OPENING}"`;
     // OPEN_MIC_WINDOW tells Claude Code's Open Mic tools that the panel runs open-mic commands (window-note.ts)
-    tmux("new-session", "-d", "-s", session, "-x", cols, "-y", rows, "-c", repo, "-e", "OPEN_MIC_WINDOW=1", left);
+    tmux("new-session", "-d", "-s", session, "-x", cols, "-y", rows, "-c", repo, "-e", "OPEN_MIC_WINDOW=1", opening.left);
     tmux("set", "-s", "escape-time", "10"); // Claude Code interrupts on Esc: no delay
     tmux("set", "-s", "default-terminal", "tmux-256color");
     tmux("set", "-s", "focus-events", "on"); // Claude Code asks for it
     tmux("set", "-as", "terminal-features", ",*:hyperlinks"); // keep Claude Code's file links clickable
     for (const [option, value] of WINDOW_STYLE) tmux("set", "-t", session, option, value);
-    tmux("set", "-t", session, "@open_mic_where", onRunta ? "the playground computer" : "your laptop");
-    tmux("set", "-t", session, "@open_mic_title", onRunta ? `${onRunta} · ${basename(repo)}` : basename(repo));
+    tmux("set", "-t", session, "@open_mic_where", opening.where);
+    tmux("set", "-t", session, "@open_mic_title", opening.title ? `${opening.title} · ${basename(repo)}` : basename(repo));
     tmux("split-window", "-h", "-l", String(panelColumns(Number(cols))), "-t", session, "-c", repo, panelCommand(repo));
     // Commands is the right side's second tab: it waits in a hidden window until a click on the title (or t in the Run
     // view, or open-mic view in Commands) swaps it in.
