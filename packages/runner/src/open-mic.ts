@@ -1,7 +1,6 @@
 // open-mic: the user's terminal entry point (SPEC §5.4, §7). Secrets are typed here, hidden, never in chat.
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { existsSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { hostOf, resolvePlayground } from "@open-mic/core";
 import { keySecretName } from "@open-mic/core";
@@ -18,7 +17,7 @@ import { openWindow } from "./window.ts";
 import { codexInstalled, codexProblem, installCodexPlugin } from "./codex-setup.ts";
 import { packageRoot, version } from "./package-root.ts";
 import { toggleTabArgs } from "./window-look.ts";
-import { bad, bold, link as linkText, next, ok, optional, spin, table, tilde } from "./style.ts";
+import { bad, bold, link as linkText, next, ok, optional, table, tilde } from "./style.ts";
 
 const commands: Record<string, string> = {
   setup: "add Open Mic to Claude Code (run again after an upgrade)",

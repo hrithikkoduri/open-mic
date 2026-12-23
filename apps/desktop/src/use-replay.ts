@@ -5,7 +5,7 @@ import { buildAxis, runTimes, toReal } from "@watch/replay.ts";
 
 const TICK_MS = 60;
 
-export interface Replay {
+interface Replay {
   /** The moment being shown, as a real time (ms). */
   now: number;
   /** 0 to 1 through the run. */

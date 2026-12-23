@@ -6,8 +6,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { configDir, type Account } from "@open-mic/runta";
 
-export const SSH_HOST = "ssh.runta.com";
-export const SSH_PORT = 443;
+const SSH_HOST = "ssh.runta.com";
+const SSH_PORT = 443;
 export const sshKeyFile = () => join(configDir(), "ssh_ed25519");
 const knownHostsFile = () => join(configDir(), "ssh_known_hosts");
 

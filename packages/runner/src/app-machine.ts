@@ -44,7 +44,7 @@ export function readiness(m: Omit<Machine, "ready">): boolean {
   return m.git && (works(m.claude) || works(m.codex));
 }
 
-export async function machine(add: "no" | "all" | "broken"): Promise<Machine> {
+async function machine(add: "no" | "all" | "broken"): Promise<Machine> {
   const root = packageRoot();
   const claude: AgentCheck = { installed: claudeInstalled() };
   const codex: AgentCheck = { installed: codexInstalled() };

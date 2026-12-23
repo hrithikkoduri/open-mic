@@ -53,7 +53,7 @@ export function sessionChoices(local: string[], entries: PlaygroundEntry[], note
 }
 
 /** A finished playground in a few words: rounds, last core pass rate, the branch its fixes came home on. */
-export function finishedWords(f: Finished): string {
+function finishedWords(f: Finished): string {
   const parts = [`${f.rounds} round${f.rounds === 1 ? "" : "s"}`];
   if (f.core_pass_rate !== undefined) parts.push(`core ${Math.round(f.core_pass_rate * 100)}%`);
   if (f.branch) parts.push(`fixes on ${f.branch}`);

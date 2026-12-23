@@ -13,7 +13,7 @@ import { readState, runnerAlive } from "./state.ts";
 /** Nothing working for this long counts as quiet: the watchdog stops calling in. */
 export const QUIET_MS = 15 * 60_000;
 /** How often to call in while busy: well inside Runta's IDLE_SUSPEND_SECS. */
-export const PING_EVERY_MS = 4 * 60_000;
+const PING_EVERY_MS = 4 * 60_000;
 
 export interface Signals {
   now: number;

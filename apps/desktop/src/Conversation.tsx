@@ -20,7 +20,7 @@ type Block =
   | { kind: "moved"; at: string };
 
 /** Events in the order they happened, with each run of tool calls gathered under the step it belongs to. */
-export function blocks(events: ClaudeEvent[]): Block[] {
+function blocks(events: ClaudeEvent[]): Block[] {
   const out: Block[] = [];
   for (const e of events) {
     const last = out.at(-1);

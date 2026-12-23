@@ -55,7 +55,7 @@ function Tabs({ tab, onTab, counts, yours }: { tab: Tab; onTab(t: Tab): void; co
   );
 }
 
-export interface StudioProps {
+interface StudioProps {
   repo: string;
   /** The playground's name, once it has one. */
   name?: string;

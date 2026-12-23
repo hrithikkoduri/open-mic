@@ -30,7 +30,7 @@ export interface FormMeta {
   checking: string;
 }
 
-export interface StudioAnswer {
+interface StudioAnswer {
   playground?: string;
   where: "your laptop" | "the playground computer";
   run: WatchRun;
@@ -85,7 +85,7 @@ export async function readDoc(repo: string, playground: string | undefined, id: 
 }
 
 /** One coding agent on this computer (runner app-machine.ts). */
-export interface AgentCheck {
+interface AgentCheck {
   installed: boolean;
   version?: string;
   /** Why Open Mic isn't working inside it. */
@@ -110,7 +110,7 @@ export async function checkMachine(install = false): Promise<Machine> {
   }
 }
 
-/** One line of what ending something does (runner app-leave.ts). */
+/** One line of what ending something does (runner leave-lines.ts). */
 export interface LeaveLine {
   kind: "delete" | "lost" | "unknown" | "remove" | "keep" | "bring" | "start";
   text: string;
