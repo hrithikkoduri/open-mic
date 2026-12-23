@@ -1,9 +1,9 @@
 // open-mic list and open-mic connect (SPEC §2 step 4): find a playground in the user's Runta account and open Claude Code on
 // its playground computer, inside tmux, so closing the laptop leaves it running and `open-mic connect` comes back to it.
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
-import { account, CLAUDE_LAUNCH, configDir, listPlaygroundEntries, loadRuntaToken, repoHash, TMUX_SESSION, wakePlayground, type PlaygroundEntry } from "@open-mic/runta";
+import { account, agentNote, CLAUDE_LAUNCH, listPlaygroundEntries, repoHash, TMUX_SESSION, wakePlayground, type PlaygroundEntry } from "@open-mic/runta";
 import { pickPlayground, rows, sortEntries } from "./playground-picker.ts";
+import { attachKey, ensureKey, pinHostKey, sshArgs } from "./ssh-access.ts";
 import { bold, dim, ok, tilde } from "./style.ts";
 
 const NONE = "No playgrounds in your Runta account yet. In your agent's repo, ask Claude Code to test it with open mic.";
@@ -19,62 +19,33 @@ function hereHash(): string | undefined {
   }
 }
 
-/**
- * The SSH key just for Open Mic (~/.config/open-mic/ssh_ed25519), made and registered with the
- * user's Runta account the first time; their own ~/.ssh keys are never used.
- */
-function sshKey(env: NodeJS.ProcessEnv): string {
-  const key = `${configDir()}/ssh_ed25519`;
-  if (!existsSync(key)) {
-    execFileSync("ssh-keygen", ["-t", "ed25519", "-N", "", "-C", "open-mic", "-f", key], { stdio: "ignore" });
-    console.log(ok(`Made an SSH key just for Open Mic: ${tilde(key)}`));
-  }
-  const publicKey = readFileSync(`${key}.pub`, "utf8").trim().split(/\s+/)[1];
-  if (!execFileSync("runta", ["ssh", "key", "ls"], { env, encoding: "utf8" }).includes(publicKey)) {
-    execFileSync("runta", ["ssh", "key", "add", "--name", "open-mic", `${key}.pub`], { env, stdio: "ignore" }); // the name is a flag (CLI 0.2.22)
-    console.log(ok("Registered it with your Runta account (runta ssh key ls shows it)"));
-  }
-  return key;
-}
-
-/**
- * Runta lets an SSH key into a computer only once it is attached to that computer; registering it with the account
- * isn't enough (a computer made before the key was registered refused it: ssh asked for a password, 2026-12-09).
- */
-async function attachKey(runtimeId: string, publicKeyFile: string) {
-  const { rest } = account();
-  const publicKey = readFileSync(publicKeyFile, "utf8").trim().split(/\s+/)[1];
-  const listed = await rest.api<{ data: unknown }>("GET", "/v2/ssh-keys");
-  const keys = (Array.isArray(listed.data) ? listed.data : (Object.values(listed.data as object).find(Array.isArray) ?? [])) as Array<{ id: string; public_key: string }>;
-  const mine = keys.find((k) => k.public_key.includes(publicKey));
-  if (!mine) throw new Error("Open Mic's SSH key isn't in your Runta account: run open-mic connect again");
-  const attached = await rest.api<{ data: unknown }>("GET", `/v2/runtimes/${runtimeId}/ssh-keys`);
-  const on = (Array.isArray(attached.data) ? attached.data : (Object.values(attached.data as object).find(Array.isArray) ?? [])) as Array<{ id: string }>;
-  if (on.some((k) => k.id === mine.id)) return;
-  const { data: rt } = await rest.api<{ data: { revision: number } }>("GET", `/v2/runtimes/${runtimeId}`); // the API wants the current revision
-  await rest.api("PUT", `/v2/runtimes/${runtimeId}/ssh-keys/${mine.id}?expected_revision=${rt.revision}`);
-  console.log(ok("Let that key into the playground computer"));
-  await new Promise((r) => setTimeout(r, 5000)); // Runta applies it within a few seconds
-}
-
 /** tmux -A: attach to the playground's session if it is there, or start it with Claude Code in it. */
 async function open(entry: PlaygroundEntry, inWindow = false) {
   if (entry.computer_state === "shutdown") {
     console.log(dim(`  Runta shut down ${entry.playground}'s computers: starting them again (about a minute)…`));
     const acct = account();
-    await wakePlayground(acct, await acct.runta.runtimes.get(entry.runtime_id));
+    const woke = await wakePlayground(acct, await acct.runta.runtimes.get(entry.runtime_id));
     console.log(ok("Started again: same files, same watch link"));
+    const note = agentNote(woke);
+    if (note) console.log(dim(`  ${note}`));
+  } else if (entry.computer_state === "suspended" || entry.computer_state === "paused") {
+    console.log(dim(`  ${entry.playground}'s computer is asleep (nothing ran for a while): waking it…`));
+    await (await account().runta.runtimes.get(entry.runtime_id)).resume();
   }
-  const env = { ...process.env, RUNTA_TOKEN: loadRuntaToken() };
-  const key = sshKey(env);
-  await attachKey(entry.runtime_id, `${key}.pub`);
+  const { rest } = account();
+  const access = await ensureKey(rest);
+  if (access.made) console.log(ok(`Made an SSH key just for Open Mic: ${tilde(access.key)}`));
+  if (access.registered) console.log(ok("Registered it with your Runta account"));
+  if (await attachKey(rest, entry.runtime_id, access.record.id)) {
+    console.log(ok("Let that key into the playground computer"));
+    await new Promise((r) => setTimeout(r, 5000)); // Runta applies it within a few seconds
+  }
+  const knownHosts = await pinHostKey(rest);
   console.log(ok(`Opening Claude Code for ${bold(entry.playground)} (${entry.repo_slug}). First time there: type /login to sign in.`));
   console.log(dim("  Leave it running: Ctrl-b then d. Come back: open-mic connect."));
-  const r = spawnSync(
-    "runta",
-    ["ssh", entry.runtime_id, "--identity", key, "--", "-t", `bash -lc 'tmux new-session -A -s ${TMUX_SESSION} ${CLAUDE_LAUNCH} \\; set status ${inWindow ? "off" : "on"}'`],
-    { env, stdio: "inherit" },
-  );
+  const r = spawnSync("ssh", sshArgs(entry.runtime_id, access.key, knownHosts, `bash -lc 'tmux new-session -A -s ${TMUX_SESSION} ${CLAUDE_LAUNCH} \\; set status ${inWindow ? "off" : "on"}'`), {
+    stdio: "inherit",
+  });
   process.exitCode = r.status ?? 1;
 }
 

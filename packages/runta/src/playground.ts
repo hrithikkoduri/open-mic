@@ -3,12 +3,13 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { activePlan, AgentConfig, endpointsNeedingKeys, keySecretName, Plan, planFile, pricesFile, priceTable, type LlmEndpoint, type PlaygroundRef, type PriceTable } from "@open-mic/core";
+import { activePlan, AgentConfig, endpointsNeedingKeys, keySecretName, sandboxKeyNames, Plan, planFile, pricesFile, priceTable, type LlmEndpoint, type PlaygroundRef, type PriceTable } from "@open-mic/core";
 import { Runta } from "@runta/runta-sdk";
 import { parse, parseDocument } from "yaml";
 import { loadRuntaToken } from "./credentials.ts";
 
 import { runtaRest } from "./rest.ts";
+import { startProblem } from "./start-errors.ts";
 import type { RuntimeLike } from "./shell.ts";
 import { setupAgentComputer, type SetupResult } from "./agent-computer.ts";
 
@@ -69,7 +70,8 @@ export function repoIdentity(repoDir: string): string {
   }
 }
 
-const slugOf = (repoDir: string) =>
+/** The repo's folder name as it appears in its computers' names. */
+export const repoSlug = (repoDir: string) =>
   basename(resolve(repoDir))
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
@@ -84,7 +86,7 @@ export const repoHash = (repoDir: string) => createHash("sha256").update(repoIde
  * open-mic-<role>-<repo folder>-<repo hash>--<playground>. Slugs never hold "--", so the name splits back unambiguously.
  */
 export function computerName(role: "agent" | "playground", pg: PlaygroundRef) {
-  return `open-mic-${role}-${slugOf(pg.repo)}-${repoHash(pg.repo)}--${pg.name}`;
+  return `open-mic-${role}-${repoSlug(pg.repo)}-${repoHash(pg.repo)}--${pg.name}`;
 }
 
 export interface ComputerNameParts {
@@ -130,10 +132,10 @@ export async function bootIfShutDown({ rest }: Account, rt: { id: string; cached
     await rt.boot();
   } catch (err) {
     // The SDK only says "entered error state"; Runta's own reason (balance_exhausted, …) is on the computer.
+    const message = (err as Error).message;
     const info = await rest.api<{ data: { error_code?: string } }>("GET", `/v2/runtimes/${rt.id}`).catch(() => undefined);
-    const why = info?.data.error_code;
-    if (why === "balance_exhausted") throw new Error("Runta couldn't start it: your Runta balance is used up. Add credit at https://dashboard.runta.com, then try again.");
-    throw new Error(`Runta couldn't start it${why ? ` (${why})` : ""}: ${(err as Error).message}`);
+    const why = startProblem(info?.data.error_code, message);
+    throw new Error(why ? `Runta couldn't start it: ${why}.` : `Runta couldn't start it: ${message}`);
   }
 }
 
@@ -170,6 +172,20 @@ export async function findAgentComputer({ runta }: Account, pg: PlaygroundRef): 
   return (await runta.runtimes.list(USABLE)).find((r) => r.name === name) as unknown as RuntimeLike | undefined;
 }
 
+/**
+ * The agent computer, started again first if Runta shut it down or it was suspended (the idle watchdog suspends it after a
+ * quiet spell): what a round, a pair or setup needs. Undefined when there is none.
+ */
+export async function agentComputerReady(acct: Account, pg: PlaygroundRef): Promise<RuntimeLike | undefined> {
+  const rt = await findAgentComputer(acct, pg);
+  if (!rt) return undefined;
+  const live = rt as unknown as { id: string; cachedInfo: { status: string }; boot(): Promise<void>; resume(): Promise<void> };
+  const state = String(live.cachedInfo?.status ?? "running");
+  if (state === "shutdown") await bootIfShutDown(acct, live);
+  else if (state === "suspended" || state === "paused") await live.resume();
+  return rt;
+}
+
 /** Which endpoint keys are stored in Runta (`open-mic keys`), by endpoint name: secret id or missing. */
 export async function keyStatus({ runta }: Account, names: string[]): Promise<Record<string, string | undefined>> {
   const pinned = pinnedAgentComputer();
@@ -196,17 +212,12 @@ const storedIds = (keys: Record<string, string | undefined>) => Object.fromEntri
 export async function setupForPlayground(acct: Account, pg: PlaygroundRef, harnessBundle: string, log?: (step: string) => void): Promise<SetupResult> {
   const config = readAgentConfig(pg.repo);
   const endpoints = endpointsFor(config, pg);
-  const secretIds = storedIds(
-    await keyStatus(
-      acct,
-      endpoints.map((e) => e.name),
-    ),
-  );
+  const secretIds = storedIds(await keyStatus(acct, [...endpoints.map((e) => e.name), ...sandboxKeyNames(config.sandbox)]));
   const name = agentComputerName(pg);
   return setupAgentComputer(
     {
       findOrCreate: async () => {
-        const found = await findAgentComputer(acct, pg);
+        const found = await agentComputerReady(acct, pg);
         if (found) return found;
         if (pinnedAgentComputer()) throw new Error(`the agent computer ${name} is gone; the playground computer can't make one. Run setup_playground_computer from the laptop again`);
         return createAgentComputer(acct, pg);

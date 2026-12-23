@@ -1,0 +1,8 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+
+# the bundled engine (built by scripts/bundle-engine.mjs) and the Node download it caches
+src-tauri/engine/
+.cache/

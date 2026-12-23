@@ -9,6 +9,8 @@ import { keyKept, keyWho, RUNTA_ABOUT, RUNTA_DASHBOARD, runtaKept, type KeyUse }
 import { tilde } from "./style.ts";
 
 export interface FormStep {
+  /** "login", or "key:<endpoint name>": what the desktop app submits a value to. */
+  id: string;
   title: string;
   about: string;
   /** Numbered: where to go and what to do there. A step with a link opens it on a click. */
@@ -40,6 +42,7 @@ const shortUrl = (url: string) => url.replace(/^https?:\/\//, "").replace(/\/$/,
 export function loginStep(): FormStep {
   let computers = 0;
   return {
+    id: "login",
     title: "Sign in to Runta",
     about: RUNTA_ABOUT,
     steps: [
@@ -93,6 +96,7 @@ export async function keySteps(repo: string): Promise<FormStep[]> {
     const page = keyPageOf(e);
     const models = e.models.length ? ` and that ${e.models.join(", ")} ${e.models.length === 1 ? "is" : "are"} there` : "";
     return {
+      id: `key:${e.name}`,
       title: `${label} API key`,
       about: keyWho(e, t.use(e)),
       steps: [

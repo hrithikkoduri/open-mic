@@ -1,12 +1,12 @@
 // start_playground (SPEC §1, §5.9): the first call when the user says "open mic". Names the playground,
 // makes its folder, and returns the guide for going from the goal to a plan. rounds_guide: the first call on the
 // playground computer.
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { listPlaygrounds, nameProblem, Plan, planFile, playgroundDir, readConfirm, resolvePlayground, samplePairs, writeActivity, writeApproved, writeConfirm, writeMove } from "@open-mic/core";
+import { driverFile, finishedFile, listPlaygrounds, nameProblem, Plan, planFile, playgroundDir, readConfirm, reportTextPath, resolvePlayground, samplePairs, writeActivity, writeApproved, writeConfirm, writeMove } from "@open-mic/core";
 import { readState } from "@open-mic/runner";
-import { account, endpointsFor, keyStatus, loadRuntaToken, readAgentConfig, readPlan, readWholePlan } from "@open-mic/runta";
+import { account, driverOfClient, endpointsFor, keyStatus, loadRuntaToken, readAgentConfig, readPlan, readWholePlan, type Driver } from "@open-mic/runta";
 import { parse } from "yaml";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, repoArg, text } from "./args.ts";
@@ -196,7 +196,7 @@ export function registerPlaygroundTools(server: McpServer) {
       },
     },
     async ({ repo, name, goal }) => {
-      const result = startPlayground(repo ?? process.cwd(), name, goal);
+      const result = startPlayground(repo ?? process.cwd(), name, goal, driverOfClient(server.server.getClientVersion()?.name));
       return text(result, !result.ok);
     },
   );
@@ -219,10 +219,16 @@ export function registerPlaygroundTools(server: McpServer) {
   );
 }
 
-export function startPlayground(repo: string, name: string, goal?: string) {
+export function startPlayground(repo: string, name: string, goal?: string, driver?: Driver) {
   const problem = nameProblem(name);
   if (problem) return { ok: false as const, error: problem };
   const others = listPlaygrounds(repo).filter((n) => n !== name);
+  if (existsSync(finishedFile({ repo, name })))
+    return {
+      ok: false as const,
+      error: `${name} is finished and set aside: its report is in ${reportTextPath(name)}`,
+      next: "Pick another name for the new playground, for example by adding -2. The finished one stays as it is.",
+    };
   if (existsSync(planFile({ repo, name })))
     return {
       ok: true as const,
@@ -233,6 +239,7 @@ export function startPlayground(repo: string, name: string, goal?: string) {
       next: "This playground already has a plan. Ask the user whether to continue it (check_plan, then the rounds) or start a new one with another name.",
     };
   mkdirSync(playgroundDir({ repo, name }), { recursive: true });
+  if (driver) writeFileSync(driverFile({ repo, name }), driver + "\n"); // the window reopens it with the same agent
   return {
     ok: true as const,
     playground: name,

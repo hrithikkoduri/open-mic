@@ -46,7 +46,7 @@ export const tmuxOk = (...args: string[]) => {
 };
 
 /** The repo's newest playground folder (named by start_playground, before its plan is written). */
-function newestPlayground(repo: string): string | undefined {
+export function newestPlayground(repo: string): string | undefined {
   const root = playgroundsRoot(repo);
   if (!existsSync(root)) return undefined;
   return readdirSync(root, { withFileTypes: true })

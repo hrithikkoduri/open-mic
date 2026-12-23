@@ -25,6 +25,8 @@ export interface AgentComputerLink {
   processLogs(fromMs: number, toMs: number): Promise<string>;
   /** The counting proxy's calls between two times (agent computer clock), as usage events. */
   countedCalls(fromMs: number, toMs: number): Promise<UsageEvent[]>;
+  /** sandbox: runta: deletes the Runta sandboxes the agent made since then, and says how long each lived. */
+  sandboxesDone?(fromMs: number): Promise<Array<{ id: string; name?: string; seconds: number; deleted: boolean }>>;
 }
 
 /** One replayed request: the provider's counts for the same request sent again (harness replay.ts). */
@@ -63,6 +65,8 @@ export interface PairRun {
   process_log?: string;
   /** Provider request ids of the agent's LLM calls in this pair: what the token-saving check replays. */
   agent_call_ids?: string[];
+  /** The Runta sandboxes the agent made in this pair (sandbox: runta), deleted after it, each with how long it ran. */
+  sandboxes?: Array<{ id: string; name?: string; seconds: number; deleted: boolean }>;
 }
 
 function toUsage(events: UsageEvent[], prices: PriceTable): Usage {
@@ -144,6 +148,7 @@ export async function runPair(
   }
   const stopped = await link.stop(conversation);
   const process_log = await link.processLogs(startMs, await link.clock());
+  const sandboxes = (await link.sandboxesDone?.(startMs).catch(() => undefined)) ?? [];
 
   const caseForJudge = { task, goals: plan.goals, persona, turns, end_reason, service_calls: stopped.service_calls, stderr_tail: stopped.stderr_tail, process_log };
   let verdict: Verdict | undefined;
@@ -176,5 +181,6 @@ export async function runPair(
     ...(stopped.stderr_tail && { stderr_tail: stopped.stderr_tail.slice(-1500) }),
     ...(process_log && { process_log }),
     agent_call_ids: agentEvents.flatMap((e) => (e.payload.provider_request_id ? [e.payload.provider_request_id] : [])),
+    ...(sandboxes.length && { sandboxes }),
   };
 }

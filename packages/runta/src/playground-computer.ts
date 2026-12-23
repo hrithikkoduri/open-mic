@@ -8,9 +8,10 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
-import { keepOutOfGit, playgroundBranch, type PlaygroundRef } from "@open-mic/core";
-import { installNodeCommand } from "./agent-computer.ts";
+import { keepOutOfGit, playgroundBranch, sandboxKeyNames, type PlaygroundRef } from "@open-mic/core";
+import { IDLE_SUSPEND_SECS, installNodeCommand } from "./agent-computer.ts";
 import { CLAUDE_LAUNCH, claudeLaunchScript, currentConversation, projectsDirName, tmuxConf } from "./carry-conversation.ts";
+import { currentCodexSession, type Driver, driverName, installDriverCommand, signInWords } from "./drivers.ts";
 import {
   baseBranch,
   gitStubCredentials,
@@ -47,8 +48,10 @@ export interface PlaygroundSetup {
   progress_page: string;
   /** Where the PR goes, or why there won't be one yet. */
   github: { repo: string; base_branch: string } | { none: string };
-  /** The laptop conversation Claude Code resumes there, when one was found and copied this time. */
+  /** The laptop conversation the driver resumes there, when one was found and copied this time. */
   conversation_carried?: string;
+  /** Who drives the rounds there: Claude Code or Codex (the MCP client that ran this setup). */
+  driver: Driver;
   steps: Array<{ step: string; seconds: number }>;
   next: string;
 }
@@ -69,6 +72,39 @@ export async function startProgressPage(rt: RuntimeLike, repoPath: string, playg
   });
   await waitUntil(rt, `curl -sf -o /dev/null 'http://127.0.0.1:${PROGRESS_PORT}/api/state?t=${token}'`, 30, "open-mic-progress");
   return url;
+}
+
+/**
+ * The Runta API paths the playground computer's stub token is swapped for the real one on. Usually only its own agent
+ * computer's; with checkpoint reset, every computer's and checkpoint's, since each restore makes a new computer.
+ */
+export function runtaTokenPaths(wide: boolean, agentId: string): string[] {
+  return wide ? ["/v2/runtimes*", "/v2/checkpoints*"] : [`/v2/runtimes/${agentId}*`];
+}
+
+/** The idle watchdog (runner/keep-awake.ts) as a systemd unit; like the progress page, started again after every wake. */
+export async function startKeepAwake(rt: RuntimeLike, repoPath: string, playground: string) {
+  await startUnit(rt, "open-mic-keep-awake", `bash -lc 'exec node ${TOOLS_DIR}/dist/open-mic.mjs keep-awake --repo ${repoPath} --playground ${playground}'`, {
+    env: { PATH: "/usr/local/bin:/usr/bin:/bin", HOME: "/root" },
+  });
+}
+
+/** The laptop conversation, copied where the driver looks for it on the playground computer; its id, or undefined. */
+async function carryConversation(rt: RuntimeLike, driver: Driver, repoDir: string, repoPath: string): Promise<string | undefined> {
+  if (driver === "codex") {
+    const session = currentCodexSession(repoDir);
+    if (!session) return undefined;
+    const remote = `/root/.codex/sessions/${session.relative}`;
+    await mustSh(rt, `mkdir -p "$(dirname ${remote})"`);
+    await rt.files.upload(session.file, remote);
+    return session.id;
+  }
+  const conversation = currentConversation(repoDir);
+  if (!conversation) return undefined;
+  const remoteDir = `/root/.claude/projects/${projectsDirName(repoPath)}`;
+  await mustSh(rt, `mkdir -p ${remoteDir}`);
+  await rt.files.upload(conversation.file, `${remoteDir}/${conversation.id}.jsonl`);
+  return conversation.id;
 }
 
 /** The repo with its git history: tracked files, new files git doesn't ignore, and .git. Never .env. */
@@ -148,7 +184,7 @@ export const SETUP_WHY: Record<string, string> = {
 export async function setupPlaygroundComputer(
   acct: Account,
   pg: PlaygroundRef,
-  { distDir, skillsDir, log }: { distDir: string; skillsDir: string; log?: (s: string) => void },
+  { distDir, skillsDir, log, driver = "claude" }: { distDir: string; skillsDir: string; log?: (s: string) => void; driver?: Driver },
 ): Promise<PlaygroundSetup> {
   const steps: PlaygroundSetup["steps"] = [];
   const step = async <T>(label: string, run: () => Promise<T>): Promise<T> => {
@@ -172,8 +208,8 @@ export async function setupPlaygroundComputer(
     return (found ??
       (await acct.runta.runtimes.create(name, { vcpus: 2, memoryMib: 4096, timeoutMs: 600_000, ingressSpecs: [{ protocol: "http", runtimePort: PROGRESS_PORT }] }))) as unknown as RuntimeLike;
   });
-  await step("keep it awake, network open", async () => {
-    await rt.updateIdleSuspendAfterSecs(null);
+  await step("let Runta suspend it when quiet, network open", async () => {
+    await rt.updateIdleSuspendAfterSecs(IDLE_SUSPEND_SECS); // open-mic keep-awake calls in while work runs
     await rt.egress.setPolicy({ mode: "denylist", allowedHosts: [], deniedHosts: [] });
   });
   // The playground Claude runs commands without asking (Everything mode), so the Runta token it gets is good only
@@ -181,39 +217,34 @@ export async function setupPlaygroundComputer(
   // nothing else (tested 2026-12-08: 200 there; 401 for another computer, the computer list and secrets).
   const agent = await step("create your agent's computer", async () => {
     const found = await createAgentComputer(acct, pg); // empty: the playground computer installs the agent on it
-    const keys = await keyStatus(
-      acct,
-      endpointsFor(readAgentConfig(repoDir), pg).map((e) => e.name),
-    );
+    const config = readAgentConfig(repoDir);
+    const keys = await keyStatus(acct, [...endpointsFor(config, pg).map((e) => e.name), ...sandboxKeyNames(config.sandbox)]);
     const secret_ids = Object.fromEntries(Object.entries(keys).filter((e): e is [string, string] => Boolean(e[1])));
     return { name: agentComputerName(pg), id: found.id, secret_ids };
   });
   // The pull request at the end goes from the user's own GitHub account: the laptop's gh login, kept in Runta.
   const repo = githubRepoOf(repoDir);
   const ghToken = repo ? laptopGithubToken() : undefined;
-  await step("give it the Runta token for its agent computer only, and your GitHub login for the PR", async () => {
+  // reset: checkpoint restores into a new computer before each conversation (checkpoint-reset.ts): making one needs the
+  // account's computer and checkpoint paths, so only then does the token reach beyond this agent computer.
+  const wide = readAgentConfig(repoDir).reset.mode === "checkpoint";
+  await step(wide ? "give it the Runta token for your computers (checkpoint reset), and your GitHub login for the PR" : "give it the Runta token for its agent computer only, and your GitHub login for the PR", async () => {
     const secret = await acct.runta.secrets.set(RUNTA_TOKEN_SECRET, loadRuntaToken());
+    if (readAgentConfig(repoDir).sandbox.mode === "runta") agent.secret_ids.runta = secret.id; // the agent's sandboxes use it too
     const github =
       repo && ghToken ? githubSecretRules(repo, (await acct.runta.secrets.set(GITHUB_TOKEN_SECRET, ghToken)).id, (await acct.runta.secrets.set(GITHUB_BASIC_SECRET, githubBasic(ghToken))).id) : [];
     await acct.rest.patchRuntime(rt.id, {
       secret_configuration: [
         {
           secret_id: secret.id,
-          egress_rules: [{ host_pattern: "api.runta.com", path_pattern: `/v2/runtimes/${agent.id}*`, action: "header", name: "Authorization", value_template: "Bearer ${secret}" }],
+          egress_rules: runtaTokenPaths(wide, agent.id).map((path_pattern) => ({ host_pattern: "api.runta.com", path_pattern, action: "header" as const, name: "Authorization", value_template: "Bearer ${secret}" })),
         },
         ...github,
       ],
     });
   });
   await step("install Node", () => mustSh(rt, installNodeCommand, 300, "installing Node"));
-  await step("install Claude Code", () =>
-    mustSh(
-      rt,
-      "command -v claude >/dev/null || (curl -fsSL https://claude.ai/install.sh | bash) && ln -sf /root/.local/bin/claude /usr/local/bin/claude && claude --version",
-      600,
-      "installing Claude Code",
-    ),
-  );
+  await step(`install ${driverName(driver)}`, () => mustSh(rt, installDriverCommand(driver), 600, `installing ${driverName(driver)}`));
   await step("install tmux", () =>
     mustSh(rt, "command -v tmux >/dev/null || apt-get install -y -qq tmux >/dev/null 2>&1 || (apt-get update -qq && apt-get install -y -qq tmux >/dev/null)", 300, "installing tmux"),
   );
@@ -260,11 +291,11 @@ export async function setupPlaygroundComputer(
       "setting the git identity",
     );
   });
-  await step("check the token reaches the agent computer and nothing else", async () => {
+  await step(wide ? "check the token reaches your computers" : "check the token reaches the agent computer and nothing else", async () => {
     await putFile(rt, PINNED_FILE, JSON.stringify(agent) + "\n");
     const code = (path: string) => `$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer stub' https://api.runta.com${path})`;
     // Rule changes take a few seconds to apply.
-    await waitUntil(rt, `test "${code(`/v2/runtimes/${agent.id}`)}" = 200 && test "${code("/v2/runtimes")}" = 401`, 30);
+    await waitUntil(rt, `test "${code(`/v2/runtimes/${agent.id}`)}" = 200 && test "${code("/v2/runtimes")}" = ${wide ? 200 : 401}`, 30);
   });
   const github = await step("let git and gh use your GitHub login", async (): Promise<PlaygroundSetup["github"]> => {
     if (!repo) return { none: "the repo has no GitHub remote: the rounds run, but there is no PR at the end" };
@@ -279,19 +310,15 @@ export async function setupPlaygroundComputer(
     return { repo: `${pinned.owner}/${pinned.name}`, base_branch: pinned.base_branch };
   });
   const progressPage = await step("start the progress page", () => startProgressPage(rt, repoPath, pg.name));
-  const carried = await step("carry this conversation over, ready Claude Code in tmux", async () => {
+  await step("start the idle watchdog", () => startKeepAwake(rt, repoPath, pg.name));
+  const carried = await step(`carry this conversation over, ready ${driverName(driver)} in tmux`, async () => {
     // Only the first time: later, the copy there is the one that grows; never overwrite it.
-    const conversation = currentConversation(repoDir);
-    const remoteDir = `/root/.claude/projects/${projectsDirName(repoPath)}`;
     const first = (await sh(rt, `test -e ${CLAUDE_LAUNCH}`)).code !== 0;
     if (!first) return undefined;
-    if (conversation) {
-      await mustSh(rt, `mkdir -p ${remoteDir}`);
-      await rt.files.upload(conversation.file, `${remoteDir}/${conversation.id}.jsonl`);
-    }
+    const conversation = await carryConversation(rt, driver, repoDir, repoPath);
     await putFile(rt, "/root/.tmux.conf", tmuxConf(pg.name));
-    await putFile(rt, CLAUDE_LAUNCH, claudeLaunchScript({ playground: pg.name, repoPath, conversationId: conversation?.id }), "755");
-    return conversation?.id;
+    await putFile(rt, CLAUDE_LAUNCH, claudeLaunchScript({ playground: pg.name, repoPath, conversationId: conversation, driver }), "755");
+    return conversation;
   });
   return {
     playground: pg.name,
@@ -303,7 +330,8 @@ export async function setupPlaygroundComputer(
     progress_page: progressPage,
     github,
     ...(carried && { conversation_carried: carried }),
+    driver,
     steps,
-    next: `Tell the user, and stop there: run \`open-mic connect ${pg.name}\` in your terminal. Claude Code opens on the playground computer and carries this conversation on (type /login there the first time). Give them the progress page link too.`,
+    next: `Tell the user, and stop there: run \`open-mic connect ${pg.name}\` in your terminal. ${driverName(driver)} opens on the playground computer and carries this conversation on (${signInWords(driver)}). Give them the progress page link too.`,
   };
 }

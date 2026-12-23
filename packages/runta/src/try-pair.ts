@@ -4,7 +4,8 @@
 import { assignUsage, costUsd, totalTokens, UsageEvent, type FromAdapter, type NormalizedUsage, type PlaygroundRef, type ServiceCall, type Tokens } from "@open-mic/core";
 import { PROXY_LOG, proxyLogToEvents } from "./counting-proxy.ts";
 import { beforePair, type BeforePairNote } from "./before-pair.ts";
-import { findAgentComputer, readAgentConfig, readPlan, readPrices, type Account } from "./playground.ts";
+import { restoreForPair } from "./harness-link.ts";
+import { agentComputerReady, readAgentConfig, readPlan, readPrices, type Account } from "./playground.ts";
 import { processLogs } from "./process-logs.ts";
 import type { RuntimeLike } from "./shell.ts";
 import { HARNESS_PATH, HARNESS_SOCKET } from "./agent-computer.ts";
@@ -78,7 +79,7 @@ function priceLine(usages: NormalizedUsage[], prices: ReturnType<typeof readPric
 }
 
 export async function tryPair(acct: Account, pg: PlaygroundRef, { task_id, lines, timeout_s = 120, usage_wait_s = 30 }: TryPairOptions): Promise<TryPairResult> {
-  const rt = await findAgentComputer(acct, pg);
+  let rt = await agentComputerReady(acct, pg);
   if (!rt) throw new Error(`no agent computer for playground ${pg.name}: run setup_agent_computer first`);
 
   let task: { id: string; prepare?: string } = { id: task_id };
@@ -87,7 +88,9 @@ export async function tryPair(acct: Account, pg: PlaygroundRef, { task_id, lines
   } catch {
     // try_pair works before a plan exists too.
   }
-  const before_pair = await beforePair(rt, readAgentConfig(pg.repo), task);
+  const config = readAgentConfig(pg.repo);
+  if (config.reset.mode === "checkpoint") rt = await restoreForPair(rt, (id, body) => acct.rest.patchRuntime(id, body));
+  const before_pair = await beforePair(rt, config, task);
   const start = await clock(rt);
   const { conversation_id } = (await harness(rt, "start", { task_id })) as { conversation_id: string };
   const transcript: TranscriptTurn[] = [];

@@ -119,7 +119,9 @@ the cost of a conversation before and after.
   each key and model; never in chat.
 - `services:` every outside service, pointing its base-URL env var at `http://127.0.0.1:7071/<name>`. If the agent hard-codes a service's address instead of reading it from a setting, change that one line to read an env var that falls back to the real address (nothing changes for the user outside the playground), and say so in the PR.
 - `reset:` `none` if conversations share no state; `command` to clear a database between pairs; `checkpoint` to
-  restore a snapshot of the whole agent computer (16 s per pair).
+  restore a snapshot of the whole agent computer (16 s per pair). Prefer `command` when it can clear the state:
+  `checkpoint` makes a new computer before each pair, so the playground computer's Runta token reaches all the user's
+  computers. Say so to the user before choosing it.
 - If check_plan warns that dependencies aren't pinned, tell the user: the agent computer installs the newest
   versions, which can break an agent that works on their machine.
 

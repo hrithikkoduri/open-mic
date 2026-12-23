@@ -1,11 +1,10 @@
 // open-mic: the user's terminal entry point (SPEC §5.4, §7). Secrets are typed here, hidden, never in chat.
-import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { hostOf, resolvePlayground } from "@open-mic/core";
 import { keySecretName } from "@open-mic/core";
-import { account, credentialsPath, endpointsFor, findAgentComputer, pinnedAgentComputer, harnessLink, keyStatus, readAgentConfig, readPlan, readPrices, saveRuntaToken } from "@open-mic/runta";
+import { account, credentialsPath, endpointsFor, agentComputerReady, pinnedAgentComputer, harnessLink, keyStatus, readAgentConfig, readPlan, readPrices, saveRuntaToken } from "@open-mic/runta";
 import { claudeCodeProblem, claudeInstalled, installPlugin } from "./claude-setup.ts";
 import { connect, list } from "./connect.ts";
 import { checkRuntaToken } from "./key-flows.ts";
@@ -15,8 +14,10 @@ import { panelApp } from "./panel-app.ts";
 import { runRound } from "./round.ts";
 import { wakeClaude } from "./wake.ts";
 import { openWindow } from "./window.ts";
+import { codexInstalled, codexProblem, installCodexPlugin } from "./codex-setup.ts";
+import { packageRoot, version } from "./package-root.ts";
 import { toggleTabArgs } from "./window-look.ts";
-import { bad, bold, link as linkText, next, ok, optional, spin, table, tilde } from "./style.ts";
+import { bad, bold, link as linkText, next, ok, optional, table, tilde } from "./style.ts";
 
 const commands: Record<string, string> = {
   setup: "add Open Mic to Claude Code (run again after an upgrade)",
@@ -26,15 +27,20 @@ const commands: Record<string, string> = {
   list: "your playgrounds: status, rounds, pass rates, budget; type to search, Enter to connect",
   "connect [playground]": "open Claude Code on a playground's playground computer (picks if there are several)",
   "link [playground]": "print a playground's progress page link (it holds the secret token)",
+  "app [playground]": "open this repo in the Open Mic desktop app (a studio in place of the terminal window)",
   logoff: "close the window; the run keeps going on Runta, and open-mic here comes back to it",
+  "finish <playground>": "set a finished playground aside: bring its work and fixes home, delete its computers",
   shutdown: "end everything for this repo: delete its computers on Runta, the stored keys and sign-in, the window",
 };
 // Run by Open Mic itself, never by you, so they stay out of the help:
 //   open-mic panel --repo <dir>   the live panel in the window's right pane
 //   open-mic runner --repo <dir> --playground <name> --round <n> [--max-pairs <k>] [--token-saving]   one round (start_round launches it)
 //   open-mic progress-page --repo <dir> --playground <name> [--port <n>]   the progress page (setup runs it on the playground computer)
+//   open-mic keep-awake --repo <dir> --playground <name>     the idle watchdog (setup runs it on the playground computer)
+//   open-mic sessions|open|studio|submit|doc --json          the desktop app's questions (app-bridge.ts, app-studio.ts)
 const usage = [
   "usage: open-mic            in your agent's repo: the Open Mic window (Claude Code beside a live panel)",
+  "       open-mic --codex    the same window with Codex instead of Claude Code",
   "       open-mic <command>",
   "",
   ...Object.entries(commands).map(([c, d]) => `  ${c.padEnd(22)} ${d}`),
@@ -91,36 +97,43 @@ async function status() {
   console.log("");
 }
 
-/** The installed package: dist/open-mic.mjs's parent, which is also the Claude Code plugin. */
-const packageRoot = () => fileURLToPath(new URL("../", import.meta.url));
-/** This install's version, from its package.json. */
-const version = (): string => {
-  try {
-    return (JSON.parse(readFileSync(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8")) as { version: string }).version;
-  } catch {
-    return "(version unknown)"; // a copy without package.json: never a reason to fail
-  }
-};
-
 /** Adds Open Mic to Claude Code as a plugin (the MCP server and the skill), then checks Claude Code has it. Safe to run again after an upgrade. */
 async function setup() {
-  if (!claudeInstalled()) {
-    console.log(bad("Open Mic runs inside Claude Code, and it isn't installed here (no claude command)."));
-    console.log(`  Install it from ${bold("https://claude.com/claude-code")}, then run ${bold("open-mic setup")} again.\n`);
+  const claude = claudeInstalled();
+  const codex = codexInstalled();
+  if (!claude && !codex) {
+    console.log(bad("Open Mic runs inside Claude Code or Codex, and neither is installed here."));
+    console.log(`  Install Claude Code from ${bold("https://claude.com/claude-code")} or Codex from ${bold("https://developers.openai.com/codex")}, then run ${bold("open-mic setup")} again.\n`);
     process.exitCode = 1;
     return;
   }
-  installPlugin(packageRoot());
-  const problem = await claudeCodeProblem(packageRoot());
-  if (problem) {
-    console.log(bad(`Installed, but the check failed: ${problem}.`));
-    console.log(`  Run ${bold("open-mic setup")} again; if it fails the same way, that line is the error to report.\n`);
-    process.exitCode = 1;
-    return;
+  const added: string[] = [];
+  if (claude) {
+    installPlugin(packageRoot());
+    const problem = await claudeCodeProblem(packageRoot());
+    if (problem) {
+      console.log(bad(`Installed in Claude Code, but the check failed: ${problem}.`));
+      console.log(`  Run ${bold("open-mic setup")} again; if it fails the same way, that line is the error to report.\n`);
+      process.exitCode = 1;
+      return;
+    }
+    added.push("Claude Code");
   }
-  console.log(ok(`Added Open Mic ${version()} to Claude Code, and checked it: the plugin is on and its tools answer`));
-  console.log(`\n  Next: in your agent's repo, run ${bold("open-mic")}. It opens your Claude Code beside the Open Mic panel,`);
-  console.log(`  and Claude Code walks you through from there, starting with a free audit.\n`);
+  if (codex) {
+    installCodexPlugin(packageRoot());
+    const problem = codexProblem();
+    if (problem) {
+      console.log(bad(`Installed in Codex, but the check failed: ${problem}.`));
+      process.exitCode = 1;
+      return;
+    }
+    added.push("Codex");
+  }
+  console.log(ok(`Added Open Mic ${version()} to ${added.join(" and ")}, and checked it: the plugin is on and its tools answer`));
+  console.log(
+    `\n  Next: in your agent's repo, run ${bold("open-mic")}${codex && claude ? ` (or ${bold("open-mic --codex")} to work with Codex)` : ""}. It opens ${added[0]} beside the Open Mic panel,`,
+  );
+  console.log(`  and it walks you through from there, starting with a free audit.\n`);
 }
 
 /** One round in this process; start_round launches it in the background and round_status reads its progress. */
@@ -132,7 +145,7 @@ async function runner() {
   if (!values.repo || !values.playground || !values.round) throw new Error("usage: open-mic runner --repo <dir> --playground <name> --round <n> [--max-pairs <k>]");
   const pg = resolvePlayground(values.repo, values.playground);
   const acct = account();
-  const rt = await findAgentComputer(acct, pg);
+  const rt = await agentComputerReady(acct, pg);
   if (!rt) throw new Error(`no agent computer for playground ${pg.name}: run setup_agent_computer first`);
   const state = await runRound({
     playground: pg,
@@ -171,6 +184,22 @@ async function progressPage() {
   if (!saved) throw new Error("no progress page token on this computer: run setup_playground_computer");
   const server = await startProgressServer({ playground: resolvePlayground(values.repo, values.playground), token: saved.token, port: Number(values.port ?? PROGRESS_PORT) });
   console.log(`progress page for ${values.playground} on port ${server.port}`);
+}
+
+/** The idle watchdog; setup runs it under systemd on the playground computer (keep-awake.ts). */
+async function keepAwakeCommand() {
+  const { keepAwake } = await import("./keep-awake.ts");
+  const { values } = parseArgs({ args: process.argv.slice(3), options: { repo: { type: "string" }, playground: { type: "string" } } });
+  if (!values.repo || !values.playground) throw new Error("usage: open-mic keep-awake --repo <dir> --playground <name>");
+  await keepAwake(resolvePlayground(values.repo, values.playground));
+}
+
+/** Opens the desktop app in this repo, on a playground when one is named. The app must be in Applications. */
+function openApp(repo: string, playground?: string) {
+  const r = spawnSync("open", ["-a", "Open Mic", "--args", repo, ...(playground ? [playground] : [])], { stdio: "ignore" });
+  if (r.status === 0) return;
+  console.log(`\n  The Open Mic app isn't installed. Build it from this package's apps/desktop (${bold("npx tauri build")}) and move ${bold("Open Mic.app")} to Applications.\n`);
+  process.exitCode = 1;
 }
 
 /** The repo open-mic runs in (git's top folder), or undefined outside one. */
@@ -221,9 +250,19 @@ try {
     if (command === "logoff") leave.logoff(repo);
     else await leave.shutdown(repo, process.argv.includes("--yes"));
   } else if (command === "progress-page") await progressPage();
+  else if (command === "keep-awake") await keepAwakeCommand();
+  else if (command === "finish") await (await import("./finish.ts")).finish(gitRoot() ?? process.cwd(), sub?.startsWith("--") ? undefined : sub, process.argv.includes("--yes"));
+  else if (command === "app") openApp(gitRoot() ?? process.cwd(), sub);
   else if (command === "keys") await keysCommand(process.argv.slice(3));
+  else if (command === "leave" && process.argv.includes("--json")) await (await import("./app-leave.ts")).leaveJson(gitRoot() ?? process.cwd());
+  else if (command === "machine" && process.argv.includes("--json")) await (await import("./app-machine.ts")).machineJson();
+  else if (command === "sessions" && process.argv.includes("--json")) await (await import("./app-bridge.ts")).sessionsJson(gitRoot() ?? process.cwd());
+  else if (command === "open" && process.argv.includes("--json")) await (await import("./app-bridge.ts")).openJson(gitRoot() ?? process.cwd());
+  else if (command === "studio" && process.argv.includes("--json")) await (await import("./app-studio.ts")).studioJson(gitRoot() ?? process.cwd());
+  else if (command === "submit" && process.argv.includes("--json")) await (await import("./app-studio.ts")).submitJson(gitRoot() ?? process.cwd());
+  else if (command === "doc" && process.argv.includes("--json")) await (await import("./app-studio.ts")).docJson(gitRoot() ?? process.cwd());
   else if (command === "panel") await panelApp(parseArgs({ args: process.argv.slice(3), options: { repo: { type: "string" } } }).values.repo ?? process.cwd());
-  else if (!command && gitRoot() && process.stdout.isTTY) await openWindow(gitRoot()!);
+  else if ((!command || command === "--codex") && gitRoot() && process.stdout.isTTY) await openWindow(gitRoot()!, command === "--codex" ? "codex" : undefined);
   else if (!command || ["help", "--help", "-h"].includes(command)) console.log(command ? usage : `${usage}\n\n  Run ${bold("open-mic")} in your agent's repo to open the Open Mic window.`);
   else {
     console.error(`open-mic ${command}: no such command\n\n${usage}`);

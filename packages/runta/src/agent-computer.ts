@@ -5,7 +5,11 @@ import { agentEnv } from "@open-mic/harness";
 import { countingProxyCommand, TRUST_ENV } from "./counting-proxy.ts";
 import { networkPlan, tokenSavingPolicy, type SecretRule } from "./network.ts";
 import { repoArchive } from "./repo-archive.ts";
+import { saveCheckpoint, type Restorable } from "./checkpoint-reset.ts";
 import { mustSh, sh, startUnit, waitUntil, type RuntimeLike } from "./shell.ts";
+
+/** Runta suspends a computer after this long with no calls from outside; open-mic keep-awake calls in while work runs. */
+export const IDLE_SUSPEND_SECS = 20 * 60;
 
 export const REPO_DIR = "/work/repo";
 export const HARNESS_PATH = "/opt/open-mic/open-mic-harness.mjs";
@@ -62,6 +66,12 @@ tar -xzf /tmp/node.tgz -C /opt && rm /tmp/node.tgz
 ln -sf /opt/node-${NODE_VERSION}-linux-$a/bin/node /usr/local/bin/node
 node -v`;
 
+/** Docker from the distribution's packages, started under systemd (or by hand where systemd doesn't run it). */
+export const installDockerCommand = `command -v docker >/dev/null || { apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq docker.io >/dev/null; }
+systemctl enable --now docker >/dev/null 2>&1 || (pgrep dockerd >/dev/null || (nohup dockerd >/var/log/dockerd.log 2>&1 &))
+for i in $(seq 30); do docker info >/dev/null 2>&1 && exit 0; sleep 1; done
+echo "Docker installed but its daemon didn't start:" >&2; tail -20 /var/log/dockerd.log >&2 2>/dev/null; exit 1`;
+
 export async function setupAgentComputer(deps: AgentComputerDeps, { name, repoDir, playground, config, endpoints, harnessBundle }: SetupOptions): Promise<SetupResult> {
   const steps: SetupResult["steps"] = [];
   const step = async <T>(label: string, run: () => Promise<T>): Promise<T> => {
@@ -76,14 +86,14 @@ export async function setupAgentComputer(deps: AgentComputerDeps, { name, repoDi
     steps.push({ step: label, seconds: Math.round((Date.now() - start) / 100) / 10 });
     return result;
   };
-  const network = networkPlan(endpoints, deps.secretIds); // fails early if a key is missing
+  const network = networkPlan(endpoints, deps.secretIds, config.sandbox); // fails early if a key is missing
 
   const rt = await step("find or create the agent computer", () => deps.findOrCreate(name));
   // Open the network while setting up (setup commands need package registries); it is locked at the end.
   await step("open the network for setup", async () => {
     await deps.patchRuntime(rt.id, { secret_configuration: [], llm_token_saving_policy: tokenSavingPolicy(false) });
     await rt.egress.setPolicy({ mode: "denylist", allowedHosts: [], deniedHosts: [] });
-    await rt.updateIdleSuspendAfterSecs(null);
+    await rt.updateIdleSuspendAfterSecs(IDLE_SUSPEND_SECS); // the playground computer's keep-awake calls in while work runs
   });
   await step("install Node", () => mustSh(rt, installNodeCommand, 300, "installing Node"));
   await step("upload the harness", async () => {
@@ -96,6 +106,8 @@ export async function setupAgentComputer(deps: AgentComputerDeps, { name, repoDi
     await mustSh(rt, `rm -rf ${REPO_DIR} && mkdir -p ${REPO_DIR} && tar -xzf /tmp/open-mic-repo.tgz -C ${REPO_DIR} && rm /tmp/open-mic-repo.tgz`, 300, "unpacking the repo");
   });
   const env = agentEnv(config, "setup", { PATH: "/usr/local/bin:/usr/bin:/bin", HOME: "/root", ...TRUST_ENV });
+  // sandbox: local with Docker: installed while the network is still open, so setup commands can pull images.
+  if (config.sandbox.mode === "local" && config.sandbox.docker) await step("install Docker for the agent's sandbox", () => mustSh(rt, installDockerCommand, 600, "installing Docker"));
   for (const command of config.setup) {
     await step(`setup: ${command}`, () => mustSh(rt, `cd ${REPO_DIR} && ${command}`, 900, `setup command "${command}"`));
   }
@@ -117,6 +129,7 @@ export async function setupAgentComputer(deps: AgentComputerDeps, { name, repoDi
     // Rule changes take a few seconds to apply, with no signal: wait until a blocked host is blocked.
     await waitUntil(rt, `test "$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 https://github.com)" = "000"`, 30);
   });
+  if (config.reset.mode === "checkpoint") await step("save a checkpoint to reset from before each conversation", () => saveCheckpoint(rt as Restorable, network));
   return { runtime_id: rt.id, steps };
 }
 

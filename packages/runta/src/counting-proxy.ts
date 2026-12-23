@@ -1,7 +1,7 @@
 // Setting up our token-counting proxy on the agent computer (SPEC §5.5), and reading what it counted.
 // The proxy itself is `open-mic-harness llm-proxy` (packages/harness/src/llm-proxy.ts).
 import type { UsageEvent } from "@open-mic/core";
-import { LLM_REQUESTS_FILE } from "@open-mic/harness";
+import { LLM_REQUESTS_FILE, RUNTA_API_HOST, SANDBOXES_FILE } from "@open-mic/harness";
 
 export const PROXY_DIR = "/opt/open-mic/proxy";
 export const PROXY_LOG = "/var/log/open-mic-llm-calls.jsonl";
@@ -61,7 +61,7 @@ if [ ! -f ca.crt ]; then
 fi
 ${leaf}
 cat > config.json <<JSON
-{"upstream":{${upstream}},"certs":{${certs}},"logFile":"${PROXY_LOG}","requestsFile":"${LLM_REQUESTS_FILE}","port":443}
+{"upstream":{${upstream}},"certs":{${certs}},"logFile":"${PROXY_LOG}","requestsFile":"${LLM_REQUESTS_FILE}"${hosts.includes(RUNTA_API_HOST) ? `,"sandboxesFile":"${SANDBOXES_FILE}"` : ""},"port":443}
 JSON
 touch ${PROXY_LOG}
 systemctl stop open-mic-llm-proxy 2>/dev/null || true
