@@ -50,6 +50,15 @@ fn word(value: &str) -> Result<&str, String> {
     }
 }
 
+/// Runs a question about a session. `watch`, its watch link with the token, goes in the environment, never in the command.
+fn run_watching(script: &str, repo: &str, watch: Option<&str>) -> Result<String, String> {
+    let env: Vec<(&str, &str)> = watch
+        .map(|w| ("OPEN_MIC_WATCH_URL", w))
+        .into_iter()
+        .collect();
+    shell::run_with(script, Path::new(repo), &env, None)
+}
+
 /// Everything the studio shows for one session (JSON): the run, what is yours to do, the forms. `watch` is the watch
 /// link of a session on Runta; it goes to the CLI in the environment.
 #[tauri::command]
@@ -74,11 +83,7 @@ async fn studio(
             }
             script += &format!(" --moved-at {at}");
         }
-        let env: Vec<(&str, &str)> = watch
-            .as_deref()
-            .map(|w| vec![("OPEN_MIC_WATCH_URL", w)])
-            .unwrap_or_default();
-        shell::run_with(&script, Path::new(&repo), &env, None)
+        run_watching(&script, &repo, watch.as_deref())
     })
     .await
     .map_err(|e| e.to_string())?
@@ -112,11 +117,7 @@ async fn doc(
         if let Some(name) = &playground {
             script += &format!(" --playground {}", word(name)?);
         }
-        let env: Vec<(&str, &str)> = watch
-            .as_deref()
-            .map(|w| vec![("OPEN_MIC_WATCH_URL", w)])
-            .unwrap_or_default();
-        shell::run_with(&script, Path::new(&repo), &env, None)
+        run_watching(&script, &repo, watch.as_deref())
     })
     .await
     .map_err(|e| e.to_string())?
