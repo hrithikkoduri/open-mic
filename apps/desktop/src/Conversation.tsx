@@ -8,7 +8,7 @@ import { Markdown } from "@watch/md.tsx";
 import { useStick } from "@watch/use-stick.ts";
 import { closeMarks, ms, reveal } from "@watch/view.ts";
 import { Check, Chevron, Prompt, Talk, Up } from "./icons.tsx";
-import { ClaudeLogo, Place } from "./logos.tsx";
+import { AgentLogo, Place } from "./logos.tsx";
 import type { Driver } from "./sessions.ts";
 
 type Tool = Extract<ClaudeEvent, { kind: "tool" }>;
@@ -139,7 +139,7 @@ export function Conversation({
     <section className="convo">
       <header className="pane-head">
         <span className="who">
-          {driver === "claude" && <ClaudeLogo />}
+          <AgentLogo driver={driver} />
           <b>{name}</b>
           <span
             className="place"
@@ -174,7 +174,7 @@ export function Conversation({
             <div className="stream-in">
               {!list.length && !pending.length && (
                 <div className="stream-empty">
-                  {driver === "claude" && <ClaudeLogo size={22} />}
+                  <AgentLogo driver={driver} size={22} />
                   <b>{name} is getting started</b>
                   <span>What it says and does shows here as it goes.</span>
                 </div>

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { mark } from "./brand.ts";
 import { Check, Out } from "./icons.tsx";
 import { checkMachine, inApp, openInBrowser, type Machine } from "./live.ts";
-import { ClaudeLogo, PoweredByRunta } from "./logos.tsx";
+import { AgentLogo, PoweredByRunta } from "./logos.tsx";
 import { Term } from "./term.ts";
 import { TopBar } from "./TopBar.tsx";
 
@@ -107,7 +107,7 @@ export function Setup({ onReady }: { onReady(): void }) {
                     state="ok"
                     title={
                       <>
-                        {agent.name === "Claude Code" && <ClaudeLogo size={13} />} {agent.name}
+                        <AgentLogo driver={agent.name === "Codex" ? "codex" : "claude"} size={13} /> {agent.name}
                       </>
                     }
                     detail={`Found${agent.check.version ? `: ${agent.check.version.replace(/\s*\(.*\)$/, "")}` : ""}`}
@@ -116,10 +116,10 @@ export function Setup({ onReady }: { onReady(): void }) {
                   <Row state="need" title="A coding agent" detail="Open Mic talks to you through Claude Code or Codex. Neither is on this Mac yet.">
                     <span className="setup-actions">
                       <button className="btn primary" onClick={() => setInstaller("claude")} disabled={installer === "claude"}>
-                        <ClaudeLogo size={13} /> Install Claude Code
+                        <AgentLogo driver="claude" size={13} /> Install Claude Code
                       </button>
                       <button className="link" onClick={() => openInBrowser("https://developers.openai.com/codex")}>
-                        Or get Codex <Out size={12} />
+                        <AgentLogo driver="codex" size={13} /> Or get Codex <Out size={12} />
                       </button>
                     </span>
                   </Row>
