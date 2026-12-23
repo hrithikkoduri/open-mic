@@ -238,6 +238,14 @@ button.crumb:hover {
   width: 110px;
   accent-color: var(--text-2);
 }
+.sample-bar span {
+  white-space: nowrap;
+}
+@media (max-width: 1100px) {
+  .sample-bar input {
+    width: 60px;
+  }
+}
 
 /* Opening a session: a moment, or a minute when its computers start again. */
 .opening {

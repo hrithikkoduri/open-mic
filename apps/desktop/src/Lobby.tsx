@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { mark } from "./brand.ts";
 import { Check, Chevron, Cloud, Folder, Laptop, Moon, Plus, Reload } from "./icons.tsx";
-import { ClaudeLogo, PoweredByRunta } from "./logos.tsx";
+import { AgentLogo, PoweredByRunta } from "./logos.tsx";
 import type { Driver, Session } from "./sessions.ts";
 import { TopBar } from "./TopBar.tsx";
 
@@ -186,10 +186,10 @@ export function Lobby({
             <div className="lobby-new-actions">
               <div className="segmented" role="radiogroup" aria-label="Work with">
                 <button role="radio" aria-checked={driver === "claude"} onClick={() => onDriver("claude")}>
-                  <ClaudeLogo size={13} /> Claude Code
+                  <AgentLogo driver="claude" size={13} /> Claude Code
                 </button>
                 <button role="radio" aria-checked={driver === "codex"} onClick={() => onDriver("codex")}>
-                  Codex
+                  <AgentLogo driver="codex" size={13} /> Codex
                 </button>
               </div>
               <button className="btn primary" disabled={!fresh} onClick={() => fresh && onOpen({ ...fresh, opensAt: 0 })}>
