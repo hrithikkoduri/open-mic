@@ -96,7 +96,12 @@ export function TestDrawer({ p, place, onStep, onClose }: { p?: PairView; place?
                     <AgentFace size={26} />
                   </div>
                 );
-              if (it.kind === "handoff") return <div key={i} className="aside">Handed over to {it.to}</div>;
+              if (it.kind === "handoff")
+                return (
+                  <div key={i} className="aside">
+                    Handed over to {it.to}
+                  </div>
+                );
               if (it.kind === "tool")
                 return (
                   <div key={i} className={`did${it.failed ? " failed" : ""}`}>
@@ -111,7 +116,12 @@ export function TestDrawer({ p, place, onStep, onClose }: { p?: PairView; place?
                     </div>
                   </div>
                 );
-              if (it.kind === "guard") return <div key={i} className="aside">Guardrail: {it.text}</div>;
+              if (it.kind === "guard")
+                return (
+                  <div key={i} className="aside">
+                    Guardrail: {it.text}
+                  </div>
+                );
               return null;
             })}
             {over && <div className="aside end">{ending(p.pair.end_reason, p.person.first)}</div>}

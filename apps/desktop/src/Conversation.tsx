@@ -7,8 +7,8 @@ import type { ClaudeEvent } from "@open-mic/core";
 import { Markdown } from "@watch/md.tsx";
 import { useStick } from "@watch/use-stick.ts";
 import { closeMarks, ms, reveal } from "@watch/view.ts";
-import { Check, Chevron, Cloud, Prompt, Talk, Up } from "./icons.tsx";
-import { ClaudeLogo } from "./logos.tsx";
+import { Check, Chevron, Prompt, Talk, Up } from "./icons.tsx";
+import { ClaudeLogo, Place } from "./logos.tsx";
 import type { Driver } from "./sessions.ts";
 
 type Tool = Extract<ClaudeEvent, { kind: "tool" }>;
@@ -141,7 +141,14 @@ export function Conversation({
         <span className="who">
           {driver === "claude" && <ClaudeLogo />}
           <b>{name}</b>
-          <span className="who-where">{where === "playground" ? "on the playground computer" : "on this Mac"}</span>
+          <span
+            className="place"
+            title={
+              where === "playground" ? `${name} runs on the playground computer on Runta. Closing this app doesn't stop it.` : `${name} runs on this Mac. It moves to Runta when you approve the plan.`
+            }
+          >
+            <Place at={where} size={12} /> {where === "playground" ? "On Runta" : "On this Mac"}
+          </span>
         </span>
         <div className="segmented icons" role="radiogroup" aria-label="Show">
           <button role="radio" aria-checked={mode === "chat"} onClick={() => setChoice("chat")} title="Conversation">
@@ -156,7 +163,9 @@ export function Conversation({
       <div className="convo-body">
         <div className={`convo-terminal${mode === "terminal" ? "" : " off"}`}>
           {(terminalNeeded || quiet) && mode === "terminal" && (
-            <div className="terminal-why">{terminalNeeded ? `${name} is waiting for you here. Answer it, and the conversation comes back.` : `${name} is starting. What it says shows as a conversation in a moment.`}</div>
+            <div className="terminal-why">
+              {terminalNeeded ? `${name} is waiting for you here. Answer it, and the conversation comes back.` : `${name} is starting. What it says shows as a conversation in a moment.`}
+            </div>
           )}
           <div className="terminal-slot">{terminal}</div>
         </div>
@@ -207,9 +216,9 @@ export function Conversation({
                 if (b.kind === "moved")
                   return (
                     <div key={i} className="moved">
-                      <Cloud size={14} />
+                      <Place at="playground" size={14} />
                       <span>
-                        Moved to the playground computer on Runta. <em>It keeps working if this Mac sleeps.</em>
+                        Moved to Runta. <em>From here it keeps working with this app closed, or this Mac asleep.</em>
                       </span>
                     </div>
                   );

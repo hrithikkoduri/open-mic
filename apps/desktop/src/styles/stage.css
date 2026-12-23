@@ -49,7 +49,9 @@
   height: 2px;
   border-radius: 2px;
   background: var(--text);
-  transition: transform 0.28s var(--ease), width 0.28s var(--ease);
+  transition:
+    transform 0.28s var(--ease),
+    width 0.28s var(--ease);
 }
 .stage-body {
   container-type: inline-size;
@@ -69,7 +71,79 @@
 }
 
 /* Audit → Plan → Runta → Rounds → Pull request */
+/* The journey, in the two places it happens: this Mac, then Runta. */
+.run {
+  container-type: inline-size;
+}
 .journey {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 22px;
+}
+.zone {
+  position: relative;
+  padding: 10px 14px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  transition:
+    border-color 0.4s,
+    background 0.4s;
+}
+.zone.here {
+  border-color: var(--line-2);
+  background: var(--card);
+}
+.zone header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.zone header b {
+  font-weight: 550;
+  color: var(--text-2);
+}
+.zone.here header b {
+  color: var(--text);
+}
+.zone header em {
+  margin-left: auto;
+  font-style: normal;
+}
+.zone header .logo,
+.zone header svg {
+  flex: none;
+}
+.zone:not(.here) header .logo {
+  opacity: 0.65;
+}
+.zone-now {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(226, 160, 78, 0.12);
+  color: var(--live);
+  font-size: 11px;
+  font-weight: 550;
+}
+.zone-arrow {
+  position: absolute;
+  top: 50%;
+  left: -18px;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  color: var(--text-3);
+}
+.zone.past + .zone .zone-arrow,
+.zone.here .zone-arrow {
+  color: var(--text-2);
+}
+.zone ol {
   display: flex;
   align-items: center;
 }
@@ -88,6 +162,7 @@
 .journey li::after {
   content: "";
   flex: 1;
+  min-width: 10px;
   height: 1px;
   margin-right: 8px;
   background: var(--line-2);
@@ -98,6 +173,20 @@
 }
 .journey li.is-done::after {
   background: var(--text-3);
+}
+@container (max-width: 640px) {
+  .zone header em {
+    display: none;
+  }
+  .journey {
+    gap: 18px;
+  }
+  .zone {
+    padding: 9px 11px 11px;
+  }
+  .zone-arrow {
+    left: -16px;
+  }
 }
 .journey-dot {
   flex: none;
@@ -393,7 +482,11 @@
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--card);
-  transition: border-color 0.18s, background 0.18s, transform 0.18s var(--ease), opacity 0.3s;
+  transition:
+    border-color 0.18s,
+    background 0.18s,
+    transform 0.18s var(--ease),
+    opacity 0.3s;
 }
 .test:hover:not(:disabled) {
   border-color: var(--line-2);
@@ -1111,7 +1204,15 @@
   font-weight: 600;
   color: var(--text-2);
 }
+.first-steps li > div {
+  flex: 1;
+  min-width: 0;
+}
 .first-steps b {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   font-weight: 600;
 }
 .first-steps p {

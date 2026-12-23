@@ -213,7 +213,9 @@
   border-radius: 9px;
   background: var(--text);
   color: #0b0b0b;
-  transition: opacity 0.15s, transform 0.1s;
+  transition:
+    opacity 0.15s,
+    transform 0.1s;
 }
 .send:disabled {
   opacity: 0.25;

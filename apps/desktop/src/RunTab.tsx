@@ -4,27 +4,55 @@ import { useState } from "react";
 import type { WatchRun } from "@open-mic/core";
 import { Face } from "@watch/face.tsx";
 import { money, STAGES, type PairView, type RoundView, type Snapshot } from "@watch/view.ts";
-import { Check, Cloud, Cross, Lock, Out } from "./icons.tsx";
+import { Arrow, Check, Cloud, Cross, Lock, Out } from "./icons.tsx";
 import type { FormMeta, Todo } from "./live.ts";
-import { GithubLogo, RuntaLogo } from "./logos.tsx";
+import { GithubLogo, Place, RuntaLogo } from "./logos.tsx";
 import { Moves, type MoveActions } from "./Moves.tsx";
 
 /** Status notes come in lower case; a line on its own starts with a capital. */
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-function Journey({ stage, done }: { stage: number; done: boolean }) {
+/** Where each step happens. The audit and the plan are on this Mac; from setup on, everything is on Runta. */
+const PLACES = [
+  { key: "laptop", label: "On this Mac", note: "Free, no account", steps: [0, 1] },
+  { key: "playground", label: "On Runta", note: "Keeps going with the app closed", steps: [2, 3, 4] },
+] as const;
+/** The third step, said as what happens in it. */
+const STEP_NAME: Partial<Record<(typeof STAGES)[number], string>> = { Runta: "Setup" };
+
+function Journey({ stage, done, where }: { stage: number; done: boolean; where: "laptop" | "playground" }) {
   return (
-    <ol className="journey">
-      {STAGES.map((label, i) => {
-        const state = done || i < stage ? "is-done" : i === stage ? "is-now" : "is-next";
+    <div className="journey">
+      {PLACES.map((place, n) => {
+        const here = !done && where === place.key;
         return (
-          <li key={label} className={state}>
-            <span className="journey-dot">{state === "is-done" ? <Check size={11} /> : null}</span>
-            <span className="journey-label">{label}</span>
-          </li>
+          <section key={place.key} className={`zone${here ? " here" : ""}${done || stage > place.steps[place.steps.length - 1] ? " past" : ""}`}>
+            {n > 0 && (
+              <span className="zone-arrow" title="When you approve the plan, the session moves to Runta">
+                <Arrow size={13} />
+              </span>
+            )}
+            <header>
+              <Place at={place.key} />
+              <b>{place.label}</b>
+              {here && <span className="zone-now">Now</span>}
+              <em>{place.note}</em>
+            </header>
+            <ol>
+              {place.steps.map((i) => {
+                const state = done || i < stage ? "is-done" : i === stage ? "is-now" : "is-next";
+                return (
+                  <li key={STAGES[i]} className={state}>
+                    <span className="journey-dot">{state === "is-done" ? <Check size={11} /> : null}</span>
+                    <span className="journey-label">{STEP_NAME[STAGES[i]] ?? STAGES[i]}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
         );
       })}
-    </ol>
+    </div>
   );
 }
 
@@ -165,21 +193,30 @@ function Goals({ run, round }: { run: WatchRun; round?: RoundView }) {
 
 /** Before there is a plan: what is about to happen, so the empty stage says something. */
 function FirstSteps() {
-  const steps = [
-    ["A free audit", "Your agent's code is read on this Mac: what it can change, which keys and outside hosts it uses, and what is worth testing. No account needed."],
-    ["A plan you approve", "Goals that must always hold, tasks to try, and simulated users with different manners. Nothing runs until you say go."],
-    ["Rounds on Runta", "Your agent runs on its own locked-down computer. Simulated users talk to it, a judge grades each conversation, and what fails gets fixed."],
-    ["A pull request", "The fixes land on their own branch, with a report of what was tested and what changed."],
+  const steps: Array<[string, string, "laptop" | "playground"]> = [
+    ["A free audit", "Your agent's code is read on this Mac: what it can change, which keys and outside hosts it uses, and what is worth testing. No account needed.", "laptop"],
+    ["A plan you approve", "Goals that must always hold, tasks to try, and simulated users with different manners. Nothing runs until you say go.", "laptop"],
+    [
+      "Rounds on Runta",
+      "Your agent runs on its own locked-down computer. Simulated users talk to it, a judge grades each conversation, and what fails gets fixed. It keeps going with this app closed.",
+      "playground",
+    ],
+    ["A pull request", "The fixes land on their own branch, with a report of what was tested and what changed.", "playground"],
   ];
   return (
     <section className="first-steps">
       <div className="eyebrow">How it goes</div>
       <ol>
-        {steps.map(([title, text], i) => (
+        {steps.map(([title, text, at], i) => (
           <li key={title} style={{ "--i": i } as React.CSSProperties}>
             <span>{i + 1}</span>
             <div>
-              <b>{title}</b>
+              <b>
+                {title}
+                <span className="place">
+                  <Place at={at} size={12} /> {at === "playground" ? "On Runta" : "On this Mac"}
+                </span>
+              </b>
               <p>{text}</p>
             </div>
           </li>
@@ -243,7 +280,7 @@ export function RunTab({
   const round = snap.rounds.find((r) => r.n === picked) ?? snap.current;
   return (
     <div className="run">
-      <Journey stage={stage} done={Boolean(snap.pr)} />
+      <Journey stage={stage} done={Boolean(snap.pr) || finished} where={where} />
       <Moves todos={todos} forms={forms} confirm={confirm} waiting={waiting} actions={actions} />
       {(snap.events.length > 0 || snap.pr) && <Now snap={snap} />}
       {run.tasks.length ? (
