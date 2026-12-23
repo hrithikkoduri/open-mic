@@ -812,3 +812,20 @@ only a terminal can answer (trusting a folder, signing in). The studio reads the
 - `sandboxes-done` deletes with the computer's revision, as Runta requires.
 - The desktop build uses one copy of React (the code shared with the watch page brought a second).
 **Why:** each was a real failure seen on Runta or in the built app, not a guess.
+
+### 100. The desktop app carries Open Mic; nothing is typed into a terminal (2026-12-22)
+- The app holds the built package and the official Node 22.12.0 (checksum pinned, the version the agent computer
+  runs). At start it copies the package to its data folder and writes the plugin's `.mcp.json` with the carried
+  Node's full path, so Claude Code and Codex start Open Mic's tools without Node on the PATH.
+- A new build re-adds Open Mic to the agents once; after that it is added only where it isn't working (an agent
+  installed since). It doesn't install the coding agent silently: the setup screen offers the agent's own official
+  installer, run in a terminal inside the app, because sign-in is the agent's.
+- `connect` and `shutdown` use plain ssh to Runta's gateway (`ssh.runta.com:443`, user = the computer's id) with
+  Open Mic's own key, registered and attached over REST, and Runta's host key pinned from `/v2/ssh-host-key`. Runta's
+  CLI is no longer needed.
+- Ending things goes through one answer, `open-mic leave --json`: without `--yes` it lists what would be deleted,
+  lost, kept and not known, and changes nothing; the app shows that list before the button that does it.
+- The sessions list matches this folder's name as well as the repo's hash, as `shutdown` does (99).
+- The disk image is made with `hdiutil`; Tauri's own step drives Finder and fails with no one at the screen.
+**Why:** the app is for people who won't run commands; every hidden need (Node, the package, Runta's CLI) was a
+command waiting to happen. Tried on Runta with a throwaway session and nothing but `/usr/bin:/bin` on the PATH.
