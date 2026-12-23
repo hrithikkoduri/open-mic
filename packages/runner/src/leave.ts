@@ -22,6 +22,7 @@ import {
   type Account,
   type RuntimeLike,
 } from "@open-mic/runta";
+import { printed, shutdownLines } from "./leave-lines.ts";
 import { registeredKey, sshKeyFile } from "./ssh-access.ts";
 import { bold, dim, ok } from "./style.ts";
 import { openMicTmux, farewellFile, windowSession } from "./window.ts";
@@ -42,7 +43,7 @@ const whereIs = (session: string) => {
   }
 };
 
-export const LOGGED_OFF = [`  ${ok("Logged off. The run keeps going on Runta.")}`, `  Come back: run ${bold("open-mic")} in this folder. End everything: ${bold("open-mic shutdown")}.`, ""].join("\n");
+const LOGGED_OFF = [`  ${ok("Logged off. The run keeps going on Runta.")}`, `  Come back: run ${bold("open-mic")} in this folder. End everything: ${bold("open-mic shutdown")}.`, ""].join("\n");
 
 export function logoff(repo: string) {
   const session = windowSession(repo);
@@ -75,19 +76,9 @@ export interface ShutdownFacts {
 /** What shutdown is about to remove, for the user to read before saying yes. */
 export function shutdownSummary(f: ShutdownFacts): string[] {
   const lines = ["This ends Open Mic for this repo:", ""];
-  if (f.computers.length) for (const c of f.computers) lines.push(`  delete   the ${c.role} computer for ${c.playground} (${c.name}), and any run in progress on it`);
-  else lines.push("  (no computers of this repo are on Runta)");
-  for (const p of f.unchecked ?? []) lines.push(`  UNKNOWN  whether ${p} has fixes that exist only on its playground computer: Runta shut it down. To check first, run open-mic and pick ${p}`);
-  for (const u of f.unpushed) lines.push(`  LOST     ${u.commits} commit${u.commits === 1 ? "" : "s"} of fixes for ${u.playground} that exist only on its playground computer (not pushed)`);
-  if (f.computers.some((c) => c.role === "playground")) lines.push("  LOST     the recorded test conversations kept on the playground computer");
-  if (f.otherComputers) lines.push(`  keep     the stored keys and your Runta sign-in: ${f.otherComputers} computer${f.otherComputers === 1 ? "" : "s"} of another repo's playground still use them`);
-  else {
-    for (const s of f.secrets) lines.push(`  remove   the Runta secret ${s}`);
-    if (f.sshKey) lines.push("  remove   Open Mic's own SSH key (here and in your Runta account)");
-    if (f.signedIn) lines.push("  remove   your Runta sign-in on this machine");
-  }
+  if (!f.computers.length) lines.push("  (no computers of this repo are on Runta)");
+  lines.push(...printed(shutdownLines(f)));
   if (f.window) lines.push("  close    the Open Mic window");
-  lines.push("", "  keep     your repo: the plan, the audit, and everything already pushed (the pull request)");
   return lines;
 }
 

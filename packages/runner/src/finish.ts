@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { finishedFile, type Finished, PlaygroundState, playgroundBranch, playgroundDir, type PlaygroundRef, reportTextPath, stateDir } from "@open-mic/core";
 import { account, bootIfShutDown, computerName, playgroundRepoPath, sh, type Account, type RuntimeLike } from "@open-mic/runta";
+import { finishLines, printed } from "./leave-lines.ts";
 import { bold, dim, ok } from "./style.ts";
 
 type Live = RuntimeLike & {
@@ -115,17 +116,7 @@ export async function finish(repo: string, name: string | undefined, yes: boolea
   console.log(dim("\n  Looking for its computers…"));
   const plan = await finishPlan(repo, name);
   if (!plan) return console.log(`\n  ${name} is already finished. Its report: ${bold(reportTextPath(name))}\n`);
-  const { playground, agent } = plan;
-  const lines = [`This sets ${bold(name)} aside:`, ""];
-  if (playground) lines.push("  bring home  its plan, rounds, verdicts and report, and its branch of fixes, from the playground computer");
-  if (plan.startsFirst) lines.push("  start       the playground computer first (Runta shut it down): about a minute of Runta credit");
-  for (const [rt, role] of [
-    [playground, "playground"],
-    [agent, "agent"],
-  ] as const)
-    if (rt) lines.push(`  delete      the ${role} computer (${rt.name})`);
-  if (!playground && !agent) lines.push("  (no computers on Runta: only the laptop's folder is marked finished)");
-  lines.push(`  keep        .open-mic/${name}/ on this laptop; the picker lists it as finished`, "");
+  const lines = [`This sets ${bold(name)} aside:`, "", ...printed(finishLines(plan)), ""];
   console.log(lines.map((l) => `  ${l}`).join("\n"));
   if (!yes) {
     const rl = createInterface({ input: process.stdin, output: process.stdout });
