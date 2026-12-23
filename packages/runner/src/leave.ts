@@ -5,15 +5,12 @@
 // Only this repo's own computers are ever deleted, found by their exact names. Stored keys are shared by every repo's
 // playgrounds, so they go only when no other playground is left in the account.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
 import { activityFile, handoffFile, keySecretName, moveFile, playgroundBranch } from "@open-mic/core";
 import {
   account,
-  configDir,
   credentialsPath,
-  loadRuntaToken,
   GITHUB_BASIC_SECRET,
   GITHUB_TOKEN_SECRET,
   parseComputerName,
@@ -25,6 +22,7 @@ import {
   type Account,
   type RuntimeLike,
 } from "@open-mic/runta";
+import { registeredKey, sshKeyFile } from "./ssh-access.ts";
 import { bold, dim, ok } from "./style.ts";
 import { openMicTmux, farewellFile, windowSession } from "./window.ts";
 
@@ -79,8 +77,7 @@ export function shutdownSummary(f: ShutdownFacts): string[] {
   const lines = ["This ends Open Mic for this repo:", ""];
   if (f.computers.length) for (const c of f.computers) lines.push(`  delete   the ${c.role} computer for ${c.playground} (${c.name}), and any run in progress on it`);
   else lines.push("  (no computers of this repo are on Runta)");
-  for (const p of f.unchecked ?? [])
-    lines.push(`  UNKNOWN  whether ${p} has fixes that exist only on its playground computer: Runta shut it down. To check first, run open-mic and pick ${p}`);
+  for (const p of f.unchecked ?? []) lines.push(`  UNKNOWN  whether ${p} has fixes that exist only on its playground computer: Runta shut it down. To check first, run open-mic and pick ${p}`);
   for (const u of f.unpushed) lines.push(`  LOST     ${u.commits} commit${u.commits === 1 ? "" : "s"} of fixes for ${u.playground} that exist only on its playground computer (not pushed)`);
   if (f.computers.some((c) => c.role === "playground")) lines.push("  LOST     the recorded test conversations kept on the playground computer");
   if (f.otherComputers) lines.push(`  keep     the stored keys and your Runta sign-in: ${f.otherComputers} computer${f.otherComputers === 1 ? "" : "s"} of another repo's playground still use them`);
@@ -122,7 +119,10 @@ async function find(acct: Account, repo: string) {
       continue;
     }
     if (state === "suspended" || state === "paused") await c.rt.resume().catch(() => undefined);
-    const r = await sh(c.rt, `git -C ${playgroundRepoPath(repo)} rev-list --count refs/heads/${playgroundBranch(c.playground)} --not --remotes`, 30).catch(() => undefined);
+    // Commits on the playground's branch that are on no remote and on no other branch (the other branches came from the
+    // laptop with the repo, so a repo without a remote doesn't count its whole history as lost: 498 commits, 2026-12-22).
+    const branch = `refs/heads/${playgroundBranch(c.playground)}`;
+    const r = await sh(c.rt, `git -C ${playgroundRepoPath(repo)} rev-list --count ${branch} --not --remotes --exclude=${branch} --branches`, 30).catch(() => undefined);
     const commits = Number(r?.out.trim());
     if (r?.code !== 0) unchecked.push(c.playground);
     else if (commits > 0) unpushed.push({ playground: c.playground, commits });
@@ -132,19 +132,51 @@ async function find(acct: Account, repo: string) {
   return { computers, otherComputers, unpushed, unchecked, secrets };
 }
 
-const sshKeyFile = () => join(configDir(), "ssh_ed25519");
+type Found = Awaited<ReturnType<typeof find>>;
 
-export async function shutdown(repo: string, yes: boolean) {
-  const session = windowSession(repo);
+/** What a shutdown of this repo would remove, read from Runta and this machine. Changes nothing. */
+export async function shutdownFacts(repo: string): Promise<{ acct?: Account; found: Found; facts: ShutdownFacts }> {
   let acct: Account | undefined;
   try {
     acct = account();
   } catch {
     acct = undefined; // not signed in: nothing of theirs is on Runta that we could reach
   }
+  const found: Found = acct ? await find(acct, repo) : { computers: [], otherComputers: 0, unpushed: [], unchecked: [], secrets: [] };
+  const facts: ShutdownFacts = { ...found, sshKey: existsSync(sshKeyFile()), signedIn: Boolean(acct) && existsSync(credentialsPath()), window: sessionOpen(windowSession(repo)) };
+  return { acct, found, facts };
+}
+
+/** Does it: deletes exactly the computers `found` lists, then the stored keys and sign-in when no other repo uses them. Returns what was done. */
+export async function shutDown(repo: string, acct: Account | undefined, found: Found, facts: ShutdownFacts): Promise<string[]> {
+  const done: string[] = [];
+  for (const c of found.computers) {
+    await c.rt.delete();
+    done.push(`Deleted the ${c.role} computer for ${c.playground}`);
+  }
+  if (acct && !found.otherComputers) {
+    for (const s of found.secrets) await acct.runta.secrets.delete(s);
+    if (found.secrets.length) done.push(`Removed ${found.secrets.length} stored secret${found.secrets.length === 1 ? "" : "s"} from Runta`);
+    if (facts.sshKey) {
+      const mine = await registeredKey(acct.rest);
+      if (mine) await acct.rest.api("DELETE", `/v2/ssh-keys/${mine.id}`);
+      rmSync(sshKeyFile(), { force: true });
+      rmSync(`${sshKeyFile()}.pub`, { force: true });
+      done.push("Removed Open Mic's SSH key");
+    }
+    if (facts.signedIn) {
+      rmSync(credentialsPath(), { force: true });
+      done.push("Signed out of Runta on this machine");
+    }
+  }
+  for (const file of [handoffFile(repo), activityFile(repo), moveFile(repo)]) rmSync(file, { force: true });
+  return done;
+}
+
+export async function shutdown(repo: string, yes: boolean) {
+  const session = windowSession(repo);
   console.log(dim("\n  Looking at what is running…"));
-  const found = acct ? await find(acct, repo) : { computers: [], otherComputers: 0, unpushed: [], unchecked: [], secrets: [] };
-  const facts: ShutdownFacts = { ...found, sshKey: existsSync(sshKeyFile()), signedIn: Boolean(acct) && existsSync(credentialsPath()), window: sessionOpen(session) };
+  const { acct, found, facts } = await shutdownFacts(repo);
   console.log(
     `\n${shutdownSummary(facts)
       .map((l) => `  ${l}`)
@@ -156,30 +188,7 @@ export async function shutdown(repo: string, yes: boolean) {
     rl.close();
     if (answer !== "shutdown") return console.log("\n  Nothing was changed.\n");
   }
-  const done: string[] = [];
-  for (const c of found.computers) {
-    await c.rt.delete();
-    done.push(`Deleted the ${c.role} computer for ${c.playground}`);
-  }
-  if (acct && !found.otherComputers) {
-    for (const s of found.secrets) await acct.runta.secrets.delete(s);
-    if (found.secrets.length) done.push(`Removed ${found.secrets.length} stored secret${found.secrets.length === 1 ? "" : "s"} from Runta`);
-    if (facts.sshKey) {
-      const publicKey = readFileSync(`${sshKeyFile()}.pub`, "utf8").trim().split(/\s+/)[1];
-      const listed = await acct.rest.api<{ data: unknown }>("GET", "/v2/ssh-keys");
-      const keys = (Array.isArray(listed.data) ? listed.data : (Object.values(listed.data as object).find(Array.isArray) ?? [])) as Array<{ id: string; public_key: string }>;
-      const mine = keys.find((k) => k.public_key.includes(publicKey));
-      if (mine) execFileSync("runta", ["ssh", "key", "rm", mine.id], { env: { ...process.env, RUNTA_TOKEN: loadRuntaToken() }, stdio: "ignore" });
-      rmSync(sshKeyFile(), { force: true });
-      rmSync(`${sshKeyFile()}.pub`, { force: true });
-      done.push("Removed Open Mic's SSH key");
-    }
-    if (facts.signedIn) {
-      rmSync(credentialsPath(), { force: true });
-      done.push("Signed out of Runta on this machine");
-    }
-  }
-  for (const file of [handoffFile(repo), activityFile(repo), moveFile(repo)]) rmSync(file, { force: true });
+  const done = await shutDown(repo, acct, found, facts);
   const farewell = [...done.map((d) => `  ${ok(d)}`), `  ${ok("Open Mic is shut down for this repo.")}`, `  Start again any time: run ${bold("open-mic")} in this folder.`, ""].join("\n");
   if (!facts.window) return console.log(`\n${farewell}`);
   // Typed inside the window, this process dies with it: the terminal that opened the window prints the result.

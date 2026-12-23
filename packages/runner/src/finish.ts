@@ -11,7 +11,13 @@ import { finishedFile, type Finished, PlaygroundState, playgroundBranch, playgro
 import { account, bootIfShutDown, computerName, playgroundRepoPath, sh, type Account, type RuntimeLike } from "@open-mic/runta";
 import { bold, dim, ok } from "./style.ts";
 
-type Live = RuntimeLike & { name: string; cachedInfo: { status: string }; boot(): Promise<void>; resume(): Promise<void>; files: RuntimeLike["files"] & { download(src: string, dst: string): Promise<void> } };
+type Live = RuntimeLike & {
+  name: string;
+  cachedInfo: { status: string };
+  boot(): Promise<void>;
+  resume(): Promise<void>;
+  files: RuntimeLike["files"] & { download(src: string, dst: string): Promise<void> };
+};
 
 async function computersOf(acct: Account, pg: PlaygroundRef) {
   const all = (await acct.runta.runtimes.list(["running", "suspended", "paused", "creating", "shutdown"])) as unknown as Live[];
@@ -66,18 +72,58 @@ async function bringBranchHome(rt: Live, pg: PlaygroundRef): Promise<string | un
   }
 }
 
-export async function finish(repo: string, name: string | undefined, yes: boolean) {
-  if (!name) throw new Error("usage: open-mic finish <playground>");
+export interface FinishPlan {
+  pg: PlaygroundRef;
+  acct: Account;
+  playground?: Live;
+  agent?: Live;
+  /** Runta shut the playground computer down: it is started first, to bring the work home. */
+  startsFirst: boolean;
+}
+
+/** What finishing `name` would do, read from Runta. Changes nothing. Undefined: it is already finished. */
+export async function finishPlan(repo: string, name: string): Promise<FinishPlan | undefined> {
   const pg = { repo, name };
   if (!existsSync(playgroundDir(pg))) throw new Error(`this repo has no playground called ${name}`);
-  if (existsSync(finishedFile(pg))) return console.log(`\n  ${name} is already finished. Its report: ${bold(reportTextPath(name))}\n`);
+  if (existsSync(finishedFile(pg))) return undefined;
   const acct = account();
-  console.log(dim("\n  Looking for its computers…"));
   const { playground, agent } = await computersOf(acct, pg);
+  return { pg, acct, playground, agent, startsFirst: Boolean(playground) && String(playground!.cachedInfo.status) === "shutdown" };
+}
+
+/** Does it: the work and the branch come home, then both computers are deleted and the folder is marked finished. */
+export async function finishNow(plan: FinishPlan, say: (line: string) => void = () => {}): Promise<Finished> {
+  const { pg, acct, playground, agent } = plan;
+  let branch: string | undefined;
+  if (playground) {
+    const state = String(playground.cachedInfo.status);
+    if (state === "shutdown") await bootIfShutDown(acct, playground);
+    else if (state === "suspended" || state === "paused") await playground.resume();
+    if (await bringWorkHome(playground, pg)) say(`Brought its work home to .open-mic/${pg.name}/`);
+    branch = await bringBranchHome(playground, pg);
+    if (branch) say(`Brought its fixes home on the branch ${branch}`);
+  }
+  const record = finishedRecord(pg, branch);
+  writeFileSync(finishedFile(pg), JSON.stringify(record, null, 2) + "\n");
+  for (const rt of [playground, agent]) if (rt) await rt.delete();
+  if (playground || agent) say("Deleted its computers on Runta");
+  return record;
+}
+
+export async function finish(repo: string, name: string | undefined, yes: boolean) {
+  if (!name) throw new Error("usage: open-mic finish <playground>");
+  console.log(dim("\n  Looking for its computers…"));
+  const plan = await finishPlan(repo, name);
+  if (!plan) return console.log(`\n  ${name} is already finished. Its report: ${bold(reportTextPath(name))}\n`);
+  const { playground, agent } = plan;
   const lines = [`This sets ${bold(name)} aside:`, ""];
   if (playground) lines.push("  bring home  its plan, rounds, verdicts and report, and its branch of fixes, from the playground computer");
-  if (playground && String(playground.cachedInfo.status) === "shutdown") lines.push("  start       the playground computer first (Runta shut it down): about a minute of Runta credit");
-  for (const [rt, role] of [[playground, "playground"], [agent, "agent"]] as const) if (rt) lines.push(`  delete      the ${role} computer (${rt.name})`);
+  if (plan.startsFirst) lines.push("  start       the playground computer first (Runta shut it down): about a minute of Runta credit");
+  for (const [rt, role] of [
+    [playground, "playground"],
+    [agent, "agent"],
+  ] as const)
+    if (rt) lines.push(`  delete      the ${role} computer (${rt.name})`);
   if (!playground && !agent) lines.push("  (no computers on Runta: only the laptop's folder is marked finished)");
   lines.push(`  keep        .open-mic/${name}/ on this laptop; the picker lists it as finished`, "");
   console.log(lines.map((l) => `  ${l}`).join("\n"));
@@ -87,18 +133,6 @@ export async function finish(repo: string, name: string | undefined, yes: boolea
     rl.close();
     if (answer !== "finish") return console.log("\n  Nothing was changed.\n");
   }
-  let branch: string | undefined;
-  if (playground) {
-    const state = String(playground.cachedInfo.status);
-    if (state === "shutdown") await bootIfShutDown(acct, playground);
-    else if (state === "suspended" || state === "paused") await playground.resume();
-    if (await bringWorkHome(playground, pg)) console.log(ok(`Brought its work home to .open-mic/${name}/`));
-    branch = await bringBranchHome(playground, pg);
-    if (branch) console.log(ok(`Brought its fixes home on the branch ${bold(branch)}`));
-  }
-  const record = finishedRecord(pg, branch);
-  writeFileSync(finishedFile(pg), JSON.stringify(record, null, 2) + "\n");
-  for (const rt of [playground, agent]) if (rt) await rt.delete();
-  if (playground || agent) console.log(ok("Deleted its computers on Runta"));
+  const record = await finishNow(plan, (line) => console.log(ok(line)));
   console.log(`  ${ok(`${name} is finished.`)} ${record.report ? `Its report: ${bold(reportTextPath(name))}. ` : ""}Start something new: run ${bold("open-mic")} in this folder.\n`);
 }
