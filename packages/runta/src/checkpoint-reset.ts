@@ -1,4 +1,4 @@
-// reset: { mode: checkpoint } (BACKLOG 6). After setup, the agent computer is saved once as a Runta checkpoint. Before
+// reset: { mode: checkpoint }. After setup, the agent computer is saved once as a Runta checkpoint. Before
 // each conversation it is restored, which on Runta makes a new computer (Runtime.restore creates one from the
 // checkpoint; tested 16 s, running processes survive). A restore doesn't keep the network lock or the key rules
 // (FRICTION "a restore drops the network lock"), so both are put back, and checked, before a conversation uses it.

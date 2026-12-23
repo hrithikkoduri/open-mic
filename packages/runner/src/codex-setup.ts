@@ -1,4 +1,4 @@
-// `open-mic setup` for Codex (BACKLOG 8). Codex reads the same plugin as Claude Code: the package's .claude-plugin/
+// `open-mic setup` for Codex. Codex reads the same plugin as Claude Code: the package's .claude-plugin/
 // marketplace, its .mcp.json (Codex expands CLAUDE_PLUGIN_ROOT) and skills/ (tested 2026-12-22 with codex-cli 0.179.0:
 // `codex plugin marketplace add <package>` then `codex plugin add open-mic@open-mic` lists the open-mic MCP server).
 import { execFileSync } from "node:child_process";

@@ -1,4 +1,4 @@
-// sandbox: { mode: runta } (BACKLOG 7). The agent makes its sandboxes with Runta's SDK; its RUNTA_TOKEN is a stub that
+// sandbox: { mode: runta }. The agent makes its sandboxes with Runta's SDK; its RUNTA_TOKEN is a stub that
 // Runta's gateway swaps for the user's. Our counting proxy sits in front of api.runta.com (like the LLM hosts), and here
 // decides what may pass: making a computer, which always starts network-locked and named as a sandbox, and calls to
 // the computers the agent made. Nothing else: not the list of the user's computers, not their checkpoints. Each made

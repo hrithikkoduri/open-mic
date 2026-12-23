@@ -1,4 +1,4 @@
-// Which coding agent drives Open Mic: Claude Code or Codex (BACKLOG 8). Both run the same MCP server and skill (Codex
+// Which coding agent drives Open Mic: Claude Code or Codex. Both run the same MCP server and skill (Codex
 // installs the Claude plugin as it is: it reads .claude-plugin/ and expands CLAUDE_PLUGIN_ROOT), both sit in the same
 // tmux window on the playground computer, and the runner wakes either the same way (it types into tmux). What differs:
 // how each is installed there, how it is started in Everything mode, and where it keeps a conversation.

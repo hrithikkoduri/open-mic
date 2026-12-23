@@ -1,4 +1,4 @@
-// open-mic finish <playground>: set a finished playground aside (BACKLOG 4). Its work comes home to the laptop first:
+// open-mic finish <playground>: set a finished playground aside. Its work comes home to the laptop first:
 // .open-mic/<name>/ from the playground computer (plan, rounds, verdicts, report) and its branch of fixes as a git bundle.
 // Then both its computers are deleted, finished.json marks the folder, and the repo is free for a new session. The
 // picker lists it as finished, with its report.

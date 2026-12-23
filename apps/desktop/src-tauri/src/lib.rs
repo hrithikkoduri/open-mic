@@ -1,4 +1,4 @@
-//! Open Mic's desktop app (BACKLOG 9): one window with the repo's sessions on the left, the agent (Claude Code or
+//! Open Mic's desktop app: one window with the repo's sessions on the left, the agent (Claude Code or
 //! Codex) in a terminal, and beside it the watch page when the playground is on Runta, or the live Run view when it is
 //! on this laptop. Every decision is the CLI's (`open-mic sessions --json`, `open-mic open --json`, app-bridge.ts):
 //! this app only draws it.
