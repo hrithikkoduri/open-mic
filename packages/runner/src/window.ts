@@ -8,7 +8,23 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { driverFile, listFinishedPlaygrounds, listPlaygrounds } from "@open-mic/core";
-import { account, agentNote, CLAUDE_STARTED, DRIVERS, driverName, type Driver, listPlaygroundEntries, loadRuntaToken, repoHash, sh, wakePlayground, type Account, type PlaygroundEntry, type RuntimeLike } from "@open-mic/runta";
+import {
+  account,
+  agentNote,
+  CLAUDE_STARTED,
+  DRIVERS,
+  driverName,
+  type Driver,
+  listPlaygroundEntries,
+  loadRuntaToken,
+  repoHash,
+  repoSlug,
+  sh,
+  wakePlayground,
+  type Account,
+  type PlaygroundEntry,
+  type RuntimeLike,
+} from "@open-mic/runta";
 import { claudeInstalled } from "./claude-setup.ts";
 import { codexInstalled } from "./codex-setup.ts";
 import { laptopNote, pickSession, sessionChoices, type SessionChoice } from "./session-picker.ts";
@@ -110,7 +126,7 @@ async function onRunta(repo: string, say: (line: string) => void = (l) => consol
   }
   try {
     const acct = account();
-    return { acct, entries: await listPlaygroundEntries(acct, repoHash(repo)) };
+    return { acct, entries: await listPlaygroundEntries(acct, { hash: repoHash(repo), slug: repoSlug(repo) }) };
   } catch (err) {
     say(`Couldn't reach Runta (${(err as Error).message}): showing this laptop's playgrounds only.`);
     return { entries: [] };

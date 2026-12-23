@@ -32,11 +32,14 @@ const LISTED = ["running", "suspended", "paused", "creating", "shutdown"];
 const readStateCommand = (playground: string) =>
   `test -e ${CLAUDE_STARTED} && echo claude || echo laptop; f=$(ls /work/*/.open-mic/${playground}/state/state.json 2>/dev/null | head -1); [ -n "$f" ] && stat -c %Y "$f" && cat "$f"; true`;
 
-/** repoHash: only that repo's playgrounds, so no other repo's computer is asked anything. */
-export async function listPlaygroundEntries({ runta, rest }: Account, repoHash?: string): Promise<PlaygroundEntry[]> {
+/**
+ * of: only that repo folder's playgrounds, so no other repo's computer is asked anything. Both parts of the name must
+ * match: another clone of the same repo has the same hash, and its sessions are not this folder's to list, wake or end.
+ */
+export async function listPlaygroundEntries({ runta, rest }: Account, of?: { hash: string; slug: string }): Promise<PlaygroundEntry[]> {
   const computers = (await runta.runtimes.list(LISTED)).flatMap((r) => {
     const parts = parseComputerName(r.name);
-    return parts?.role === "playground" && (!repoHash || parts.repo_hash === repoHash) ? [{ r, parts }] : [];
+    return parts?.role === "playground" && (!of || (parts.repo_hash === of.hash && parts.repo_slug === of.slug)) ? [{ r, parts }] : [];
   });
   return Promise.all(
     computers.map(async ({ r, parts }) => {
