@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { WatchRun } from "@open-mic/core";
+import { sampleLeavePlan, sampleMachine } from "./sample-machine.ts";
 import type { Driver, Opened, SessionList } from "./sessions.ts";
 
 /** Running as the desktop app (not a browser tab showing the sample). */
@@ -47,7 +48,11 @@ export interface Submitted {
   notes?: string[];
 }
 
-const cliError = (err: unknown) => String(err).replace(/^.*open-mic: /s, "").replace(/\x1b\[[0-9;]*m/g, "").trim();
+const cliError = (err: unknown) =>
+  String(err)
+    .replace(/^.*open-mic: /s, "")
+    .replace(/\x1b\[[0-9;]*m/g, "")
+    .trim();
 
 export const pickRepo = () => invoke<string | null>("pick_repo");
 export const initialRepo = () => invoke<string | null>("initial_repo").catch(() => null);
@@ -76,6 +81,64 @@ export async function readDoc(repo: string, playground: string | undefined, id: 
     return (JSON.parse(await invoke<string>("doc", { repo, playground, id, watch })) as { text?: string }).text;
   } catch {
     return undefined;
+  }
+}
+
+/** One coding agent on this computer (runner app-machine.ts). */
+export interface AgentCheck {
+  installed: boolean;
+  version?: string;
+  /** Why Open Mic isn't working inside it. */
+  problem?: string;
+}
+/** Is this computer ready: the agents, Open Mic inside them, git. */
+export interface Machine {
+  version: string;
+  claude: AgentCheck;
+  codex: AgentCheck;
+  git: boolean;
+  ready: boolean;
+}
+
+/** Looks at this computer. `install` adds Open Mic to the agents again (the app does it by itself the first time). */
+export async function checkMachine(install = false): Promise<Machine> {
+  if (!inApp) return sampleMachine(install);
+  try {
+    return JSON.parse(await invoke<string>("machine", { install })) as Machine;
+  } catch (err) {
+    throw new Error(cliError(err));
+  }
+}
+
+/** One line of what ending something does (runner app-leave.ts). */
+export interface LeaveLine {
+  kind: "delete" | "lost" | "unknown" | "remove" | "keep" | "bring" | "start";
+  text: string;
+}
+export interface LeavePlan {
+  already?: boolean;
+  computers: number;
+  lines: LeaveLine[];
+}
+export type LeaveWhat = "finish" | "shutdown";
+
+/** What finishing a session, or shutting Open Mic down for the repo, would do. Changes nothing. */
+export async function leavePlan(repo: string, what: LeaveWhat, playground?: string): Promise<LeavePlan> {
+  if (!inApp) return sampleLeavePlan(what);
+  try {
+    return JSON.parse(await invoke<string>("leave", { repo, what, playground, yes: false })) as LeavePlan;
+  } catch (err) {
+    throw new Error(cliError(err));
+  }
+}
+
+/** Does it. Answers what was done, one line each. */
+export async function leaveNow(repo: string, what: LeaveWhat, playground?: string): Promise<string[]> {
+  if (!inApp) return new Promise((done) => setTimeout(() => done(["This is the sample run: nothing was changed"]), 1400));
+  try {
+    return (JSON.parse(await invoke<string>("leave", { repo, what, playground, yes: true })) as { done: string[] }).done;
+  } catch (err) {
+    throw new Error(cliError(err));
   }
 }
 

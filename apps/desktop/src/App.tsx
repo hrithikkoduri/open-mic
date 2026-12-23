@@ -2,11 +2,13 @@
 // agent beside the stage). In the app both are live, asked of the CLI (live.ts). In a browser tab, and from the lobby's
 // "sample run", it shows a recorded run instead (sample.ts).
 import { useCallback, useEffect, useRef, useState } from "react";
-import { initialRepo, initialSession, inApp, listSessions, pickRepo } from "./live.ts";
+import { LeaveSheet } from "./Leave.tsx";
+import { checkMachine, initialRepo, initialSession, inApp, listSessions, pickRepo } from "./live.ts";
 import { LiveStudio } from "./LiveStudio.tsx";
 import { Lobby } from "./Lobby.tsx";
 import { SAMPLE_REPO, sampleSessions } from "./sample.ts";
 import { SampleStudio } from "./SampleStudio.tsx";
+import { Setup } from "./Setup.tsx";
 import type { Driver, Session } from "./sessions.ts";
 
 type View = { at: "lobby" } | { at: "live"; session: Session } | { at: "sample-lobby" } | { at: "sample"; session: Session };
@@ -15,6 +17,22 @@ const REFRESH_MS = 15_000;
 export function App() {
   const [repo, setRepo] = useState<string>();
   const [driver, setDriver] = useState<Driver>(() => (localStorage.getItem("open-mic.driver") as Driver | null) ?? "claude");
+  // A computer that was ready last time opens straight on its sessions; it is checked again behind them.
+  const [settingUp, setSettingUp] = useState(() => (inApp ? localStorage.getItem("open-mic.ready") !== "1" : new URLSearchParams(window.location.search).has("setup")));
+  const [shuttingDown, setShuttingDown] = useState(false);
+  useEffect(() => {
+    if (!inApp || settingUp) return;
+    void checkMachine(true).then(
+      (m) => {
+        if (m.ready) return;
+        localStorage.removeItem("open-mic.ready");
+        setSettingUp(true);
+      },
+      () => undefined,
+    );
+    // once, at start
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [sessions, setSessions] = useState<Session[]>();
   const [note, setNote] = useState<string>();
   const [problems, setProblems] = useState<Record<string, string>>({});
@@ -70,35 +88,75 @@ export function App() {
     return () => clearInterval(timer);
   }, [load, inLobby]);
 
-  const leaveLive = useCallback((session: Session) => (problem?: string) => {
-    if (problem && session.playground) setProblems((p) => ({ ...p, [session.playground!]: problem }));
-    setView({ at: "lobby" });
-  }, []);
+  const leaveLive = useCallback(
+    (session: Session) => (problem?: string) => {
+      if (problem && session.playground) setProblems((p) => ({ ...p, [session.playground!]: problem }));
+      setView({ at: "lobby" });
+    },
+    [],
+  );
 
+  if (settingUp)
+    return (
+      <Setup
+        onReady={() => {
+          if (inApp) localStorage.setItem("open-mic.ready", "1");
+          setSettingUp(false);
+        }}
+      />
+    );
   if (repo === undefined) return null;
   if (view.at === "sample") return <SampleStudio key={view.session.index} session={view.session} driver={driver} onLeave={() => setView(inApp ? { at: "lobby" } : { at: "sample-lobby" })} />;
   if (view.at === "live") return <LiveStudio key={`${repo}:${view.session.index}:${view.session.playground}`} repo={repo} session={view.session} driver={driver} onLeave={leaveLive(view.session)} />;
   if (view.at === "sample-lobby")
-    return <Lobby repo={SAMPLE_REPO} sessions={sampleSessions} driver={driver} onDriver={setDriver} onOpen={(session) => setView({ at: "sample", session })} sample onLeaveSample={inApp ? () => setView({ at: "lobby" }) : undefined} />;
+    return (
+      <>
+        <Lobby
+          repo={SAMPLE_REPO}
+          sessions={sampleSessions}
+          driver={driver}
+          onDriver={setDriver}
+          onOpen={(session) => setView({ at: "sample", session })}
+          sample
+          onLeaveSample={inApp ? () => setView({ at: "lobby" }) : undefined}
+          onShutdown={inApp ? undefined : () => setShuttingDown(true)}
+        />
+        {shuttingDown && <LeaveSheet repo={SAMPLE_REPO} what="shutdown" onClose={() => setShuttingDown(false)} onDone={() => setShuttingDown(false)} />}
+      </>
+    );
   return (
-    <Lobby
-      repo={repo}
-      sessions={sessions}
-      driver={driver}
-      note={note}
-      problems={problems}
-      onDriver={setDriver}
-      onOpen={(session) => {
-        const name = session.playground;
-        if (name) setProblems((all) => Object.fromEntries(Object.entries(all).filter(([k]) => k !== name)));
-        setView({ at: "live", session });
-      }}
-      onPickRepo={async () => {
-        const picked = await pickRepo();
-        if (picked) setRepo(picked);
-      }}
-      onRefresh={() => void load()}
-      onSample={() => setView({ at: "sample-lobby" })}
-    />
+    <>
+      <Lobby
+        repo={repo}
+        sessions={sessions}
+        driver={driver}
+        note={note}
+        problems={problems}
+        onDriver={setDriver}
+        onOpen={(session) => {
+          const name = session.playground;
+          if (name) setProblems((all) => Object.fromEntries(Object.entries(all).filter(([k]) => k !== name)));
+          setView({ at: "live", session });
+        }}
+        onPickRepo={async () => {
+          const picked = await pickRepo();
+          if (picked) setRepo(picked);
+        }}
+        onRefresh={() => void load()}
+        onSample={() => setView({ at: "sample-lobby" })}
+        onShutdown={repo ? () => setShuttingDown(true) : undefined}
+      />
+      {shuttingDown && (
+        <LeaveSheet
+          repo={repo}
+          what="shutdown"
+          onClose={() => setShuttingDown(false)}
+          onDone={() => {
+            setShuttingDown(false);
+            void load();
+          }}
+        />
+      )}
+    </>
   );
 }

@@ -78,7 +78,10 @@
   background: var(--surface);
   animation: rise 0.45s var(--ease) both;
   animation-delay: calc(0.08s + var(--i) * 0.05s);
-  transition: border-color 0.18s, background 0.18s, transform 0.18s var(--ease);
+  transition:
+    border-color 0.18s,
+    background 0.18s,
+    transform 0.18s var(--ease);
 }
 .card:hover {
   border-color: var(--line-2);
@@ -184,7 +187,9 @@
 }
 .card-go {
   color: var(--text-3);
-  transition: transform 0.18s var(--ease), color 0.18s;
+  transition:
+    transform 0.18s var(--ease),
+    color 0.18s;
 }
 .card:hover .card-go {
   color: var(--text);
@@ -278,4 +283,9 @@
 }
 .lobby-foot:has(> :only-child) {
   justify-content: flex-end;
+}
+.lobby-foot-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
 }

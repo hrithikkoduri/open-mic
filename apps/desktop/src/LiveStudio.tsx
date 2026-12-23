@@ -10,7 +10,20 @@ import { StudioView } from "./Studio.tsx";
 import { Term } from "./term.ts";
 import { TopBar } from "./TopBar.tsx";
 
-const NOTHING_YET: WatchRun = { playground: "", repo: "", branch: "", goals: [], tasks: [], personas: [], played: {}, target: 0.9, budget: { limit_usd: 0, spent_usd: 0 }, rounds: [], claude: [], commits: [] };
+const NOTHING_YET: WatchRun = {
+  playground: "",
+  repo: "",
+  branch: "",
+  goals: [],
+  tasks: [],
+  personas: [],
+  played: {},
+  target: 0.9,
+  budget: { limit_usd: 0, spent_usd: 0 },
+  rounds: [],
+  claude: [],
+  commits: [],
+};
 /** Time to read the agent's last words on the laptop before it moves (the terminal window waits the same). */
 const MOVE_AFTER_MS = 4000;
 
@@ -109,7 +122,8 @@ export function LiveStudio({ repo, session, driver, onLeave }: { repo: string; s
       todos={answer?.todos ?? []}
       forms={answer?.forms ?? []}
       confirm={Boolean(answer?.confirm)}
-      problem={moving ? "Moving to the playground computer on Runta…" : (problem ?? opened.notes.at(-1))}
+      problem={problem ?? opened.notes.at(-1)}
+      moving={moving}
       watch={opened.watch ? { url: opened.watch, link: opened.watch, shown: opened.watch.replace(/\?t=.*$/, "?t=…") } : undefined}
       terminal={<div ref={slot} className="term-host" />}
       terminalNeeded={needed}

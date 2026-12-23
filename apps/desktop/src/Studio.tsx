@@ -8,7 +8,9 @@ import { ChangesTab } from "./ChangesTab.tsx";
 import { Conversation } from "./Conversation.tsx";
 import { DocsTab, type StudioDoc } from "./DocsTab.tsx";
 import { Back, Screen } from "./icons.tsx";
-import type { FormMeta, Submitted, Todo } from "./live.ts";
+import { LeaveMenu, LeaveSheet } from "./Leave.tsx";
+import type { FormMeta, LeaveWhat, Submitted, Todo } from "./live.ts";
+import { Place } from "./logos.tsx";
 import { PlanTab } from "./PlanTab.tsx";
 import { RunTab } from "./RunTab.tsx";
 import type { Driver } from "./sessions.ts";
@@ -69,6 +71,8 @@ export interface StudioProps {
   confirm: boolean;
   /** Why the newest facts couldn't be read. */
   problem?: string;
+  /** The session is moving to Runta right now. */
+  moving?: boolean;
   /** The watch page: what to show in the app, the real link, and the link with its token hidden. */
   watch?: { url: string; link: string; shown: string };
   /** Shown in the bar: the sample run's playback. */
@@ -96,6 +100,7 @@ export function StudioView(p: StudioProps) {
   const [test, setTest] = useState<string | undefined>();
   const [watching, setWatching] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [ending, setEnding] = useState<LeaveWhat>();
   const [split, setSplit] = useState(() => Number(localStorage.getItem("open-mic.split")) || 42);
   const panes = useRef<HTMLDivElement>(null);
 
@@ -141,9 +146,21 @@ export function StudioView(p: StudioProps) {
               <i />
               {p.finished ? "Finished" : snap.phase.label}
             </span>
-            <button className="btn" onClick={() => setWatching(true)} disabled={!p.watch} title={p.watch ? "The live page anyone with the link can watch" : "There is a watch page once the session is on Runta"}>
+            <button
+              className="btn"
+              onClick={() => setWatching(true)}
+              disabled={!p.watch}
+              title={p.watch ? "The live page anyone with the link can watch" : "There is a watch page once the session is on Runta"}
+            >
               <Screen /> Watch page
             </button>
+            <LeaveMenu
+              agent={p.driver === "codex" ? "Codex" : "Claude Code"}
+              onRunta={where === "playground" && !p.finished}
+              canFinish={Boolean(p.name) && !p.finished}
+              onStepAway={p.onLeave}
+              onEnd={setEnding}
+            />
           </>
         }
       >
@@ -168,7 +185,14 @@ export function StudioView(p: StudioProps) {
           </>
         )}
       </TopBar>
-      {p.problem && <div className="trouble">{p.problem}</div>}
+      {p.moving ? (
+        <div className="notice">
+          <Place at="playground" size={13} />
+          <b>Moving to Runta…</b> From here the session keeps going with this app closed.
+        </div>
+      ) : (
+        p.problem && <div className="trouble">{p.problem}</div>
+      )}
 
       <div className="studio" ref={panes} style={{ "--split": `${split}%` } as React.CSSProperties}>
         <Conversation
@@ -217,6 +241,7 @@ export function StudioView(p: StudioProps) {
         </section>
       </div>
 
+      {ending && <LeaveSheet repo={p.repo} what={ending} playground={p.name} onClose={() => setEnding(undefined)} onDone={p.onLeave} />}
       {watching && p.watch && <WatchView url={p.watch.url} link={p.watch.link} shown={p.watch.shown} onBack={() => setWatching(false)} onOpen={p.onOpenLink} />}
     </div>
   );

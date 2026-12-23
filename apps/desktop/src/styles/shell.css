@@ -38,7 +38,9 @@
   border-radius: 6px;
   color: var(--text-2);
   font-weight: 500;
-  transition: background 0.15s, color 0.15s;
+  transition:
+    background 0.15s,
+    color 0.15s;
 }
 button.crumb:hover {
   background: var(--raise);
@@ -286,4 +288,21 @@ button.crumb:hover {
   white-space: pre-wrap;
   text-align: left;
   user-select: text;
+}
+.notice {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 7px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text-2);
+  font-size: 12.5px;
+  animation: fade 0.3s both;
+}
+.notice b {
+  font-weight: 550;
+  color: var(--text);
 }

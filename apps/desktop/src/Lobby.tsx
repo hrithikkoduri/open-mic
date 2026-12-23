@@ -99,6 +99,7 @@ export function Lobby({
   onRefresh,
   onSample,
   onLeaveSample,
+  onShutdown,
 }: {
   repo: string;
   /** Undefined while they are being looked up. */
@@ -115,6 +116,7 @@ export function Lobby({
   onRefresh?(): void;
   onSample?(): void;
   onLeaveSample?(): void;
+  onShutdown?(): void;
 }) {
   const name = repo.split("/").pop();
   const fresh = sessions?.find((s) => s.kind === "new");
@@ -221,13 +223,18 @@ export function Lobby({
         </div>
       </main>
       <footer className="lobby-foot">
-        {onSample && !sample ? (
-          <button className="link" onClick={onSample}>
-            See a sample run
-          </button>
-        ) : (
-          <span />
-        )}
+        <span className="lobby-foot-links">
+          {onSample && !sample && (
+            <button className="link" onClick={onSample}>
+              See a sample run
+            </button>
+          )}
+          {onShutdown && (
+            <button className="link" onClick={onShutdown} title="Delete this repo's computers on Runta and the keys Open Mic stored">
+              Shut down Open Mic for this repo…
+            </button>
+          )}
+        </span>
         <PoweredByRunta />
       </footer>
     </div>

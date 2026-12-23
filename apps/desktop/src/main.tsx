@@ -6,6 +6,8 @@ import "./styles/shell.css";
 import "./styles/lobby.css";
 import "./styles/conversation.css";
 import "./styles/stage.css";
+import "./styles/leave.css";
+import "./styles/setup.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { linksOpenOutside } from "./live.ts";
