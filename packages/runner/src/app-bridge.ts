@@ -8,7 +8,7 @@ import { parseArgs } from "node:util";
 import { PlaygroundState, stateDir } from "@open-mic/core";
 import { remoteProgressLink, type Driver } from "@open-mic/runta";
 import { ago, statusWords } from "./playground-picker.ts";
-import { sessionLines, type SessionChoice } from "./session-picker.ts";
+import type { SessionChoice } from "./session-picker.ts";
 import { openingFor, pickDriver, repoSessions } from "./window.ts";
 
 const plain = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "");
@@ -17,8 +17,6 @@ export interface AppSession {
   index: number;
   kind: SessionChoice["kind"];
   playground?: string;
-  /** The picker's row, without colour. */
-  line: string;
   /** How far it got, for the lobby's card. */
   progress?: { status: string; rounds: number[]; spent_usd: number; limit_usd: number; ago: string };
 }
@@ -56,8 +54,7 @@ export async function sessionsJson(cwd: string) {
   const repo = v.repo ?? cwd;
   const notes: string[] = [];
   const { choices } = await repoSessions(repo, (l) => notes.push(l));
-  const lines = sessionLines(choices).map(plain);
-  const sessions: AppSession[] = choices.map((c, index) => ({ index, kind: c.kind, ...(c.kind !== "new" && { playground: c.playground }), line: lines[index], progress: progressOf(repo, c) }));
+  const sessions: AppSession[] = choices.map((c, index) => ({ index, kind: c.kind, ...(c.kind !== "new" && { playground: c.playground }), progress: progressOf(repo, c) }));
   console.log(JSON.stringify({ repo, driver: pickDriver(v.codex ? "codex" : undefined) ?? null, sessions, notes }));
 }
 
@@ -76,5 +73,5 @@ export async function openJson(cwd: string) {
     watch = await remoteProgressLink(acct, { repo, name: choice.playground })
       .then((l) => l.url)
       .catch(() => undefined);
-  console.log(JSON.stringify({ ...opening, panel: `${JSON.stringify(process.execPath)} ${JSON.stringify(process.argv[1])} panel --repo ${JSON.stringify(repo)}`, watch: watch ?? null, notes }));
+  console.log(JSON.stringify({ ...opening, watch: watch ?? null, notes }));
 }

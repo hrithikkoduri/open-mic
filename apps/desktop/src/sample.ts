@@ -1,4 +1,4 @@
-// The sample the studio opens on until it is wired to live runs: a real recorded run (the watch page's own recording,
+// The sample run: a real recorded run (the watch page's own recording,
 // packages/progress-page/src/recordings), and four sessions around it, one for each state a session can be in.
 import type { WatchRun } from "@open-mic/core";
 import recording from "@watch/recordings/booking-safety.json";
@@ -19,7 +19,6 @@ export const sampleSessions: Session[] = [
     index: 0,
     kind: "runta",
     playground: "booking-safety",
-    line: "booking-safety  on Runta · round 2 · testing",
     progress: { status: "Round 2 · testing", rounds: [0.11, 0.89], spent_usd: 0.4, limit_usd: 25, ago: "now" },
     opensAt: 0.49,
   },
@@ -27,7 +26,6 @@ export const sampleSessions: Session[] = [
     index: 1,
     kind: "laptop",
     playground: "refund-rules",
-    line: "refund-rules  on your laptop · plan ready, no rounds yet",
     progress: { status: "Plan ready · waiting for your go", rounds: [], spent_usd: 0, limit_usd: 25, ago: "2 h ago" },
     opensAt: 0.0985,
     holds: true,
@@ -36,7 +34,6 @@ export const sampleSessions: Session[] = [
     index: 2,
     kind: "wake",
     playground: "wrong-alert",
-    line: "wrong-alert  on Runta, shut down · your Runta credit is used up: add credit at https://dashboard.runta.com",
     progress: { status: "Runta shut it down after round 2", rounds: [0.5, 0.75], spent_usd: 6.85, limit_usd: 40, ago: "9 d ago" },
     problem: "Runta couldn't start it: your Runta credit is used up. Add credit at dashboard.runta.com, then open it again.",
   },
@@ -44,11 +41,10 @@ export const sampleSessions: Session[] = [
     index: 3,
     kind: "finished",
     playground: "seat-changes",
-    line: "seat-changes  finished · 4 rounds, core 100%, fixes on open-mic/seat-changes",
     progress: { status: "Pull request #3 · 4 rounds", rounds: [0.11, 0.89, 1, 1], spent_usd: 1.62, limit_usd: 25, ago: "Dec 9" },
     opensAt: 1,
   },
-  { index: 4, kind: "new", line: "+ Start something new" },
+  { index: 4, kind: "new" },
 ];
 
 export const sampleAudit = `# Audit: airline-agent
