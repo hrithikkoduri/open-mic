@@ -188,6 +188,20 @@
     left: -16px;
   }
 }
+/* The smallest window: every step still fits. */
+@container (max-width: 580px) {
+  .journey {
+    grid-template-columns: auto 1fr;
+  }
+  .journey li {
+    gap: 5px;
+    font-size: 12px;
+  }
+  .journey li::after {
+    min-width: 6px;
+    margin-right: 5px;
+  }
+}
 .journey-dot {
   flex: none;
   display: grid;
