@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite --port 5183 --strictPort",
     "build": "tsc --noEmit && vite build",
+    "engine": "node scripts/bundle-engine.mjs",
+    "app": "node scripts/bundle-engine.mjs && tauri build && node scripts/make-dmg.mjs",
     "tauri": "tauri"
   },
   "dependencies": {

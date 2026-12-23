@@ -45,9 +45,21 @@ fn whole_utf8(bytes: &[u8]) -> usize {
 
 /// Starts `command` (a shell line) in `cwd` on a new PTY; its output arrives as `pty://data` events, its end as `pty://exit`.
 #[tauri::command]
-pub fn pty_open(app: AppHandle, terms: State<'_, Terminals>, command: String, cwd: String, cols: u16, rows: u16) -> Result<u32, String> {
+pub fn pty_open(
+    app: AppHandle,
+    terms: State<'_, Terminals>,
+    command: String,
+    cwd: String,
+    cols: u16,
+    rows: u16,
+) -> Result<u32, String> {
     let pair = native_pty_system()
-        .openpty(PtySize { rows, cols, pixel_width: 0, pixel_height: 0 })
+        .openpty(PtySize {
+            rows,
+            cols,
+            pixel_width: 0,
+            pixel_height: 0,
+        })
         .map_err(|e| e.to_string())?;
     let mut cmd = CommandBuilder::new("/bin/sh");
     cmd.args(["-c", &command]);
@@ -59,12 +71,22 @@ pub fn pty_open(app: AppHandle, terms: State<'_, Terminals>, command: String, cw
     if let Ok(home) = std::env::var("HOME") {
         cmd.env("HOME", home);
     }
-    let child = pair.slave.spawn_command(cmd).map_err(|e| format!("couldn't start {command}: {e}"))?;
+    let child = pair
+        .slave
+        .spawn_command(cmd)
+        .map_err(|e| format!("couldn't start {command}: {e}"))?;
     drop(pair.slave);
     let mut reader = pair.master.try_clone_reader().map_err(|e| e.to_string())?;
     let writer = pair.master.take_writer().map_err(|e| e.to_string())?;
     let id = terms.next.fetch_add(1, Ordering::SeqCst) + 1;
-    terms.open.lock().unwrap().insert(id, Term { master: pair.master, writer, child });
+    terms.open.lock().unwrap().insert(
+        id,
+        Term {
+            master: pair.master,
+            writer,
+            child,
+        },
+    );
     std::thread::spawn(move || {
         let mut pending = Vec::<u8>::new();
         let mut chunk = [0u8; 16384];
@@ -89,14 +111,28 @@ pub fn pty_open(app: AppHandle, terms: State<'_, Terminals>, command: String, cw
 pub fn pty_write(terms: State<'_, Terminals>, id: u32, data: String) -> Result<(), String> {
     let mut open = terms.open.lock().unwrap();
     let term = open.get_mut(&id).ok_or("that terminal is closed")?;
-    term.writer.write_all(data.as_bytes()).map_err(|e| e.to_string())
+    term.writer
+        .write_all(data.as_bytes())
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub fn pty_resize(terms: State<'_, Terminals>, id: u32, cols: u16, rows: u16) -> Result<(), String> {
+pub fn pty_resize(
+    terms: State<'_, Terminals>,
+    id: u32,
+    cols: u16,
+    rows: u16,
+) -> Result<(), String> {
     let open = terms.open.lock().unwrap();
     let term = open.get(&id).ok_or("that terminal is closed")?;
-    term.master.resize(PtySize { rows, cols, pixel_width: 0, pixel_height: 0 }).map_err(|e| e.to_string())
+    term.master
+        .resize(PtySize {
+            rows,
+            cols,
+            pixel_width: 0,
+            pixel_height: 0,
+        })
+        .map_err(|e| e.to_string())
 }
 
 /// Stops what runs in the terminal (the agent on the laptop stops; one on the playground computer keeps running there).
