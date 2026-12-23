@@ -65,7 +65,7 @@ export function pluginEnabled(): boolean {
 /** Starts the MCP server the way the plugin does and asks it for its tools (MCP over stdio). */
 export function serverTools(packageRoot: string, timeoutMs = 20_000): Promise<string[]> {
   return new Promise((resolve, reject) => {
-    const server = spawn("node", [join(packageRoot, "dist", "open-mic-mcp.mjs")], { stdio: ["pipe", "pipe", "pipe"] });
+    const server = spawn(process.execPath, [join(packageRoot, "dist", "open-mic-mcp.mjs")], { stdio: ["pipe", "pipe", "pipe"] });
     const timer = setTimeout(() => finish(new Error(`the MCP server didn't answer within ${timeoutMs / 1000} s`)), timeoutMs);
     let out = "";
     let err = "";

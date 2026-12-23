@@ -16,6 +16,7 @@ import { runRound } from "./round.ts";
 import { wakeClaude } from "./wake.ts";
 import { openWindow } from "./window.ts";
 import { codexInstalled, codexProblem, installCodexPlugin } from "./codex-setup.ts";
+import { packageRoot, version } from "./package-root.ts";
 import { toggleTabArgs } from "./window-look.ts";
 import { bad, bold, link as linkText, next, ok, optional, spin, table, tilde } from "./style.ts";
 
@@ -97,17 +98,6 @@ async function status() {
   console.log("");
 }
 
-/** The installed package: dist/open-mic.mjs's parent, which is also the Claude Code plugin. */
-const packageRoot = () => fileURLToPath(new URL("../", import.meta.url));
-/** This install's version, from its package.json. */
-const version = (): string => {
-  try {
-    return (JSON.parse(readFileSync(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8")) as { version: string }).version;
-  } catch {
-    return "(version unknown)"; // a copy without package.json: never a reason to fail
-  }
-};
-
 /** Adds Open Mic to Claude Code as a plugin (the MCP server and the skill), then checks Claude Code has it. Safe to run again after an upgrade. */
 async function setup() {
   const claude = claudeInstalled();
@@ -141,7 +131,9 @@ async function setup() {
     added.push("Codex");
   }
   console.log(ok(`Added Open Mic ${version()} to ${added.join(" and ")}, and checked it: the plugin is on and its tools answer`));
-  console.log(`\n  Next: in your agent's repo, run ${bold("open-mic")}${codex && claude ? ` (or ${bold("open-mic --codex")} to work with Codex)` : ""}. It opens ${added[0]} beside the Open Mic panel,`);
+  console.log(
+    `\n  Next: in your agent's repo, run ${bold("open-mic")}${codex && claude ? ` (or ${bold("open-mic --codex")} to work with Codex)` : ""}. It opens ${added[0]} beside the Open Mic panel,`,
+  );
   console.log(`  and it walks you through from there, starting with a free audit.\n`);
 }
 
@@ -263,6 +255,8 @@ try {
   else if (command === "finish") await (await import("./finish.ts")).finish(gitRoot() ?? process.cwd(), sub?.startsWith("--") ? undefined : sub, process.argv.includes("--yes"));
   else if (command === "app") openApp(gitRoot() ?? process.cwd(), sub);
   else if (command === "keys") await keysCommand(process.argv.slice(3));
+  else if (command === "leave" && process.argv.includes("--json")) await (await import("./app-leave.ts")).leaveJson(gitRoot() ?? process.cwd());
+  else if (command === "machine" && process.argv.includes("--json")) await (await import("./app-machine.ts")).machineJson();
   else if (command === "sessions" && process.argv.includes("--json")) await (await import("./app-bridge.ts")).sessionsJson(gitRoot() ?? process.cwd());
   else if (command === "open" && process.argv.includes("--json")) await (await import("./app-bridge.ts")).openJson(gitRoot() ?? process.cwd());
   else if (command === "studio" && process.argv.includes("--json")) await (await import("./app-studio.ts")).studioJson(gitRoot() ?? process.cwd());
