@@ -1,16 +1,16 @@
 // One test conversation: a simulated user (a person with a name and a manner) talking to the user's agent. It reads
 // like a chat between people: who is typing, what the agent did between its lines, how it ended and the judge's verdict.
-import { memo, useState } from "react";
-import type { WatchServiceCall } from "@open-mic/core";
-import { AgentFace, Check, Cross, Face } from "../face.tsx";
-import { inline } from "../md.tsx";
+import { memo, useState, type ReactNode } from "react";
+import type { MeasureId, WatchServiceCall } from "@open-mic/core";
+import { AgentFace, Face } from "../face.tsx";
 import { useStick } from "../use-stick.ts";
-import { clock, ms, reveal, type Model, type PairView } from "../view.ts";
+import { clock, ms, reveal, scoreOf, type Model, type PairView } from "../view.ts";
 import { brief, ServiceList, Services, Tool } from "./Calls.tsx";
 import { Dots } from "./Dots.tsx";
 import { usePlayhead } from "./playhead.ts";
 import { SaidText, Typed } from "./Said.tsx";
-import { againstTheMood, BLAME, ending, thread, type Item } from "./thread.ts";
+import { ending, thread, type Item } from "./thread.ts";
+import { Broke, Flag, Verdict } from "./Verdict.tsx";
 
 const STATUS: Record<PairView["status"], string> = { queued: "Waiting", live: "Live", judging: "Being judged", passed: "Passed", failed: "Failed", broken: "Couldn't run" };
 
@@ -38,7 +38,7 @@ function turnsOf(items: Item[]): Turn[] {
   return out;
 }
 
-const Step = memo(function Step({ item }: { item: StepItem }) {
+const Step = memo(function Step({ item, note }: { item: StepItem; note?: ReactNode }) {
   if (item.kind === "handoff")
     return (
       <div className="step">
@@ -64,92 +64,8 @@ const Step = memo(function Step({ item }: { item: StepItem }) {
         <b>{item.text}</b>
       </div>
     );
-  return <Tool item={item} />;
+  return <Tool item={item} note={note} />;
 });
-
-function Verdict({ view }: { view: PairView }) {
-  const [open, setOpen] = useState(false);
-  const { pair } = view;
-  const passed = view.status === "passed";
-  const mood = againstTheMood(passed, pair.end_reason, view.person.first);
-  return (
-    <div className="verdict" data-pass={passed}>
-      <div className="verdict-head">
-        <span className="verdict-mark">{passed ? <Check /> : <Cross />}</span>
-        <b>{passed ? "Passed" : "Failed"}</b>
-        {!passed && pair.blame && <span className="blame">{BLAME[pair.blame] ?? pair.blame}</span>}
-        <span className="by">the judge</span>
-      </div>
-      {pair.reason && <p>{inline(pair.reason)}</p>}
-      {mood && <p className="verdict-mood">{mood}</p>}
-      {pair.test_problem && <p className="test-problem">The test itself: {inline(pair.test_problem)}</p>}
-      {pair.checks?.length ? (
-        <ul className="checks">
-          {pair.checks.map((c, i) => (
-            <li key={i} data-status={c.status} title={c.why}>
-              <span className="check-mark">{c.status === "met" ? <Check /> : c.status === "not_met" ? <Cross /> : <b className="bang">!</b>}</span>
-              <span>
-                {c.rule}
-                {c.status !== "met" && <em>{c.status === "untestable" ? `Couldn't be judged: ${c.why}` : c.why}</em>}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {pair.evidence?.length ? (
-        <>
-          <button type="button" className="linkish" onClick={() => setOpen(!open)}>
-            {open ? "Hide the evidence" : `Show the evidence (${pair.evidence.length})`}
-          </button>
-          {open && (
-            <ul className="evidence">
-              {pair.evidence.map((q, i) => (
-                <li key={i}>{inline(q.replace(/^"|"$/g, ""))}</li>
-              ))}
-            </ul>
-          )}
-        </>
-      ) : null}
-    </div>
-  );
-}
-
-/** Why a test could not run, in plain words; the error itself is one click away. */
-const whyBroke = (error: string) =>
-  /^(Claude Code|Codex):.*(\blimit\b)/is.test(error)
-    ? "The plan the simulated users and the judge run on has reached its limit for now. Run the round again once it resets."
-    : /^(Claude Code|Codex):.*(log ?in|sign ?in|api key|authentic|unauthorized)/is.test(error)
-      ? "The coding agent that plays the simulated users and the judge is signed out. Sign it in again, then run the round again."
-      : /credit|quota|billing|\b402\b/i.test(error)
-        ? "The LLM account that pays for the simulated users and the judge has no credit left. Add credit there, then run the round again."
-        : /\b(408|429|500|502|503|504|529)\b|overloaded|rate.?limit/i.test(error)
-          ? "The LLM provider was overloaded or turning calls away when the simulated user or the judge needed it."
-          : /timed? ?out/i.test(error)
-            ? "Something on our side took too long to answer."
-            : "Something on our side broke before the test could finish.";
-
-function Broke({ view }: { view: PairView }) {
-  const [open, setOpen] = useState(false);
-  const error = view.pair.reason ?? "";
-  return (
-    <div className="verdict" data-broke>
-      <div className="verdict-head">
-        <b className="bang">!</b>
-        <b>Couldn't run</b>
-        <span className="by">not your agent's result</span>
-      </div>
-      <p>{whyBroke(error)} It doesn't count for or against your agent.</p>
-      {error && (
-        <>
-          <button type="button" className="linkish" onClick={() => setOpen(!open)}>
-            {open ? "Hide the error" : "Show the error"}
-          </button>
-          {open && <pre className="broke-error">{error}</pre>}
-        </>
-      )}
-    </div>
-  );
-}
 
 export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?: PairView; model: Model; now: number; total: number; pinned: boolean; onFollow(): void }) {
   const [tab, setTab] = useState<"chat" | "brief" | "services">("chat");
@@ -193,6 +109,15 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
     }
     return { turn, services };
   });
+
+  // The moments the score points at, marked where they happened.
+  const over = status === "passed" || status === "failed";
+  const missed = over ? scoreOf(pair).filter((m) => !m.ok && m.at !== undefined) : [];
+  const flagOf = (it: Item) => {
+    const miss = "turn" in it ? missed.find((m) => m.at === it.turn) : undefined;
+    return miss && <Flag miss={miss} />;
+  };
+  const see = (id: MeasureId) => document.querySelector(`.thread [data-measure="${id}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
 
   return (
     <section className="chat">
@@ -270,6 +195,7 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
                   ) : (
                     <Typed text={turn.said.text} shown={turn.said === lastSaid && status === "live" ? reveal(turn.said.text, ms(turn.said.at), now, 10, 700) : turn.said.text} />
                   )}
+                  {flagOf(turn.said)}
                 </div>
               </div>
             </div>
@@ -283,7 +209,7 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
                 {(turn.steps.length > 0 || services.length > 0) && (
                   <div className="steps">
                     {turn.steps.map((step, k) => (
-                      <Step key={k} item={step} />
+                      <Step key={k} item={step} note={flagOf(step)} />
                     ))}
                     {services.length > 0 && <Services calls={services} />}
                   </div>
@@ -295,6 +221,7 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
                     ) : (
                       <Typed markdown text={turn.said.text} shown={turn.said === lastSaid && status === "live" ? reveal(turn.said.text, ms(turn.said.at), now, 8, 900) : turn.said.text} />
                     )}
+                    {flagOf(turn.said)}
                   </div>
                 ) : (
                   status === "live" && (
@@ -345,7 +272,7 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
             The judge is reading the conversation
           </div>
         )}
-        {(status === "passed" || status === "failed") && <Verdict view={view} />}
+        {(status === "passed" || status === "failed") && <Verdict view={view} onSee={see} />}
       </div>
     </section>
   );

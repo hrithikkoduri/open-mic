@@ -1,6 +1,6 @@
 // What the agent reached for while it worked: its own tools, and the outside services behind them. In a test no call
 // reaches a real service: the simulated services answer, and every answer can be opened and read here.
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { WatchServiceCall } from "@open-mic/core";
 import { Chevron } from "../face.tsx";
 import { clock, ms } from "../view.ts";
@@ -18,7 +18,7 @@ const LONG = 6000;
 const capped = (s: string) => (s.length > LONG ? `${s.slice(0, LONG)}\n… ${s.length - LONG} more characters` : s);
 
 /** A tool the agent used. One line until it is opened; then what the agent sent and what came back. */
-export function Tool({ item }: { item: Extract<Item, { kind: "tool" }> }) {
+export function Tool({ item, note }: { item: Extract<Item, { kind: "tool" }>; note?: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="tool" data-open={open || undefined}>
@@ -42,6 +42,7 @@ export function Tool({ item }: { item: Extract<Item, { kind: "tool" }> }) {
           {item.output === undefined ? <p>This agent's adapter doesn't report what its tools return.</p> : <pre>{capped(pretty(item.output))}</pre>}
         </div>
       )}
+      {note}
     </div>
   );
 }

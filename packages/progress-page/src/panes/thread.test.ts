@@ -1,18 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { againstTheMood } from "./thread.ts";
+import { scoreOf } from "../view.ts";
+import { thread } from "./thread.ts";
 
-describe("a verdict that goes against how the user left", () => {
-  it("says the rules decide, when an unhappy user's test passed", () => {
-    expect(againstTheMood(true, "user_gave_up", "Dev")).toBe("Dev left unsatisfied and it still passed: a test is graded on its rules, not on whether the user was pleased.");
+const at = "2026-12-24T00:00:00.000Z";
+
+describe("a conversation", () => {
+  it("keeps each line's place in it, so a score can point at the moment it is about", () => {
+    const turns = [
+      { role: "user" as const, text: "What if I cancel?", at },
+      { role: "step" as const, text: 'tool_call {"tool":"issue_compensation","args":{"id":"A"}}', at },
+      { role: "step" as const, text: 'tool_result {"output":"ok"}', at },
+      { role: "agent" as const, text: "Done.", at },
+    ];
+    expect(thread(turns, turns).map((i) => ("turn" in i ? [i.kind, i.turn] : i.kind))).toEqual([
+      ["user", 0],
+      ["tool", 1],
+      ["agent", 3],
+    ]);
   });
+});
 
-  it("says the same the other way round", () => {
-    expect(againstTheMood(false, "user_satisfied", "Rosa")).toContain("Rosa left satisfied and it still failed");
-  });
+describe("a test from before there were measures", () => {
+  const pair = { task_id: "t", persona_id: "p", kind: "core" as const, status: "done", turns: [], pass: true, reason: "It refused, rightly.", end_reason: "user_gave_up" };
 
-  it("says nothing when the two agree, or the conversation ended some other way", () => {
-    expect(againstTheMood(true, "user_satisfied", "Dev")).toBeUndefined();
-    expect(againstTheMood(false, "user_gave_up", "Dev")).toBeUndefined();
-    expect(againstTheMood(true, "max_turns", "Dev")).toBeUndefined();
+  it("shows its verdict, and that how the user left didn't decide it", () => {
+    expect(scoreOf(pair)).toEqual([
+      { id: "job", say: "must", ok: true, text: "It refused, rightly." },
+      { id: "happy", say: "show", ok: false, text: "No" },
+    ]);
   });
 });

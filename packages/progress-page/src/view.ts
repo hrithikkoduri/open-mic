@@ -1,6 +1,6 @@
 // What the watch page shows at one moment. Pure: the run and a time in, everything on screen out, so a recorded
 // replay (any moment) and a live run (now) draw through the same code.
-import type { ClaudeEvent, WatchCommit, WatchPair, WatchRun, WatchTurn, Where } from "@open-mic/core";
+import type { ClaudeEvent, Scored, WatchCommit, WatchPair, WatchRun, WatchTurn, Where } from "@open-mic/core";
 
 export const ms = (iso?: string) => (iso ? Date.parse(iso) : Number.NaN);
 
@@ -303,3 +303,13 @@ const TOKEN_FIXES = /\btokens after round \d+:\s*/;
 export const commitTitle = (c: WatchCommit) => (TOKEN_FIXES.test(c.subject) ? "Token fixes" : c.round ? `Round ${c.round} fixes` : c.subject);
 export const commitBody = (c: WatchCommit) => (TOKEN_FIXES.test(c.subject) ? c.subject.replace(/^.*?\btokens after round \d+:\s*/, "") : c.round ? c.subject.replace(/^.*?\bround \d+:\s*/, "") : "");
 export const commitTotals = (c: WatchCommit) => c.files.reduce((t, f) => ({ added: t.added + f.added, removed: t.removed + f.removed }), { added: 0, removed: 0 });
+
+/** How a test did on every measure. A run from before there were measures has its verdict, and how the user left. */
+export function scoreOf(pair: WatchPair): Scored[] {
+  if (pair.score) return pair.score;
+  const left = pair.end_reason === "user_satisfied" || pair.end_reason === "user_gave_up";
+  return [
+    { id: "job", say: "must", ok: Boolean(pair.pass), text: pair.reason ?? "" },
+    ...(left ? [{ id: "happy" as const, say: "show" as const, ok: pair.end_reason === "user_satisfied", text: pair.end_reason === "user_satisfied" ? "Yes" : "No" }] : []),
+  ];
+}

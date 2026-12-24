@@ -587,6 +587,78 @@
 .verdict[data-pass="true"] .verdict-mark {
   color: var(--pass);
 }
+.verdict-warned {
+  color: var(--live);
+}
+/* Each measure the test was scored on: how it did, what was found, and who says so. */
+.score {
+  display: grid;
+  margin: 12px -18px 10px;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--line);
+}
+.score > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 18px;
+  border-top: 1px solid var(--line);
+  font-family: var(--sans);
+}
+.score > li > div {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.45;
+}
+.score > li > div > b {
+  display: block;
+  font-weight: 500;
+}
+.score > li > div > span {
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.score > li > .linkish,
+.score > li > .by {
+  flex: none;
+  margin-left: 0;
+}
+.score-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+}
+.score > [data-state="ok"] .score-mark {
+  color: var(--pass);
+}
+.score > [data-state="must"] .score-mark {
+  color: var(--fail);
+}
+.score > [data-state="warn"] .score-mark .bang {
+  border-color: var(--live);
+  color: var(--live);
+}
+.score > [data-state="must"] > div > span,
+.score > [data-state="warn"] > div > span {
+  color: var(--text);
+}
+/* On the line a measure is about: what went wrong there. */
+.flag {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--live);
+}
+.flag[data-say="must"] {
+  color: var(--fail);
+}
+.flag[data-say="show"] {
+  color: var(--text-2);
+}
 /* The judge's answer rule by rule: a tick, a cross, or a mark for one the test itself spoiled. */
 .checks {
   display: grid;
@@ -627,10 +699,6 @@
 }
 .test-problem {
   color: var(--text-2);
-}
-/* A verdict that goes against how the user left: one muted line saying why. */
-.verdict-mood {
-  color: var(--text-3);
 }
 /* A test that could not run: neutral, never the red of a failure. */
 .bang {
