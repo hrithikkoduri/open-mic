@@ -44,7 +44,7 @@ export interface GithubStep {
   target?: string;
   fork_of?: string;
   via?: "runta" | "login" | "none";
-  ask?: "connect" | "add" | "fork";
+  ask?: "connect" | "add" | "refresh" | "fork";
   page?: string;
   login: boolean;
   wanted?: boolean;

@@ -28,6 +28,34 @@ function useAct(actions: GithubActions) {
   return { busy, problem, act };
 }
 
+const ASKS: Record<NonNullable<GithubStep["ask"]>, { title(name: string): string; button: string; steps?: Array<[string, string]> }> = {
+  connect: { title: () => "Connect GitHub to get the fixes as a pull request", button: "Connect GitHub" },
+  add: {
+    title: (name) => `Let Runta reach ${name}`,
+    button: "Add this repo",
+    steps: [
+      ["Tick the repo on GitHub", "Under Only select repositories"],
+      ["Press Save", "This page carries on by itself"],
+    ],
+  },
+  refresh: {
+    title: (name) => `Let Runta see ${name}`,
+    button: "Approve on GitHub",
+    steps: [
+      ["Approve GitHub once more", "Runta's list of your repos is out of date"],
+      ["Come back here", "This page carries on by itself"],
+    ],
+  },
+  fork: {
+    title: (name) => `Fork ${name} to your GitHub`,
+    button: "Fork it on GitHub",
+    steps: [
+      ["Press Create fork on GitHub", "Your copy, for the fixes"],
+      ["Come back here", "This page carries on by itself"],
+    ],
+  },
+};
+
 /** What is theirs to do so Runta can open the pull request. Goes away by itself once it is done on GitHub. */
 export function GithubAsk({ step, actions }: { step: GithubStep; actions: GithubActions }) {
   const [waiting, setWaiting] = useState(false);
@@ -38,23 +66,14 @@ export function GithubAsk({ step, actions }: { step: GithubStep; actions: Github
     else if (!(await act("connect")).ok) return;
     setWaiting(true);
   };
-  const add = step.ask === "add";
-  const steps = add
-    ? [
-        ["Tick the repo on GitHub", "Under Only select repositories"],
-        ["Press Save", "This page carries on by itself"],
-      ]
-    : [
-        ["Press Create fork on GitHub", "Your copy, for the fixes"],
-        ["Come back here", "This page carries on by itself"],
-      ];
+  const ask = ASKS[step.ask ?? "connect"];
   return (
     <div className="github-ask">
       <h2>
         <GithubLogo size={18} />
-        {add ? `Let Runta reach ${shortName(step.target ?? step.repo)}` : step.ask === "fork" ? `Fork ${shortName(step.repo)} to your GitHub` : "Connect GitHub to get the fixes as a pull request"}
+        {ask.title(shortName(step.target ?? step.repo))}
       </h2>
-      {step.ask === "connect" ? (
+      {!ask.steps ? (
         <ul className="form-kept">
           {["Runta opens the pull request for you.", "It only reaches the repos you pick.", "Nothing is merged without you."].map((p) => (
             <li key={p}>
@@ -64,7 +83,7 @@ export function GithubAsk({ step, actions }: { step: GithubStep; actions: Github
         </ul>
       ) : (
         <ol className="form-steps">
-          {steps.map(([b, em], i) => (
+          {ask.steps.map(([b, em], i) => (
             <li key={b}>
               <span>{i + 1}</span>
               <div>
@@ -88,11 +107,11 @@ export function GithubAsk({ step, actions }: { step: GithubStep; actions: Github
           </>
         ) : (
           <button className="btn primary" disabled={Boolean(busy)} onClick={() => void go()}>
-            {add ? "Add this repo" : step.ask === "fork" ? "Fork it on GitHub" : "Connect GitHub"} <Out size={13} />
+            {ask.button} <Out size={13} />
           </button>
         )}
         <button className="quiet" disabled={Boolean(busy)} onClick={() => void act("skip")}>
-          {add && step.login ? "Use my own GitHub login" : "Skip for now"}
+          {step.login && step.ask !== "connect" ? "Use my own GitHub login" : "Skip for now"}
         </button>
       </div>
     </div>
