@@ -21,7 +21,7 @@ export interface AppSession {
   kind: SessionChoice["kind"];
   playground?: string;
   /** How far it got, for its row on the home. */
-  progress?: { status: string; rounds: number[]; spent_usd: number; limit_usd: number; ago: string };
+  progress?: { status: string; rounds: number[]; spent_usd: number; limit_usd: number; ago: string; asleep?: boolean };
 }
 
 /** One number a test round: how many of its core tests passed. */
@@ -45,7 +45,7 @@ function progressOf(repo: string, c: SessionChoice): AppSession["progress"] {
   }
   const s = c.entry.state;
   const status = c.kind === "wake" ? (c.entry.stopped_why ?? "Runta shut it down. Opening it starts it again") : c.entry.computer_state !== "running" ? "Asleep. Opening it wakes it" : plain(statusWords(c.entry));
-  return { status: status.charAt(0).toUpperCase() + status.slice(1), rounds: rates(s), spent_usd: s?.budget.spent_usd ?? 0, limit_usd: s?.budget.limit_usd ?? 0, ago: ago(c.entry.last_activity_ms) };
+  return { status: status.charAt(0).toUpperCase() + status.slice(1), rounds: rates(s), spent_usd: s?.budget.spent_usd ?? 0, limit_usd: s?.budget.limit_usd ?? 0, ago: ago(c.entry.last_activity_ms), ...(c.kind === "runta" && c.entry.computer_state !== "running" && { asleep: true }) };
 }
 
 function args() {

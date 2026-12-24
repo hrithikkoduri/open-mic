@@ -5,21 +5,25 @@
 //   open-mic agents --json --forget   {"folder": …} on stdin: takes it off the list; its files stay
 // The list is only folders. What each holds is read from the folder and from Runta every time.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
-import { type AuditRecord, keepOutOfGit, readAudit } from "@open-mic/core";
+import { agentName, type AuditRecord, findAuditText, keepOutOfGit, readAudit } from "@open-mic/core";
 import { credentialsPath } from "@open-mic/runta";
 import { appSessions, type AppSession } from "./app-bridge.ts";
 import { stdin } from "./app-studio.ts";
 
 export interface AppAgent {
   folder: string;
+  /** What it is called: its name in the audit, else its folder's. */
+  name: string;
   /** owner/name on GitHub, when the folder came from there. */
   slug?: string;
   /** Undefined until the agent has been read. */
   audit?: AuditRecord;
+  /** It was read by an older version, which left only a report: when. */
+  reported_at?: string;
   sessions: AppSession[];
 }
 
@@ -103,7 +107,8 @@ async function describe(folder: string, notes: string[]): Promise<AppAgent> {
   } catch {
     notes.push(`${folder.split("/").pop()}'s audit can't be read: read the agent again.`);
   }
-  return { folder, ...(slug && { slug }), ...(audit && { audit }), sessions: await appSessions(folder, notes) };
+  const report = audit ? undefined : findAuditText(folder);
+  return { folder, name: agentName(folder), ...(slug && { slug }), ...(audit && { audit }), ...(report && { reported_at: statSync(report).mtime.toISOString() }), sessions: await appSessions(folder, notes) };
 }
 
 export async function agentsJson() {
