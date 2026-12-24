@@ -43,6 +43,7 @@ const COIN = icon('<circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.500c-.5-1-1
 const SAID = icon('<path d="M5 6h14v9h-8l-4 3.500V15H5z"/>');
 const PLAY = icon('<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>');
 const MERGE = icon('<circle cx="6.5" cy="6" r="2.5"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="18" r="2.5"/><path d="M6.5 8.5v7M17.5 15.5V9.5a3 3 0 0 0-3-3H11M13 4l-2.5 2.5L13 9"/>');
+const PAPER = icon('<path d="M7 3.5h7l4 4v13H7zM14 3.5v4h4M10 12h5M10 15.5h5"/>');
 const TICK = icon('<path d="M5 12.500l4.5 4.500L19 7.5"/>');
 
 const PEOPLE = [
@@ -127,7 +128,7 @@ const airlinePage = () => `<main class="story" data-rounds="${ROUNDS.map(([n]) =
     <p class="kicker"><a href="${airline.repo}">${airline.agent}</a> <span>${airline.stars}&nbsp;★</span></p>
     <h1>${airline.title}</h1>
     <p class="dek">OpenAI's sample airline support agent is a great one to learn from, so we tested it with Open Mic. Here is what five simulated travelers found, and how it got better.</p>
-    <p class="go"><a class="btn" href="${airline.path}watch/">${PLAY}Watch every conversation</a><a class="btn ghost" href="${airline.pr}" target="_blank" rel="noreferrer">${MERGE}See the pull request</a></p>
+    <p class="go"><a class="btn" href="${airline.path}watch/">${PLAY}Watch every conversation</a><a class="btn ghost" href="${airline.pr}" target="_blank" rel="noreferrer">${MERGE}See the pull request</a><a class="btn ghost" href="${airline.path}watch/run/report.pdf" download="${airline.agent}-report.pdf">${PAPER}Report (PDF)</a></p>
   </div>
   <figure class="tally" aria-label="Tests passing: 6 of 24 in round 1, then 20, 21 and 23 of 24">
     <p><b class="count">23</b> <span>of ${OF} tests pass</span></p>
