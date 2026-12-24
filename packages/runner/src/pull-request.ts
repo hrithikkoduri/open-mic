@@ -97,7 +97,9 @@ export async function throughRunta(acct: Account, pg: PlaygroundRef, branch: str
   git(pg.repo, "bundle", "create", bundle, `refs/heads/${branch}`);
   const rt = (await acct.runta.runtimes.create(`open-mic-pr-${Date.now().toString(36)}`, { vcpus: 2, memoryMib: 2048, timeoutMs: 300_000 })) as unknown as RuntimeLike;
   try {
-    await connectGithub(acct, rt.id, access);
+    await connectGithub(acct, rt.id, access).catch((err: Error) => {
+      throw new Error(`Runta couldn't use GitHub for ${slugOfRepo(repo)}. Check the repo is still picked for Runta on GitHub, then try again.`, { cause: err });
+    });
     await rt.files.upload(bundle, "/tmp/fixes.bundle");
     await putFile(rt, "/tmp/body.md", body);
     await putFile(rt, "/tmp/title.txt", title);

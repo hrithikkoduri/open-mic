@@ -196,7 +196,7 @@ export function NoPullRequest({ step, here, actions }: { step: GithubStep; /** T
       {working && <i className="spin now-spin" />}
       <div className="eyebrow">Done</div>
       <h2>{working ? "Opening the pull request" : here ? "The fixes are saved on this Mac" : "The fixes are ready"}</h2>
-      <p>{working ? "About half a minute." : (problem ?? "Connect GitHub to get them as a pull request.")}</p>
+      <p>{working ? "About a minute." : (problem ?? "Connect GitHub to get them as a pull request.")}</p>
       {!working && (
         <div className="move-actions">
           <button className="btn primary" disabled={Boolean(busy)} onClick={() => void act(opening ? "open" : "want")}>
