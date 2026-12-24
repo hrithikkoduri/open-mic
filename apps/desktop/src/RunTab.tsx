@@ -121,7 +121,7 @@ function Score({ rounds, target }: { rounds: RoundView[]; target: number }) {
   );
 }
 
-function Budget({ spent, limit }: { spent: number; limit: number }) {
+function Budget({ spent, limit, free }: { spent: number; limit: number; free: boolean }) {
   return (
     <section className="tile budget">
       <div className="eyebrow">Spent</div>
@@ -132,7 +132,10 @@ function Budget({ spent, limit }: { spent: number; limit: number }) {
       <div className="meter">
         <i style={{ width: `${limit ? Math.min(100, (spent / limit) * 100) : 0}%` }} />
       </div>
-      <p>Your agent's own LLM calls, plus the simulated users, services and judge. Rounds stop at the budget.</p>
+      <p>
+        {free ? "Your agent's own LLM calls. The simulated users and the judge cost nothing extra." : "Your agent's own LLM calls, plus the simulated users, services and judge."} Rounds stop at the
+        budget.
+      </p>
     </section>
   );
 }
@@ -317,7 +320,7 @@ export function RunTab({
         <>
           <div className="tiles">
             <Score rounds={snap.rounds} target={run.target} />
-            <Budget spent={snap.spent} limit={run.budget.limit_usd} />
+            <Budget spent={snap.spent} limit={run.budget.limit_usd} free={Boolean(run.played_free)} />
             <Computers where={where} finished={finished} />
           </div>
           <Goals run={run} round={snap.current} />
