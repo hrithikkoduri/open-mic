@@ -27,14 +27,14 @@ import {
   writeMove,
 } from "@open-mic/core";
 import { readState } from "@open-mic/runner";
-import { account, driverOfClient, loadRuntaToken, missingKeys, readAgentConfig, readPlan, readWholePlan, type Driver } from "@open-mic/runta";
+import { account, driverOfClient, githubStep, loadRuntaToken, missingKeys, readAgentConfig, readPlan, readWholePlan, type Driver } from "@open-mic/runta";
 import { parse } from "yaml";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, repoArg, text } from "./args.ts";
 import { planningGuide } from "./planning-guide.ts";
 import { roundsGuide } from "./rounds-guide.ts";
 import { welcomeFacts, welcomeGuide } from "./welcome.ts";
-import { inWindow } from "./window-note.ts";
+import { inApp, inWindow } from "./window-note.ts";
 
 /** A short look at an existing playground: its goals, tasks and rounds so far. */
 function summary(repo: string, name: string) {
@@ -65,7 +65,7 @@ function whereItStands(repo: string, name: string): string {
 }
 
 /** What the panel's steps are waiting on, as facts: signed in to Runta, and each key the agent needs stored. */
-async function panelSteps(repo: string): Promise<{ signedIn: boolean; missingKeys: string[] }> {
+async function panelSteps(repo: string): Promise<{ signedIn: boolean; missingKeys: string[]; github?: "their move" }> {
   if (!signedIn()) return { signedIn: false, missingKeys: [] };
   let pg;
   try {
@@ -73,7 +73,9 @@ async function panelSteps(repo: string): Promise<{ signedIn: boolean; missingKey
   } catch {
     pg = undefined; // no playground yet: the default endpoints
   }
-  return { signedIn: true, missingKeys: await missingKeys(account(), readAgentConfig(repo), pg) };
+  // The app has a step for GitHub: connect it, or skip. The terminal has none, and uses their own login.
+  const github = pg && inApp() && (await githubStep(pg, account()))?.ask;
+  return { signedIn: true, missingKeys: await missingKeys(account(), readAgentConfig(repo), pg), ...(github && { github: "their move" as const }) };
 }
 
 export function registerPlaygroundTools(server: McpServer) {
@@ -153,24 +155,25 @@ export function registerPlaygroundTools(server: McpServer) {
     {
       title: "Wait for the user's panel steps",
       description:
-        "Waits while the user signs in to Runta and adds the LLM keys in the Open Mic panel (YOUR MOVE walks them through), and returns as soon as both are done, so you carry on without them having to tell you. Up to wait_s seconds (default 600).",
+        "Waits while the user signs in to Runta and adds the LLM keys in the Open Mic panel (YOUR MOVE walks them through), and in the app connects GitHub or skips it, and returns as soon as all are done, so you carry on without them having to tell you. Up to wait_s seconds (default 600).",
       inputSchema: { ...repoArg, wait_s: z.number().int().min(10).max(1800).optional() },
     },
     async ({ repo, wait_s = 600 }) => {
       const dir = repo ?? process.cwd();
       const deadline = Date.now() + wait_s * 1000;
       let now = await panelSteps(dir);
-      while ((!now.signedIn || now.missingKeys.length) && Date.now() < deadline) {
+      const ready = () => now.signedIn && !now.missingKeys.length && !now.github;
+      while (!ready() && Date.now() < deadline) {
         await new Promise((r) => setTimeout(r, 4000));
         now = await panelSteps(dir).catch(() => now);
       }
-      const done = now.signedIn && !now.missingKeys.length;
+      const done = ready();
       return text({
         ok: done,
         ...now,
         next: done
           ? "Signed in and every key stored: say so in one line, then carry on."
-          : `Still waiting on: ${[!now.signedIn && "signing in to Runta", now.missingKeys.length && `the key for ${now.missingKeys.join(", ")}`].filter(Boolean).join(" and ")}. Say in one line it is under YOUR MOVE in the panel, then call wait_for_user again.`,
+          : `Still waiting on: ${[!now.signedIn && "signing in to Runta", now.missingKeys.length && `the key for ${now.missingKeys.join(", ")}`, now.github && "connecting GitHub for the pull request, or skipping it"].filter(Boolean).join(" and ")}. Say in one line it is under YOUR MOVE in the panel, then call wait_for_user again.`,
       });
     },
   );

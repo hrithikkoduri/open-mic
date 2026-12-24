@@ -29,6 +29,7 @@ import {
   account,
   buildHarnessBundle,
   findAgentComputer,
+  githubStep,
   harnessLink,
   PINNED_FILE,
   readAgentConfig,
@@ -44,7 +45,7 @@ import { z } from "zod";
 import { playgroundArgs, playgroundOf, text } from "./args.ts";
 import { stageAgentCode } from "./stage-agent-code.ts";
 import { nextAfterStop } from "./stop-next.ts";
-import { inWindow } from "./window-note.ts";
+import { inApp, inWindow } from "./window-note.ts";
 const failSafe =
   <A>(run: (args: A) => Promise<ReturnType<typeof text>>) =>
   async (args: A) => {
@@ -92,6 +93,15 @@ export function registerRoundTools(server: McpServer) {
       const pg = playgroundOf(args);
       // The user said start: the plan as it stands is the one they approved, if the plan form has not already said so.
       if (!readApproved(pg)) writeApproved(pg, readWholePlan(pg));
+      if (inApp() && (await githubStep(pg, account()))?.ask)
+        return text(
+          {
+            ok: false,
+            error: "the user hasn't said yet how the pull request is opened: connecting GitHub, or skipping it, is under YOUR MOVE in the app",
+            next: "Say so in one line, call wait_for_user, then setup_playground_computer again.",
+          },
+          true,
+        );
       const steps = stepLogger(pg.repo, "Moving to Runta: setting up the playground computer", "so the work keeps going when your laptop sleeps", SETUP_WHY);
       const driver = driverOfClient(server.server.getClientVersion()?.name);
       const result = await setupPlaygroundComputer(account(), pg, { ...shippedTools(), log: steps.log, driver }).catch((err: unknown) => {
