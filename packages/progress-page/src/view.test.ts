@@ -223,3 +223,8 @@ it("leaves the app's own words out of the conversation, and keeps the user's", (
   ];
   expect(spoken(events).map((e) => "text" in e && e.text)).toEqual(["what if a payment fails?", "Open Mic looks nice"]);
 });
+
+it("tells the move to Runta once", () => {
+  const moved = (s: number) => ({ at: T(s), where: "playground" as const, kind: "moved" as const });
+  expect(spoken([moved(1), { at: T(2), where: "playground", kind: "say", text: "Round 1 is done." }, moved(3)]).map((e) => e.kind)).toEqual(["moved", "say"]);
+});

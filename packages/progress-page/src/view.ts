@@ -103,13 +103,16 @@ const moodOf = (id: string, name: string): Mood => {
 const APP_SAYS = /^(?:Start Open Mic$|Open Mic: (?:audit my agent$|carry on with the \S+ playground$|test finding \d+ of the audit|the \S+ playground is finished))/;
 const ASKS = /^Open Mic: a question about my agent, for its audit:\s*/;
 
-/** The conversation as people had it: without what the app typed for the user, and the filler Claude Code logs after a stop. */
-export const spoken = (events: ClaudeEvent[]): ClaudeEvent[] =>
-  events.flatMap((e): ClaudeEvent[] => {
+/** The conversation as people had it: without what the app typed for the user, the filler Claude Code logs after a stop, and the move to Runta told again when its log is condensed. */
+export const spoken = (events: ClaudeEvent[]): ClaudeEvent[] => {
+  const moved = events.find((e) => e.kind === "moved");
+  return events.flatMap((e): ClaudeEvent[] => {
+    if (e.kind === "moved") return e === moved ? [e] : [];
     if (e.kind === "say") return e.text === "No response requested." ? [] : [e];
     if (e.kind !== "user") return [e];
     return APP_SAYS.test(e.text) ? [] : [{ ...e, text: e.text.replace(ASKS, "") }];
   });
+};
 
 export function prepare(run: WatchRun): Model {
   // A task's opening starts with who is calling: "Taylor Lee, on today's flight…".
