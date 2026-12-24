@@ -256,6 +256,7 @@ try {
   else if (command === "keys") await keysCommand(process.argv.slice(3));
   else if (command === "leave" && process.argv.includes("--json")) await (await import("./app-leave.ts")).leaveJson(gitRoot() ?? process.cwd());
   else if (command === "machine" && process.argv.includes("--json")) await (await import("./app-machine.ts")).machineJson();
+  else if (command === "agents" && process.argv.includes("--json")) await (await import("./app-agents.ts")).agentsJson();
   else if (command === "sessions" && process.argv.includes("--json")) await (await import("./app-bridge.ts")).sessionsJson(gitRoot() ?? process.cwd());
   else if (command === "open" && process.argv.includes("--json")) await (await import("./app-bridge.ts")).openJson(gitRoot() ?? process.cwd());
   else if (command === "studio" && process.argv.includes("--json")) await (await import("./app-studio.ts")).studioJson(gitRoot() ?? process.cwd());

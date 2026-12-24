@@ -7,7 +7,7 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { createInterface } from "node:readline/promises";
-import { driverFile, listFinishedPlaygrounds, listPlaygrounds } from "@open-mic/core";
+import { ASK_AUDIT, driverFile, type Finding, listFinishedPlaygrounds, listPlaygrounds, READ_AUDIT } from "@open-mic/core";
 import {
   account,
   agentNote,
@@ -20,6 +20,7 @@ import {
   repoHash,
   repoSlug,
   sh,
+  shellQuote,
   wakePlayground,
   type Account,
   type PlaygroundEntry,
@@ -99,8 +100,24 @@ export interface Opening {
   title?: string;
 }
 
+/**
+ * What Claude Code may do without asking while it reads the agent: Open Mic's own reading tools, and writing in
+ * Open Mic's own folder. Everything else asks, as the user has it set up. Codex has no such list.
+ */
+const AUDIT_TOOLS = ["Edit(.open-mic/**)", ...["scan_repo", "save_audit", "add_finding", "show_status"].map((t) => `mcp__plugin_open-mic_open-mic__${t}`)];
+
 /** The coding agent on the laptop with its first message: Claude Code or Codex, with the user's own permissions. */
-const agentHere = (driver: Driver, message: string, title?: string): Opening => ({ left: `${driver} ${JSON.stringify(message)}`, where: "your laptop", title, driver });
+const agentHere = (driver: Driver, message: string, title?: string, allowed: string[] = []): Opening => ({
+  left: [driver, shellQuote(message), ...(allowed.length && driver === "claude" ? ["--allowedTools", shellQuote(allowed.join(","))] : [])].join(" "),
+  where: "your laptop",
+  title,
+  driver,
+});
+
+/** The coding agent reading this repo's agent, for its audit; or answering a question about it. */
+export const auditOpening = (driver: Driver, question?: string): Opening => agentHere(driver, question ? `${ASK_AUDIT} ${question}` : READ_AUDIT, undefined, AUDIT_TOOLS);
+/** A new session, on one of the audit's findings. */
+export const findingOpening = (driver: Driver, f: Finding): Opening => agentHere(driver, `Open Mic: test finding ${f.id} of the audit: ${f.rule}`);
 
 /** Which agent a laptop playground reopens with: the one that started it (start_playground wrote it), else the default. */
 function driverOf(repo: string, name: string, fallback: Driver): Driver {

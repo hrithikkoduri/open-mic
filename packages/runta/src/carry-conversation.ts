@@ -35,7 +35,8 @@ export const TMUX_SESSION = "open-mic";
 export const firstPrompt = (playground: string, repoPath: string, driver: Driver = "claude") =>
   `open mic: setup_playground_computer finished. You are now ${driverName(driver)} on the playground computer for the playground ${playground}, in ${repoPath} on branch ${playgroundBranch(playground)}. Call rounds_guide and follow it.`;
 
-const shellQuote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
+/** `s` as one word of a shell line, whatever is in it. */
+export const shellQuote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 
 /**
  * The script tmux runs: the first time, the driver resumes the laptop conversation (or starts fresh) with the first
