@@ -2,7 +2,9 @@
 
 ## The app won't open
 
-macOS blocks it the first time. Go to **System Settings**, then **Privacy & Security**, and click **Open Anyway**. The [steps are here](/docs/#install-it).
+It needs a Mac with Apple silicon (M1 or newer), on macOS 13 or later.
+
+If macOS says it can't check the app, you have an old version. [Download the new one](download:).
 
 ## "Open in Open Mic" does nothing
 

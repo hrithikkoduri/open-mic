@@ -903,5 +903,5 @@ it was waiting for an answer.
   recorded test, before and after the fix. "How it works" is further down that page, not a page of its own.
 - Nothing on the site is about npm or commands. The docs are four short pages about using the app; the technical ones
   moved to docs/ in this repo, and their old addresses lead there.
-- The app isn't signed with an Apple Developer ID yet, so the site says how to open it the first time.
+- The app is signed with an Apple Developer ID and checked by Apple (`npm run release`), so opening it takes no extra steps.
 **Why:** the user found the old page too detailed and too different from the first one, and wants anyone to understand it.

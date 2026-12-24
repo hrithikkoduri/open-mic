@@ -48,7 +48,7 @@ const story = `<div id="story">
   <h2>Open Mic for Mac</h2>
   <p>Follow every test as it happens, or close the app and come back later. The tests keep going.</p>
   <p class="do"><a class="btn big" href="${DOWNLOAD}">Download for Mac</a></p>
-  <p class="fine">Needs a Mac with Apple silicon, and Claude Code or Codex. <a href="/docs/#install-it">Opening it the first time</a></p>
+  <p class="fine">Needs a Mac with Apple silicon, and Claude Code or Codex.</p>
   <img class="window" src="/img/app.png" width="1920" height="1200" loading="lazy" alt="The Open Mic app during a test: Claude Code explaining what it found on the left; on the right, round 2 running, tests passing, money spent and the goals being tested" />
 </section>
 </div>`;

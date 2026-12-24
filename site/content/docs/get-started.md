@@ -13,10 +13,7 @@ For testing you also need a [Runta](https://runta.com) account, and the key for 
 ## Install it
 
 1. [Download Open Mic](download:), open the file and drag Open Mic to Applications.
-2. Open it. The first time, macOS says it can't check the app, because it isn't registered with Apple yet. Close that message.
-3. Go to **System Settings**, then **Privacy & Security**, scroll down and click **Open Anyway**.
-
-You only do this once.
+2. Open it. The first time, macOS asks whether to open an app from the internet. Click **Open**.
 
 ## Check your agent
 
