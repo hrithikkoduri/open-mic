@@ -68,6 +68,7 @@ pub fn pty_open(
     cmd.env("TERM", "xterm-256color");
     cmd.env("COLORTERM", "truecolor");
     cmd.env("OPEN_MIC_WINDOW", "1"); // the agent's Open Mic tools know a panel runs beside it (window-note.ts)
+    cmd.env("OPEN_MIC_APP", "1"); // and that it is this app, which shows the audit itself
     if let Ok(home) = std::env::var("HOME") {
         cmd.env("HOME", home);
     }

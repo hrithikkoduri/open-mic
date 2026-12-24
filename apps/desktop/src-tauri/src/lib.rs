@@ -1,13 +1,59 @@
-//! Open Mic's desktop app: one window with the repo's sessions on the left, the agent (Claude Code or
-//! Codex) in a terminal, and beside it the watch page when the playground is on Runta, or the live Run view when it is
-//! on this laptop. Every decision is the CLI's (`open-mic sessions --json`, `open-mic open --json`, app-bridge.ts):
-//! this app only draws it.
+//! Open Mic's desktop app: a home with the agents it knows, their audits and sessions; a page for each audit; and a
+//! studio for each session, with the coding agent (Claude Code or Codex) in a real terminal behind its conversation.
+//! Every decision is the CLI's (`open-mic agents --json`, `open-mic open --json`; app-agents.ts, app-bridge.ts): this
+//! app only draws it.
 
 mod engine;
 mod pty;
 mod shell;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
+
+/// The agents the app knows, each with its audit and sessions (JSON, runner app-agents.ts).
+#[tauri::command]
+async fn agents() -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        shell::run(&format!("{} agents --json", shell::cli()), &home())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Adds or forgets an agent. `what`, {"folder": …} or {"link": …}, goes to the CLI on stdin: it is free text.
+#[tauri::command]
+async fn change_agents(add: bool, what: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let flag = if add { "--add" } else { "--forget" };
+        shell::run_with(
+            &format!("{} agents --json {flag}", shell::cli()),
+            &home(),
+            &[],
+            Some(&what),
+        )
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// The coding agent's command for the audit (JSON): to read the agent, or to answer `question` (on stdin: free text).
+#[tauri::command]
+async fn open_audit(repo: String, question: Option<String>, codex: bool) -> Result<String, String> {
+    let flag = if codex { " --codex" } else { "" };
+    tauri::async_runtime::spawn_blocking(move || {
+        shell::run_with(
+            &format!("{} open --json --audit{flag}", shell::cli()),
+            Path::new(&repo),
+            &[],
+            question.as_deref(),
+        )
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+fn home() -> PathBuf {
+    PathBuf::from(std::env::var("HOME").unwrap_or_else(|_| "/".into()))
+}
 
 /// The repo's sessions, as the CLI's picker lists them (JSON).
 #[tauri::command]
@@ -23,13 +69,24 @@ async fn sessions(repo: String, codex: bool) -> Result<String, String> {
     .map_err(|e| e.to_string())?
 }
 
-/// Opens session `index`: starts a shut-down playground if needed; the agent's command, where it runs, the watch link (JSON).
+/// Opens session `index` (starts a shut-down playground if needed), or a new one on the audit's finding `finding`: the
+/// agent's command, where it runs, the watch link (JSON).
 #[tauri::command]
-async fn open_session(repo: String, index: usize, codex: bool) -> Result<String, String> {
+async fn open_session(
+    repo: String,
+    index: Option<usize>,
+    finding: Option<u32>,
+    codex: bool,
+) -> Result<String, String> {
     let flag = if codex { " --codex" } else { "" };
+    let what = match (index, finding) {
+        (_, Some(n)) => format!("--finding {n}"),
+        (Some(i), None) => format!("--index {i}"),
+        (None, None) => return Err("which session?".into()),
+    };
     tauri::async_runtime::spawn_blocking(move || {
         shell::run(
-            &format!("{} open --json --index {index}{flag}", shell::cli()),
+            &format!("{} open --json {what}{flag}", shell::cli()),
             Path::new(&repo),
         )
     })
@@ -139,11 +196,7 @@ async fn machine(install: bool) -> Result<String, String> {
         } else {
             ""
         };
-        let home = std::env::var("HOME").unwrap_or_else(|_| "/".into());
-        let out = shell::run(
-            &format!("{} machine --json{flag}", shell::cli()),
-            Path::new(&home),
-        )?;
+        let out = shell::run(&format!("{} machine --json{flag}", shell::cli()), &home())?;
         if let (true, Some(engine), Ok(answer)) = (
             fresh,
             carried,
@@ -255,6 +308,9 @@ pub fn run() {
             initial_session,
             machine,
             leave,
+            agents,
+            change_agents,
+            open_audit,
             sessions,
             open_session,
             studio,
