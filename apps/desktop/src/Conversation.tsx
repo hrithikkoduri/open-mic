@@ -20,8 +20,10 @@ type Block =
   | { kind: "moved"; at: string };
 
 /** Events in the order they happened, with each run of tool calls gathered under the step it belongs to. */
-function blocks(events: ClaudeEvent[]): Block[] {
+function blocks(all: ClaudeEvent[]): Block[] {
   const out: Block[] = [];
+  // Looking in on a round is only worth a line while it is what's going on.
+  const events = all.filter((e, i) => !(e.kind === "tool" && e.tool === "round_status" && i < all.length - 1));
   for (const e of events) {
     const last = out.at(-1);
     if (e.kind === "user") out.push({ kind: "user", text: e.text, at: e.at });
@@ -85,6 +87,7 @@ export function Conversation({
   quiet = false,
   placeholder,
   empty,
+  behind,
   onSend,
   onPick,
 }: {
@@ -104,12 +107,15 @@ export function Conversation({
   placeholder?: string;
   /** What shows before the first message. */
   empty?: React.ReactNode;
+  /** The second agent, which plays the tests: its own thread, and whether it is on something now. */
+  behind?: { thread: React.ReactNode; busy: boolean };
   /** Sends a message to the agent. Without it (the sample run) a message is only shown. */
   onSend?: (text: string) => void;
   /** Picks one of a question's choices, by its place in the list. */
   onPick?: (index: number) => void;
 }) {
   const [choice, setChoice] = useState<"chat" | "terminal" | undefined>();
+  const [side, setSide] = useState<"you" | "tests">("you");
   const [draft, setDraft] = useState("");
   const [sent, setSent] = useState<Array<{ text: string; at: number }>>([]);
   const [picked, setPicked] = useState<string>();
@@ -156,7 +162,7 @@ export function Conversation({
             <Place at={where} size={12} /> {where === "playground" ? "On Runta" : "On this Mac"}
           </span>
         </span>
-        <div className="segmented icons" role="radiogroup" aria-label="Show">
+        <div className="segmented icons" role="radiogroup" aria-label="Show" hidden={Boolean(behind) && side === "tests"}>
           <button role="radio" aria-checked={mode === "chat"} onClick={() => setChoice("chat")} title="Conversation">
             <Talk />
           </button>
@@ -165,8 +171,21 @@ export function Conversation({
           </button>
         </div>
       </header>
+      {behind && (
+        <nav className="threads" role="tablist" aria-label="Which one to watch">
+          <button role="tab" aria-selected={side === "you"} onClick={() => setSide("you")}>
+            Talking to you
+            {side === "tests" && (terminalNeeded || waiting) && <i className="yours-dot" title="It is waiting for you" />}
+          </button>
+          <button role="tab" aria-selected={side === "tests"} onClick={() => setSide("tests")}>
+            Playing the tests
+            {behind.busy && <i className="busy-dot" title="It is on something now" />}
+          </button>
+        </nav>
+      )}
+      {behind && side === "tests" && behind.thread}
 
-      <div className="convo-body">
+      <div className="convo-body" hidden={Boolean(behind) && side === "tests"}>
         <div className={`convo-terminal${mode === "terminal" ? "" : " off"}`}>
           {(terminalNeeded || quiet) && mode === "terminal" && (
             <div className="terminal-why">

@@ -1,10 +1,24 @@
 // The sample run: a real recorded run (the watch page's own recording,
 // packages/progress-page/src/recordings), and four sessions around it, one for each state a session can be in.
-import type { WatchRun } from "@open-mic/core";
+import type { BehindNote, WatchRun } from "@open-mic/core";
 import recording from "@watch/recordings/booking-safety.json";
 import type { Session } from "./sessions.ts";
 
-const recorded = recording as unknown as WatchRun;
+const source = recording as unknown as WatchRun;
+/** The recording kept what was said and judged; here it reads as the thread of the one who played it. */
+const played = source.rounds
+  .flatMap((r) =>
+    r.pairs.flatMap((p, i): BehindNote[] => {
+      const note = (n: Partial<BehindNote> & Pick<BehindNote, "at" | "part">, k: string): BehindNote => ({ id: `${r.n}:${i}:${k}`, who: p.persona_id, task_id: p.task_id, ms: 3200, ...n });
+      return [
+        ...p.turns.flatMap((t, k) => (t.role === "user" ? [note({ at: t.at, part: "user", said: t.text }, `u${k}`)] : [])),
+        ...(p.services ?? []).map((c, k) => note({ at: c.at, part: "service", who: c.service, what: `${c.method} ${c.path}`, said: `${c.status} ${c.answered ?? ""}` }, `s${k}`)),
+        ...(p.ended_at ? [note({ at: p.ended_at, part: "judge", ms: 7400, pass: p.pass, said: p.reason }, "j")] : []),
+      ];
+    }),
+  )
+  .sort((a, b) => a.at.localeCompare(b.at));
+const recorded: WatchRun = { ...source, played_free: true, behind: played };
 
 /** The recorded run under another session's name, so each sample session reads as its own. */
 export function sampleRun(name: string | undefined): WatchRun {

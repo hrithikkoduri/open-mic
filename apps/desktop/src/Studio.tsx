@@ -3,7 +3,8 @@
 // SampleStudio and LiveStudio say where the run comes from.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { WatchRun } from "@open-mic/core";
-import { prepare, snapshot } from "@watch/view.ts";
+import { ms, prepare, snapshot } from "@watch/view.ts";
+import { Behind } from "./Behind.tsx";
 import { ChangesTab } from "./ChangesTab.tsx";
 import { Conversation } from "./Conversation.tsx";
 import { DocsTab, type StudioDoc } from "./DocsTab.tsx";
@@ -112,6 +113,7 @@ export function StudioView(p: StudioProps) {
   const panes = useRef<HTMLDivElement>(null);
 
   const where = p.where ?? snap.where;
+  const behind = useMemo(() => (p.run.behind ?? []).filter((n) => !p.run.recorded || ms(n.at) <= p.now), [p.run, p.now]);
   // How far along: what the agent's log shows, and at least what the app can see for itself.
   const stage = Math.max(snap.stage, where === "playground" ? 2 : p.run.tasks.length ? 1 : 0);
   const lastEvent = snap.events.at(-1);
@@ -223,6 +225,11 @@ export function StudioView(p: StudioProps) {
           terminal={p.terminal}
           terminalNeeded={p.terminalNeeded}
           quiet={Boolean(p.live) && snap.events.length === 0}
+          behind={
+            p.run.played_free && where === "playground" && !p.loading
+              ? { thread: <Behind notes={behind} model={model} now={p.now} agent={p.driver === "codex" ? "Codex" : "Claude Code"} />, busy: behind.some((n) => n.ms === undefined) }
+              : undefined
+          }
           onSend={p.onSend}
           onPick={p.onPick}
         />

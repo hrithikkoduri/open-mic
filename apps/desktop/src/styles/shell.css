@@ -42,6 +42,9 @@
     background 0.15s,
     color 0.15s;
 }
+button.crumb {
+  flex: none;
+}
 button.crumb:hover {
   background: var(--raise);
   color: var(--text);

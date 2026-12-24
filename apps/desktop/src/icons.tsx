@@ -180,3 +180,15 @@ export const People = (p: P) => (
     <path d="M2 13c.3-2.4 1.9-3.7 4-3.7s3.7 1.3 4 3.7M10.3 3.4a2.3 2.3 0 0 1 0 4.2M11.6 9.7c1.4.5 2.2 1.6 2.4 3.3" />
   </Svg>
 );
+/** An outside service. */
+export const Plug = (p: P) => (
+  <Svg {...p}>
+    <path d="M5.5 2.5v3M10.5 2.5v3M4 5.5h8v2a4 4 0 0 1-8 0zM8 11.5v2.5" />
+  </Svg>
+);
+/** The judge. */
+export const Scale = (p: P) => (
+  <Svg {...p}>
+    <path d="M8 2.5v11M5 13.5h6M3 4.5h10M3 4.5 1.5 9h3zM13 4.5 11.5 9h3z" />
+  </Svg>
+);
