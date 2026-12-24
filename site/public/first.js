@@ -105,7 +105,7 @@ function home(problem, slug) {
       <p class="sub">Paste its GitHub link and see what could go wrong for your users.</p>
       <form><label for="repo">github.com/</label><input id="repo" placeholder="you/your-agent" autocomplete="off" autocapitalize="off" spellcheck="false" /><button class="btn">Check my agent</button></form>
       <p class="fine" role="status"${problem ? " data-bad" : ""}>${problem ? esc(problem) : "Free. No account. Public repos."}</p>
-      <p class="mac-row"><a class="btn mac ghost" href="${DOWNLOAD}">Download for Mac</a><span>For private repos, and to test and fix your agent.</span></p>
+      <p class="mac-row"><a class="btn mac ghost" href="${DOWNLOAD}">Download for Mac</a><span>To audit, test and fix your agents. Private repos too.</span></p>
       <ol class="path">
         <li><b>Free check</b><span>We read its code and list what could go wrong.</span></li>
         <li><b>Simulated world</b><span>Simulated users, tricky tasks, and fake services that break.</span></li>
