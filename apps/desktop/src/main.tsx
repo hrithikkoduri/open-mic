@@ -8,6 +8,7 @@ import "./styles/audit.css";
 import "./styles/conversation.css";
 import "./styles/stage.css";
 import "./styles/score.css";
+import "./styles/github.css";
 import "@watch/styles/ready.css";
 import "@watch/styles/report.css";
 import "./styles/leave.css";

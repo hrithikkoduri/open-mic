@@ -12,7 +12,7 @@ import { DocsTab, type StudioDoc } from "./DocsTab.tsx";
 import { Back, Screen } from "./icons.tsx";
 import { SaveReport } from "./SaveReport.tsx";
 import { LeaveMenu, LeaveSheet } from "./Leave.tsx";
-import type { FormMeta, LeaveWhat, Submitted, Todo } from "./live.ts";
+import type { FormMeta, GithubStep, LeaveWhat, Submitted, Todo } from "./live.ts";
 import { Place } from "./logos.tsx";
 import { PlanTab } from "./PlanTab.tsx";
 import { RunTab } from "./RunTab.tsx";
@@ -74,6 +74,8 @@ interface StudioProps {
   finished: boolean;
   todos: Todo[];
   forms: FormMeta[];
+  /** How the pull request is opened, and the user's part in it. */
+  github?: GithubStep;
   confirm: boolean;
   /** The user just picked what to test: its plan is being written. */
   planning?: boolean;
@@ -279,6 +281,7 @@ export function StudioView(p: StudioProps) {
                 finished={p.finished}
                 todos={p.todos}
                 forms={p.forms}
+                github={p.github}
                 confirm={p.confirm}
                 measures={measures}
                 onMeasures={setMeasures}
@@ -288,6 +291,7 @@ export function StudioView(p: StudioProps) {
                 onWatch={() => setWatching(true)}
                 actions={{
                   submit: p.onSubmit,
+                  github: (what) => p.onSubmit(`github:${what}`, JSON.stringify({ playground: p.name })),
                   confirmPlan: () => p.onConfirm(toScoring(measures ?? [])),
                   showPlan: () => setTab("Plan"),
                   answer: () => document.querySelector<HTMLTextAreaElement>(".composer textarea")?.focus(),

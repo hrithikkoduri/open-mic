@@ -1,12 +1,12 @@
 // What the setup screen and the Leave sheets show in a browser tab, where there is no CLI to ask (the sample run).
 // ?setup=missing shows a computer with no coding agent and no git; ?setup=adding one where Open Mic is being added.
-import type { KeptKey, LeavePlan, LeaveWhat, Machine } from "./live.ts";
+import type { KeptKey, LeavePlan, LeaveWhat, Machine, ReposAnswer } from "./live.ts";
 
 const wait = <T>(value: T, ms: number) => new Promise<T>((done) => setTimeout(() => done(value), ms));
 
 export function sampleMachine(install: boolean): Promise<Machine> {
   const want = new URLSearchParams(window.location.search).get("setup");
-  const ready: Machine = { version: "0.1.84", claude: { installed: true, version: "2.1.352 (Claude Code)" }, codex: { installed: false }, git: true, ready: true };
+  const ready: Machine = { version: "0.1.85", claude: { installed: true, version: "2.1.352 (Claude Code)" }, codex: { installed: false }, git: true, ready: true };
   if (want === "missing") return wait({ ...ready, claude: { installed: false }, git: false, ready: false }, 700);
   if (want === "adding" && !install)
     return wait({ ...ready, claude: { installed: true, version: "2.1.352 (Claude Code)", problem: "the Open Mic plugin isn't installed in Claude Code" }, ready: false }, 700);
@@ -66,6 +66,26 @@ export async function sampleKeys(): Promise<{ keys: KeptKey[]; problem?: string 
       { id: "key:deepseek", name: "DeepSeek", what: "Your agent's model", here: false, runta: true, used_by: [], page: "https://platform.deepseek.com/api_keys" },
       { id: "github", name: "GitHub", what: "Opens your pull request", here: false, runta: true, used_by: ["booking-safety"] },
       ssh,
+    ],
+  };
+}
+
+/** The repo list in a browser tab: `?repos=connect` shows it before GitHub is connected. */
+export async function sampleRepos(): Promise<ReposAnswer> {
+  await new Promise((r) => setTimeout(r, 400));
+  if (new URLSearchParams(window.location.search).get("repos") === "connect") return { repos: [], ask: "connect", home: "~" };
+  const at = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+  const repo = (slug: string, days: number, isPrivate = false) => ({ slug, pushed_at: at(days), private: isPrivate });
+  return {
+    home: "~",
+    more: "https://github.com/settings/installations",
+    repos: [
+      repo("you/mini-swe-agent", 0),
+      repo("you/airline-agent", 9),
+      repo("your-company/support-agent", 16, true),
+      repo("your-company/billing-agent-with-a-rather-long-name", 30, true),
+      repo("you/research-agent", 80),
+      repo("you/notes", 700),
     ],
   };
 }

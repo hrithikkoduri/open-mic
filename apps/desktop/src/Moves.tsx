@@ -2,7 +2,8 @@
 // in to Runta and adding a key are forms right here: the key is typed into a hidden field, checked with its provider by
 // the CLI, and saved to Runta. It never shows, and never goes on a command line.
 import { useState } from "react";
-import type { FormMeta, Submitted, Todo } from "./live.ts";
+import type { FormMeta, GithubStep, Submitted, Todo } from "./live.ts";
+import { GithubAsk } from "./GithubCards.tsx";
 import { Check, Out } from "./icons.tsx";
 
 export interface MoveActions {
@@ -12,11 +13,13 @@ export interface MoveActions {
   showPlan(): void;
   answer(): void;
   open(url: string): void;
+  /** What the user did about the pull request: connect, skip, want or open. */
+  github(what: string): Promise<Submitted>;
   /** The session's work is on Runta: go there. */
   reopen?(): void;
 }
 
-function KeyForm({ form, actions }: { form: FormMeta; actions: MoveActions }) {
+export function KeyForm({ form, actions }: { form: FormMeta; actions: Pick<MoveActions, "submit" | "open"> }) {
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Submitted>();
@@ -86,7 +89,7 @@ function KeyForm({ form, actions }: { form: FormMeta; actions: MoveActions }) {
 /** The step the plan's own card covers (PlanCard.tsx). */
 export const isConfirm = (t: Todo) => /^Confirm the plan/.test(t.text);
 
-export function Moves({ todos, forms, waiting, actions }: { todos: Todo[]; forms: FormMeta[]; waiting?: string; actions: MoveActions }) {
+export function Moves({ todos, forms, github, waiting, actions }: { todos: Todo[]; forms: FormMeta[]; github?: GithubStep; waiting?: string; actions: MoveActions }) {
   const list: Todo[] = todos.length ? todos : waiting ? [{ text: waiting }] : [];
   if (!list.length) return null;
   const formsOf = (t: Todo) => (t.command === "open-mic login" ? forms.filter((f) => f.id === "login") : t.command === "open-mic keys" ? forms.filter((f) => f.id !== "login") : []);
@@ -103,6 +106,12 @@ export function Moves({ todos, forms, waiting, actions }: { todos: Todo[]; forms
                 <KeyForm form={f} actions={actions} />
               </li>
             ));
+          if (t.command === "github" && github)
+            return (
+              <li key="github">
+                <GithubAsk step={github} actions={actions} />
+              </li>
+            );
           return (
             <li key={i}>
               <h2>{t.text}</h2>

@@ -11,6 +11,7 @@ import { activityFile, handoffFile, keySecretName, moveFile, playgroundBranch } 
 import {
   account,
   credentialsPath,
+  disconnectGithub,
   GITHUB_BASIC_SECRET,
   GITHUB_TOKEN_SECRET,
   parseComputerName,
@@ -142,6 +143,7 @@ export async function shutdownFacts(repo: string): Promise<{ acct?: Account; fou
 export async function shutDown(repo: string, acct: Account | undefined, found: Found, facts: ShutdownFacts): Promise<string[]> {
   const done: string[] = [];
   for (const c of found.computers) {
+    if (acct && c.role === "playground") await disconnectGithub(acct, c.rt.id);
     await c.rt.delete();
     done.push(`Deleted the ${c.role} computer for ${c.playground}`);
   }

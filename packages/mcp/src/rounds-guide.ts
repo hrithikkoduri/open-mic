@@ -10,13 +10,13 @@ import { nextAfterStop } from "./stop-next.ts";
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 /**
- * The PR step, with plain git and gh (SPEC §5.8), as the user: their laptop's gh login is a Runta secret that Runta's
- * gateway adds to this computer's GitHub requests (only a stub is here). Runta gets the credit: the body opens with
+ * The PR step, with plain git and gh (SPEC §5.8), as Runta's GitHub app when the user connected it, else as the user (their
+ * laptop's gh login, a Runta secret). Either way Runta's gateway adds the key to this computer's requests; only a stub is here. Runta gets the credit: the body opens with
  * "Tested and fixed on Runta" and the PR carries the tested-on-runta label. The title just says what changed.
  */
 export function prSteps(pg: PlaygroundRef, github: PlaygroundGithub | undefined, progressLink?: string): string {
   if (!github)
-    return "8. There is no PR for this playground (no GitHub remote, or gh wasn't signed in on the laptop at setup): tell the user the branch and the report are on the playground computer.";
+    return "8. There is no PR for this playground (no GitHub remote, or the user skipped GitHub): tell the user the fixes are saved, and that Open a pull request in the app opens one whenever they want.";
   const repo = `${github.owner}/${github.name}`;
   const branch = playgroundBranch(pg.name);
   return [
@@ -26,6 +26,10 @@ export function prSteps(pg: PlaygroundRef, github: PlaygroundGithub | undefined,
     `   - write the body to a file outside the repo (/tmp): first line "Tested and fixed on [Runta](https://runta.com) against simulated users.", then the report from ${reportTextPath(pg.name)}${progressLink ? `, then "Every conversation and verdict: ${progressLink}"` : ""}`,
     `   - gh pr create -R ${repo} --base ${github.base_branch} --head ${branch} --label tested-on-runta --title "<what changed, in a few plain words>" --body-file <that file>`,
     `   The pull request holds the fixes to the agent's code and nothing else: never git add open-mic.yaml, .open-mic/ or the report. If the branch has no commit of its own (no fix to the agent was needed), there is no PR: tell the user the result and that nothing in their agent had to change.`,
+    ...(github.fork_of
+      ? [`   ${repo} is the user's fork of ${github.fork_of}, which isn't theirs. The PR goes into ${repo} and nowhere else: always pass -R ${repo}, and never open one on ${github.fork_of}.`]
+      : []),
+    ...(github.via === "runta" ? ["   git and gh here are Runta's GitHub app: the PR is opened by Runta. Don't sign gh in as anyone."] : []),
     `   If a PR from ${branch} is already open (gh pr list -R ${repo} --head ${branch}), push and update its body with gh pr edit instead. Give the user the PR link.`,
   ].join("\n");
 }

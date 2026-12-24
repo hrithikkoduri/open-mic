@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { finishedFile, type Finished, PlaygroundState, playgroundBranch, playgroundDir, type PlaygroundRef, reportTextPath, stateDir } from "@open-mic/core";
-import { account, bootIfShutDown, computerName, playgroundRepoPath, sh, type Account, type RuntimeLike } from "@open-mic/runta";
+import { account, bootIfShutDown, computerName, disconnectGithub, playgroundRepoPath, sh, type Account, type RuntimeLike } from "@open-mic/runta";
 import { finishLines, printed } from "./leave-lines.ts";
 import { bold, dim, ok } from "./style.ts";
 
@@ -20,7 +20,7 @@ type Live = RuntimeLike & {
   files: RuntimeLike["files"] & { download(src: string, dst: string): Promise<void> };
 };
 
-async function computersOf(acct: Account, pg: PlaygroundRef) {
+export async function computersOf(acct: Account, pg: PlaygroundRef) {
   const all = (await acct.runta.runtimes.list(["running", "suspended", "paused", "creating", "shutdown"])) as unknown as Live[];
   return { playground: all.find((r) => r.name === computerName("playground", pg)), agent: all.find((r) => r.name === computerName("agent", pg)) };
 }
@@ -44,7 +44,7 @@ export function finishedRecord(pg: PlaygroundRef, branch: string | undefined, no
 async function bringWorkHome(rt: Live, pg: PlaygroundRef) {
   const remote = `${playgroundRepoPath(pg.repo)}/.open-mic/${pg.name}`;
   const tgz = `/tmp/open-mic-finish-${pg.name}.tgz`;
-  const r = await sh(rt, `test -d ${remote} && tar -czf ${tgz} -C ${remote} .`, 120);
+  const r = await sh(rt, `test -d ${remote} && tar -czf ${tgz} --exclude=./github.json -C ${remote} .`, 120); // where the pull request goes is settled on this computer
   if (r.code !== 0) return false;
   const local = join(mkdtempSync(join(tmpdir(), "open-mic-finish-")), "work.tgz");
   await rt.files.download(tgz, local);
@@ -56,7 +56,7 @@ async function bringWorkHome(rt: Live, pg: PlaygroundRef) {
  * The branch of fixes, as a git bundle, fetched into the laptop repo. Never overwrites a local branch with other history:
  * then it lands beside it as <branch>-finished. Undefined: the playground computer has no such branch.
  */
-async function bringBranchHome(rt: Live, pg: PlaygroundRef): Promise<string | undefined> {
+export async function bringBranchHome(rt: Live, pg: PlaygroundRef): Promise<string | undefined> {
   const branch = playgroundBranch(pg.name);
   const bundle = `/tmp/open-mic-finish-${pg.name}.bundle`;
   const r = await sh(rt, `git -C ${playgroundRepoPath(pg.repo)} bundle create ${bundle} refs/heads/${branch}`, 120);
@@ -106,6 +106,7 @@ export async function finishNow(plan: FinishPlan, say: (line: string) => void = 
   }
   const record = finishedRecord(pg, branch);
   writeFileSync(finishedFile(pg), JSON.stringify(record, null, 2) + "\n");
+  if (playground) await disconnectGithub(acct, playground.id);
   for (const rt of [playground, agent]) if (rt) await rt.delete();
   if (playground || agent) say("Deleted its computers on Runta");
   return record;

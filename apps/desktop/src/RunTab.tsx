@@ -6,9 +6,10 @@ import { Face } from "@watch/face.tsx";
 import { ready, type ReadyStep } from "@watch/ready.ts";
 import { Ready } from "@watch/Ready.tsx";
 import { money, scoreOf, STAGES, type PairView, type RoundView, type Snapshot } from "@watch/view.ts";
-import { Arrow, Check, Cloud, Cross, Lock, Out } from "./icons.tsx";
-import type { FormMeta, Todo } from "./live.ts";
-import { GithubLogo, Place, RuntaLogo } from "./logos.tsx";
+import { Arrow, Check, Cloud, Cross, Lock } from "./icons.tsx";
+import { GithubSettled, NoPullRequest, PullRequest } from "./GithubCards.tsx";
+import type { FormMeta, GithubStep, Todo } from "./live.ts";
+import { Place, RuntaLogo } from "./logos.tsx";
 import { isConfirm, Moves, type MoveActions } from "./Moves.tsx";
 import { PlanCard } from "./PlanCard.tsx";
 import { ScoreRows } from "./Score.tsx";
@@ -78,14 +79,8 @@ function Now({ snap, finished, planning = false }: { snap: Snapshot; finished: b
     <section className={`now phase-${snap.phase.key}`}>
       {going && <i className="spin now-spin" />}
       <div className="eyebrow">{snap.phase.key === "done" ? "Done" : "Now"}</div>
-      <h2>{snap.pr ? `Pull request #${snap.pr.number} is open` : (snap.status?.now ?? (planning ? "Writing the plan for what you picked" : snap.phase.label))}</h2>
-      {snap.pr ? (
-        <a className="btn" href={snap.pr.url} target="_blank" rel="noreferrer">
-          <GithubLogo /> Open the pull request <Out size={13} />
-        </a>
-      ) : (
-        (snap.status?.why || planning) && <p>{snap.status?.why ? sentence(snap.status.why) : "You see it before anything runs."}</p>
-      )}
+      <h2>{snap.status?.now ?? (planning ? "Writing the plan for what you picked" : snap.phase.label)}</h2>
+      {(snap.status?.why || planning) && <p>{snap.status?.why ? sentence(snap.status.why) : "You see it before anything runs."}</p>}
     </section>
   );
 }
@@ -285,6 +280,7 @@ export function RunTab({
   finished,
   todos,
   forms,
+  github,
   confirm,
   measures,
   onMeasures,
@@ -303,6 +299,8 @@ export function RunTab({
   finished: boolean;
   todos: Todo[];
   forms: FormMeta[];
+  /** How the pull request is opened. Absent when the agent isn't on GitHub. */
+  github?: GithubStep;
   confirm: boolean;
   /** What every test is scored on, and what the person has set so far. */
   measures?: Measured;
@@ -323,17 +321,27 @@ export function RunTab({
   const yours = todos.length > 0 || Boolean(waiting);
   // Until the first round there is no score, no spending and no test to show: only what gets it ready.
   const before = !snap.rounds.length;
+  // Over, with nothing opened: the fixes are saved, and the pull request is still theirs to ask for.
+  const unopened = github && !snap.pr && !github.ask && (github.via === "none" || github.wanted) && Boolean(run.report || finished);
   const steps = before && !finished && !confirm && !snap.pr ? ready(run, snap.events) : undefined;
   return (
     <div className="run">
       <Journey stage={stage} done={Boolean(snap.pr) || finished} where={where} />
-      <Moves todos={todos.filter((t) => !confirm || !isConfirm(t))} forms={forms} waiting={confirm ? undefined : waiting} actions={actions} />
-      {confirm && <PlanCard run={run} measures={measures} onMeasures={onMeasures} onConfirm={actions.confirmPlan} onRead={actions.showPlan} />}
+      <Moves todos={todos.filter((t) => !confirm || !isConfirm(t))} forms={forms} github={github} waiting={confirm ? undefined : waiting} actions={actions} />
+      {confirm && <PlanCard run={run} github={github} measures={measures} onMeasures={onMeasures} onConfirm={actions.confirmPlan} onRead={actions.showPlan} />}
       {steps ? (
         <GettingReady steps={steps} now={snap.now} live={live} where={where} paused={yours} />
       ) : (
-        !yours && (snap.events.length > 0 || snap.pr || planning) && <Now snap={snap} finished={finished} planning={planning} />
+        !yours &&
+        (snap.pr ? (
+          <PullRequest pr={snap.pr} step={github} onOpen={actions.open} />
+        ) : unopened ? (
+          <NoPullRequest step={github} here={finished} actions={actions} />
+        ) : (
+          (snap.events.length > 0 || planning) && <Now snap={snap} finished={finished} planning={planning} />
+        ))
       )}
+      {before && !confirm && !finished && github?.via && where === "laptop" && <GithubSettled step={github} />}
       {watch && before && !finished && <WatchNotice link={watch} onWatch={onWatch} />}
       {!before ? (
         <>

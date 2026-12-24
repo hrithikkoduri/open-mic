@@ -168,14 +168,15 @@ ${
 confirm_plan. The Plan tab becomes a form: they switch tasks and simulated users on or off, set the dials and say what a miss does on each measure, and the
 tool returns when they confirm. On change_requested, ask what to change, edit the plan, check_plan, and confirm_plan
 again. On confirmed, say in one line what they chose, then call check_key: if they aren't signed in or a key is
-missing, say in one line that it is under YOUR MOVE in the panel and call wait_for_user (it returns once both are
-done, so they never have to tell you). Then go on to step 7.`
+missing, say in one line that it is under YOUR MOVE in the panel. Then always call wait_for_user: it returns once
+everything that is theirs is done (in the app that includes connecting GitHub for the pull request, or skipping it), so
+they never have to tell you. Then go on to step 7.`
     : `Then call check_key. If they aren't signed in or a key is
 missing, say in one line what is still theirs to do (the commands), and ask with AskUserQuestion: "Start once I've
 signed in and added the key" or "Change the plan". Otherwise ask: "Start" (with its budget) or "Change the plan".`
 }
 Spend nothing until they have confirmed; the move to Runta (your agent's computer and the playground computer, about a
-minute) starts only then, and the PR at the end opens from their GitHub account (their gh login).
+minute) starts only then. The PR at the end goes to their own repo, or to a fork of theirs when the repo is someone else's.
 
 ## 7. Start: move to Runta
 When they say start: check_key (not signed in: ${askToRun("open-mic login")}; a key missing: ${askToRun("cd <repo> && open-mic keys")};

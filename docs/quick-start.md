@@ -75,7 +75,7 @@ open-mic           # in the same repo: comes back to it
 
 ## 5. The pull request
 
-When the target is met, Claude Code writes the report and opens a pull request from your own GitHub account. The pull request holds the fixes to your agent's code and nothing else, one commit per round, and the report is its text.
+When the target is met, Claude Code writes the report and opens a pull request: from Runta's GitHub app if you connected it in the Mac app, else from your own GitHub account. The pull request holds the fixes to your agent's code and nothing else, one commit per round, and the report is its text.
 
 ## When you are done
 

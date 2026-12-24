@@ -1,8 +1,9 @@
-// Where every audit begins: a GitHub link, or a folder on this Mac.
+// Where every audit begins: a GitHub link, one of the user's own repos, or a folder on this Mac.
 import { useEffect, useState } from "react";
 import { AgentFace } from "@watch/face.tsx";
 import { Folder } from "./icons.tsx";
-import { AgentLogo } from "./logos.tsx";
+import { AgentLogo, GithubLogo } from "./logos.tsx";
+import { Repos } from "./Repos.tsx";
 import { useSlow } from "./use-slow.ts";
 import type { Driver } from "./sessions.ts";
 
@@ -19,12 +20,14 @@ export function Start({ driver, link = "", onDriver, onLink, onFolder }: StartPr
   const [problem, setProblem] = useState<string>();
   const [busy, setBusy] = useState<"link" | "folder">();
   const slow = useSlow(busy === "link");
+  const [repos, setRepos] = useState(false);
   const go = async (from: "link" | "folder", add: () => Promise<string | undefined>) => {
     setBusy(from);
     setProblem(undefined);
     setProblem(await add());
     setBusy(undefined);
   };
+  if (repos) return <Repos onPick={onLink} onBack={() => setRepos(false)} />;
   return (
     <div className="start">
       <div className="start-faces" aria-hidden="true">
@@ -64,9 +67,14 @@ export function Start({ driver, link = "", onDriver, onLink, onFolder }: StartPr
       )}
       {problem && <p className="start-problem">{problem}</p>}
       <div className="start-or">or</div>
-      <button className="btn start-folder" disabled={Boolean(busy)} onClick={() => void go("folder", onFolder)}>
-        <Folder /> Choose a folder on this Mac
-      </button>
+      <div className="start-ways">
+        <button className="btn start-folder" disabled={Boolean(busy)} onClick={() => setRepos(true)}>
+          <GithubLogo /> Pick from your GitHub
+        </button>
+        <button className="btn start-folder" disabled={Boolean(busy)} onClick={() => void go("folder", onFolder)}>
+          <Folder /> Choose a folder on this Mac
+        </button>
+      </div>
       <div className="start-with">
         Uses your
         <div className="segmented small" role="radiogroup" aria-label="Uses your">

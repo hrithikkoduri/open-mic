@@ -12,7 +12,7 @@ import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { agentName, type AuditRecord, fetchHistoryBehind, findAuditText, keepOutOfGit, readAudit } from "@open-mic/core";
-import { credentialsPath } from "@open-mic/runta";
+import { credentialsPath, laptopGithubToken } from "@open-mic/runta";
 import { appSessions, type AppSession } from "./app-bridge.ts";
 import { stdin } from "./app-studio.ts";
 import { bringWebsiteAudit } from "./website-audit.ts";
@@ -89,7 +89,9 @@ export function cloneFolder(slug: string, dir = clonesDir(), at: (folder: string
 export function download(url: string, folder: string) {
   const coming = join(dirname(folder), `.${basename(folder)}.downloading`);
   rmSync(coming, { recursive: true, force: true });
-  git(dirname(folder), "clone", "--quiet", "--depth", "1", url, coming);
+  // gh's login first, when there is one: it reaches private repos git alone was never signed in for.
+  const login = laptopGithubToken() ? ["-c", "credential.helper=!gh auth git-credential"] : [];
+  git(dirname(folder), ...login, "clone", "--quiet", "--depth", "1", url, coming);
   renameSync(coming, folder);
   fetchHistoryBehind(folder);
 }

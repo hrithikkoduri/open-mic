@@ -999,3 +999,28 @@ is in the conversation, so "See it" lands on it.
 - The conversation keeps a readable width; what the agent did between its lines is quiet, beside the bubble.
 - In a round still going, tests to come are grey, never red.
 **Why:** the user asked for a more beautiful page; and a link opened after a run showed its last conversation, not its result.
+
+### 118. Runta opens the pull request when it can; the user is asked once, and may skip (2026-12-24)
+- In the app, after the plan is confirmed: **Connect GitHub**, or skip. Connected already, nothing is asked. The way it was
+  settled is kept beside the plan (`github.json`) and everything goes by it: Runta's app, the user's own login, or nobody.
+- Skipping never loses the pull request: their own login opens it, and with no login the end of the run has a button.
+- Not compulsory: some people can't approve apps at work, some agents aren't on GitHub, and Runta's connection has broken.
+- A repo counts as reached only when Runta can read its branches. Its list is a snapshot from the day GitHub was connected:
+  it misses new repos, keeps old names, and keeps repos of an app that was uninstalled. Approving GitHub again refreshes it
+  (52 repos became 59, the new fork among them), so when the list is behind the app asks for that, once. A repo that is
+  still missing afterwards is one only Runta can fix: the user's own login opens it.
+- A folder with only recent history can't send whole commits: Runta's computer gets the rest from GitHub first.
+- A computer's GitHub access is taken away before the computer is deleted: afterwards its two keys can't be removed.
+**Shown:** on a new fork, the app's own command chose Runta by itself and the pull request was opened by
+`runta-integration[bot]`. The access covers every repo the app may reach, so the docs say to pick only the ones to test.
+
+### 119. A repo that isn't the user's is forked, never written to (2026-12-24)
+- Whether they can push is looked up when the plan is shown, which says "This repo isn't yours, so the fixes go to a fork".
+  The fork is made (or an older one used) only after they confirm.
+- The pull request opens on the fork and nowhere else. Sending it on to the original owners was built and taken out: the
+  user wants the fork and its pull request, and that is all; anyone can open one upstream from GitHub's own page.
+**Why:** all four example agents are someone else's. Before, the tests ran and the push was refused at the very end.
+
+### 120. Pick a repo from GitHub (2026-12-24)
+- The picker has three ways in: a link, the user's repos, a folder. The repos come from the Mac's own GitHub login, which
+  is whole and up to date; without one, from Runta once GitHub is connected there. A private repo is downloaded with that login.

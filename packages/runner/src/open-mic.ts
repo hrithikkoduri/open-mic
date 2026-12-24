@@ -267,6 +267,7 @@ try {
   else if (command === "finish") await (await import("./finish.ts")).finish(gitRoot() ?? process.cwd(), sub?.startsWith("--") ? undefined : sub, process.argv.includes("--yes"));
   else if (command === "app") openApp(gitRoot() ?? process.cwd(), sub);
   else if (command === "keys") await keysCommand(process.argv.slice(3));
+  else if (command === "repos" && process.argv.includes("--json")) await (await import("./app-github.ts")).reposJson();
   else if (command === "secrets" && process.argv.includes("--json")) await (await import("./app-keys.ts")).secretsJson();
   else if (command === "leave" && process.argv.includes("--json")) await (await import("./app-leave.ts")).leaveJson(gitRoot() ?? process.cwd());
   else if (command === "machine" && process.argv.includes("--json")) await (await import("./app-machine.ts")).machineJson();

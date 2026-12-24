@@ -4,6 +4,8 @@ import { useState } from "react";
 import type { WatchRun } from "@open-mic/core";
 import { money } from "@watch/view.ts";
 import { Aim, Flag, People } from "./icons.tsx";
+import type { GithubStep } from "./live.ts";
+import { GithubLogo } from "./logos.tsx";
 import { Scored, type Measured } from "./Scored.tsx";
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
@@ -15,8 +17,30 @@ function whoTalks(personas: WatchRun["personas"]): string {
   return names.length === 1 ? `${names[0]} talks to it` : `${names.slice(0, -1).join(", ")} and ${names.at(-1)} talk to it`;
 }
 
-export function PlanCard({ run, measures, onMeasures, onConfirm, onRead }: { run: WatchRun; measures?: Measured; onMeasures(m: Measured): void; onConfirm(): Promise<void>; onRead(): void }) {
+/** Where the fixes go, before anything is made: a fork of someone else's repo is public when the repo is. */
+function whereTo(g: GithubStep): { text: string; note: string } | undefined {
+  if (g.mine) return { text: `The fixes come back as a pull request on ${g.target ?? g.repo}`, note: "Your repo" };
+  if (g.mine === false) return { text: "This repo isn't yours, so the fixes go to a fork on your GitHub", note: g.public ? "Public" : "Private" };
+  return undefined; // can't be told yet: it is found out when GitHub is connected
+}
+
+export function PlanCard({
+  run,
+  github,
+  measures,
+  onMeasures,
+  onConfirm,
+  onRead,
+}: {
+  run: WatchRun;
+  github?: GithubStep;
+  measures?: Measured;
+  onMeasures(m: Measured): void;
+  onConfirm(): Promise<void>;
+  onRead(): void;
+}) {
   const [confirming, setConfirming] = useState(false);
+  const to = github && whereTo(github);
   return (
     <section className="plan-card">
       <h2>Here's the plan. Nothing runs until you confirm.</h2>
@@ -40,6 +64,13 @@ export function PlanCard({ run, measures, onMeasures, onConfirm, onRead }: { run
           </span>
           <em>Your limits</em>
         </li>
+        {to && (
+          <li>
+            <GithubLogo size={15} />
+            <span>{to.text}</span>
+            <em>{to.note}</em>
+          </li>
+        )}
       </ul>
       {measures && (
         <>

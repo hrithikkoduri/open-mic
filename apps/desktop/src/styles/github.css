@@ -1,0 +1,198 @@
+/* GitHub: picking a repo (Repos.tsx), connecting it and the pull request (GithubCards.tsx). */
+.start-ways {
+  display: grid;
+  gap: 8px;
+}
+.gh-repos {
+  width: 100%;
+  padding: 22px 24px 20px;
+  text-align: left;
+}
+.gh-repos header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+}
+.gh-repos header h2 {
+  flex: 1;
+}
+.gh-find {
+  width: 100%;
+  height: 38px;
+  margin-top: 16px;
+  padding: 0 13px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  outline: 0;
+  background: var(--bg);
+  font-size: 14px;
+}
+.gh-find:focus {
+  border-color: #5a5a5a;
+}
+.gh-list {
+  height: 296px;
+  margin-top: 12px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.gh-list button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 14px;
+  text-align: left;
+}
+.gh-list li + li {
+  border-top: 1px solid var(--line);
+}
+.gh-list button:hover {
+  background: var(--raise);
+}
+.gh-list b {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gh-list b i {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--text-3);
+}
+.gh-list em {
+  flex: none;
+  font-style: normal;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.gh-list .none {
+  padding: 28px 14px;
+  text-align: center;
+  color: var(--text-3);
+}
+.gh-repos footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+}
+.gh-repos footer span {
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.gh-connect {
+  padding: 34px 30px 26px;
+  text-align: center;
+}
+.gh-connect h2 {
+  margin-top: 16px;
+  font-size: 19px;
+}
+.gh-connect .form-kept {
+  width: max-content;
+  margin: 16px auto 0;
+  text-align: left;
+}
+.form-kept li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.gh-connect .btn.primary {
+  justify-content: center;
+  width: 100%;
+  height: 40px;
+  margin-top: 22px;
+}
+.gh-connect .quiet {
+  margin-top: 12px;
+}
+.quiet {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.quiet:hover {
+  color: var(--text);
+}
+.github-card .move-actions {
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
+}
+.github-card .move-actions .btn {
+  margin-top: 0;
+}
+.github-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.github-wait {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-2);
+}
+.github-by {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.github-card .form-steps li {
+  display: flex;
+  gap: 12px;
+}
+.github-card .form-steps {
+  margin: 12px 0 0;
+}
+
+.gh-connect .logo {
+  display: block;
+  margin: 0 auto;
+}
+.github-ask h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.github-ask .move-actions {
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
+}
+.github-ask .move-actions .btn {
+  margin-top: 0;
+}
+.github-card .form-refused,
+.github-ask .form-refused {
+  margin-top: 12px;
+  color: #f08a80;
+}
+.gh-repos.moves {
+  display: block;
+}
+.gh-repos.moves .quiet {
+  margin-top: 16px;
+}
+.home-start .gh-repos,
+.home-start .gh-connect {
+  width: 520px;
+  max-width: 100%;
+}
+
+.sheet .gh-repos header,
+.sheet .gh-repos footer {
+  padding: 0;
+}
+.sheet .gh-repos footer {
+  justify-content: space-between;
+  margin-top: 14px;
+}

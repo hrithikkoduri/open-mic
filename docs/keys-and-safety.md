@@ -21,7 +21,8 @@ If you would rather run them on models of your choice, name both in the plan (`s
 | Your agent's LLM key | A Runta secret. Never on your disk, never on either computer. | Added to your agent's LLM requests as they leave the agent computer. |
 | Your Runta sign-in | A file only you can read, on your laptop (`~/.config/open-mic/credentials.json`). | Your laptop. |
 | The playground computer's access to Runta | A Runta secret. The computer holds only a placeholder. | Limited to that playground's own agent computer, and nothing else in your account. |
-| Your GitHub sign-in | A Runta secret, read once from `gh` on your laptop. The computer holds only a placeholder. | `gh`, and `git` for this one repo. |
+| Runta's GitHub app, if you connect it | With Runta. The computer holds only a placeholder, and loses its access when the session is finished. | `gh` and `git`, for every repo you let the app reach. Choose **Only select repositories** on GitHub to keep that to the ones you test. |
+| Your GitHub sign-in, if you don't | A Runta secret, read once from `gh` on your laptop. The computer holds only a placeholder. | `gh`, and `git` for this one repo. |
 
 In the Mac app, **Keys** at the top of the home screen lists all of them: what each is for, where it is kept, and a button to remove it. It never shows a value. Removing a key deletes Open Mic's copy; to cancel the key itself, delete it with its provider.
 

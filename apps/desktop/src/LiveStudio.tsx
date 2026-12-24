@@ -153,6 +153,7 @@ export function LiveStudio({ repo, agent: agentName, session, picks, driver, onL
       todos={picks && !name ? [] : (answer?.todos ?? [])}
       planning={Boolean(picks) && !answer?.run.tasks.length}
       forms={answer?.forms ?? []}
+      github={answer?.github}
       confirm={Boolean(answer?.confirm)}
       problem={refused ?? problem ?? opened.notes.at(-1)}
       moving={moving && opened.where === "your laptop"}
