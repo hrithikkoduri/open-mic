@@ -45,7 +45,7 @@ async function api(req, res) {
   Readable.fromWeb(answer.body).pipe(res);
 }
 
-const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".ico": "image/x-icon" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".ico": "image/x-icon", ".webp": "image/webp", ".mp4": "video/mp4" };
 
 if (process.argv.includes("--serve")) {
   const port = Number(process.env.PORT ?? 4321);
@@ -69,7 +69,13 @@ if (process.argv.includes("--serve")) {
       // As vercel.json does: /owner/name is the first page, which reads the repo from its address.
       if (!existsSync(file) && /^\/[\w.-]+\/[\w.-]+\/?$/.test(new URL(req.url ?? "/", "http://x").pathname)) file = join(out, "index.html");
       if (!existsSync(file)) return void res.writeHead(404, { "content-type": "text/plain" }).end("Not found");
-      res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" }).end(readFileSync(file));
+      const body = readFileSync(file);
+      const type = TYPES[extname(file)] ?? "application/octet-stream";
+      // A film is asked for in parts, to skip through it.
+      const part = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? "");
+      if (!part) return void res.writeHead(200, { "content-type": type, "accept-ranges": "bytes" }).end(body);
+      const end = Math.min(part[2] ? Number(part[2]) : body.length - 1, body.length - 1);
+      res.writeHead(206, { "content-type": type, "accept-ranges": "bytes", "content-range": `bytes ${part[1]}-${end}/${body.length}` }).end(body.subarray(Number(part[1]), end + 1));
     } catch (err) {
       res.writeHead(500, { "content-type": "text/plain" }).end(String(err?.stack ?? err));
     }
