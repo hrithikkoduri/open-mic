@@ -1,7 +1,7 @@
 // The first page: a box to paste a repo into, and below it the whole idea in three steps. public/first.js runs the box
 // and shows the audit in its place; every /owner/name address serves this same file (vercel.json).
 import { DOWNLOAD, page } from "./layout.mjs";
-import { storyCards } from "./stories.mjs";
+import { storyPills } from "./stories.mjs";
 
 // One customer, before and after. Their words and the agent's are from the recorded run of a sample airline agent
 // (packages/progress-page/src/recordings/booking-safety.json: cancel-commuter-flight, rounds 1 and 3), shortened with "…".
@@ -12,8 +12,6 @@ const says = (who, text) => `<p class="${who}"><img src="/img/faces/${who === "t
 const rounds = ROUNDS.map((n, i) => `<li><span>Round ${i + 1}</span><i aria-hidden="true">${"<b></b>".repeat(n)}${"<s></s>".repeat(OF - n)}</i><strong>${n} of ${OF} pass</strong></li>`).join("");
 
 const story = `<div id="story">
-${storyCards()}
-
 <section class="how" id="how">
   <h2>How it works</h2>
   <ol>
@@ -61,6 +59,7 @@ ${storyCards()}
 export const first = () =>
   page({
     body: `<main id="page"></main>
+<template id="stories">${storyPills()}</template>
 <noscript><style>#story { display: block !important; }</style></noscript>
 ${story}`,
     scripts: `<script type="module" src="/first.js" data-download="${DOWNLOAD}"></script>`,
