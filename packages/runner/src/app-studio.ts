@@ -27,7 +27,22 @@ import {
   ScoringSchema,
   type WatchRun,
 } from "@open-mic/core";
-import { account, computerName, currentConversation, editPlan, loadRuntaToken, missingKeys, playgroundRepoPath, readAgentConfig, repoHash, sh, type RuntimeLike } from "@open-mic/runta";
+import {
+  account,
+  computerName,
+  currentConversation,
+  editPlan,
+  type GithubStep,
+  loadRuntaToken,
+  missingKeys,
+  playgroundRepoPath,
+  readAgentConfig,
+  readTarget,
+  repoHash,
+  sh,
+  type RuntimeLike,
+} from "@open-mic/runta";
+import { githubFor, submitGithub } from "./app-github.ts";
 import { keySteps, loginStep, type FormStep } from "./key-flows.ts";
 import type { Todo } from "./panel.ts";
 import { newestPlayground } from "./panel-facts.ts";
@@ -156,6 +171,8 @@ export interface StudioAnswer {
   todos: Todo[];
   /** The forms behind "open-mic login" and "open-mic keys", for the app to draw. */
   forms: FormMeta[];
+  /** How the pull request is opened, and the user's part in it. Absent when the agent isn't on GitHub. */
+  github?: GithubStep;
   /** Claude Code asked for the plan to be confirmed. */
   confirm: boolean;
   /** setup_playground_computer finished on the laptop: the agent moves to the playground computer now. */
@@ -231,6 +248,11 @@ export async function studioJson(cwd: string) {
   }
   // One thing at a time: a key is asked for once we know whose, and Runta (where it is kept) comes first.
   const list = todos(f).filter((t) => t.text !== KEY_LATER && (t.command !== "open-mic keys" || keyForms.length));
+  // Never in the way of the rest: without an answer, the card just isn't there yet.
+  const github = pg && f.planWritten ? await githubFor(pg).catch(() => undefined) : undefined;
+  if (github?.ask && f.signedIn !== false) list.push({ text: "Connect GitHub to get the fixes as a pull request", command: "github" });
+  const made = pg && readTarget(pg)?.pr;
+  if (made) run.pr ??= made;
   const forms: FormMeta[] = [];
   if (list.some((t) => t.command === "open-mic login")) forms.push(meta(loginStep()));
   if (list.some((t) => t.command === "open-mic keys")) forms.push(...keyForms);
@@ -254,6 +276,7 @@ export async function studioJson(cwd: string) {
     todos: list,
     forms,
     confirm: Boolean(f.confirmAsked),
+    ...(github && { github }),
     ...(audit && { audit }),
     ...(!name && log && { opened: filesOpened(readFileSync(log, "utf8"), repo) }),
     ...(handoff && { handoff }),
@@ -279,6 +302,7 @@ export async function submitJson(cwd: string) {
   const repo = v.repo ?? cwd;
   const form = v.form ?? "";
   const done = (o: object) => console.log(JSON.stringify(o));
+  if (form.startsWith("github:")) return done(await submitGithub(form.slice("github:".length), repo, await stdin()));
   if (form === "confirm") {
     const confirm = readConfirm(repo);
     // What a miss does on each measure, as they left it. Written before the confirm: that is what locks the plan.
