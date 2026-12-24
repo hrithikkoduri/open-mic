@@ -41,7 +41,7 @@ export function page({ title, description = ABOUT, path = "/", body, foot = true
 <body>
 <header class="top"><a href="/" aria-label="Open Mic, home"><img src="/img/wordmark.svg" height="21" alt="Open Mic" /></a><nav aria-label="Site">${links}</nav></header>
 ${body}
-${foot ? `<footer class="foot"><nav aria-label="Foot"><a href="/docs/">Docs</a><a href="${GITHUB}">GitHub</a></nav><a class="runta" href="${RUNTA}"><img src="/img/runta.png" width="18" height="18" alt="" />Powered by Runta</a></footer>` : ""}
+${foot ? `<footer class="foot"><nav aria-label="Foot"><a href="/docs/">Docs</a><a href="${GITHUB}">GitHub</a></nav><a class="runta" href="${RUNTA}"><img src="/img/runta.png" width="18" height="18" alt="" /><span>Powered by <b>Runta</b></span></a></footer>` : ""}
 ${scripts}
 </body>
 </html>

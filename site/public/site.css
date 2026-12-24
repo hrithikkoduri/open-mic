@@ -81,7 +81,7 @@ form input::placeholder { color: #505050; }
 .path b { font-weight: 500; color: var(--ink); }
 .path span { color: var(--text-2); text-wrap: pretty; }
 .mac-row { display: flex; align-items: center; gap: 18px; margin-top: 18px; font-size: 15px; line-height: 1.4; color: var(--text-2); }
-.try { margin-top: 26px; font-size: 15px; line-height: 1.9; color: var(--text-3); }
+.try { max-width: 500px; margin-top: 26px; font-size: 15px; line-height: 1.9; color: var(--text-3); }
 .try b { display: block; font-size: 14px; font-weight: 400; }
 .try span { margin-right: 16px; white-space: nowrap; }
 .try a { color: var(--text-2); }
@@ -208,7 +208,18 @@ button:hover .chev, summary:hover .chev { color: var(--text); }
 .foot nav { display: flex; gap: 24px; }
 .foot a { text-decoration: none; }
 .foot a:hover { color: var(--text); }
+/* The same badge the app has in its corner: it stays there while the page moves, and where it would cover words (a small window, a phone) it sits at the foot. */
 .runta { display: flex; align-items: center; gap: 8px; }
+.runta b { font-weight: 500; color: var(--text); }
+@media (min-width: 1100px) and (min-height: 740px) {
+  .runta { position: fixed; z-index: 3; right: 20px; bottom: 18px; height: 36px; padding: 0 15px 0 12px; border: 1px solid var(--line-2); border-radius: 18px; background: #0d0d0d; font-size: 13.5px; transition: border-color 0.15s; }
+  .runta:hover { border-color: var(--text-3); }
+  .foot { min-height: 73px; }
+}
+/* An audit's text reaches that corner in a narrower window: there the badge waits at the foot. */
+@media (max-width: 1220px) {
+  body:has(> .audit) .runta { position: static; }
+}
 
 /* The docs: four pages, one column */
 .top a[aria-current] { color: var(--text); }
