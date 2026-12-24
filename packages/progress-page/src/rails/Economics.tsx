@@ -256,7 +256,7 @@ export function Economics({ snap, model, onPick, onClose }: { snap: Snapshot; mo
                 )}
               </div>
               <div className="econ-scroll">
-                <table className="econ-table tests">
+                <table className="econ-table">
                   <thead>
                     <tr>
                       <th rowSpan={2}>Simulated user</th>

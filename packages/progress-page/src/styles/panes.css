@@ -1,81 +1,83 @@
-/* The boxes in the middle: Claude Code's session, the test conversation, and the round's tests. */
-.pane {
+/* The conversation going on now, and the coding agent's session (in a drawer). */
+.chat {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  min-width: 0;
   min-height: 0;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  background: var(--pane);
 }
-.pane-bar {
+.chat-head {
   flex: none;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  height: 34px;
-  padding: 0 12px;
-  border-bottom: 1px solid var(--line);
-  background: var(--bar);
+  gap: 14px;
+  padding: 18px 24px 14px;
 }
-.pane-tab {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.chat-who {
+  flex: 1;
   min-width: 0;
-  font-size: 11.5px;
+}
+.chat-head h1 {
+  margin: 0;
+  overflow: hidden;
+  font-size: 17px;
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
-.tab-sub {
+.chat-head p {
+  margin: 1px 0 0;
   overflow: hidden;
+  color: var(--text-2);
   text-overflow: ellipsis;
-  letter-spacing: 0;
-  text-transform: none;
-  font-weight: 400;
+  white-space: nowrap;
+}
+.chat-head p b {
+  font-weight: 550;
+  color: var(--text);
+}
+.brief {
+  flex: 1;
+  min-height: 0;
+  padding: 22px 24px;
+  overflow-y: auto;
+}
+.brief section + section {
+  margin-top: 22px;
+}
+.brief h2 {
+  margin: 0 0 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.brief p,
+.brief li {
+  max-width: 68ch;
+  margin: 0;
   color: var(--text-2);
 }
-.tab-sub::before {
-  content: "·";
-  margin-right: 8px;
-  color: var(--text-3);
+.brief ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
 }
-.pane-meta {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  font-size: 12px;
+.brief .brief-note {
+  margin-top: 22px;
   color: var(--text-3);
-  white-space: nowrap;
 }
 .claude-mark {
   color: var(--clay);
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1;
 }
-.chip-btn {
-  padding: 2px 9px;
-  border: 1px solid var(--line-2);
-  border-radius: 2px;
-  color: var(--text);
-  font-size: 12px;
-}
-.chip-btn:hover {
-  background: var(--raise-2);
-}
 
-/* Claude Code */
 .now {
   flex: none;
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 7px 12px;
+  padding: 11px 20px;
   border-bottom: 1px solid var(--line);
   white-space: nowrap;
 }
@@ -108,11 +110,11 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 10px;
   min-height: 0;
-  padding: 12px 14px 18px;
+  padding: 18px 20px 28px;
   overflow-y: auto;
-  font: 12.5px/1.55 var(--mono);
+  font-size: 13px;
 }
 .stream > *,
 .thread > * {
@@ -185,7 +187,7 @@
 .status {
   align-items: center;
   margin-top: 8px;
-  font: 600 12.5px var(--sans);
+  font: 600 13px var(--sans);
   color: var(--text);
 }
 .status::after {
@@ -205,7 +207,7 @@
   gap: 9px;
   padding: 4px 10px;
   border: 1px solid var(--line-2);
-  border-radius: 2px;
+  border-radius: 6px;
   background: var(--raise);
 }
 .you b {
@@ -238,7 +240,7 @@
   margin-top: 5px;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 2px;
+  border-radius: 6px;
   font-size: 11.5px;
 }
 .minidiff div {
@@ -268,7 +270,7 @@
   margin-top: 6px;
   padding: 4px 10px;
   border: 1px solid var(--line-2);
-  border-radius: 2px;
+  border-radius: 6px;
   font: 12px var(--sans);
   color: var(--text-2);
 }
@@ -284,68 +286,20 @@
 }
 
 /* The conversation */
-.brief {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  width: 100%;
-  padding: 7px 12px 8px;
-  border-bottom: 1px solid var(--line);
-}
-.brief:hover {
-  background: var(--raise);
-}
-.brief-top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-.brief-top b {
-  min-width: 0;
-  overflow: hidden;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.brief-top span {
-  flex: none;
-  font-size: 11px;
-  color: var(--text-3);
-}
-.brief-want,
-.brief-goals {
-  overflow: hidden;
-  font-size: 12px;
-  color: var(--text-2);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.brief[data-open] :is(.brief-want, .brief-goals) {
-  white-space: normal;
-}
-.brief-goals {
-  color: var(--text-3);
-}
-.brief-goals span {
-  margin-right: 7px;
-  color: var(--text-2);
-}
 .thread {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 18px;
   min-height: 0;
-  padding: 14px;
+  padding: 24px;
   overflow-y: auto;
 }
 .turn {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  max-width: 92%;
+  max-width: min(78%, 720px);
   animation: rise 0.2s ease-out;
 }
 .turn[data-side="agent"] {
@@ -382,20 +336,20 @@
 .bubble {
   font-family: var(--sans);
   min-width: 0;
-  padding: 8px 13px;
-  border-radius: 4px;
-  font-size: 13.5px;
+  padding: 10px 15px;
+  border-radius: 14px;
+  font-size: 14px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
 .turn[data-side="user"] .bubble {
-  border-top-left-radius: 4px;
+  border-top-left-radius: 5px;
   background: var(--raise-2);
 }
 /* The agent's side takes the robot's blue, very quietly, so the two sides read apart at a glance. */
 .turn[data-side="agent"] .bubble {
   border: 1px solid #22344a;
-  border-top-right-radius: 4px;
+  border-top-right-radius: 5px;
   background: #131c27;
 }
 .bubble.typing {
@@ -410,9 +364,9 @@
   display: grid;
   gap: 5px;
   max-width: 100%;
-  padding: 8px 11px;
+  padding: 9px 13px;
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: 10px;
   font-size: 12px;
   color: var(--text-2);
 }
@@ -483,8 +437,6 @@
 }
 .tool-label {
   font-size: 10.5px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--text-3);
 }
 .tool-body pre {
@@ -522,18 +474,11 @@
   font-size: 11px;
   color: var(--text-3);
 }
-/* The conversation's bar keeps its switch and status whole; the user's manner gives way first. */
-.pane[data-area="chat"] .pane-meta {
-  flex: none;
-}
-.pane[data-area="chat"] .pane-tab {
-  overflow: hidden;
-}
 /* The two views of a test: what was said, and what the outside services answered. */
 .chat-tabs {
   flex: none;
   display: flex;
-  padding: 6px 12px;
+  padding: 0 24px 14px;
   border-bottom: 1px solid var(--line);
 }
 /* A test's calls to outside services, as a view of their own beside the conversation. */
@@ -541,11 +486,11 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   min-height: 0;
-  padding: 14px;
+  padding: 22px 24px;
   overflow-y: auto;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-2);
 }
 .calls-note {
@@ -613,11 +558,14 @@
   background: var(--line-2);
 }
 .verdict {
-  padding: 11px 13px 12px;
+  flex: none;
+  width: min(720px, 100%);
+  align-self: center;
+  padding: 15px 18px 16px;
   border: 1px solid var(--line-2);
   border-radius: var(--r);
   background: var(--raise);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .verdict-head {
   display: flex;
@@ -684,18 +632,6 @@
 .verdict-mood {
   color: var(--text-3);
 }
-/* A test paired with a user other than its own this round. */
-.tile-tag {
-  margin-right: 6px;
-  padding: 0 4px;
-  border: 1px solid var(--line-2);
-  border-radius: 2px;
-  font-style: normal;
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-3);
-}
 /* A test that could not run: neutral, never the red of a failure. */
 .bang {
   display: inline-grid;
@@ -749,168 +685,17 @@
   font-size: 12px;
   color: var(--text-2);
 }
-.chat-empty {
-  flex: 1;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 4px;
-  padding: 24px;
-  color: var(--text-2);
-  text-align: center;
-}
-.chat-empty b {
-  color: var(--text);
-  font-size: 14px;
-}
-.chat-empty p {
-  margin: 0;
-  max-width: 34ch;
-}
-.cast {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 10px;
-}
 
-/* The round's tests */
-.tiles {
-  min-width: 0;
-}
-.tiles-bar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 28px;
-  padding: 0 2px 8px;
-}
-.tiles-bar > b {
-  font-size: 11.5px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.tally {
-  display: flex;
-  gap: 10px;
-  font-size: 12px;
-  color: var(--text-3);
-  white-space: nowrap;
-}
-.tally .pass {
-  color: var(--pass);
-}
-.tally .fail {
-  color: var(--fail);
-}
-.tiles-bar .seg {
-  margin-left: auto;
-}
-.tile-grid {
-  display: grid;
-  grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr));
-  gap: 8px;
-}
-.tile {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  padding: 6px 8px 7px;
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  background: var(--pane);
-  transition:
-    border-color 0.15s,
-    background 0.15s;
-}
-.tile:hover {
-  background: var(--raise);
-}
-.tile[data-status="queued"]:not(:hover) {
-  opacity: 0.5;
-}
-.tile:is([data-status="live"], [data-status="judging"]) {
-  border-color: var(--live);
-  background: var(--raise);
-}
-.tile[data-selected] {
-  border-color: #8c8c8c;
-}
-.tile-top {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-}
-.tile-top b,
-.tile-task {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.tile-top b {
-  flex: 1;
-  min-width: 0;
-  font-size: 12px;
-  font-weight: 600;
-}
-.tile-state {
-  flex: none;
-  display: grid;
-  place-items: center;
-  color: var(--live);
-}
-.tile-state svg {
-  width: 12px;
-  height: 12px;
-}
-.tile[data-status="passed"] .tile-state {
-  color: var(--pass);
-}
-.tile[data-status="failed"] .tile-state {
-  color: var(--fail);
-}
-.tile-task {
-  font-size: 11.5px;
-  color: var(--text-2);
-}
-.tiles-empty {
-  display: grid;
-  place-items: center;
-  height: 58px;
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  color: var(--text-3);
-  font-size: 12.5px;
-}
-/* Not wide enough for two rows of tests: one row that scrolls. */
-@container (max-width: 779px) {
-  .tile-grid {
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: 150px;
-    overflow-x: auto;
-  }
-}
 @media (max-width: 759px) {
-  .tile-grid {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    overflow: visible;
+  .chat-head,
+  .chat-tabs {
+    padding-right: 14px;
+    padding-left: 14px;
   }
-  .tiles {
-    overflow-y: auto;
+  .thread {
+    padding: 18px 14px;
   }
-  .tiles-bar {
-    flex-wrap: wrap;
+  .turn {
+    max-width: 94%;
   }
-}
-
-/* The token-saving check's first step: no test runs yet, and the page says why. */
-.tally .measuring {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--text-2);
 }

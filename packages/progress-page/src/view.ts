@@ -47,6 +47,9 @@ export interface RoundView {
   usd: number;
 }
 
+/** What a run is doing before its first round, by stage. */
+const BEFORE_ROUNDS = ["Reading your agent", "Planning", "Setting up"];
+
 export const STAGES = ["Audit", "Plan", "Runta", "Rounds", "Pull request"] as const;
 
 export interface Phase {
@@ -95,6 +98,18 @@ const moodOf = (id: string, name: string): Mood => {
   if (/calm|polite|precise|friendly|patient/.test(s)) return "calm";
   return "plain";
 };
+
+/** What the app itself types to start the coding agent; after the colon of a question come the user's own words. */
+const APP_SAYS = /^(?:Start Open Mic$|Open Mic: (?:audit my agent$|carry on with the \S+ playground$|test finding \d+ of the audit|the \S+ playground is finished))/;
+const ASKS = /^Open Mic: a question about my agent, for its audit:\s*/;
+
+/** The conversation as people had it: without what the app typed for the user, and the filler Claude Code logs after a stop. */
+export const spoken = (events: ClaudeEvent[]): ClaudeEvent[] =>
+  events.flatMap((e): ClaudeEvent[] => {
+    if (e.kind === "say") return e.text === "No response requested." ? [] : [e];
+    if (e.kind !== "user") return [e];
+    return APP_SAYS.test(e.text) ? [] : [{ ...e, text: e.text.replace(ASKS, "") }];
+  });
 
 export function prepare(run: WatchRun): Model {
   // A task's opening starts with who is calling: "Taylor Lee, on today's flight…".
@@ -170,7 +185,7 @@ export function snapshot(model: Model, now: number): Snapshot {
       };
     });
 
-  const events = run.claude.filter((e) => seen(e.at));
+  const events = spoken(run.claude).filter((e) => seen(e.at));
   const commits = run.commits.filter((c) => seen(c.at));
   const lastCommit = commits.length ? ms(commits[commits.length - 1].at) : Number.NEGATIVE_INFINITY;
   // Open Mic's own files are never committed, so they are never waiting to be.
@@ -180,10 +195,11 @@ export function snapshot(model: Model, now: number): Snapshot {
   const current = rounds.at(-1);
   const pr = run.pr && (live || now >= model.prAt) ? run.pr : undefined;
 
+  const stage = pr ? 4 : rounds.length ? 3 : model.runtaAt <= now ? 2 : model.planAt <= now ? 1 : 0;
   const phase: Phase = pr
     ? { key: "done", label: "Done" }
     : !current
-      ? { key: "setup", label: "Setting up" }
+      ? { key: "setup", label: BEFORE_ROUNDS[stage] ?? "Setting up" }
       : current.running
         ? { key: "round", label: `${current.label} · testing` }
         : current.failed
@@ -205,7 +221,7 @@ export function snapshot(model: Model, now: number): Snapshot {
     spent: run.recorded ? rounds.reduce((sum, r) => sum + r.usd, 0) : run.budget.spent_usd,
     pr,
     phase,
-    stage: pr ? 4 : rounds.length ? 3 : model.runtaAt <= now ? 2 : model.planAt <= now ? 1 : 0,
+    stage,
   };
 }
 

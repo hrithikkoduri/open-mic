@@ -1,26 +1,23 @@
-// The watch page (SPEC §5.6): one screen where the whole run can be followed. Claude Code's session and the test
-// conversation side by side, the round's tests below them, the score on the left, the changes on the right.
-import { useMemo, useRef, useState } from "react";
+// The watch page (SPEC §5.6): the conversation going on now, large, and the round's tests beside it. What Claude Code did
+// and what it changed are one click away, in a drawer. Before the first round: what is getting the agent ready.
+// Inside the desktop app (?in=app) the app's own bar has the name, so this one leaves it out.
+import { useCallback, useMemo, useRef, useState } from "react";
 import type { WatchRun } from "@open-mic/core";
-import { Mark, Out } from "./face.tsx";
+import { Drawer } from "./Drawer.tsx";
+import { Branch, Mark, Out } from "./face.tsx";
+import { Before } from "./panes/Before.tsx";
 import { ChatPane } from "./panes/ChatPane.tsx";
 import { ClaudePane } from "./panes/ClaudePane.tsx";
-import { Tiles } from "./panes/Tiles.tsx";
 import { Changes } from "./rails/Changes.tsx";
 import { DiffDrawer } from "./rails/DiffDrawer.tsx";
 import { Economics } from "./rails/Economics.tsx";
-import { Scoreboard } from "./rails/Scoreboard.tsx";
+import { Tests } from "./rails/Tests.tsx";
 import { useClock } from "./replay.ts";
 import { Timeline } from "./Timeline.tsx";
-import { follow as nextFollow, prepare, snapshot, STAGES, type Follow, type PairView } from "./view.ts";
+import { follow as nextFollow, ms, prepare, snapshot, type Follow, type PairView } from "./view.ts";
 
-const TABS = [
-  ["claude", "Claude Code"],
-  ["chat", "Conversation"],
-  ["tiles", "Tests"],
-  ["score", "Score"],
-  ["changes", "Changes"],
-] as const;
+const asked = new URLSearchParams(window.location.search);
+const inApp = asked.get("in") === "app";
 
 export function App({ run, offset }: { run: WatchRun; offset?: number }) {
   const model = useMemo(() => prepare(run), [run]);
@@ -31,8 +28,9 @@ export function App({ run, offset }: { run: WatchRun; offset?: number }) {
   const [pinnedRound, setPinnedRound] = useState<number>();
   const [diff, setDiff] = useState<{ sha: string; path?: string }>();
   // ?tokens in the address opens the page on the token economics, so that view can be linked to.
-  const [economics, setEconomics] = useState(() => new URLSearchParams(window.location.search).has("tokens"));
-  const [tab, setTab] = useState<(typeof TABS)[number][0]>("claude");
+  const [open, setOpen] = useState<"claude" | "changes" | "tokens" | undefined>(asked.has("tokens") ? "tokens" : undefined);
+  /** On a phone one side shows at a time. */
+  const [side, setSide] = useState<"chat" | "tests">("chat");
 
   const all = snap.rounds.flatMap((r) => r.pairs);
   const picked = pinned ? all.find((p) => p.key === pinned) : undefined;
@@ -42,50 +40,50 @@ export function App({ run, offset }: { run: WatchRun; offset?: number }) {
   if (!clock.recorded) followed.current = nextFollow(followed.current, all, lead, Date.now());
   const shown = clock.recorded ? lead : (all.find((p) => p.key === followed.current.key) ?? lead);
   const view = picked ?? shown;
-  const round = snap.rounds.find((r) => r.n === (picked?.round ?? pinnedRound ?? shown?.round)) ?? snap.current;
+  const round = snap.rounds.find((r) => r.n === (pinnedRound ?? picked?.round ?? shown?.round)) ?? snap.current;
   const commit = diff && snap.commits.find((c) => c.sha === diff.sha);
+  const close = useCallback(() => setOpen(undefined), []);
 
   const pick = (p: PairView) => {
     setPinned(p.key);
-    setTab("chat");
+    setSide("chat");
   };
   const follow = () => {
     setPinned(undefined);
     setPinnedRound(undefined);
   };
-  const showRound = (n: number) => {
-    setPinned(undefined);
-    setPinnedRound(n === snap.current?.n ? undefined : n);
-  };
+  /** Between tests nobody is talking: say what is going on instead. */
+  const ended = snap.phase.key === "fixing" || snap.phase.key === "wrap" ? ms(run.rounds.find((r) => r.n === snap.current?.n)?.ended_at) : Number.NaN;
+  const between = snap.status && ms(snap.status.at) >= ended ? snap.status : undefined;
+  const changes = snap.commits.length + snap.testFixes.length;
 
   return (
-    <div className="app" data-tab={tab} data-recorded={clock.recorded || undefined}>
+    <div className="app" data-side={side} data-recorded={clock.recorded || undefined}>
       <header className="top">
-        <div className="brand">
-          <Mark />
-          <span className="word">
-            <b>OPEN</b> <b>MIC</b>
-          </span>
-        </div>
-        <div className="crumb">
-          <code>{run.playground}</code>
-          <span>testing</span>
-          <code>{run.repo}</code>
-        </div>
-        <ol className="stages">
-          {STAGES.map((s, i) => (
-            <li key={s} data-state={i < snap.stage || snap.phase.key === "done" ? "done" : i === snap.stage ? "now" : "next"}>
-              {s}
-            </li>
-          ))}
-        </ol>
+        {!inApp && (
+          <>
+            <span className="brand">
+              <Mark />
+              <span className="word">
+                <b>OPEN</b> <b>MIC</b>
+              </span>
+            </span>
+            <b className="agent-name">{run.agent ?? run.repo}</b>
+          </>
+        )}
+        <span className="pill phase" data-phase={snap.phase.key}>
+          <i className="dot" />
+          {snap.phase.label}
+        </span>
         <div className="top-right">
-          <span className="pill phase" data-phase={snap.phase.key}>
-            <i className="dot" />
-            {snap.phase.label}
-          </span>
+          <button type="button" className="btn" onClick={() => setOpen("claude")}>
+            <span className="claude-mark">✻</span> Claude Code
+          </button>
+          <button type="button" className="btn" onClick={() => setOpen("changes")}>
+            <Branch /> Changes{changes > 0 && <em>{changes}</em>}
+          </button>
           {snap.pr && (
-            <a className="btn" href={snap.pr.url} target="_blank" rel="noreferrer">
+            <a className="btn primary" href={snap.pr.url} target="_blank" rel="noreferrer">
               Pull request #{snap.pr.number}
               <Out />
             </a>
@@ -93,38 +91,52 @@ export function App({ run, offset }: { run: WatchRun; offset?: number }) {
         </div>
       </header>
 
-      <nav className="tabs" aria-label="Sections">
-        {TABS.map(([key, label]) => (
-          <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}>
-            {label}
-          </button>
-        ))}
-      </nav>
-
-      <aside className="rail left" data-area="score">
-        <Scoreboard snap={snap} model={model} shown={round} onRound={showRound} onPick={pick} onEconomics={() => setEconomics(true)} />
-      </aside>
-
-      <main className="stage">
-        <ClaudePane snap={snap} model={model} onDiff={(sha) => setDiff({ sha })} />
-        <ChatPane view={view} model={model} now={snap.now} total={round?.pairs.length ?? 0} pinned={Boolean(picked) && picked !== shown} onFollow={follow} />
-        <Tiles rounds={snap.rounds} round={round} selected={view?.key} onPick={pick} onRound={showRound} />
-      </main>
-
-      <aside className="rail right" data-area="changes">
-        <Changes snap={snap} model={model} onDiff={(sha, path) => setDiff({ sha, path })} />
-      </aside>
+      {snap.rounds.length > 0 ? (
+        <>
+          <nav className="sides" aria-label="Show">
+            <button type="button" aria-pressed={side === "chat"} onClick={() => setSide("chat")}>
+              Conversation
+            </button>
+            <button type="button" aria-pressed={side === "tests"} onClick={() => setSide("tests")}>
+              Tests
+            </button>
+          </nav>
+          <main className="stage">
+            {between && (
+              <button type="button" className="between" onClick={() => setOpen("claude")}>
+                <i className="spinner" />
+                <b>{between.now.charAt(0).toUpperCase() + between.now.slice(1)}</b>
+                {between.why && <span>{between.why}</span>}
+              </button>
+            )}
+            <ChatPane view={view} model={model} now={snap.now} total={round?.pairs.length ?? 0} pinned={Boolean(picked) && picked !== shown} onFollow={follow} />
+          </main>
+          <Tests snap={snap} run={run} round={round} selected={view?.key} onPick={pick} onRound={setPinnedRound} onTokens={() => setOpen("tokens")} />
+        </>
+      ) : (
+        <Before run={run} model={model} snap={snap} live={!clock.recorded} />
+      )}
 
       {clock.recorded && <Timeline clock={clock} model={model} snap={snap} />}
-      {economics && (
+      {open === "claude" && (
+        <Drawer title="What Claude Code is doing" onClose={close} held={Boolean(commit)}>
+          <ClaudePane snap={snap} model={model} onDiff={(sha) => setDiff({ sha })} />
+        </Drawer>
+      )}
+      {open === "changes" && (
+        <Drawer title="What changed" onClose={close} held={Boolean(commit)}>
+          <Changes snap={snap} model={model} onDiff={(sha, path) => setDiff({ sha, path })} />
+        </Drawer>
+      )}
+      {open === "tokens" && (
         <Economics
           snap={snap}
           model={model}
           onPick={(p) => {
-            setEconomics(false);
+            close();
             pick(p);
           }}
-          onClose={() => setEconomics(false)}
+          onClose={close}
         />
       )}
       {commit && <DiffDrawer commit={commit} path={diff?.path} onPath={(path) => setDiff({ sha: commit.sha, path })} onClose={() => setDiff(undefined)} />}

@@ -1,4 +1,4 @@
-// The right rail: what Claude Code changed. Each round's fixes land as one commit; the user's agent code comes first,
+// What Claude Code changed, in a drawer. Each round's fixes land as one commit; the user's agent code comes first,
 // the files the playground wrote for itself fold away below it.
 import { useState } from "react";
 import type { WatchCommit, WatchFile } from "@open-mic/core";
@@ -87,14 +87,13 @@ export function Changes({ snap, model, onDiff }: { snap: Snapshot; model: Model;
   // Commits and test fixes in one list, newest first.
   const entries = [...commits.map((commit, i) => ({ at: ms(commit.at), commit, first: i === 0 })), ...snap.testFixes.map((fix) => ({ at: ms(fix.at), fix }))].sort((a, b) => b.at - a.at);
   return (
-    <>
-      <header className="rail-head">
-        <h3>Changes</h3>
+    <div className="changes">
+      <p className="branch-line">
         <span className="branch" title={model.run.branch}>
           <Branch />
           {model.run.branch}
         </span>
-      </header>
+      </p>
       {snap.pr && (
         <a className="pr-card" href={snap.pr.url} target="_blank" rel="noreferrer">
           <div>
@@ -127,6 +126,6 @@ export function Changes({ snap, model, onDiff }: { snap: Snapshot; model: Model;
         "fix" in e ? <TestFix key={`fix-${e.fix.round}`} fix={e.fix} /> : <Commit key={e.commit.sha} commit={e.commit} fresh={e.first && snap.now - ms(e.commit.at) < 6000} onDiff={onDiff} />,
       )}
       {!entries.length && !snap.drafts.length && <p className="rail-empty">Nothing has changed yet. Each round's fixes show up here as a commit, with every file and its diff.</p>}
-    </>
+    </div>
   );
 }

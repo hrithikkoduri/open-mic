@@ -1,121 +1,49 @@
-/* The dashboards on the sides: the score on the left, the changes on the right, and the diff drawer. */
-.card,
-.commit {
-  flex: none;
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  background: var(--pane);
-}
-.card {
-  padding: 12px 14px 13px;
-}
-.card h3,
-.rail-head h3 {
-  display: flex;
-  justify-content: space-between;
-  margin: 0 0 8px;
-  font: 600 11px var(--mono);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--text-2);
-}
-.card h3 span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 400;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--text-3);
-}
-.card h3 span.dash::before {
-  content: "";
-  width: 14px;
-  border-top: 1px dashed var(--text-3);
-}
-
-.big {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-.big b {
-  font-size: 40px;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-}
-.big span {
-  font-size: 14px;
-  color: var(--text-2);
-}
-.sub {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 8px;
-  margin: 5px 0 0;
-  font-size: 12px;
-  color: var(--text-2);
-}
-.sub em {
-  color: var(--pass);
-  font-style: normal;
-}
-.chart {
-  position: relative;
-  display: flex;
-  align-items: stretch;
-  gap: 8px;
-  height: 100px;
-  margin-top: 10px;
-}
-/* The columns' cells sit between the count above and the label below; the target line is measured inside them. */
-.target {
-  position: absolute;
-  right: 0;
-  bottom: calc(22px + var(--target) * (100% - 47px));
-  left: 0;
-  border-top: 1px dashed var(--text-3);
-  pointer-events: none;
-}
-.col {
-  flex: 1 1 0;
-  max-width: 52px;
+/* The round's tests beside the conversation, and what opens over the page: the changes, a diff, the token economics. */
+.tests {
+  grid-area: tests;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  min-width: 26px;
-  padding: 4px 3px;
-  border-radius: 2px;
-}
-.col:hover,
-.col[data-active] {
-  background: var(--raise);
-}
-.col-n {
-  font-size: 11px;
-  line-height: 16px;
-  color: var(--text-3);
-  font-variant-numeric: tabular-nums;
-}
-.col-n b {
-  font-weight: 600;
-  color: var(--text);
-}
-.col-cells {
-  flex: 1;
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 2px;
-  width: 100%;
+  min-width: 0;
   min-height: 0;
+  border-left: 1px solid var(--line);
+  background: var(--pane);
+}
+.tests > header {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 20px 12px;
+}
+.tests > header > b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.tally {
+  display: flex;
+  gap: 10px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.tally .pass {
+  color: var(--pass);
+}
+.tally .fail {
+  color: var(--fail);
+}
+.cells {
+  flex: none;
+  display: flex;
+  gap: 3px;
+  height: 6px;
+  margin: 0 20px 14px;
 }
 .cell {
   display: block;
   flex: 1 1 0;
-  border-radius: 1.5px;
+  border-radius: 3px;
+  transition: background 0.4s;
   background: var(--raise-2);
 }
 .cell[data-status="passed"] {
@@ -131,128 +59,143 @@
   background: var(--live);
   animation: pulse 1.2s ease-in-out infinite;
 }
-.col-l {
-  font: 10.5px/13px var(--mono);
-  color: var(--text-3);
+.rounds {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  margin: 0 16px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
-.col[data-active] .col-l {
+.rounds button {
+  flex: 1 0 auto;
+  padding: 6px 8px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-2);
+  text-align: center;
+  white-space: nowrap;
+}
+.rounds button:hover {
   color: var(--text);
 }
-.chart-empty {
-  align-self: center;
-  margin: 0 auto;
-  font-size: 12px;
-  color: var(--text-3);
+.rounds button[aria-selected="true"] {
+  background: var(--raise-2);
+  color: var(--text);
 }
-.budget {
+.rounds span {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.measuring {
+  flex: none;
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
-  gap: 0 6px;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-  font-size: 12px;
+  gap: 8px;
+  margin: 0 20px 12px;
+  font-size: 12.5px;
   color: var(--text-2);
 }
-.budget b {
+.test-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 10px 12px;
+  overflow-y: auto;
+  list-style: none;
+}
+.test {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  border-radius: 9px;
+  transition: background 0.15s;
+}
+button.test:hover {
+  background: var(--raise);
+}
+.test[aria-current] {
+  background: var(--raise-2);
+}
+.test[data-status="queued"] .face {
+  opacity: 0.55;
+}
+.test-what {
+  flex: 1;
+  min-width: 0;
+}
+.test-what > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.test-what b {
+  font-weight: 500;
+}
+.test[data-status="queued"] b {
+  color: var(--text-2);
+}
+.test-what span {
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.test-state {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  color: var(--live);
+}
+.test-state svg {
+  width: 14px;
+  height: 14px;
+}
+.test[data-status="passed"] .test-state {
+  color: var(--pass);
+}
+.test[data-status="failed"] .test-state {
+  color: var(--fail);
+}
+.tests > footer {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 20px;
+  border-top: 1px solid var(--line);
+  color: var(--text-2);
+}
+.tests > footer b {
   font-weight: 600;
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
-.meter {
-  flex-basis: 100%;
-  height: 3px;
-  margin-top: 8px;
-  overflow: hidden;
-  border-radius: 2px;
-  background: var(--raise-2);
-}
-.meter i {
-  display: block;
-  height: 100%;
-  background: var(--text-2);
-  transition: width 0.4s;
-}
 
-.goals {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.goals p {
-  margin: 0;
-  font-size: 11.5px;
-  line-height: 1.35;
-}
-.goal-cells {
+/* What changed: one card a commit, newest first. */
+.changes {
+  flex: 1;
   display: flex;
-  align-items: center;
-  gap: 3px;
-  margin-top: 5px;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 16px 20px 28px;
+  overflow-y: auto;
 }
-.goal-cells .cell {
+.commit {
   flex: none;
-  width: 9px;
-  height: 9px;
-  cursor: pointer;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
 }
-.goal-cells span {
-  margin-left: 6px;
-  font-size: 11px;
-  color: var(--text-3);
-  font-variant-numeric: tabular-nums;
-}
-.machines {
-  display: grid;
-  gap: 8px;
+.branch-line {
   margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.machines li {
-  display: flex;
-  gap: 10px;
-}
-.machines .dot {
-  margin-top: 6px;
-}
-.machines li[data-on] .dot {
-  background: var(--pass);
-}
-.machines b {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
-  font-weight: 500;
-}
-.machines b svg {
-  width: 12px;
-  height: 12px;
-  color: var(--text-2);
-}
-.machines span {
-  display: block;
-  font-size: 11px;
-  line-height: 1.4;
-  color: var(--text-3);
-}
-
-/* Changes */
-.rail-head {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 4px 2px 0;
-}
-.rail-head h3 {
-  margin: 0;
-  color: var(--text);
 }
 .branch {
   display: inline-flex;
@@ -334,9 +277,7 @@
 }
 .commit h4 {
   margin: 10px 6px 3px;
-  font: 600 10.5px var(--mono);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font: 500 12px var(--sans);
   color: var(--text-3);
 }
 .commit.drafting .file:first-of-type {
@@ -349,7 +290,7 @@
   width: 100%;
   min-width: 0;
   padding: 4px 6px;
-  border-radius: 2px;
+  border-radius: 6px;
   font: 12px var(--mono);
 }
 button.file:hover {
@@ -478,7 +419,7 @@ button.file:hover {
   place-items: center;
   width: 28px;
   height: 28px;
-  border-radius: 2px;
+  border-radius: 6px;
   color: var(--text-2);
 }
 .icon-btn:hover {
@@ -578,12 +519,6 @@ button.file:hover {
 }
 
 /* Token economics: the run's spending, overall, by round and by test. Numbers line up; colour is kept for results. */
-.budget-more {
-  flex-basis: 100%;
-  margin-top: 9px;
-  text-align: left;
-  font-size: 12px;
-}
 .econ-body {
   flex: 1;
   min-height: 0;
@@ -609,8 +544,6 @@ button.file:hover {
 }
 .econ-stat span {
   font-size: 11px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--text-3);
 }
 .econ-stat b {
@@ -682,9 +615,7 @@ button.file:hover {
 .econ h4,
 .econ-h h4 {
   margin: 26px 0 8px;
-  font: 600 11px var(--mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font: 600 13.5px var(--sans);
   color: var(--text-2);
 }
 .econ-h {

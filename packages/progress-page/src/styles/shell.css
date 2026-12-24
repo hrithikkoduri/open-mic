@@ -1,19 +1,18 @@
-/* The frame: top bar, the three columns, the replay bar, and how they fold on smaller screens. */
+/* The frame: the bar, the conversation with the tests beside it, the replay bar, and how they fold on a phone. */
 .app {
   display: grid;
   height: 100dvh;
-  grid-template-columns: 260px minmax(0, 1fr) 312px;
+  grid-template-columns: minmax(0, 1fr) 372px;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  grid-template-areas: "top top top" "score stage changes" "time time time";
+  grid-template-areas: "top top" "stage tests" "time time";
 }
-
 .top {
   grid-area: top;
   display: flex;
   align-items: center;
-  gap: 18px;
-  height: 48px;
-  padding: 0 16px;
+  gap: 14px;
+  height: 52px;
+  padding: 0 14px 0 20px;
   border-bottom: 1px solid var(--line);
   min-width: 0;
 }
@@ -22,6 +21,8 @@
   align-items: center;
   gap: 9px;
   flex: none;
+  padding-right: 14px;
+  border-right: 1px solid var(--line-2);
 }
 .word {
   font: 400 14px/1 var(--pixel);
@@ -34,106 +35,133 @@
 .word b + b {
   color: var(--brand-live);
 }
-.crumb {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12.5px;
-  color: var(--text-3);
+.agent-name {
   min-width: 0;
-  white-space: nowrap;
-}
-.crumb code {
-  color: var(--text);
-  font-size: 12px;
-}
-.stages {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 auto;
-  padding: 0;
-  list-style: none;
-  font-size: 12.5px;
-  color: var(--text-3);
-  white-space: nowrap;
-}
-.stages li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.stages li:not(:last-child)::after {
-  content: "›";
-  color: var(--line-2);
-}
-.stages li[data-state="done"] {
-  color: var(--text-2);
-}
-.stages li[data-state="now"] {
-  color: var(--text);
+  overflow: hidden;
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .top-right {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 8px;
   flex: none;
+  margin-left: auto;
 }
 .btn {
+  flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  border-radius: 2px;
-  background: var(--text);
-  color: #111;
-  font-size: 12.5px;
-  font-weight: 600;
+  gap: 7px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 7px;
+  background: var(--raise);
+  font-size: 13px;
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
+  color: var(--text);
+  transition: background 0.15s;
 }
 .btn:hover {
+  background: var(--raise-2);
+}
+.btn svg {
+  width: 14px;
+  height: 14px;
+}
+.btn em {
+  font-style: normal;
+  color: var(--text-2);
+}
+.btn.primary {
+  border-color: var(--text);
+  background: var(--text);
+  color: #0b0b0b;
+}
+.btn.primary:hover {
   background: #fff;
-}
-
-.tabs {
-  display: none;
-}
-.rail {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-height: 0;
-  padding: 12px;
-  overflow-y: auto;
-}
-.rail.left {
-  grid-area: score;
-}
-.rail.right {
-  grid-area: changes;
 }
 .stage {
   grid-area: stage;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
-  grid-template-areas: "claude chat" "tiles tiles";
-  gap: 12px;
-  padding: 12px 0;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
-  container-type: inline-size;
 }
-[data-area="claude"] {
-  grid-area: claude;
+.sides {
+  display: none;
 }
-[data-area="chat"] {
-  grid-area: chat;
+
+/* Between rounds: what is being fixed. A click opens the coding agent's work. */
+.between {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 24px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bar);
+  white-space: nowrap;
 }
-[data-area="tiles"] {
-  grid-area: tiles;
+.between:hover {
+  background: var(--raise);
+}
+.between b {
+  font-weight: 550;
+}
+.between > span {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+}
+
+/* Before the first round. */
+.before {
+  grid-area: stage;
+  display: grid;
+  place-items: center;
+  padding: 32px 24px;
+  overflow-y: auto;
+}
+.before section {
+  width: min(440px, 100%);
+}
+.before h1 {
+  margin: 20px 0 0;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.before p {
+  margin: 4px 0 0;
+  color: var(--text-2);
+}
+.before .ready {
+  margin-top: 22px;
+  font-size: 14px;
+}
+
+/* A panel over the right of the page. */
+.drawer.side {
+  width: min(620px, 94vw);
+}
+.side-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  padding: 0 12px 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+.side-head b {
+  font-size: 14.5px;
+  font-weight: 600;
 }
 
 .boot {
@@ -148,11 +176,10 @@
   left: 50%;
   z-index: 30;
   transform: translateX(-50%);
-  padding: 7px 14px;
+  padding: 8px 16px;
   border: 1px solid var(--line-2);
-  border-radius: 2px;
+  border-radius: 999px;
   background: var(--raise);
-  font-size: 12.5px;
   color: var(--text);
 }
 
@@ -173,10 +200,10 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border: 1px solid var(--line-2);
-  border-radius: 2px;
+  border-radius: 50%;
   background: var(--raise);
 }
 .play:hover {
@@ -220,7 +247,7 @@
   display: flex;
   gap: 2px;
   height: 12px;
-  border-radius: 2px;
+  border-radius: 4px;
   background: linear-gradient(90deg, #5c5c5c var(--f, 0%), var(--raise-2) var(--f, 0%));
 }
 .tl-seg[data-kind="round"] .tl-bar {
@@ -229,7 +256,7 @@
 .tl-bar i {
   flex: 1 1 0;
   min-width: 2px;
-  border-radius: 2px;
+  border-radius: 4px;
   background: var(--raise-2);
 }
 .tl-bar i[data-status="passed"] {
@@ -265,104 +292,85 @@
   color: var(--text);
 }
 
-/* A mid-size window: the score moves into the right rail, above the changes. */
-@media (max-width: 1379px) {
-  .stages li:not([data-state="now"]) {
-    display: none;
-  }
-  .stages li::after {
-    display: none;
-  }
-}
-@media (max-width: 1179px) {
+/* A smaller window: the tests take less room. */
+@media (max-width: 1100px) {
   .app {
     grid-template-columns: minmax(0, 1fr) 300px;
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
-    grid-template-areas: "top top" "stage score" "stage changes" "time time";
-  }
-  .stage {
-    padding-left: 12px;
-  }
-  .rail.left {
-    padding-bottom: 0;
-    overflow: visible;
-  }
-  .rail.left > .card:not(.score) {
-    display: none;
-  }
-  .crumb {
-    display: none;
   }
 }
 
-/* A phone: one section at a time, picked from a row of tabs. */
+/* A phone: the conversation or the tests, one at a time. */
 @media (max-width: 759px) {
   .app {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto minmax(0, 1fr) auto;
-    grid-template-areas: "top" "tabs" "main" "time";
+    grid-template-areas: "top" "sides" "main" "time";
   }
   .top {
     gap: 10px;
-    padding: 0 12px;
+    height: auto;
+    min-height: 52px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
   }
-  .stages,
+  .top-right {
+    margin-left: 0;
+  }
+  .word,
   .tl-when,
   .tl-label {
     display: none;
   }
-  .word {
-    font-size: 12px;
+  .brand {
+    padding-right: 0;
+    border: 0;
   }
-  .tabs {
-    grid-area: tabs;
+  .sides {
+    grid-area: sides;
     display: flex;
-    gap: 16px;
-    padding: 0 12px;
-    overflow-x: auto;
     border-bottom: 1px solid var(--line);
-    scrollbar-width: none;
   }
-  .tabs button {
-    padding: 9px 0 8px;
+  .sides button {
+    flex: 1;
+    padding: 10px 0 9px;
     border-bottom: 2px solid transparent;
-    font-size: 13px;
-    color: var(--text-3);
-    white-space: nowrap;
+    color: var(--text-2);
+    text-align: center;
   }
-  .tabs button[aria-pressed="true"] {
+  .sides button[aria-pressed="true"] {
     border-color: var(--text);
     color: var(--text);
     font-weight: 500;
   }
-  .rail.left,
-  .rail.right,
-  .stage {
+  .stage,
+  .before,
+  .app > .tests {
     grid-area: main;
-    padding: 12px;
-    overflow-y: auto;
+    border: 0;
   }
-  .rail.left > .card:not(.score) {
-    display: block;
-  }
-  .stage {
-    display: flex;
-    flex-direction: column;
-  }
-  .stage > * {
-    flex: 1;
-  }
-  .app[data-tab="claude"] [data-area]:not([data-area="claude"]),
-  .app[data-tab="chat"] [data-area]:not([data-area="chat"]),
-  .app[data-tab="tiles"] [data-area]:not([data-area="tiles"]),
-  .app[data-tab="score"] [data-area]:not([data-area="score"]),
-  .app[data-tab="changes"] [data-area]:not([data-area="changes"]),
-  .app:is([data-tab="score"], [data-tab="changes"]) .stage {
+  .app[data-side="chat"] > .stage ~ .tests,
+  .app[data-side="tests"] > .stage,
+  .app > .before ~ .tests {
     display: none;
+  }
+  .between {
+    padding: 10px 14px;
   }
   .timeline {
     gap: 10px;
     padding: 8px 12px;
+  }
+  .track {
+    gap: 2px;
+  }
+  .tl-seg {
+    min-width: 0;
+  }
+  .tl-bar {
+    gap: 1px;
+  }
+  .tl-bar i {
+    min-width: 0;
   }
   .speeds button:not([aria-pressed="true"]) {
     display: none;
