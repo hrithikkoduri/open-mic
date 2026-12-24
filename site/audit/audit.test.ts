@@ -11,9 +11,11 @@ import { toRecord } from "./record.mjs";
 // @ts-expect-error the site is plain JavaScript
 import * as theirs from "./secrets.mjs";
 // @ts-expect-error the site is plain JavaScript
-import { audit, savedAudit } from "./service.mjs";
+import { audit, EDITION, savedAudit } from "./service.mjs";
 // @ts-expect-error the site is plain JavaScript
-import { defaultStore, folderStore } from "./store.mjs";
+import { plainWords, sounds } from "./plain.mjs";
+// @ts-expect-error the site is plain JavaScript
+import { auditKey, defaultStore, folderStore } from "./store.mjs";
 
 const example = AUDITS[2];
 const NOW = new Date("2026-12-24T10:00:00Z");
@@ -55,6 +57,36 @@ describe("the website's audits", () => {
     const later = reading("newer");
     await audit(example.facts.slug, { store, env, now: () => NOW, read: later.read });
     expect(later.calls).toHaveLength(1);
+  });
+
+  it("reads a repo again when audits got better, and keeps the older one when it can't", async () => {
+    const store = folderStore(mkdtempSync(join(tmpdir(), "open-mic-site-")));
+    const { edition: _e, ...older } = example;
+    await store.write(auditKey(example.facts.slug), older);
+    const go = reading(example.facts.sha);
+    const broken = { ...go.read, auditRepo: async () => Promise.reject(new Error("no credit")) };
+    expect((await audit(example.facts.slug, { store, env, now: () => NOW, read: broken })).edition).toBeUndefined();
+    expect((await audit(example.facts.slug, { store, env, now: () => NOW, read: go.read })).edition).toBe(EDITION);
+    await audit(example.facts.slug, { store, env, now: () => NOW, read: go.read });
+    expect(go.calls).toEqual(["audit"]);
+  });
+
+  it("wants scenarios that sound like a person, and writes the others once more or leaves them out", async () => {
+    for (const a of AUDITS) for (const t of a.plain.tests) expect(sounds(t.scenario, a.tools), t.scenario).toBe(true);
+    expect(sounds("Someone says “let me talk to an agent”.")).toBe(true);
+    for (const bad of ["Someone uses a task that calls several functions.", "Someone says “hi there” and more than one agent answers.", "Someone cancels a flight."]) expect(sounds(bad), bad).toBe(false);
+    const wrote = (tests: string[], again: string[]) => {
+      const answers = [{ ...example.plain, tests: example.plain.tests.map((t: object, i: number) => ({ ...t, scenario: tests[i] })) }, { scenarios: again }];
+      const asked: string[] = [];
+      const fetchFn = async (_: string, o: { body: string }) => {
+        asked.push(o.body);
+        return Response.json({ output: [{ content: [{ type: "output_text", text: JSON.stringify(answers[asked.length - 1]) }] }], usage: { input_tokens: 10, output_tokens: 5 } });
+      };
+      return plainWords(example, { apiKey: "k", fetchFn }).then((r: { plain: { tests: Array<{ scenario: string }> }; usage: { input: number } }) => ({ said: r.plain.tests.map((t) => t.scenario), asked: asked.length, input: r.usage.input }));
+    };
+    const good = "Someone says “cancel my flight”.";
+    expect(await wrote([good, good, good, good], [])).toEqual({ said: [good, good, good, good], asked: 1, input: 10 });
+    expect(await wrote([good, "It calls a function.", good, "Nobody speaks."], ["Someone says “move my seat”.", "A tool fails."])).toEqual({ said: [good, "Someone says “move my seat”.", good, ""], asked: 2, input: 20 });
   });
 
   it("stops at the day's limit, and starts again the next day", async () => {

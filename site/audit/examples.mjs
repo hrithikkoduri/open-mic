@@ -2,6 +2,7 @@
 // Claude, from the same findings: audits didn't have them yet.
 export const AUDITS = [
  {
+  "edition": 2,
   "facts": {
    "slug": "virattt/dexter",
    "about": "An autonomous agent for deep financial research",
@@ -513,6 +514,7 @@ export const AUDITS = [
   "read_at": "2026-12-24T01:36:51.104221+00:00"
  },
  {
+  "edition": 2,
   "facts": {
    "slug": "SWE-agent/mini-swe-agent",
    "about": "The 100 line AI agent that solves GitHub issues or helps you in your command line. Radically simple, no huge configs, no giant monorepo—but scores >74% on SWE-bench verified!",
@@ -747,6 +749,7 @@ export const AUDITS = [
   "read_at": "2026-12-24T01:36:51.104386+00:00"
  },
  {
+  "edition": 2,
   "facts": {
    "slug": "openai/openai-cs-agents-demo",
    "about": "Demo of a customer service use case implemented with the OpenAI Agents SDK",
@@ -1078,6 +1081,7 @@ export const AUDITS = [
   "read_at": "2026-12-24T01:36:51.104388+00:00"
  },
  {
+  "edition": 2,
   "facts": {
    "slug": "langchain-ai/open_deep_research",
    "about": "",

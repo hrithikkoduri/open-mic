@@ -8,12 +8,19 @@ import { findSecrets, TEST_FILE } from "./secrets.mjs";
 import { auditKey, defaultStore } from "./store.mjs";
 
 const DAY_USD = 10;
+/** Raised when audits get better: a saved one is then read again, the next time someone asks for it. */
+export const EDITION = 2;
 /** Two at once for each copy of this function: more would only make every reader wait. */
 const AT_ONCE = 2;
 let running = 0;
 
 const usd = (u) => u.input * 5e-6 + u.cached * 5e-7 + u.output * 30e-6;
 const dayKey = (now) => `spent/${now.toISOString().slice(0, 10)}`;
+
+async function spend(store, day, cost) {
+  const sofar = (await store.read(day)) ?? { usd: 0, audits: 0 };
+  await store.write(day, { usd: sofar.usd + cost, audits: sofar.audits + 1 });
+}
 
 /** The newest audit of a repo, or one of the examples; undefined when it was never read. */
 export async function savedAudit(link, { store = defaultStore() } = {}) {
@@ -25,13 +32,15 @@ export async function savedAudit(link, { store = defaultStore() } = {}) {
 export async function audit(link, { say = () => {}, store = defaultStore(), env = process.env, now = () => new Date(), read = { repoFacts, repoFiles, auditRepo, plainWords } } = {}) {
   const facts = await read.repoFacts(parseRepo(link), { token: env.GITHUB_TOKEN });
   const saved = await savedAudit(facts.slug, { store });
-  // One from before audits wrote a scenario for each test is read again.
-  if (saved?.facts.sha === facts.sha && saved.plain.tests.every((t) => t.scenario)) return saved;
   const apiKey = env.OPENAI_API_KEY;
+  const same = saved?.facts.sha === facts.sha;
+  if (same && (saved.edition === EDITION || !apiKey || store.missing)) return saved;
   if (!apiKey || store.missing) throw new AuditError("We can't read new repos right now. Open Mic can read it on your Mac instead.");
   const day = dayKey(now());
   const spent = (await store.read(day)) ?? { usd: 0, audits: 0 };
-  if (spent.usd >= Number(env.AUDIT_DAY_USD ?? DAY_USD)) throw new AuditError("We've read all the repos we can today. Try again tomorrow, or let Open Mic read it on your Mac.");
+  const full = spent.usd >= Number(env.AUDIT_DAY_USD ?? DAY_USD);
+  if (same && (full || running >= AT_ONCE)) return saved;
+  if (full) throw new AuditError("We've read all the repos we can today. Try again tomorrow, or let Open Mic read it on your Mac.");
   if (running >= AT_ONCE) throw new AuditError("A few repos are being read already. Try again in a minute.");
   running++;
   const began = Date.now();
@@ -43,13 +52,16 @@ export async function audit(link, { say = () => {}, store = defaultStore(), env 
     say("Putting it in plain words");
     const words = await read.plainWords(found, { apiKey });
     const keys = [...files].filter(([p]) => !TEST_FILE.test(p)).flatMap(([, text]) => findSecrets(text)).length;
-    const done = { ...found, plain: words.plain, keys, read_at: now().toISOString(), seconds: Math.round((Date.now() - began) / 1000) };
+    const done = { ...found, plain: words.plain, edition: EDITION, keys, read_at: now().toISOString(), seconds: Math.round((Date.now() - began) / 1000) };
     await store.write(auditKey(facts.slug), done);
     const cost = usd(usage) + usd(words.usage);
-    const sofar = (await store.read(day)) ?? { usd: 0, audits: 0 };
-    await store.write(day, { usd: sofar.usd + cost, audits: sofar.audits + 1 });
+    await spend(store, day, cost);
     console.log(`${facts.slug}: ${done.seconds} s, $${cost.toFixed(2)}`);
     return done;
+  } catch (err) {
+    if (!same) throw err;
+    console.error(err);
+    return saved; // the older one still holds
   } finally {
     running--;
   }
