@@ -877,3 +877,11 @@ find it, and couldn't tell whether anything was happening.
   nobody talks to it, so it can't be steered in the middle of a test.
 - Looking in on a round is no longer a line in the conversation each time, only while it is what's going on.
 **Why:** the user asked where they could see it. Its results showed on the watch page, the thread itself nowhere.
+
+### 105. The home shows state, not a list (2026-12-24)
+- A session is a card: its rounds as columns, the latest score, what it cost, who is testing, and either what it is on or,
+  in amber, the exact thing it waits for. That comes from the coding agent itself (show_move), read with the state file.
+- An agent is a card: what it does, its tools coloured by whether they ask first, and a mark for each finding.
+- Every agent has a robot of its own, drawn from its name, the same on the home, its audit, its tests and the watch page.
+**Why:** the user found two plain lists too bland, and they hid what the app already knew; one said "Testing · 100%" while
+it was waiting for an answer.
