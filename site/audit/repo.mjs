@@ -25,7 +25,7 @@ const github = (path, token, fetchFn) =>
 /** The repo's own facts, and the commit the audit reads, so every link to a line stays right after the next push. */
 export async function repoFacts({ slug }, { token, fetchFn = fetch } = {}) {
   const res = await github(`/repos/${slug}`, token, fetchFn);
-  if (res.status === 404) throw new AuditError("We can't see that repo. It may be private or misspelled. For a private repo, run the audit on your own computer.");
+  if (res.status === 404) throw new AuditError("We can't see that repo. It's private, or misspelled.");
   if (res.status === 403 || res.status === 429) throw new AuditError("GitHub is limiting our requests right now. Try again in a few minutes.");
   if (!res.ok) throw new AuditError(`GitHub answered with an error (${res.status}). Try again in a minute.`);
   const facts = await res.json();
@@ -39,7 +39,7 @@ async function limited(res, max) {
   let size = 0;
   for await (const part of res.body) {
     size += part.length;
-    if (size > max) throw new AuditError("That repo is too big to read here. Run the audit on your own computer instead.");
+    if (size > max) throw new AuditError("That repo is too big to read here. The Mac app can read it: choose the folder there.");
     parts.push(part);
   }
   return Buffer.concat(parts);

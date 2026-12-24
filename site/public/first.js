@@ -101,10 +101,15 @@ function home(problem, slug) {
   page.innerHTML = `
     <button class="film" aria-label="Watch the film, 37 seconds, with sound"><img src="/film/poster.webp" width="1920" height="1080" alt="A robot alone on a stage, in the spotlight. Above it: It bombed, crossed out. Then it didn't." /><span><i aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M8 5.2v13.6L19 12z" fill="currentColor" /></svg></i>Watch the film<small>0:37</small></span></button>
     <div class="ask">
-      <h1>Find what breaks your AI agent.</h1>
-      <p class="sub">Paste its GitHub link. We read the code and show you what could go wrong for your users.</p>
+      <h1>Find what breaks your AI agent. Then fix it.</h1>
+      <p class="sub">Paste its GitHub link and see what could go wrong for your users.</p>
       <form><label for="repo">github.com/</label><input id="repo" placeholder="you/your-agent" autocomplete="off" autocapitalize="off" spellcheck="false" /><button class="btn">Check my agent</button></form>
-      <p class="fine" role="status"${problem ? " data-bad" : ""}>${problem ? esc(problem) : "Free. No account. Public repos."}</p>
+      <p class="fine" role="status"${problem ? " data-bad" : ""}>${problem ? esc(problem) : "Free. No account."} <a href="/#download">Private repo? Check it in the Mac app</a></p>
+      <ol class="path">
+        <li><b>Free check</b><span>Here, in about a minute.</span></li>
+        <li><b>Test rounds</b><span>Difficult customers try it, in the Mac app.</span></li>
+        <li><b>Pull request</b><span>What failed, fixed. You review it.</span></li>
+      </ol>
       <p class="try"><b>Or see one we checked</b>${AUDITS.map((a) => `<span><a href="/${a.facts.slug}">${esc(a.called)}</a> <small title="${a.facts.stars.toLocaleString("en-US")} stars on GitHub">(${thousands(a.facts.stars)} ★)</small></span>`).join(" ")}</p>
     </div>`;
   page.querySelector(".film").addEventListener("click", film);
@@ -121,7 +126,7 @@ function home(problem, slug) {
     if (slug) return go(`/${slug}`);
     const note = page.querySelector(".fine");
     note.dataset.bad = "";
-    note.textContent = "Paste a GitHub repo, like owner/name.";
+    note.firstChild.data = "Paste a GitHub repo, like owner/name. ";
     box.focus();
   });
 }
