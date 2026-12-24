@@ -208,17 +208,32 @@ button:hover .chev, summary:hover .chev { color: var(--text); }
 .foot nav { display: flex; gap: 24px; }
 .foot a { text-decoration: none; }
 .foot a:hover { color: var(--text); }
-/* The same badge the app has in its corner: it stays there while the page moves, and where it would cover words (a small window, a phone) it sits at the foot. */
-.runta { display: flex; align-items: center; gap: 8px; }
-.runta b { font-weight: 500; color: var(--text); }
+/* The same badge the app has in its corner: it stays there while the page moves, and where it would cover words (a small
+   window, a phone) it sits at the foot. Pointing at it says why Runta. */
+.runta { position: relative; }
+.badge { display: flex; align-items: center; gap: 8px; }
+.badge b { font-weight: 500; color: var(--text); }
+.why { position: absolute; z-index: 4; right: 0; bottom: 100%; width: 318px; padding-bottom: 12px; visibility: hidden; opacity: 0; transform: translateY(6px); transition: opacity 0.16s, transform 0.16s, visibility 0s 0.16s; }
+.runta:hover .why, .runta:focus-within .why { visibility: visible; opacity: 1; transform: none; transition-delay: 0.1s, 0.1s, 0.1s; }
+.why > div { padding: 18px 20px 19px; border: 1px solid var(--line-2); border-radius: 12px; background: #101010; box-shadow: 0 24px 60px #000c; font-size: 14px; line-height: 1.5; }
+.why b { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
+.why p { margin-top: 6px; }
+.why dl { margin-top: 12px; padding-top: 4px; border-top: 1px solid var(--line); }
+.why dt { margin-top: 9px; font-weight: 500; color: var(--ink); }
+.why dd { color: var(--text-2); text-wrap: pretty; }
+.why a { display: inline-block; margin-top: 14px; font-weight: 500; color: var(--ink); }
+.foot .why a { text-decoration: underline; text-decoration-color: var(--text-3); }
+/* Without a pointer there is nothing to hover: a tap goes to Runta. */
+@media (hover: none) { .why { display: none; } }
 @media (min-width: 1100px) and (min-height: 740px) {
-  .runta { position: fixed; z-index: 3; right: 20px; bottom: 18px; height: 36px; padding: 0 15px 0 12px; border: 1px solid var(--line-2); border-radius: 18px; background: #0d0d0d; font-size: 13.5px; transition: border-color 0.15s; }
-  .runta:hover { border-color: var(--text-3); }
+  .runta { position: fixed; z-index: 3; right: 20px; bottom: 18px; }
+  .badge { height: 36px; padding: 0 15px 0 12px; border: 1px solid var(--line-2); border-radius: 18px; background: #0d0d0d; font-size: 13.5px; transition: border-color 0.15s; }
+  .runta:hover .badge { border-color: var(--text-3); }
   .foot { min-height: 73px; }
 }
 /* An audit's text reaches that corner in a narrower window: there the badge waits at the foot. */
 @media (max-width: 1220px) {
-  body:has(> .audit) .runta { position: static; }
+  body:has(> .audit) .runta { position: relative; right: 0; bottom: 0; }
 }
 
 /* The docs: four pages, one column */

@@ -6,6 +6,23 @@ export const DOWNLOAD = `${GITHUB}/releases/latest/download/Open-Mic-apple-silic
 export const TAGLINE = "Find what breaks your AI agent";
 export const ABOUT = "Open Mic tests your AI agent in a simulated world, with users, tasks and services that go wrong on purpose. It fixes what fails and gives you a pull request. Start with a free check of its GitHub repo.";
 
+/** Why Open Mic runs there: only what a test really relies on. The Mac app shows the same (apps/desktop/src/RuntaBadge.tsx). */
+const WHY_RUNTA = [
+  ["A computer of its own", "Your agent never runs on your Mac."],
+  ["Nothing gets out", "It can only reach its AI model."],
+  ["Keys it can't leak", "Runta adds them as each request leaves."],
+  ["It keeps going", "Close your laptop, the tests carry on."],
+];
+const RUNTA_BADGE = `<div class="runta">
+  <div class="why" id="why-runta"><div>
+    <b>Why Open Mic runs on Runta</b>
+    <p>To see an agent break, you need a safe place for it to break in.</p>
+    <dl>${WHY_RUNTA.map(([what, why]) => `<dt>${what}</dt><dd>${why}</dd>`).join("")}</dl>
+    <a href="${RUNTA}" target="_blank" rel="noreferrer">Start free on Runta ↗</a>
+  </div></div>
+  <a class="badge" href="${RUNTA}" target="_blank" rel="noreferrer" aria-describedby="why-runta"><img src="/img/runta.png" width="18" height="18" alt="" /><span>Powered by <b>Runta</b></span></a>
+</div>`;
+
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
 const LINKS = [
@@ -41,7 +58,7 @@ export function page({ title, description = ABOUT, path = "/", body, foot = true
 <body>
 <header class="top"><a href="/" aria-label="Open Mic, home"><img src="/img/wordmark.svg" height="21" alt="Open Mic" /></a><nav aria-label="Site">${links}</nav></header>
 ${body}
-${foot ? `<footer class="foot"><nav aria-label="Foot"><a href="/docs/">Docs</a><a href="${GITHUB}">GitHub</a></nav><a class="runta" href="${RUNTA}"><img src="/img/runta.png" width="18" height="18" alt="" /><span>Powered by <b>Runta</b></span></a></footer>` : ""}
+${foot ? `<footer class="foot"><nav aria-label="Foot"><a href="/docs/">Docs</a><a href="${GITHUB}">GitHub</a></nav>${RUNTA_BADGE}</footer>` : ""}
 ${scripts}
 </body>
 </html>
