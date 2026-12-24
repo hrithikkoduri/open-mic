@@ -91,8 +91,8 @@ export async function openAudit(repo: string, driver: Driver, question?: string)
   }
 }
 
-/** A session from the list, or a new one on a finding of the audit. */
-export async function openSession(repo: string, which: { index: number } | { finding: number }, driver: Driver): Promise<Opened> {
+/** A session from the list, a new one on a finding of the audit, or one just set up on Runta, on its computer `there`. */
+export async function openSession(repo: string, which: { index: number } | { finding: number } | { there: string }, driver: Driver): Promise<Opened> {
   try {
     return JSON.parse(await invoke<string>("open_session", { repo, ...which, codex: driver === "codex" })) as Opened;
   } catch (err) {

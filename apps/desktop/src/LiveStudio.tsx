@@ -2,7 +2,7 @@
 // real terminal here (term.ts), and the studio shows what it says and does from its own log, asked again every couple
 // of seconds (live.ts useStudio). When setup on the laptop finishes, the agent moves to the playground computer by
 // itself, as it does in the terminal window (runner panel-app.ts autoMove).
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { WatchRun } from "@open-mic/core";
 import { listSessions, openInBrowser, openSession, readDoc, submitForm, useStudio } from "./live.ts";
 import type { Driver, Opened, Session } from "./sessions.ts";
@@ -26,6 +26,7 @@ const NOTHING_YET: WatchRun = {
 };
 /** Time to read the agent's last words on the laptop before it moves (the terminal window waits the same). */
 const MOVE_AFTER_MS = 4000;
+const MOVE_TRIES = 3;
 
 /** `session`: one from the list. Or `finding`: a new one, on that finding of the audit. */
 export type Which = { session: Session; finding?: undefined } | { session?: undefined; finding: number };
@@ -56,34 +57,47 @@ export function LiveStudio({ repo, session, finding, driver, onLeave }: { repo: 
     if (!name && answer?.playground) setName(answer.playground);
   }, [name, answer?.playground]);
 
-  /** Opens the playground where its work now is: on the playground computer. */
-  const goToRunta = useCallback(
-    async (playground: string) => {
+  const [refused, setRefused] = useState<string>();
+  /** Carries on where `find` says: on the playground's own computer. True once it is open there. */
+  const goThere = useCallback(
+    async (playground: string, find: () => Promise<Opened>) => {
       setMoving(true);
+      setRefused(undefined);
       try {
-        const there = (await listSessions(repo, driver)).sessions.find((s) => s.playground === playground && (s.kind === "runta" || s.kind === "wake"));
-        if (!there) throw new Error(`${playground} isn't on Runta yet`);
-        const next = await openSession(repo, { index: there.index }, driver);
+        const next = await find();
         setName(playground);
         setMovedAt(new Date().toISOString());
         setOpened(next);
-      } catch {
-        // stay where we are: the next look tries again
+        return true;
+      } catch (err) {
+        setRefused(`Couldn't open it on Runta: ${(err as Error).message}`);
+        return false;
+      } finally {
+        setMoving(false);
       }
-      setMoving(false);
     },
-    [repo, driver],
+    [],
   );
 
+  // Its computer was just set up: the agent moves there by itself. After a few refusals it stays here, with the reason.
   const handoff = opened?.where === "your laptop" ? answer?.handoff : undefined;
+  const tries = useRef(0);
   useEffect(() => {
     if (!handoff || moving) return;
     const timer = setTimeout(async () => {
-      await submitForm(repo, "handoff-taken");
-      await goToRunta(handoff);
+      const moved = await goThere(handoff, () => openSession(repo, { there: handoff }, driver));
+      tries.current = moved ? 0 : tries.current + 1;
+      if (moved || tries.current >= MOVE_TRIES) await submitForm(repo, "handoff-taken");
     }, MOVE_AFTER_MS);
     return () => clearTimeout(timer);
-  }, [handoff, moving, repo, goToRunta]);
+  }, [handoff, moving, repo, driver, goThere]);
+
+  /** Opens it again after its computer slept or was shut down. */
+  const reopen = (playground: string) =>
+    goThere(playground, async () => {
+      const there = (await listSessions(repo, driver)).sessions.find((s) => s.playground === playground && (s.kind === "runta" || s.kind === "wake"));
+      return openSession(repo, there ? { index: there.index } : { there: playground }, driver);
+    });
 
   const loadDoc = useCallback((id: string) => readDoc(repo, name, id, opened?.watch), [repo, name, opened?.watch]);
 
@@ -111,7 +125,7 @@ export function LiveStudio({ repo, session, finding, driver, onLeave }: { repo: 
       todos={answer?.todos ?? []}
       forms={answer?.forms ?? []}
       confirm={Boolean(answer?.confirm)}
-      problem={problem ?? opened.notes.at(-1)}
+      problem={refused ?? problem ?? opened.notes.at(-1)}
       moving={moving}
       watch={opened.watch ? { url: opened.watch, link: opened.watch, shown: opened.watch.replace(/\?t=.*$/, "?t=…") } : undefined}
       terminal={<div ref={agent.slot} className="term-host" />}
@@ -123,7 +137,7 @@ export function LiveStudio({ repo, session, finding, driver, onLeave }: { repo: 
       onSubmit={(form, value) => submitForm(repo, form, value)}
       onConfirm={async () => void (await submitForm(repo, "confirm"))}
       onOpenLink={openInBrowser}
-      onReopen={name ? () => void goToRunta(name) : undefined}
+      onReopen={name ? () => void reopen(name) : undefined}
       loadDoc={loadDoc}
       onLeave={() => onLeave()}
     />

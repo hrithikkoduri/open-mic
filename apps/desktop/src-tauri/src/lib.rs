@@ -69,20 +69,22 @@ async fn sessions(repo: String, codex: bool) -> Result<String, String> {
     .map_err(|e| e.to_string())?
 }
 
-/// Opens session `index` (starts a shut-down playground if needed), or a new one on the audit's finding `finding`: the
-/// agent's command, where it runs, the watch link (JSON).
+/// Opens session `index` (starts a shut-down playground if needed), a new one on the audit's finding `finding`, or the
+/// playground `there` on its own computer, once that is set up: the agent's command, where it runs, the watch link (JSON).
 #[tauri::command]
 async fn open_session(
     repo: String,
     index: Option<usize>,
     finding: Option<u32>,
+    there: Option<String>,
     codex: bool,
 ) -> Result<String, String> {
     let flag = if codex { " --codex" } else { "" };
-    let what = match (index, finding) {
-        (_, Some(n)) => format!("--finding {n}"),
-        (Some(i), None) => format!("--index {i}"),
-        (None, None) => return Err("which session?".into()),
+    let what = match (index, finding, there) {
+        (_, _, Some(name)) => format!("--there {}", word(&name)?),
+        (_, Some(n), None) => format!("--finding {n}"),
+        (Some(i), None, None) => format!("--index {i}"),
+        (None, None, None) => return Err("which session?".into()),
     };
     tauri::async_runtime::spawn_blocking(move || {
         shell::run(
