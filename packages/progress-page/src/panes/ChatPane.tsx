@@ -304,7 +304,7 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
                   )
                 )}
               </div>
-              <AgentFace size={34} />
+              <AgentFace size={34} name={model.run.agent} />
             </div>
           ),
         )}
@@ -333,7 +333,7 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
                 <Dots />
               </div>
             </div>
-            <AgentFace size={34} />
+            <AgentFace size={34} name={model.run.agent} />
           </div>
         )}
         {status === "queued" && <div className="thread-note">{person.first} hasn't called yet.</div>}

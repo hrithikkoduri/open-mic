@@ -12,7 +12,7 @@ export function Before({ run, model, snap, live }: { run: WatchRun; model: Model
     <>
       <main className="before">
         <section>
-          <AgentFace size={72} />
+          <AgentFace size={72} name={run.agent} awake={Boolean(steps)} />
           <h1>{steps ? `Getting ${run.agent ?? "the agent"} ready` : snap.phase.label}</h1>
           <p>{steps ? "The first test starts when this list is done." : snap.status?.now}</p>
           {steps && <Ready steps={steps} now={snap.now} live={live} />}
