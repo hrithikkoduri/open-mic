@@ -4,5 +4,16 @@
   "installCommand": "npm install",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "trailingSlash": true
+  "trailingSlash": true,
+  "functions": {
+    "api/audit.mjs": {
+      "maxDuration": 300
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/:owner([\\w.-]+)/:repo([\\w.-]+)/",
+      "destination": "/index.html"
+    }
+  ]
 }

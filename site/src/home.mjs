@@ -1,4 +1,4 @@
-// The landing page.
+// How it works: what a whole run does, step by step.
 import { GITHUB, RUNTA, SUBHEAD, TAGLINE, page } from "./layout.mjs";
 import { underTheHood } from "./hood.mjs";
 import { runMap } from "./parts.mjs";
@@ -43,7 +43,10 @@ const frame = (kind, title, inner) => `<div class="frame" data-kind="${kind}">
 
 export const home = () =>
   page({
-    path: "/",
+    title: "How it works",
+    path: "/how-it-works/",
+    root: "../",
+    section: "how",
     body: `<main>
 <section class="hero">
   <div class="wrap hero-in">
@@ -56,8 +59,8 @@ export const home = () =>
           <span class="prompt" aria-hidden="true">$</span><code>npm install -g open-mic</code><span class="copy">copy</span>
         </button>
         <span class="break"></span>
-        <a class="btn" href="demo/">Watch a demo run</a>
-        <a class="btn ghost" href="docs/">Read the docs</a>
+        <a class="btn" href="../demo/">Watch a demo run</a>
+        <a class="btn ghost" href="../docs/">Read the docs</a>
         <a class="btn ghost" href="${GITHUB}">GitHub</a>
       </div>
     </div>
@@ -68,11 +71,11 @@ export const home = () =>
         <ellipse cx="200" cy="504" rx="194" ry="26" />
       </svg>
       <div class="act">
-        <img class="agent" src="img/faces/agent.svg" width="208" height="208" alt="" />
+        <img class="agent" src="../img/faces/agent.svg" width="208" height="208" alt="" />
         <span class="typing"><i></i><i></i><i></i></span>
         <span class="act-label"><i class="live blink"></i>Your agent</span>
       </div>
-      ${HECKLES.map(([said, who, face], i) => `<p class="heckle" data-n="${i + 1}"><span class="who"><img src="img/faces/${face}.svg" width="24" height="24" alt="" />${who}</span>${said}</p>`).join("\n      ")}
+      ${HECKLES.map(([said, who, face], i) => `<p class="heckle" data-n="${i + 1}"><span class="who"><img src="../img/faces/${face}.svg" width="24" height="24" alt="" />${who}</span>${said}</p>`).join("\n      ")}
     </div>
   </div>
   <div class="crowd" aria-hidden="true"><i data-row="back"></i><i data-row="front"></i></div>
@@ -82,7 +85,7 @@ export const home = () =>
   <div class="wrap block">
     <p class="label">Where it runs</p>
     <h2>Your laptop starts it. Two computers on Runta do the work.</h2>
-    ${runMap()}
+    ${runMap("../")}
     <p class="aside">Both computers are <a href="${RUNTA}">Runta</a> computers: Runta runs AI agents with lower costs and tighter control. Close the laptop once the rounds start; <code>open-mic logoff</code> leaves the run going, and <code>open-mic</code> comes back to it.</p>
   </div>
 </section>
@@ -101,7 +104,7 @@ ${underTheHood()}
           <p>Before testing anything, Claude Code reads your agent's code: leaked keys, the outside hosts it calls, where it wastes tokens. Every claim comes with a file and a line.</p>
           <p class="fine">Free. No account. A few minutes.</p>
         </div>
-        ${frame("term", "open-mic · the Audit tab", `<img src="img/tui-audit.png" alt="The Run view's Audit tab: no secrets found, no outside hosts besides OpenAI, and what each of the agent's tools returns" width="1808" height="1500" loading="lazy" />`)}
+        ${frame("term", "open-mic · the Audit tab", `<img src="../img/tui-audit.png" alt="The Run view's Audit tab: no secrets found, no outside hosts besides OpenAI, and what each of the agent's tools returns" width="1808" height="1500" loading="lazy" />`)}
       </li>
       <li>
         <div class="flow-copy">
@@ -110,7 +113,7 @@ ${underTheHood()}
           <p>Goals, tasks and simulated users, written from your code and from what you said must never go wrong. You tick, untick and tune them in a form.</p>
           <p class="fine">Nothing runs, and nothing is spent, until you confirm. Then what the tests check is locked.</p>
         </div>
-        ${frame("term", "open-mic · the Plan tab", `<img src="img/tui-plan.png" alt="The Run view's Plan tab: three goals, nine tasks each with its simulated user, and four simulated users" width="1808" height="1568" loading="lazy" />`)}
+        ${frame("term", "open-mic · the Plan tab", `<img src="../img/tui-plan.png" alt="The Run view's Plan tab: three goals, nine tasks each with its simulated user, and four simulated users" width="1808" height="1568" loading="lazy" />`)}
       </li>
       <li>
         <div class="flow-copy">
@@ -119,9 +122,9 @@ ${underTheHood()}
           <p>On Runta, every task meets its simulated user. A judge grades each conversation, Claude Code fixes what failed, commits, and sends your agent back out. Again, until it holds up or the budget says stop.</p>
           <p>Then one last round goes after the bill: it measures what your agent really sent, Claude Code decides what to change, and you see what a conversation costs before and after. A change stays only if the tests still pass.</p>
           <p class="fine">It fixes the agent, never the test. Close the laptop; anyone with the link can watch from a browser.</p>
-          <p><a class="more" href="demo/">Watch the demo run</a></p>
+          <p><a class="more" href="../demo/">Watch the demo run</a></p>
         </div>
-        ${frame("web", "open-mic.dev/demo", `<a class="play" href="demo/"><img src="img/watch-page.png" alt="The watch page during round 2 of the demo run: Claude Code's work, a simulated user talking to the agent, the round's tests and the code changes" width="2400" height="1500" loading="lazy" /><span class="btn">Play the demo run</span></a>`)}
+        ${frame("web", "open-mic.dev/demo", `<a class="play" href="../demo/"><img src="../img/watch-page.png" alt="The watch page during round 2 of the demo run: Claude Code's work, a simulated user talking to the agent, the round's tests and the code changes" width="2400" height="1500" loading="lazy" /><span class="btn">Play the demo run</span></a>`)}
       </li>
       <li>
         <div class="flow-copy">
@@ -191,7 +194,7 @@ ${underTheHood()}
       <h2>It bombed. Then it didn't.</h2>
       <p>A sample airline agent walked on with three rules, the first being <em>never cancel or rebook without explicit confirmation of the right booking</em>. It passed 1 of 12 tests.</p>
       <p>Claude Code read every failure, fixed the agent's code, and sent it back out. Three rounds, <b>$1.38</b> of test LLM spend, one pull request.</p>
-      <p><a class="more" href="demo/">Watch the demo run</a></p>
+      <p><a class="more" href="../demo/">Watch the demo run</a></p>
     </div>
     <ol class="rounds">
       ${ROUNDS.map(round).join("\n      ")}
@@ -215,7 +218,7 @@ ${underTheHood()}
       <p class="label">Start</p>
       <h2>Three lines. Claude Code takes it from there.</h2>
       <p class="lede">Needs Node 22+ and <a href="https://claude.com/claude-code">Claude Code</a>. The audit is free and needs no account. The full run needs a free <a href="${RUNTA}">Runta</a> account and the key your agent runs on.</p>
-      <p><a class="more" href="docs/quick-start/">The quick start, step by step</a></p>
+      <p><a class="more" href="../docs/quick-start/">The quick start, step by step</a></p>
     </div>
     <div class="term">
       ${command("npm install -g open-mic")}

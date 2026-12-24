@@ -62,7 +62,7 @@ export const underTheHood = () => `<section class="wrap block hood">
     ${wire("Claude Code moves to Runta, conversation and all", "down")}
 
     <div class="hm-runta box runta">
-      <p class="label who">${runtaLogo()}<span><a href="${RUNTA}">Runta</a></span><em>two computers per playground</em></p>
+      <p class="label who">${runtaLogo("../")}<span><a href="${RUNTA}">Runta</a></span><em>two computers per playground</em></p>
       <div class="hm-pair">
         <div class="box inner">
           <p class="label">Playground computer</p>
@@ -95,11 +95,11 @@ export const underTheHood = () => `<section class="wrap block hood">
       <div class="hm-platform">
         <p class="label">Run by Runta</p>
         <ul class="tiles five">
-          ${tile("Secrets", "Real keys added at the gateway as a request leaves", runtaLogo())}
-          ${tile("Egress allowlist", "The agent computer reaches its LLM hosts only", runtaLogo())}
-          ${tile("Scoped access", "The playground's token reaches its own agent computer only", runtaLogo())}
-          ${tile("Public port", "Serves the watch page", runtaLogo())}
-          ${tile("SSH", "Your window into Claude Code there", runtaLogo())}
+          ${tile("Secrets", "Real keys added at the gateway as a request leaves", runtaLogo("../"))}
+          ${tile("Egress allowlist", "The agent computer reaches its LLM hosts only", runtaLogo("../"))}
+          ${tile("Scoped access", "The playground's token reaches its own agent computer only", runtaLogo("../"))}
+          ${tile("Public port", "Serves the watch page", runtaLogo("../"))}
+          ${tile("SSH", "Your window into Claude Code there", runtaLogo("../"))}
         </ul>
       </div>
     </div>

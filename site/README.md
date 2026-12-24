@@ -1,6 +1,6 @@
 # open-mic.dev
 
-The landing page, the docs and the recorded demo. A static site: plain HTML, one stylesheet, a few lines of script.
+The first page (paste a repo, see what could go wrong), how it works, the docs and the recorded demo. A static site: plain HTML, one stylesheet, a few lines of script.
 
 ```bash
 npm install
@@ -40,3 +40,10 @@ own. To refresh it after the watch page or the recording changes, from the repo'
 ```bash
 (cd packages/progress-page && VITE_DEMO=1 npx vite build --outDir ../../site/public/demo/run --emptyOutDir)
 ```
+
+## The audit
+
+`api/audit.mjs` is the site's one function: `POST {repo}` reads a public repo and streams the steps, `GET ?repo=owner/name`
+answers a saved audit, which is how the app gets it. Live, it needs `OPENAI_API_KEY` and Vercel Blob storage; without
+storage it refuses to run there. `AUDIT_DAY_USD` caps what a day of audits may cost (10 by default). Locally,
+`node build.mjs --serve` keeps audits in `AUDIT_DIR`, or a temporary folder.

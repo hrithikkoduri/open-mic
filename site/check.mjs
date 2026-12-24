@@ -24,7 +24,7 @@ for (const page of pages) {
     if (/^(https?:|mailto:|data:)/.test(url)) continue;
     checked++;
     const [path, hash] = url.split("#");
-    let target = path ? join(dirname(page), path) : page;
+    let target = !path ? page : path.startsWith("/") ? join(dist, path) : join(dirname(page), path);
     if (existsSync(target) && statSync(target).isDirectory()) target = join(target, "index.html");
     if (!existsSync(target)) broken.push(`${relative(dist, page)}: ${url} (no such file)`);
     else if (hash && target.endsWith(".html") && !ids(target).has(hash)) broken.push(`${relative(dist, page)}: ${url} (no such heading)`);

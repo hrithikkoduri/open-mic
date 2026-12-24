@@ -64,6 +64,7 @@ export function page({ title, description = SUBHEAD, path = "/", root = "", body
   <div class="wrap top-in">
     <a class="home" href="${root || "./"}" aria-label="Open Mic, home">${wordmark(3)}</a>
     <nav aria-label="Site">
+      ${link(`${root}how-it-works/`, "How it works", "how")}
       ${link(`${root}docs/`, "Docs", "docs")}
       ${link(`${root}demo/`, "Demo", "demo")}
       <a href="${NPM}">npm<span class="out" aria-hidden="true">↗</span></a>
