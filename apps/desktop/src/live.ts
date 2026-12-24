@@ -135,6 +135,16 @@ export async function readDoc(repo: string, playground: string | undefined, id: 
   }
 }
 
+/** Saves the report as a PDF in Downloads. Answers why not, when it couldn't. */
+export async function saveReport(repo: string, playground: string, watch?: string | null): Promise<string | undefined> {
+  try {
+    const got = JSON.parse(await invoke<string>("save_report", { repo, playground, watch })) as { ok: boolean; why?: string };
+    return got.ok ? undefined : (got.why ?? "The PDF couldn't be saved.");
+  } catch (err) {
+    return cliError(err);
+  }
+}
+
 /** One coding agent on this computer (runner app-machine.ts). */
 interface AgentCheck {
   installed: boolean;

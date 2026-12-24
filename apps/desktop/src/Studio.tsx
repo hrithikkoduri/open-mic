@@ -3,12 +3,14 @@
 // SampleStudio and LiveStudio say where the run comes from.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Scoring, WatchRun } from "@open-mic/core";
+import { hasReport, Report } from "@watch/report/Report.tsx";
 import { ms, prepare, snapshot } from "@watch/view.ts";
 import { Behind } from "./Behind.tsx";
 import { ChangesTab } from "./ChangesTab.tsx";
 import { Conversation } from "./Conversation.tsx";
 import { DocsTab, type StudioDoc } from "./DocsTab.tsx";
 import { Back, Screen } from "./icons.tsx";
+import { SaveReport } from "./SaveReport.tsx";
 import { LeaveMenu, LeaveSheet } from "./Leave.tsx";
 import type { FormMeta, LeaveWhat, Submitted, Todo } from "./live.ts";
 import { Place } from "./logos.tsx";
@@ -102,6 +104,8 @@ interface StudioProps {
   onOpenLink(url: string): void;
   onReopen?(): void;
   loadDoc(id: string): Promise<string | undefined>;
+  /** Saves the report as a PDF in Downloads; says why when it can't. */
+  onSaveReport(): Promise<string | undefined>;
   onLeave(): void;
 }
 
@@ -140,7 +144,22 @@ export function StudioView(p: StudioProps) {
   const closeTest = useCallback(() => setTest(undefined), []);
   const docs: StudioDoc[] = [
     { id: "audit", title: "Audit", path: ".open-mic/audit.md", pending: "Written first, before any plan" },
-    { id: "report", title: "Report", path: p.name ? `.open-mic/${p.name}/report.md` : "report.md", pending: "Written when the rounds are over" },
+    {
+      id: "report",
+      title: "Report",
+      path: p.name ? `.open-mic/${p.name}/report.md` : "report.md",
+      pending: "Written when the rounds are over",
+      // One from before the report had a page of its own is still there, as text.
+      ...(hasReport(p.run, p.now) && {
+        page: (
+          <Report
+            run={p.run}
+            actions={<SaveReport save={p.onSaveReport} />}
+            onTest={(t) => setTest(snap.rounds.find((r) => r.n === t.round)?.pairs.find((x) => x.pair.task_id === t.task_id && x.pair.persona_id === t.persona_id)?.key)}
+          />
+        ),
+      }),
+    },
   ];
 
   const drag = (down: React.PointerEvent) => {

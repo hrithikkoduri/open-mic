@@ -2,7 +2,7 @@
 // Nothing here is live: a message is shown but not sent, and the forms save nothing.
 import { useCallback, useMemo } from "react";
 import { Pause, Play } from "./icons.tsx";
-import { SAMPLE_REPO, SAMPLE_WATCH, sampleAudit, sampleReport, sampleRun } from "./sample.ts";
+import { SAMPLE_REPO, SAMPLE_WATCH, sampleAudit, sampleRun } from "./sample.ts";
 import type { Driver, Session } from "./sessions.ts";
 import { StudioView } from "./Studio.tsx";
 import { useReplay } from "./use-replay.ts";
@@ -10,8 +10,7 @@ import { useReplay } from "./use-replay.ts";
 export function SampleStudio({ session, driver, onLeave }: { session: Session; driver: Driver; onLeave(): void }) {
   const run = useMemo(() => sampleRun(session.playground), [session.playground]);
   const replay = useReplay(run, session.opensAt ?? 0, session.holds);
-  const done = replay.at >= 0.999;
-  const loadDoc = useCallback(async (id: string) => (id === "audit" ? (replay.at > 0.03 ? sampleAudit : undefined) : done ? sampleReport(run) : undefined), [replay.at > 0.03, done, run]);
+  const loadDoc = useCallback(async (id: string) => (id === "audit" && replay.at > 0.03 ? sampleAudit : undefined), [replay.at > 0.03]);
   const onRunta = replay.at > 0.12;
   // The sample that waits for you waits at its plan, until it is confirmed or played on.
   const confirm = Boolean(session.holds) && !replay.playing && replay.at <= (session.opensAt ?? 0);
@@ -42,6 +41,7 @@ export function SampleStudio({ session, driver, onLeave }: { session: Session; d
       onConfirm={async () => replay.toggle()}
       onOpenLink={(url) => window.open(url, "_blank")}
       loadDoc={loadDoc}
+      onSaveReport={async () => void window.open("/demo-watch/report.pdf", "_blank")}
       onLeave={onLeave}
     />
   );
