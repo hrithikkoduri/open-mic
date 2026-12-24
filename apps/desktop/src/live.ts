@@ -25,8 +25,8 @@ export interface Todo {
 /** A key's form, as the CLI describes it (runner key-flows.ts FormStep, without its functions). */
 export interface FormMeta {
   id: string;
+  /** Why it is asked for: "Your agent runs on gpt-5, so it needs an OpenAI key". */
   title: string;
-  about: string;
   steps: Array<{ label: string; detail: string; note?: string; link?: string }>;
   kept: string[];
   input: string;
