@@ -214,7 +214,7 @@ ${underTheHood()}
     <div>
       <p class="label">Start</p>
       <h2>Three lines. Claude Code takes it from there.</h2>
-      <p class="lede">Needs Node 22+ and <a href="https://claude.com/claude-code">Claude Code</a>. The audit is free and needs no account. The full run needs a free <a href="${RUNTA}">Runta</a> account and an OpenAI or OpenAI-compatible key.</p>
+      <p class="lede">Needs Node 22+ and <a href="https://claude.com/claude-code">Claude Code</a>. The audit is free and needs no account. The full run needs a free <a href="${RUNTA}">Runta</a> account and the key your agent runs on.</p>
       <p><a class="more" href="docs/quick-start/">The quick start, step by step</a></p>
     </div>
     <div class="term">

@@ -9,7 +9,7 @@ After each conversation, a judge decides whether your agent passed, and if it di
 - The task's `success_criteria`, and the goals the task belongs to.
 - Who the simulated user was and how they behave.
 
-You choose the judge's model in the plan (`judge.model`). Give it the strongest model your key has: a small one gets verdicts wrong, and Open Mic warns when the plan names one.
+The judge is the Claude Code (or Codex) you already connected, in a fresh session of its own. It has no tools and sees only the conversation, never the fixes, so it can't go easy on its own work. To use a model of your choice, name it in the plan (`simulator.model` and `judge.model`, both); a small judge gets verdicts wrong, and Open Mic warns when the plan names one.
 
 ## The verdict
 

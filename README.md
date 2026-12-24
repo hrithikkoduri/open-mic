@@ -113,7 +113,7 @@ refusing. When a fix goes in, the world that broke the agent is still there to p
 
 ### Keys and cost
 - Keys are typed into a hidden prompt, never into chat, and stored as Runta secrets
-- The simulated users, the simulated services and the judge run on an OpenAI or OpenAI-compatible key you provide
+- The simulated users, the simulated services and the judge run on the Claude Code or Codex you already connected: no extra key
 - The agent only ever holds a placeholder; the real key is added as the request leaves
 - A dollar budget for the tests; at 100% the run stops
 - A token-saving check at the end: what Runta's token saving would save on your agent
@@ -138,9 +138,8 @@ You need:
 
 - Node 22+ and [Claude Code](https://claude.com/claude-code).
 - A Runta account, for the rounds. The audit is free and needs none.
-- An OpenAI key, or a key for an OpenAI-compatible API such as OpenRouter. For now the simulated users, the simulated
-  services and the judge run on it. If your agent already uses such a key, Open Mic uses the same one; if your agent
-  runs on Anthropic, you are asked for an OpenAI key as well.
+- The key your agent runs on, whatever it is, for the rounds. The testing side needs none: Claude Code plays the simulated
+  users, the simulated services and the judge.
 
 ```bash
 npm install -g open-mic

@@ -8,19 +8,17 @@ No key is ever pasted into Claude Code. `open-mic login` and `open-mic keys` rea
 
 ## Which keys you need
 
-- **Your agent's LLM key**, whatever it runs on.
-- **An OpenAI key, or a key for an OpenAI-compatible API** such as OpenRouter. For now the simulated users, the simulated services and the judge run on it.
+**Your agent's LLM key**, whatever it runs on, because your agent makes real calls while it is tested. It is typed into a hidden prompt (`open-mic keys`), never into chat.
 
-Often that is one key, not two: if your agent already uses an OpenAI or OpenAI-compatible key, Open Mic uses the same one. If your agent runs on Anthropic, you are asked for an OpenAI key as well.
+The testing side needs no key. The simulated users, the simulated services and the judge are played by the Claude Code (or Codex) you already connected, in sessions of its own running behind the one you talk to. They count towards your plan the way any Claude Code session does.
 
-Both are typed into the same hidden prompt (`open-mic keys`), never into chat.
+If you would rather run them on models of your choice, name both in the plan (`simulator.model` and `judge.model`). They then use your agent's key when it is OpenAI or OpenAI-compatible, and ask for an OpenAI key when it isn't.
 
 ## Where each key lives
 
 | Key | Where it is kept | Who can use it |
 | --- | --- | --- |
 | Your agent's LLM key | A Runta secret. Never on your disk, never on either computer. | Added to your agent's LLM requests as they leave the agent computer. |
-| The key for Open Mic's own models | The same way: a Runta secret. It is the same key as your agent's when that one is OpenAI or OpenAI-compatible. | Added to the simulated users', the simulated services' and the judge's requests as they leave. |
 | Your Runta sign-in | A file only you can read, on your laptop (`~/.config/open-mic/credentials.json`). | Your laptop. |
 | The playground computer's access to Runta | A Runta secret. The computer holds only a placeholder. | Limited to that playground's own agent computer, and nothing else in your account. |
 | Your GitHub sign-in | A Runta secret, read once from `gh` on your laptop. The computer holds only a placeholder. | `gh`, and `git` for this one repo. |
