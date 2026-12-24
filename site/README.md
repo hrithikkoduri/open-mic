@@ -45,5 +45,5 @@ own. To refresh it after the watch page or the recording changes, from the repo'
 
 `api/audit.mjs` is the site's one function: `POST {repo}` reads a public repo and streams the steps, `GET ?repo=owner/name`
 answers a saved audit, which is how the app gets it. Live, it needs `OPENAI_API_KEY` and Vercel Blob storage; without
-storage it refuses to run there. `AUDIT_DAY_USD` caps what a day of audits may cost (10 by default). Locally,
+either, the examples open and nothing new is read. `AUDIT_DAY_USD` caps what a day of audits may cost (10 by default). Locally,
 `node build.mjs --serve` keeps audits in `AUDIT_DIR`, or a temporary folder.

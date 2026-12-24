@@ -13,7 +13,7 @@ import * as theirs from "./secrets.mjs";
 // @ts-expect-error the site is plain JavaScript
 import { audit, savedAudit } from "./service.mjs";
 // @ts-expect-error the site is plain JavaScript
-import { folderStore } from "./store.mjs";
+import { defaultStore, folderStore } from "./store.mjs";
 
 const example = AUDITS[2];
 const NOW = new Date("2026-12-24T10:00:00Z");
@@ -63,6 +63,14 @@ describe("the website's audits", () => {
     await day("two");
     await expect(day("three")).rejects.toThrow("all the repos we can today");
     await day("three", new Date("2026-12-25T00:00:01Z"));
+  });
+
+  it("opens the examples, and reads nothing new, while there is nowhere to keep an audit", async () => {
+    const store = defaultStore({ VERCEL: "1" });
+    expect((await savedAudit(example.facts.slug, { store })).facts.slug).toBe(example.facts.slug);
+    const one = reading("newsha");
+    await expect(audit(example.facts.slug, { store, env, read: one.read })).rejects.toThrow("right now");
+    expect(one.calls).toEqual([]);
   });
 
   it("looks for leaked keys exactly as the app does", () => {

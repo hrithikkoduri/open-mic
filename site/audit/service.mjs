@@ -27,7 +27,7 @@ export async function audit(link, { say = () => {}, store = defaultStore(), env 
   const saved = await savedAudit(facts.slug, { store });
   if (saved?.facts.sha === facts.sha) return saved;
   const apiKey = env.OPENAI_API_KEY;
-  if (!apiKey) throw new AuditError("We can't read new repos right now. Open Mic can read it on your Mac instead.");
+  if (!apiKey || store.missing) throw new AuditError("We can't read new repos right now. Open Mic can read it on your Mac instead.");
   const day = dayKey(now());
   const spent = (await store.read(day)) ?? { usd: 0, audits: 0 };
   if (spent.usd >= Number(env.AUDIT_DAY_USD ?? DAY_USD)) throw new AuditError("We've read all the repos we can today. Try again tomorrow, or let Open Mic read it on your Mac.");

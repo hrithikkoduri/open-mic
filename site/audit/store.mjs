@@ -31,9 +31,12 @@ export const blobStore = () => {
   };
 };
 
+/** Vercel without a Blob store: nothing can be kept, so nothing new is read. The examples still open. */
+const noStore = { missing: true, read: async () => undefined };
+
 export function defaultStore(env = process.env) {
   if (env.BLOB_STORE_ID || env.BLOB_READ_WRITE_TOKEN) return blobStore();
-  if (env.VERCEL) throw new Error("this deployment has no Blob store: audits would be lost");
+  if (env.VERCEL) return noStore;
   return folderStore(env.AUDIT_DIR ?? join(tmpdir(), "open-mic-audits"));
 }
 
