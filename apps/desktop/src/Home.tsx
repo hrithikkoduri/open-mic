@@ -41,12 +41,11 @@ function AuditRow({ agent, onOpen }: { agent: Agent; onOpen(): void }) {
 }
 
 function SessionRow({ agent, session, onOpen }: { agent: Agent; session: Session; onOpen(): void }) {
-  const [why, setWhy] = useState(false);
   const { words, tone } = standing(session);
   const finding = agent.audit?.findings.find((f) => f.sessions.includes(session.playground ?? ""));
   return (
     <li>
-      <button onClick={() => (session.problem ? setWhy((w) => !w) : onOpen())}>
+      <button onClick={onOpen}>
         <span>
           <b>{finding?.rule.replace(/\.$/, "") ?? session.playground}</b>
           <em>{nameOf(agent)}</em>
@@ -57,7 +56,7 @@ function SessionRow({ agent, session, onOpen }: { agent: Agent; session: Session
         </span>
         <Chevron size={14} />
       </button>
-      {why && <p role="alert">{session.problem}</p>}
+      {session.problem && <p role="alert">{session.problem}</p>}
     </li>
   );
 }

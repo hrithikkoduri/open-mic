@@ -114,7 +114,7 @@ function LiveApp({ driver, onDriver }: { driver: Driver; onDriver(d: Driver): vo
     );
   return (
     <Home
-      agents={agents?.map((a) => ({ ...a, sessions: a.sessions.map((s) => ({ ...s, problem: refused[`${a.folder}:${s.playground}`] })) }))}
+      agents={agents?.map((a) => ({ ...a, sessions: a.sessions.map((s) => ({ ...s, problem: refused[`${a.folder}:${s.playground}`] ?? s.problem })) }))}
       note={note}
       driver={driver}
       onDriver={onDriver}
