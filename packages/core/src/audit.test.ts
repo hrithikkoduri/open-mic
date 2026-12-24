@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { addFinding, agentName, auditTextFile, findAuditText, linkSession, openAudit, readAudit, saveAudit, saveWebsiteAudit } from "./audit.ts";
+import { addFinding, agentName, auditTextFile, findAuditText, linkSession, openAudit, pickedFindings, readAudit, saveAudit, saveWebsiteAudit } from "./audit.ts";
 import type { NewAudit, NewFinding } from "./audit-record.ts";
 import { listPlaygrounds, nameProblem } from "./playgrounds.ts";
 
@@ -118,5 +118,13 @@ describe("the audit", () => {
       ["audit", ["deletes"]],
       ["website", []],
     ]);
+  });
+
+  it("finds what was picked, and refuses what is gone", () => {
+    const dir = repo();
+    saveAudit(dir, audit("It asks before it deletes.", "It cites real sources."));
+    expect(pickedFindings(dir, { findings: [2], cheaper: false }).map((f) => f.rule)).toEqual(["It cites real sources"]);
+    expect(pickedFindings(dir, { findings: [], cheaper: true })).toEqual([]);
+    expect(() => pickedFindings(dir, { findings: [1, 9], cheaper: false })).toThrow("isn't in the audit any more");
   });
 });

@@ -41,6 +41,14 @@ export const AuditRecord = z.strictObject({
   findings: z.array(Finding),
 });
 
+/** What the user ticked on the audit's page, to test together. */
+export const Picked = z.strictObject({
+  findings: z.array(z.number().int().positive()),
+  /** Also cut what it pays for again and again, in a last round. */
+  cheaper: z.boolean(),
+});
+export type Picked = z.infer<typeof Picked>;
+
 /** An audit as open-mic.dev hands it over (site/audit/record.mjs): always of a public repo, at one version of its code. */
 export const WebsiteAudit = NewAudit.extend({ version: z.literal(1), repo: z.strictObject({ slug: z.string(), sha: z.string() }), read_at: z.string() });
 

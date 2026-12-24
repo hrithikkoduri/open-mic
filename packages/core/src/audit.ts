@@ -5,7 +5,7 @@
 // The website's audit (site/audit) hands over the same AuditRecord, so an audit begun there goes on here.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { AuditRecord, type Finding, type NewAudit, type NewFinding, type WebsiteAudit } from "./audit-record.ts";
+import { AuditRecord, type Finding, type NewAudit, type NewFinding, type Picked, type WebsiteAudit } from "./audit-record.ts";
 import { playgroundsRoot } from "./playgrounds.ts";
 
 /** The first words of what the desktop app asks the coding agent; the MCP server tells it what each means. */
@@ -154,6 +154,13 @@ export function addFinding(repo: string, finding: NewFinding, now = new Date().t
     `${report}${report.includes(section) ? "" : `\n\n${section}`}\n- **${heading(finding.rule)}.** ${finding.risk} (${finding.proof.map((p) => `\`${p.file}:${p.line}\``).join(", ")})\n`,
   );
   return findings.at(-1)!;
+}
+
+/** The findings the user picked. Refuses one the audit no longer holds. */
+export function pickedFindings(repo: string, picked: Picked): Finding[] {
+  const found = readAudit(repo)?.findings.filter((f) => picked.findings.includes(f.id)) ?? [];
+  if (found.length < new Set(picked.findings).size) throw new Error("something you picked isn't in the audit any more: open it again");
+  return found;
 }
 
 /** Remembers that a playground tests this finding. */

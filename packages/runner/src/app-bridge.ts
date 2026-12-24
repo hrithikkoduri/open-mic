@@ -1,6 +1,7 @@
 // What the desktop app (apps/desktop, Tauri) asks the CLI, as JSON on stdout, so the app keeps no logic of its own:
 //   open-mic sessions --json [--repo <dir>]                     the repo's sessions, as the picker lists them
-//   open-mic open --json --audit | --finding <n>                reads the agent, answers a question (stdin), or tests a finding
+//   open-mic open --json --audit                                reads the agent, or answers a question about it (stdin)
+//   open-mic open --json --picks                                one new test of what was picked from the audit (stdin: Picked)
 //   open-mic open --json --pick-up                              carries on from the audit open-mic.dev made
 //   open-mic open --json --there <playground>                   moves to its computer on Runta, once that is set up
 //   open-mic open --json --repo <dir> --index <n> [--codex]     opens one: the agent's command, where it runs, the watch link
@@ -8,12 +9,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { PlaygroundState, readAudit, stateDir } from "@open-mic/core";
+import { Picked, pickedFindings, PlaygroundState, stateDir } from "@open-mic/core";
 import { stdin } from "./app-studio.ts";
 import { readPlan, remoteProgressLink, type Account, type Driver } from "@open-mic/runta";
 import { ago, statusWords } from "./playground-picker.ts";
 import type { SessionChoice } from "./session-picker.ts";
-import { auditOpening, findingOpening, openingFor, openingThere, pickDriver, pickUpOpening, repoSessions } from "./window.ts";
+import { auditOpening, openingFor, openingThere, pickDriver, picksOpening, pickUpOpening, repoSessions } from "./window.ts";
 
 const plain = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "");
 
@@ -114,7 +115,7 @@ function args() {
       codex: { type: "boolean" },
       audit: { type: "boolean" },
       "pick-up": { type: "boolean" },
-      finding: { type: "string" },
+      picks: { type: "boolean" },
       there: { type: "string" },
     },
   }).values;
@@ -134,7 +135,7 @@ export async function sessionsJson(cwd: string) {
   console.log(JSON.stringify({ repo, driver: pickDriver(v.codex ? "codex" : undefined) ?? null, sessions, notes }));
 }
 
-/** What to run: the audit (with a question on stdin, or none to read the agent), one of its findings, or a session. */
+/** What to run: the audit (with a question on stdin, or none to read the agent), what was picked from it, or a session. */
 export async function openJson(cwd: string) {
   const v = args();
   const repo = v.repo ?? cwd;
@@ -143,10 +144,10 @@ export async function openJson(cwd: string) {
   const notes: string[] = [];
   if (v["pick-up"]) return console.log(JSON.stringify({ ...pickUpOpening(driver), watch: null, notes }));
   if (v.audit) return console.log(JSON.stringify({ ...auditOpening(driver, (await stdin()) || undefined), watch: null, notes }));
-  if (v.finding) {
-    const finding = readAudit(repo)?.findings.find((f) => f.id === Number(v.finding));
-    if (!finding) throw new Error("that finding isn't in the audit any more");
-    return console.log(JSON.stringify({ ...findingOpening(driver, finding), watch: null, notes }));
+  if (v.picks) {
+    const picked = Picked.parse(JSON.parse(await stdin()));
+    if (!picked.findings.length && !picked.cheaper) throw new Error("nothing is picked to test");
+    return console.log(JSON.stringify({ ...picksOpening(driver, pickedFindings(repo, picked), picked.cheaper), watch: null, notes }));
   }
   const watchLink = (acct: Account, name: string) =>
     remoteProgressLink(acct, { repo, name }).then(
