@@ -41,6 +41,10 @@ export const AuditRecord = z.strictObject({
   findings: z.array(Finding),
 });
 
+/** An audit as open-mic.dev hands it over (site/audit/record.mjs): always of a public repo, at one version of its code. */
+export const WebsiteAudit = NewAudit.extend({ version: z.literal(1), repo: z.strictObject({ slug: z.string(), sha: z.string() }), read_at: z.string() });
+
+export type WebsiteAudit = z.infer<typeof WebsiteAudit>;
 export type Proof = z.infer<typeof Proof>;
 export type NewFinding = z.infer<typeof NewFinding>;
 export type Finding = z.infer<typeof Finding>;

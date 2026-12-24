@@ -1,7 +1,9 @@
 // The agents the desktop app knows, as JSON (apps/desktop):
 //   open-mic agents --json            each one's folder, its audit, its sessions
 //   open-mic agents --json --add      adds one: {"folder": …} or {"link": …} on stdin. A GitHub link is cloned first, to
-//                                     ~/Open Mic/<name>, because the tests and the fixes need the code on this computer
+//                                     ~/Open Mic/<name>, because the tests and the fixes need the code on this computer.
+//                                     An audit open-mic.dev has of it comes along (website-audit.ts). "site": owner/name
+//                                     says the user came from that audit; the folder must then be that repo's
 //   open-mic agents --json --forget   {"folder": …} on stdin: takes it off the list; its files stay
 // The list is only folders. What each holds is read from the folder and from Runta every time.
 import { execFileSync } from "node:child_process";
@@ -13,6 +15,7 @@ import { agentName, type AuditRecord, findAuditText, keepOutOfGit, readAudit } f
 import { credentialsPath } from "@open-mic/runta";
 import { appSessions, type AppSession } from "./app-bridge.ts";
 import { stdin } from "./app-studio.ts";
+import { bringWebsiteAudit } from "./website-audit.ts";
 
 export interface AppAgent {
   folder: string;
@@ -22,6 +25,8 @@ export interface AppAgent {
   slug?: string;
   /** Undefined until the agent has been read. */
   audit?: AuditRecord;
+  /** The code has moved on since the audit read it. */
+  changed?: boolean;
   /** It was read by an older version, which left only a report: when. */
   reported_at?: string;
   sessions: AppSession[];
@@ -56,6 +61,14 @@ const slugOf = (folder: string): string | undefined => {
     return githubSlug(git(folder, "remote", "get-url", "origin"));
   } catch {
     return undefined; // no git, or no origin
+  }
+};
+
+const headOf = (folder: string): string | undefined => {
+  try {
+    return git(folder, "rev-parse", "HEAD");
+  } catch {
+    return undefined;
   }
 };
 
@@ -108,23 +121,35 @@ async function describe(folder: string, notes: string[]): Promise<AppAgent> {
     notes.push(`${folder.split("/").pop()}'s audit can't be read: read the agent again.`);
   }
   const report = audit ? undefined : findAuditText(folder);
-  return { folder, name: agentName(folder), ...(slug && { slug }), ...(audit && { audit }), ...(report && { reported_at: statSync(report).mtime.toISOString() }), sessions: await appSessions(folder, notes) };
+  const changed = Boolean(audit?.repo && headOf(folder) && headOf(folder) !== audit.repo.sha);
+  return {
+    folder,
+    name: agentName(folder),
+    ...(slug && { slug }),
+    ...(audit && { audit }),
+    ...(changed && { changed }),
+    ...(report && { reported_at: statSync(report).mtime.toISOString() }),
+    sessions: await appSessions(folder, notes),
+  };
 }
 
 export async function agentsJson() {
   const v = parseArgs({ args: process.argv.slice(3), options: { json: { type: "boolean" }, add: { type: "boolean" }, forget: { type: "boolean" } } }).values;
   const known = knownFolders();
   if (v.add || v.forget) {
-    const { folder, link } = JSON.parse(await stdin()) as { folder?: string; link?: string };
+    const { folder, link, site } = JSON.parse(await stdin()) as { folder?: string; link?: string; site?: string };
     if (v.forget) {
       saveFolders(known.filter((f) => f !== folder));
       return console.log(JSON.stringify({ ok: true }));
     }
     const top = link === undefined ? topOf(folder ?? "") : clone(link);
     if (top === homedir() || top === "/") throw new Error("Pick your agent's own folder, not your whole home folder.");
+    const slug = slugOf(top);
+    if (site && slug?.toLowerCase() !== site.toLowerCase()) throw new Error(`That folder ${slug ? `has ${slug}'s code` : "isn't a copy of a GitHub repo"}. Pick the one with ${site}'s code.`);
     keepOutOfGit(top);
     saveFolders([top, ...known.filter((f) => f !== top)]);
-    return console.log(JSON.stringify({ folder: top }));
+    const website = slug ? await bringWebsiteAudit(top, slug, { known: Boolean(site) }) : "none";
+    return console.log(JSON.stringify({ folder: top, website }));
   }
   const notes: string[] = [];
   const agents = await Promise.all(known.filter(existsSync).map((f) => describe(f, notes)));

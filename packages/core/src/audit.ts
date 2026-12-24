@@ -5,12 +5,13 @@
 // The website's audit (site/audit) hands over the same AuditRecord, so an audit begun there goes on here.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { AuditRecord, type Finding, type NewAudit, type NewFinding } from "./audit-record.ts";
+import { AuditRecord, type Finding, type NewAudit, type NewFinding, type WebsiteAudit } from "./audit-record.ts";
 import { playgroundsRoot } from "./playgrounds.ts";
 
 /** The first words of what the desktop app asks the coding agent; the MCP server tells it what each means. */
 export const READ_AUDIT = "Open Mic: audit my agent";
 export const ASK_AUDIT = "Open Mic: a question about my agent, for its audit:";
+export const PICK_UP_AUDIT = "Open Mic: pick up my agent's audit from open-mic.dev";
 
 /** The folder's name: no playground may take it. */
 export const AUDIT_FOLDER = "audit";
@@ -56,7 +57,15 @@ function write(repo: string, audit: AuditRecord): AuditRecord {
   return audit;
 }
 
-const same = (a: string, b: string) => a.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() === b.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const same = (a: string, b: string) =>
+  a
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim() ===
+  b
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
 
 /** A rule reads as a heading: no full stop at its end. */
 const heading = (rule: string) => rule.trim().replace(/\.$/, "");
@@ -72,12 +81,62 @@ function added(had: Finding[], found: NewFinding[], from: Finding["from"], at: s
  * Saves an audit. When the repo has one, what the agent is and can do is brought up to date and its findings are added
  * to: nothing found before, asked for or tested is lost.
  */
-export function saveAudit(repo: string, audit: NewAudit, { from = "audit", read_at = new Date().toISOString(), version }: { from?: "website" | "audit"; read_at?: string; version?: AuditRecord["repo"] } = {}): AuditRecord {
+export function saveAudit(
+  repo: string,
+  audit: NewAudit,
+  { from = "audit", read_at = new Date().toISOString(), version }: { from?: "website" | "audit"; read_at?: string; version?: AuditRecord["repo"] } = {},
+): AuditRecord {
   const had = readAudit(repo);
   const { findings, ...rest } = audit;
   // A tool that has nothing to ask about only reads, however "changes nothing" was put into words.
   const now = { ...rest, tools: rest.tools.map((t) => (t.asks === "n/a" ? { ...t, changes: "" } : t)) };
   return write(repo, { version: 1, ...(version && { repo: version }), read_at, ...now, findings: added(had?.findings ?? [], findings, from, read_at) });
+}
+
+/**
+ * Keeps the audit open-mic.dev made of this repo. Its findings join the ones here. What the agent is and can do comes
+ * from whichever read the code last. Without a report here yet, one is written from it, to read like any other.
+ */
+export function saveWebsiteAudit(repo: string, site: WebsiteAudit): AuditRecord {
+  const had = readAudit(repo);
+  const { version: _v, repo: version, read_at, findings, ...facts } = site;
+  const saved =
+    had && Date.parse(had.read_at) >= Date.parse(read_at)
+      ? write(repo, { ...had, findings: added(had.findings, findings, "website", read_at) })
+      : saveAudit(repo, { ...facts, findings }, { from: "website", read_at, version });
+  if (!findAuditText(repo)) writeFileSync(auditTextFile(repo), auditReport(saved));
+  return saved;
+}
+
+/** An audit as a report to read, in the order Open Mic's own is written (packages/mcp scan-repo.ts). */
+export function auditReport(a: AuditRecord): string {
+  const at = (p?: { file: string; line: number }) => (p ? ` (\`${p.file}:${p.line}\`)` : "");
+  const list = (items: string[], none: string) => (items.length ? items.map((i) => `- ${i}`).join("\n") : none);
+  const asks = { yes: "asks first", no: "doesn't ask", sometimes: "sometimes asks", "n/a": "only reads" };
+  return `${[
+    `# Audit: ${a.agent.name}`,
+    a.agent.about,
+    ...(a.repo ? [`Read on open-mic.dev from ${a.repo.slug} at ${a.repo.sha.slice(0, 7)}, on ${a.read_at.slice(0, 10)}.`] : []),
+    "## Secrets",
+    a.keys ? `${a.keys} possible ${a.keys === 1 ? "key" : "keys"} in the code. Run the audit here to see where.` : "None found in the code.",
+    "## Where it calls out",
+    list(
+      a.outside.map((o) => `**${o.name}:** ${o.what}${at(o.proof)}`),
+      "No outside services besides its LLM.",
+    ),
+    "## Token waste",
+    list(
+      a.wastes.map((w) => `**${w.what}:** ${w.why}${at(w.proof)}`),
+      "Nothing found.",
+    ),
+    "## What it can do",
+    list(
+      a.tools.map((t) => `\`${t.name}\`: ${t.does}. ${t.changes ? `Changes: ${t.changes}, ${asks[t.asks]}` : "Only reads"}${at(t.proof)}`),
+      "It has no tools.",
+    ),
+    "## What to test",
+    a.findings.map((f, i) => `${i + 1}. **${f.rule.replace(/\.$/, "")}.** ${f.risk}${f.proof.map(at).join("")}`).join("\n"),
+  ].join("\n\n")}\n`;
 }
 
 /** Adds one finding: the answer to something the user asked the audit. Also a line at the end of the report. */
@@ -90,7 +149,10 @@ export function addFinding(repo: string, finding: NewFinding, now = new Date().t
   const file = auditTextFile(repo);
   const report = existsSync(file) ? readFileSync(file, "utf8").trimEnd() : "";
   const section = "## Asked later";
-  writeFileSync(file, `${report}${report.includes(section) ? "" : `\n\n${section}`}\n- **${heading(finding.rule)}.** ${finding.risk} (${finding.proof.map((p) => `\`${p.file}:${p.line}\``).join(", ")})\n`);
+  writeFileSync(
+    file,
+    `${report}${report.includes(section) ? "" : `\n\n${section}`}\n- **${heading(finding.rule)}.** ${finding.risk} (${finding.proof.map((p) => `\`${p.file}:${p.line}\``).join(", ")})\n`,
+  );
   return findings.at(-1)!;
 }
 

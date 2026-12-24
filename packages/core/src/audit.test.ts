@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { addFinding, agentName, auditTextFile, findAuditText, linkSession, openAudit, readAudit, saveAudit } from "./audit.ts";
+import { addFinding, agentName, auditTextFile, findAuditText, linkSession, openAudit, readAudit, saveAudit, saveWebsiteAudit } from "./audit.ts";
 import type { NewAudit, NewFinding } from "./audit-record.ts";
 import { listPlaygrounds, nameProblem } from "./playgrounds.ts";
 
@@ -88,5 +88,35 @@ describe("the audit", () => {
     openAudit(dir);
     expect(listPlaygrounds(dir)).toEqual([]);
     expect(nameProblem("audit")).toContain("the audit's own folder");
+  });
+
+  it("takes over the website's audit whole when there is none, with a report to read", () => {
+    const dir = repo();
+    const { findings, ...facts } = audit("It never makes up a number.");
+    const site = { version: 1 as const, repo: { slug: "virattt/dexter", sha: "534f6be455523c" }, read_at: "2026-12-24T10:00:00.000Z", ...facts, findings };
+    const saved = saveWebsiteAudit(dir, site);
+    expect(saved).toMatchObject({ repo: { slug: "virattt/dexter" }, read_at: site.read_at });
+    expect(saved.findings[0]).toMatchObject({ id: 1, from: "website", sessions: [] });
+    const text = readFileSync(auditTextFile(dir), "utf8");
+    expect(text).toContain("# Audit: Dexter");
+    expect(text).toContain("1. **It never makes up a number.** Nothing stops it. (`src/agent.ts:12`)");
+    expect(agentName(dir)).toBe("Dexter");
+  });
+
+  it("only adds the website's findings when the agent was read here later", () => {
+    const dir = repo();
+    saveAudit(dir, { ...audit("It asks before it deletes."), keys: 2 }, { read_at: "2026-12-24T12:00:00.000Z" });
+    linkSession(dir, 1, "deletes");
+    const both = saveWebsiteAudit(dir, {
+      version: 1,
+      repo: { slug: "virattt/dexter", sha: "534f6be" },
+      read_at: "2026-12-24T10:00:00.000Z",
+      ...audit("It asks before it deletes", "It cites real sources."),
+    });
+    expect(both).toMatchObject({ keys: 2, read_at: "2026-12-24T12:00:00.000Z" });
+    expect(both.findings.map((f) => [f.from, f.sessions])).toEqual([
+      ["audit", ["deletes"]],
+      ["website", []],
+    ]);
   });
 });
