@@ -299,3 +299,25 @@
 .first-read li:last-child {
   color: var(--text);
 }
+
+/* A report an older version wrote: the way to a new one first, then the report as it is. */
+.old-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px 16px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--card);
+}
+.old-note p {
+  color: var(--text-2);
+}
+.old-note b {
+  font-weight: 600;
+  color: var(--text);
+}
+.old-report .doc {
+  margin-top: 36px;
+}

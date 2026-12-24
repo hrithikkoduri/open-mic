@@ -31,7 +31,7 @@ const MOVE_TRIES = 3;
 /** `session`: one from the list. Or `finding`: a new one, on that finding of the audit. */
 export type Which = { session: Session; finding?: undefined } | { session?: undefined; finding: number };
 
-export function LiveStudio({ repo, session, finding, driver, onLeave }: { repo: string; driver: Driver; onLeave(problem?: string): void } & Which) {
+export function LiveStudio({ repo, agent: agentName, session, finding, driver, onLeave }: { repo: string; agent: string; driver: Driver; onLeave(problem?: string): void } & Which) {
   const [since] = useState(() => Date.now() - 1000);
   const [opened, setOpened] = useState<Opened>();
   const [name, setName] = useState(session?.playground);
@@ -116,6 +116,7 @@ export function LiveStudio({ repo, session, finding, driver, onLeave }: { repo: 
   return (
     <StudioView
       repo={repo}
+      agent={agentName}
       name={name}
       driver={opened.driver ?? driver}
       run={answer?.run ?? NOTHING_YET}
@@ -127,12 +128,16 @@ export function LiveStudio({ repo, session, finding, driver, onLeave }: { repo: 
       confirm={Boolean(answer?.confirm)}
       problem={refused ?? problem ?? opened.notes.at(-1)}
       moving={moving}
-      watch={opened.watch ? { url: opened.watch, link: opened.watch, shown: opened.watch.replace(/\?t=.*$/, "?t=…") } : undefined}
+      watch={opened.watch ? { url: opened.watch, link: opened.watch } : undefined}
       terminal={<div ref={agent.slot} className="term-host" />}
       terminalNeeded={agent.needed}
       live
       leaveStops={opened.where === "your laptop" && session?.kind !== "finished"}
-      onSend={agent.send}
+      onSend={async (text) => {
+        // Written while the plan waits for a yes: the agent stops waiting, and reads this first.
+        if (answer?.confirm) await submitForm(repo, "plan-change");
+        agent.send(text);
+      }}
       onPick={(index) => agent.send(String(index + 1))}
       onSubmit={(form, value) => submitForm(repo, form, value)}
       onConfirm={async () => void (await submitForm(repo, "confirm"))}

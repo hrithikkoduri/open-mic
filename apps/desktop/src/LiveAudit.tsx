@@ -1,24 +1,15 @@
 // A real agent's audit. The page shows what is in its folder; the coding agent starts only when there is something for it to
 // do: reading the agent, or the first question. It then stays, in a real terminal here, until the page is left.
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { ClaudeEvent } from "@open-mic/core";
+import { spoken } from "@watch/view.ts";
 import { AuditPage } from "./AuditPage.tsx";
 import type { Agent } from "./Home.tsx";
-import { openAudit, useStudio } from "./live.ts";
+import { openAudit, readDoc, useStudio } from "./live.ts";
 import type { Driver, Opened, Session } from "./sessions.ts";
 import { useTerm } from "./use-term.ts";
 
 /** Questions any agent's owner might have; the coding agent answers from this agent's code. */
 const QUESTIONS = ["What happens when something it calls fails?", "Can one person see another person's data?", "What does it do when it isn't sure?"];
-/** What the app itself says to start the coding agent (core audit.ts READ_AUDIT, ASK_AUDIT): only the person's words are shown. */
-const OURS = /^Open Mic: (audit my agent|a question about my agent, for its audit:\s*)/;
-const spoken = (events: ClaudeEvent[]) =>
-  events.flatMap((e): ClaudeEvent[] => {
-    if (e.kind !== "user") return [e];
-    const text = e.text.replace(OURS, "");
-    return text ? [{ ...e, text }] : [];
-  });
-
 export function LiveAudit({ agent, driver, readNow, onTest, onOpen, onBack, onShutdown }: { agent: Agent; driver: Driver; /** Just added: read it at once. */ readNow: boolean; onTest(finding: number): void; onOpen(s: Session): void; onBack(): void; onShutdown(): void }) {
   const { folder } = agent;
   const [since, setSince] = useState(0);
@@ -43,6 +34,11 @@ export function LiveAudit({ agent, driver, readNow, onTest, onOpen, onBack, onSh
       setRefused((err as Error).message);
     }
   };
+  // An older version left only a report: it is shown until the agent is read again.
+  const [report, setReport] = useState<string>();
+  useEffect(() => {
+    if (agent.reported_at) void readDoc(folder, undefined, "audit").then(setReport);
+  }, [agent.reported_at, folder]);
   const begun = useRef(false);
   useEffect(() => {
     if (!readNow || begun.current) return;
@@ -62,8 +58,9 @@ export function LiveAudit({ agent, driver, readNow, onTest, onOpen, onBack, onSh
 
   return (
     <AuditPage
-      name={folder.split("/").pop()!}
+      name={agent.name}
       audit={audit}
+      report={report}
       reading={reading ? (answer?.opened ?? []) : undefined}
       sessions={agent.sessions}
       driver={driver}

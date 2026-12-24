@@ -12,15 +12,16 @@ import { TopBar } from "./TopBar.tsx";
 /** One agent the app knows: its code on this Mac, its audit once it is read, and its sessions. */
 export interface Agent {
   folder: string;
+  name: string;
   /** owner/name on GitHub, when it came from there. */
   slug?: string;
   /** Undefined until it has been read. */
   audit?: AuditRecord;
+  /** Read by an older version, which left only a report: when. */
+  reported_at?: string;
   sessions: Session[];
 }
 
-/** What the agent is called: its own name once read, else its folder's. */
-export const nameOf = (a: Agent) => a.audit?.agent.name ?? a.folder.split("/").pop()!;
 const tested = (a: Agent) => (a.audit?.findings ?? []).filter((f) => f.sessions.some((name) => a.sessions.some((s) => s.playground === name && s.kind === "finished"))).length;
 
 function AuditRow({ agent, onOpen }: { agent: Agent; onOpen(): void }) {
@@ -30,10 +31,10 @@ function AuditRow({ agent, onOpen }: { agent: Agent; onOpen(): void }) {
     <li>
       <button onClick={onOpen}>
         <span>
-          <b>{nameOf(agent)}</b>
+          <b>{agent.name}</b>
           <em>{agent.slug ?? agent.audit?.repo?.slug ?? agent.folder}</em>
         </span>
-        <span className="state">{total === undefined ? "Not read yet" : done ? `${done} of ${total} tested` : `${total} to test`}</span>
+        <span className="state">{total === undefined ? (agent.reported_at ? "Read before" : "Not read yet") : done ? `${done} of ${total} tested` : `${total} to test`}</span>
         <Chevron size={14} />
       </button>
     </li>
@@ -48,7 +49,7 @@ function SessionRow({ agent, session, onOpen }: { agent: Agent; session: Session
       <button onClick={onOpen}>
         <span>
           <b>{finding?.rule.replace(/\.$/, "") ?? session.playground}</b>
-          <em>{nameOf(agent)}</em>
+          <em>{agent.name}</em>
         </span>
         <span className={`state ${tone}`}>
           <i />

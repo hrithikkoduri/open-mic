@@ -75,13 +75,17 @@ button.crumb:hover {
   border-radius: 50%;
   background: var(--text-3);
 }
-.phase-round i,
-.phase-fixing i {
+.phase.phase-yours i {
+  background: var(--live);
+}
+.phase.phase-setup i,
+.phase.phase-round i,
+.phase.phase-fixing i {
   background: var(--live);
   box-shadow: 0 0 0 0 rgba(226, 160, 78, 0.5);
   animation: ping 1.8s infinite;
 }
-.phase-done i {
+.phase.phase-done i {
   background: var(--pass);
 }
 @keyframes ping {
@@ -167,43 +171,22 @@ button.crumb:hover {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 8px;
   height: 46px;
   padding: 0 14px 0 86px;
   border-bottom: 1px solid var(--line);
   background: var(--surface);
 }
-.watch-link {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-.watch-link code {
-  color: var(--text-3);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.live-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--live);
-  animation: ping 1.8s infinite;
-}
 .watch-actions {
   display: flex;
+  align-items: center;
   gap: 8px;
+  margin-left: auto;
 }
-.watch-note {
-  flex: none;
-  padding: 7px 16px;
-  border-bottom: 1px solid var(--line);
+.watch-actions span {
+  margin-right: 6px;
   color: var(--text-3);
-  font-size: 12px;
-  text-align: center;
+  animation: fade 0.2s;
 }
 .watch iframe {
   flex: 1;

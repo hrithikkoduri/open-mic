@@ -12,7 +12,7 @@ export interface StudioDoc {
 }
 
 /** Markdown with real headings: the watch page's renderer sets every heading the same, a document needs its levels. */
-function Reader({ text }: { text: string }) {
+export function Reader({ text }: { text: string }) {
   const out: ReactNode[] = [];
   let body: string[] = [];
   const flush = () => {

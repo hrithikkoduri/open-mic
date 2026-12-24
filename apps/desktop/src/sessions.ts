@@ -7,7 +7,7 @@ export interface Session {
   kind: "runta" | "wake" | "laptop" | "finished" | "new";
   playground?: string;
   /** How far it got, for its row on the home. */
-  progress?: { status: string; rounds: number[]; spent_usd: number; limit_usd: number; ago: string };
+  progress?: { status: string; rounds: number[]; spent_usd: number; limit_usd: number; ago: string; asleep?: boolean };
   /** Why it can't be opened right now, in Runta's words made plain. */
   problem?: string;
   /** Sample sessions only: where in the recorded run this one opens (0 to 1). */

@@ -80,11 +80,10 @@ function KeyForm({ form, actions }: { form: FormMeta; actions: MoveActions }) {
   );
 }
 
-/** A step's words as the app says them: the plan is confirmed with a button here, not in the terminal panel's tab. */
-const words = (t: Todo) => (/^Confirm the plan/.test(t.text) ? "Confirm the plan" : t.text);
+/** The step the plan's own card covers (PlanCard.tsx). */
+export const isConfirm = (t: Todo) => /^Confirm the plan/.test(t.text);
 
-export function Moves({ todos, forms, confirm, waiting, actions }: { todos: Todo[]; forms: FormMeta[]; confirm: boolean; waiting?: string; actions: MoveActions }) {
-  const [confirming, setConfirming] = useState(false);
+export function Moves({ todos, forms, waiting, actions }: { todos: Todo[]; forms: FormMeta[]; waiting?: string; actions: MoveActions }) {
   const list: Todo[] = todos.length ? todos : waiting ? [{ text: waiting }] : [];
   if (!list.length) return null;
   const login = forms.find((f) => f.id === "login");
@@ -94,10 +93,9 @@ export function Moves({ todos, forms, confirm, waiting, actions }: { todos: Todo
       <div className="eyebrow">Your move</div>
       <ol className="moves">
         {list.map((t, i) => {
-          const isConfirm = confirm && /^Confirm the plan/.test(t.text);
           return (
             <li key={i}>
-              <h2>{words(t)}</h2>
+              <h2>{t.text}</h2>
               {t.why && <p>{t.why}</p>}
               {t.command === "open-mic login" && login && <KeyForm form={login} actions={actions} />}
               {t.command === "open-mic keys" && keys.map((f) => <KeyForm key={f.id} form={f} actions={actions} />)}
@@ -107,29 +105,12 @@ export function Moves({ todos, forms, confirm, waiting, actions }: { todos: Todo
                     Open the page <Out size={13} />
                   </button>
                 )}
-                {isConfirm && (
-                  <>
-                    <button className="btn" onClick={actions.showPlan}>
-                      Read the plan
-                    </button>
-                    <button
-                      className="btn primary"
-                      disabled={confirming}
-                      onClick={async () => {
-                        setConfirming(true);
-                        await actions.confirmPlan();
-                      }}
-                    >
-                      {confirming ? "Confirmed" : "Confirm the plan"}
-                    </button>
-                  </>
-                )}
                 {t.command === "press c" && actions.reopen && (
                   <button className="btn primary" onClick={actions.reopen}>
                     Go there
                   </button>
                 )}
-                {!t.command && !t.url && !isConfirm && waiting && i === 0 && (
+                {!t.command && !t.url && waiting && i === 0 && (
                   <button className="btn primary" onClick={actions.answer}>
                     Answer in the conversation
                   </button>

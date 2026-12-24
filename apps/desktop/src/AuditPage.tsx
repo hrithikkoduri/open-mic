@@ -6,6 +6,7 @@ import type { ClaudeEvent } from "@open-mic/core";
 import { AgentFace } from "@watch/face.tsx";
 import { AgentFacts } from "./AgentFacts.tsx";
 import { Conversation } from "./Conversation.tsx";
+import { Reader } from "./DocsTab.tsx";
 import { Findings, SessionLink } from "./Findings.tsx";
 import { Back, Reload } from "./icons.tsx";
 import { PoweredByRunta } from "./logos.tsx";
@@ -17,6 +18,8 @@ export interface AuditPageProps {
   name: string;
   /** Undefined until the agent has been read. */
   audit?: AuditRecord;
+  /** What an older version wrote about it, when that is all there is. */
+  report?: string;
   /** The agent is being read now: the files opened so far. */
   reading?: string[];
   sessions: Session[];
@@ -86,7 +89,7 @@ export function AuditPage(p: AuditPageProps) {
   const reading = Boolean(p.reading);
   const otherSessions = others.length > 0 && (
     <section>
-      <h2>Other sessions</h2>
+      <h2>{audit ? "Other sessions" : "Sessions"}</h2>
       <ul className="findings others">
         {others.map((s) => (
           <li key={s.playground}>
@@ -153,7 +156,20 @@ export function AuditPage(p: AuditPageProps) {
         <div className="divider fixed" />
         <section className="stage">
           <div className="stage-body">
-            {!audit || reading ? (
+            {!audit && !reading && p.report ? (
+              <div className="audit old-report">
+                <section className="old-note">
+                  <p>
+                    <b>This report is from an older version.</b> Read the agent again to get a list of what to test.
+                  </p>
+                  <button className="btn primary" onClick={p.onRead}>
+                    Read it again
+                  </button>
+                </section>
+                {otherSessions}
+                <Reader text={p.report} />
+              </div>
+            ) : !audit || reading ? (
               <NotYet reading={reading} files={p.reading ?? []} others={otherSessions} onRead={p.onRead} />
             ) : (
               <div className="audit">

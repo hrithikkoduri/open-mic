@@ -12,7 +12,8 @@ export function standing(s: Session): { words: string; tone: "good" | "wait" | "
   if (s.kind === "finished") return { words: rate ? `${rate} passing` : "Finished", tone: rate && s.progress!.rounds.at(-1)! >= 0.9 ? "good" : "" };
   if (s.kind === "wake") return { words: rate ? `Paused at ${rate}` : "Paused", tone: "wait" };
   if (s.kind === "laptop") return { words: "Waiting for you", tone: "wait" };
-  return { words: rate ? `Testing · ${rate}` : "Testing", tone: "live" };
+  if (s.progress?.asleep) return { words: rate ? `Asleep at ${rate}` : "Asleep", tone: "" };
+  return rate ? { words: `Testing · ${rate}`, tone: "live" } : { words: "Setting up", tone: "live" };
 }
 
 export function SessionLink({ session, onOpen }: { session: Session; onOpen(s: Session): void }) {

@@ -62,7 +62,7 @@ export function SampleHome({ driver, onDriver, onOpen, onShutdown }: { driver: D
     );
   return (
     <AuditPage
-      name={open.split("/").pop()!}
+      name={agent?.name ?? open.split("/").pop()!}
       audit={reading ? undefined : agent?.audit}
       reading={reading}
       sessions={agent?.sessions ?? []}

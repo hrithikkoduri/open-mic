@@ -57,6 +57,8 @@ function Tabs({ tab, onTab, counts, yours }: { tab: Tab; onTab(t: Tab): void; co
 
 interface StudioProps {
   repo: string;
+  /** What the agent under test is called. */
+  agent: string;
   /** The playground's name, once it has one. */
   name?: string;
   driver: Driver;
@@ -73,8 +75,8 @@ interface StudioProps {
   problem?: string;
   /** The session is moving to Runta right now. */
   moving?: boolean;
-  /** The watch page: what to show in the app, the real link, and the link with its token hidden. */
-  watch?: { url: string; link: string; shown: string };
+  /** The watch page: what to show in the app, and the real link. */
+  watch?: { url: string; link: string };
   /** Shown in the bar: the sample run's playback. */
   barExtra?: ReactNode;
   terminal: ReactNode;
@@ -109,6 +111,7 @@ export function StudioView(p: StudioProps) {
   const stage = Math.max(snap.stage, where === "playground" ? 2 : p.run.tasks.length ? 1 : 0);
   const lastEvent = snap.events.at(-1);
   const waiting = lastEvent?.kind === "tool" && lastEvent.tool === "Ask" && !lastEvent.answer ? lastEvent.title.replace(/^Asked you:\s*/, "") : undefined;
+  const yours = p.todos.length > 0 || Boolean(waiting);
   const opened = snap.rounds.flatMap((r) => r.pairs).find((x) => x.key === test);
   // The opened test's neighbours in its round that have something to show.
   const peers = opened ? (snap.rounds.find((r) => r.n === opened.round)?.pairs.filter((x) => x.status !== "queued") ?? []) : [];
@@ -142,18 +145,15 @@ export function StudioView(p: StudioProps) {
         right={
           <>
             {p.barExtra}
-            <span className={`phase phase-${p.finished ? "done" : snap.phase.key}`}>
+            <span className={`phase phase-${p.finished ? "done" : yours ? "yours" : snap.phase.key}`}>
               <i />
-              {p.finished ? "Finished" : snap.phase.label}
+              {p.finished ? "Finished" : yours ? "Waiting for you" : snap.phase.label}
             </span>
-            <button
-              className="btn"
-              onClick={() => setWatching(true)}
-              disabled={!p.watch}
-              title={p.watch ? "The live page anyone with the link can watch" : "There is a watch page once the session is on Runta"}
-            >
-              <Screen /> Watch page
-            </button>
+            {p.watch && (
+              <button className="btn" onClick={() => setWatching(true)} title="The live page anyone with the link can watch">
+                <Screen /> Watch page
+              </button>
+            )}
             <LeaveMenu
               agent={p.driver === "codex" ? "Codex" : "Claude Code"}
               onRunta={where === "playground" && !p.finished}
@@ -178,10 +178,12 @@ export function StudioView(p: StudioProps) {
           <>
             <button className="crumb" onClick={() => (p.leaveStops ? setLeaving(true) : p.onLeave())}>
               <Back size={14} />
-              {p.repo.split("/").pop()}
+              Your agents
             </button>
             <span className="crumb-sep">/</span>
-            <span className="crumb here">{p.name ?? "New session"}</span>
+            <span className="crumb here" title={p.name && `Session ${p.name}`}>
+              {p.agent}
+            </span>
           </>
         )}
       </TopBar>
@@ -209,7 +211,7 @@ export function StudioView(p: StudioProps) {
         />
         <div className="divider" onPointerDown={drag} />
         <section className="stage">
-          <Tabs tab={tab} onTab={setTab} counts={{ Changes: snap.commits.length }} yours={p.todos.length > 0 || Boolean(waiting)} />
+          <Tabs tab={tab} onTab={setTab} counts={{ Changes: snap.commits.length }} yours={yours} />
           <div className="stage-body" key={tab}>
             {tab === "Run" && (
               <RunTab
@@ -222,6 +224,9 @@ export function StudioView(p: StudioProps) {
                 todos={p.todos}
                 forms={p.forms}
                 confirm={p.confirm}
+                live={Boolean(p.live)}
+                watch={p.watch?.link}
+                onWatch={() => setWatching(true)}
                 actions={{
                   submit: p.onSubmit,
                   confirmPlan: p.onConfirm,
@@ -242,7 +247,7 @@ export function StudioView(p: StudioProps) {
       </div>
 
       {ending && <LeaveSheet repo={p.repo} what={ending} playground={p.name} onClose={() => setEnding(undefined)} onDone={p.onLeave} />}
-      {watching && p.watch && <WatchView url={p.watch.url} link={p.watch.link} shown={p.watch.shown} onBack={() => setWatching(false)} onOpen={p.onOpenLink} />}
+      {watching && p.watch && <WatchView url={p.watch.url} link={p.watch.link} title={p.agent} onBack={() => setWatching(false)} onOpen={p.onOpenLink} />}
     </div>
   );
 }

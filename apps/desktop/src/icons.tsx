@@ -167,3 +167,16 @@ export const Arrow = (p: P) => (
     <path d="M3 8h10M9.5 4.5 13 8l-3.5 3.5" />
   </Svg>
 );
+/** A goal. */
+export const Aim = (p: P) => (
+  <Svg {...p}>
+    <circle cx="8" cy="8" r="5.5" />
+    <circle cx="8" cy="8" r="2" />
+  </Svg>
+);
+export const People = (p: P) => (
+  <Svg {...p}>
+    <circle cx="6" cy="5.5" r="2.3" />
+    <path d="M2 13c.3-2.4 1.9-3.7 4-3.7s3.7 1.3 4 3.7M10.3 3.4a2.3 2.3 0 0 1 0 4.2M11.6 9.7c1.4.5 2.2 1.6 2.4 3.3" />
+  </Svg>
+);

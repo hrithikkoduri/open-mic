@@ -79,14 +79,12 @@ function LiveApp({ driver, onDriver }: { driver: Driver; onDriver(d: Driver): vo
   }, [load]);
 
   const agent = view.at === "home" ? undefined : agents?.find((a) => a.folder === view.folder);
-  const back = useCallback(
-    (folder: string, playground?: string) => (problem?: string) => {
-      if (problem && playground) setRefused((all) => ({ ...all, [`${folder}:${playground}`]: problem }));
-      else if (problem) setNote(problem);
-      setView(problem ? { at: "home" } : { at: "audit", folder });
-    },
-    [],
-  );
+  /** From a session, back is always home. With a problem, its row says why it didn't open. */
+  const leave = useCallback((folder: string, playground: string | undefined, problem?: string) => {
+    if (problem && playground) setRefused((all) => ({ ...all, [`${folder}:${playground}`]: problem }));
+    else if (problem) setNote(problem);
+    setView({ at: "home" });
+  }, []);
   const open = (folder: string, session: Agent["sessions"][number]) => {
     setRefused((all) => Object.fromEntries(Object.entries(all).filter(([k]) => k !== `${folder}:${session.playground}`)));
     setView({ at: "session", folder, session });
@@ -94,7 +92,7 @@ function LiveApp({ driver, onDriver }: { driver: Driver; onDriver(d: Driver): vo
 
   if (view.at === "session") {
     const which: Which = view.session ? { session: view.session } : { finding: view.finding! };
-    return <SessionView key={`${view.folder}:${view.session?.playground ?? view.finding}`} folder={view.folder} which={which} driver={driver} back={back} />;
+    return <SessionView key={`${view.folder}:${view.session?.playground ?? view.finding}`} folder={view.folder} agent={agent?.name ?? view.folder.split("/").pop()!} which={which} driver={driver} leave={leave} />;
   }
   if (view.at === "audit" && agent)
     return (
@@ -130,9 +128,10 @@ function LiveApp({ driver, onDriver }: { driver: Driver; onDriver(d: Driver): vo
 }
 
 /** One session; its way back is kept steady, since opening depends on it. */
-function SessionView({ folder, which, driver, back }: { folder: string; which: Which; driver: Driver; back(folder: string, playground?: string): (problem?: string) => void }) {
-  const [onLeave] = useState(() => back(folder, which.session?.playground));
-  return <LiveStudio repo={folder} driver={driver} onLeave={onLeave} {...which} />;
+function SessionView({ folder, agent, which, driver, leave }: { folder: string; agent: string; which: Which; driver: Driver; leave(folder: string, playground?: string, problem?: string): void }) {
+  const playground = which.session?.playground;
+  const onLeave = useCallback((problem?: string) => leave(folder, playground, problem), [leave, folder, playground]);
+  return <LiveStudio repo={folder} agent={agent} driver={driver} onLeave={onLeave} {...which} />;
 }
 
 export function App() {

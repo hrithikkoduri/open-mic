@@ -13,18 +13,21 @@ export function SampleStudio({ session, driver, onLeave }: { session: Session; d
   const done = replay.at >= 0.999;
   const loadDoc = useCallback(async (id: string) => (id === "audit" ? (replay.at > 0.03 ? sampleAudit : undefined) : done ? sampleReport(run) : undefined), [replay.at > 0.03, done, run]);
   const onRunta = replay.at > 0.12;
+  // The sample that waits for you waits at its plan, until it is confirmed or played on.
+  const confirm = Boolean(session.holds) && !replay.playing && replay.at <= (session.opensAt ?? 0);
   return (
     <StudioView
       repo={SAMPLE_REPO}
+      agent="Triage Agent"
       name={session.playground}
       driver={driver}
       run={run}
       now={replay.now}
       finished={session.kind === "finished"}
-      todos={[]}
+      todos={confirm ? [{ text: "Confirm the plan" }] : []}
       forms={[]}
-      confirm={false}
-      watch={onRunta ? { url: "/demo-watch/index.html", link: SAMPLE_WATCH, shown: SAMPLE_WATCH } : undefined}
+      confirm={confirm}
+      watch={onRunta ? { url: "/demo-watch/index.html", link: SAMPLE_WATCH } : undefined}
       barExtra={
         <div className="sample-bar" title="This is a recorded run, played back">
           <button onClick={replay.toggle} aria-label={replay.playing ? "Pause" : "Play"}>
@@ -36,7 +39,7 @@ export function SampleStudio({ session, driver, onLeave }: { session: Session; d
       }
       terminal={<div className="terminal-note">The agent's own terminal shows here. The sample run has none.</div>}
       onSubmit={async () => ({ ok: false, refused: "This is the sample run: nothing is saved." })}
-      onConfirm={async () => undefined}
+      onConfirm={async () => replay.toggle()}
       onOpenLink={(url) => window.open(url, "_blank")}
       loadDoc={loadDoc}
       onLeave={onLeave}

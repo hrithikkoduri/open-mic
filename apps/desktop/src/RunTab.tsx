@@ -3,11 +3,15 @@
 import { useState } from "react";
 import type { WatchRun } from "@open-mic/core";
 import { Face } from "@watch/face.tsx";
+import { ready, type ReadyStep } from "@watch/ready.ts";
+import { Ready } from "@watch/Ready.tsx";
 import { money, STAGES, type PairView, type RoundView, type Snapshot } from "@watch/view.ts";
 import { Arrow, Check, Cloud, Cross, Lock, Out } from "./icons.tsx";
 import type { FormMeta, Todo } from "./live.ts";
 import { GithubLogo, Place, RuntaLogo } from "./logos.tsx";
-import { Moves, type MoveActions } from "./Moves.tsx";
+import { isConfirm, Moves, type MoveActions } from "./Moves.tsx";
+import { PlanCard } from "./PlanCard.tsx";
+import { WatchNotice } from "./WatchNotice.tsx";
 
 /** Status notes come in lower case; a line on its own starts with a capital. */
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -56,9 +60,21 @@ function Journey({ stage, done, where }: { stage: number; done: boolean; where: 
   );
 }
 
-function Now({ snap }: { snap: Snapshot }) {
+function GettingReady({ steps, now, live, where, paused }: { steps: ReadyStep[]; now: number; live: boolean; where: "laptop" | "playground"; paused: boolean }) {
+  return (
+    <section className="now getting-ready">
+      <h2>Getting your agent ready</h2>
+      <p>{where === "playground" ? "It keeps going with this app closed." : "Keep this app open until it has moved to Runta."}</p>
+      <Ready steps={steps} now={now} live={live} paused={paused} />
+    </section>
+  );
+}
+
+function Now({ snap, finished }: { snap: Snapshot; finished: boolean }) {
+  const going = snap.phase.key !== "done" && !finished;
   return (
     <section className={`now phase-${snap.phase.key}`}>
+      {going && <i className="spin now-spin" />}
       <div className="eyebrow">{snap.phase.key === "done" ? "Done" : "Now"}</div>
       <h2>{snap.pr ? `Pull request #${snap.pr.number} is open` : (snap.status?.now ?? snap.phase.label)}</h2>
       {snap.pr ? (
@@ -261,6 +277,9 @@ export function RunTab({
   todos,
   forms,
   confirm,
+  live,
+  watch,
+  onWatch,
   actions,
   onOpenTest,
 }: {
@@ -273,17 +292,28 @@ export function RunTab({
   todos: Todo[];
   forms: FormMeta[];
   confirm: boolean;
+  /** Now is really now: running times count on by themselves. */
+  live: boolean;
+  /** The watch page's link, once there is one. */
+  watch?: string;
+  onWatch(): void;
   actions: MoveActions;
   onOpenTest(key: string): void;
 }) {
   const [picked, setPicked] = useState<number | undefined>();
   const round = snap.rounds.find((r) => r.n === picked) ?? snap.current;
+  const yours = todos.length > 0 || Boolean(waiting);
+  // Until the first round there is no score, no spending and no test to show: only what gets it ready.
+  const before = !snap.rounds.length;
+  const steps = before && !finished && !confirm && !snap.pr ? ready(run, snap.events) : undefined;
   return (
     <div className="run">
       <Journey stage={stage} done={Boolean(snap.pr) || finished} where={where} />
-      <Moves todos={todos} forms={forms} confirm={confirm} waiting={waiting} actions={actions} />
-      {(snap.events.length > 0 || snap.pr) && <Now snap={snap} />}
-      {run.tasks.length ? (
+      <Moves todos={todos.filter((t) => !confirm || !isConfirm(t))} forms={forms} waiting={confirm ? undefined : waiting} actions={actions} />
+      {confirm && <PlanCard run={run} onConfirm={actions.confirmPlan} onRead={actions.showPlan} />}
+      {steps ? <GettingReady steps={steps} now={snap.now} live={live} where={where} paused={yours} /> : !yours && (snap.events.length > 0 || snap.pr) && <Now snap={snap} finished={finished} />}
+      {watch && before && !finished && <WatchNotice link={watch} onWatch={onWatch} />}
+      {!before ? (
         <>
           <div className="tiles">
             <Score rounds={snap.rounds} target={run.target} />
@@ -293,7 +323,7 @@ export function RunTab({
           <Goals run={run} round={snap.current} />
         </>
       ) : (
-        <FirstSteps />
+        !run.tasks.length && <FirstSteps />
       )}
       {round && (
         <section className="tests">

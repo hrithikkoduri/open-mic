@@ -10,11 +10,11 @@ const [triage, dexter, researcher] = audits as AuditRecord[];
 const sessions = (...names: string[]) => sampleSessions.filter((s) => names.includes(s.playground ?? ""));
 
 export const sampleAgents: Agent[] = [
-  { folder: "/Users/you/dev/airline-agent", audit: triage, sessions: sessions("booking-safety", "refund-rules", "seat-changes") },
-  { folder: "/Users/you/dev/dexter", audit: dexter, sessions: sessions("wrong-alert") },
+  { folder: "/Users/you/dev/airline-agent", name: triage.agent.name, audit: triage, sessions: sessions("booking-safety", "refund-rules", "seat-changes") },
+  { folder: "/Users/you/dev/dexter", name: dexter.agent.name, audit: dexter, sessions: sessions("wrong-alert") },
 ];
 /** The one New reads in the sample. */
-export const sampleNext: Agent = { folder: "/Users/you/Open Mic/open_deep_research", audit: researcher, sessions: [] };
+export const sampleNext: Agent = { folder: "/Users/you/Open Mic/open_deep_research", name: researcher.agent.name, audit: researcher, sessions: [] };
 export const SAMPLE_LINK = `github.com/${researcher.repo!.slug}`;
 
 export const SAMPLE_QUESTIONS = ["What if someone changes their mind after rebooking?", "Can it see another customer's booking?", "What does it do when it isn't sure?"];
