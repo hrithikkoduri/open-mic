@@ -50,7 +50,7 @@ const commands: Record<string, string> = {
 //   open-mic runner --repo <dir> --playground <name> --round <n> [--max-pairs <k>] [--token-saving]   one round (start_round launches it)
 //   open-mic progress-page --repo <dir> --playground <name> [--port <n>]   the progress page (setup runs it on the playground computer)
 //   open-mic keep-awake --repo <dir> --playground <name>     the idle watchdog (setup runs it on the playground computer)
-//   open-mic sessions|open|studio|submit|doc --json          the desktop app's questions (app-bridge.ts, app-studio.ts)
+//   open-mic sessions|open|studio|submit|doc|secrets --json  the desktop app's questions (app-bridge.ts, app-studio.ts, app-keys.ts)
 const usage = [
   "usage: open-mic            in your agent's repo: the Open Mic window (Claude Code beside a live panel)",
   "       open-mic --codex    the same window with Codex instead of Claude Code",
@@ -267,6 +267,7 @@ try {
   else if (command === "finish") await (await import("./finish.ts")).finish(gitRoot() ?? process.cwd(), sub?.startsWith("--") ? undefined : sub, process.argv.includes("--yes"));
   else if (command === "app") openApp(gitRoot() ?? process.cwd(), sub);
   else if (command === "keys") await keysCommand(process.argv.slice(3));
+  else if (command === "secrets" && process.argv.includes("--json")) await (await import("./app-keys.ts")).secretsJson();
   else if (command === "leave" && process.argv.includes("--json")) await (await import("./app-leave.ts")).leaveJson(gitRoot() ?? process.cwd());
   else if (command === "machine" && process.argv.includes("--json")) await (await import("./app-machine.ts")).machineJson();
   else if (command === "agents" && process.argv.includes("--json")) await (await import("./app-agents.ts")).agentsJson();

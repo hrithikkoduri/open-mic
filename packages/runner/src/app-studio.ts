@@ -122,6 +122,8 @@ function localRun(repo: string, pg: PlaygroundRef | undefined, since: number): W
  */
 const KEYS_FRESH_MS = 20_000;
 const keysCache = (repo: string) => join(tmpdir(), `open-mic-keys-${repoHash(repo)}.json`);
+/** The next look asks Runta again. */
+export const forgetKeyForms = (repo: string) => rmSync(keysCache(repo), { force: true });
 async function storedKeys(repo: string, pg: PlaygroundRef): Promise<{ missing: string[]; forms: FormMeta[] }> {
   const file = keysCache(repo);
   try {
@@ -297,7 +299,7 @@ export async function submitJson(cwd: string) {
   const checked = await step.check(value);
   if (checked.refused) return done({ ok: false, refused: checked.refused });
   const saved = await step.save(value);
-  rmSync(keysCache(repo), { force: true }); // the next look asks Runta again
+  forgetKeyForms(repo);
   done({ ok: true, saved, notes: checked.notes ?? [] });
 }
 

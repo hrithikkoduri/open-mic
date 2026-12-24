@@ -29,6 +29,8 @@ const PROVIDERS: Record<string, { name: string; page: string }> = {
 /** A provider by its host: its name, or the host itself when we don't know it. */
 export const providerName = (host: string) => PROVIDERS[host]?.name ?? host;
 export const providerPage = (host: string): string | undefined => PROVIDERS[host]?.page;
+/** A provider by the name a key was stored under: "deepseek". */
+export const providerNamed = (name: string) => Object.values(PROVIDERS).find((p) => p.name.toLowerCase() === name.toLowerCase());
 export const keyPageOf = (e: LlmEndpoint): string | undefined => e.key_page ?? providerPage(hostOf(e));
 export const endpointLabel = (e: Pick<LlmEndpoint, "kind" | "base_url">) => providerName(hostOf(e));
 
