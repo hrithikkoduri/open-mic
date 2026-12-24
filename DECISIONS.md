@@ -829,3 +829,14 @@ only a terminal can answer (trusting a folder, signing in). The studio reads the
 - The disk image is made with `hdiutil`; Tauri's own step drives Finder and fails with no one at the screen.
 **Why:** the app is for people who won't run commands; every hidden need (Node, the package, Runta's CLI) was a
 command waiting to happen. Tried on Runta with a throwaway session and nothing but `/usr/bin:/bin` on the PATH.
+
+### 101. The audit is a folder that keeps growing, and home is one list (2026-12-23)
+- An agent has one audit, in `.open-mic/audit`: `audit.md` to read, `findings.json` as data. Reading the agent again, or
+  asking it something, adds findings and never drops one. A finding remembers the sessions that tested it.
+- Home shows the agents' audits and the ongoing sessions side by side; where an audit was made doesn't matter. New takes
+  a GitHub link (cloned into `~/Open Mic`) or a folder.
+- The coding agent starts on an audit's page only to read the agent or to answer a question. It may use Open Mic's audit
+  tools and write in `.open-mic` without asking; anything else still asks, and so does trusting the folder.
+- What the user types reaches the CLI on stdin and goes into a shell line only inside single quotes.
+**Why:** three screens for one thing were confusing, and a report nobody could ask about was a dead end. Checked with the
+real Claude Code on a public agent: read in 58 s with four findings; a question answered in 21 s added a fifth.
