@@ -7,7 +7,7 @@ import type { AuditRecord, Picked } from "@open-mic/audit";
 import type { WatchRun } from "@open-mic/core";
 import type { Agent } from "./Home.tsx";
 import { repoOfLink } from "./link.ts";
-import { sampleKeys, sampleLeavePlan, sampleMachine } from "./sample-machine.ts";
+import { sampleKeys, sampleLeavePlan, sampleMachine, sampleRepos } from "./sample-machine.ts";
 import type { Driver, Opened, SessionList } from "./sessions.ts";
 
 /** Running as the desktop app (not a browser tab showing the sample). */
@@ -34,6 +34,23 @@ export interface FormMeta {
   checking: string;
 }
 
+/** How a session's pull request is opened, and the user's part in it (runta github-target.ts). */
+export interface GithubStep {
+  /** The agent's own repo, and whether the user can push to it. */
+  repo: string;
+  mine?: boolean;
+  public: boolean;
+  /** Where the pull request goes, once known; and what that was forked from. */
+  target?: string;
+  fork_of?: string;
+  via?: "runta" | "login" | "none";
+  ask?: "connect" | "add" | "fork";
+  page?: string;
+  login: boolean;
+  wanted?: boolean;
+  sent?: string;
+}
+
 interface StudioAnswer {
   playground?: string;
   where: "your laptop" | "the playground computer";
@@ -41,6 +58,7 @@ interface StudioAnswer {
   todos: Todo[];
   forms: FormMeta[];
   confirm: boolean;
+  github?: GithubStep;
   /** While an agent is being read: the files opened so far. */
   opened?: string[];
   /** The repo's audit as it is now. */
@@ -54,6 +72,8 @@ export interface Submitted {
   saved?: string;
   refused?: string;
   notes?: string[];
+  /** A page to open for the user. */
+  open?: string;
 }
 
 const cliError = (err: unknown) =>
@@ -120,10 +140,28 @@ export async function openSession(repo: string, which: { index: number } | { pic
 }
 
 export async function submitForm(repo: string, form: string, value?: string): Promise<Submitted> {
+  if (!inApp) return { ok: false, refused: "This is a sample: nothing is connected." };
   try {
     return JSON.parse(await invoke<string>("submit", { repo, form, value })) as Submitted;
   } catch (err) {
     return { ok: false, refused: cliError(err) };
+  }
+}
+
+export interface ReposAnswer {
+  repos: Array<{ slug: string; private: boolean; pushed_at?: string }>;
+  ask?: "login" | "connect";
+  login?: FormMeta;
+  more?: string;
+  home: string;
+}
+/** The user's GitHub repos, or what is needed first to list them (runner app-github.ts). */
+export async function listRepos(): Promise<ReposAnswer> {
+  if (!inApp) return sampleRepos();
+  try {
+    return JSON.parse(await invoke<string>("repos")) as ReposAnswer;
+  } catch (err) {
+    throw new Error(cliError(err));
   }
 }
 

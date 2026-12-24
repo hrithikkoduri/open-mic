@@ -292,6 +292,16 @@ async fn secrets(remove: Option<String>) -> Result<String, String> {
     .map_err(|e| e.to_string())?
 }
 
+/// The user's GitHub repos to pick an agent from, or what is needed to list them (JSON, runner app-github.ts).
+#[tauri::command]
+async fn repos() -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        shell::run(&format!("{} repos --json", shell::cli()), &home())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Asks for the agent's repo with macOS's own folder picker. None: they cancelled.
 #[tauri::command]
 async fn pick_repo() -> Result<Option<String>, String> {
@@ -364,6 +374,7 @@ pub fn run() {
             machine,
             leave,
             secrets,
+            repos,
             agents,
             change_agents,
             open_audit,
