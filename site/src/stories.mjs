@@ -182,6 +182,6 @@ export const storyPages = () => [
   { path: "stories/openai-cs-agents-demo/index.html", html: page({ title: airline.title.replace(/\.$/, ""), description: airline.about, path: airline.path, body: airlinePage(), scripts: `<script type="module" src="/story.js"></script>` }) },
 ];
 
-/** On the first page, right under the box: small enough to be seen without scrolling. */
+/** On the first page, under the steps: small enough to be seen without scrolling. */
 export const storyPills = () =>
   `<b>Tested. Broken. Fixed.</b>${STORIES.map((s) => `<a href="${s.path}"><img src="${FACES}/agent.svg" width="24" height="24" alt="" />${s.agent} <small>${s.stars}&nbsp;★</small><i aria-hidden="true">→</i></a>`).join("")}`;
