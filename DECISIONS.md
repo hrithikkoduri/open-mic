@@ -917,3 +917,14 @@ it was waiting for an answer.
 - What it does without asking, looks up or calls is only there to read, folded below. Nothing in it is a choice.
 **Why:** the user saw red squares and couldn't tell what they were, and could test only one thing at a time. A first
 version had a second list to tick, of actions, each "in your test" or not: they asked what they were testing, then.
+
+### 109. Scenarios a person would say, and a download that doesn't wait (2026-12-24)
+- A scenario is one real person's day and their words in quotes, never the agent's insides. The site checks each one: what
+  doesn't sound like a person is written once more, then left out.
+- A repo that is a toolkit for agents is audited through its most complete example agent: nobody talks to a toolkit.
+- Audits have an edition. When they get better, a saved one is read again the next time someone asks for it; if that
+  fails, the older one still opens.
+- The app downloads the newest code first and opens; the older commits follow behind. What needs them (the leaked-key
+  search, the move to Runta) waits for them. A download that was cut off starts over.
+**Why:** on its first day live, one repo got "Someone uses a task that calls several functions", and another took 45
+seconds behind a button that never changed.
