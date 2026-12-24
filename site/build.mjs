@@ -18,6 +18,7 @@ async function build({ clean = true } = {}) {
   const { favicon } = await fresh("brand.mjs");
   const { demo } = await fresh("demo.mjs");
   const docs = (await fresh("docs.mjs")).docsPages();
+  const stories = (await fresh("stories.mjs")).storyPages();
 
   if (clean) rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
@@ -30,8 +31,8 @@ async function build({ clean = true } = {}) {
   write("index.html", first());
   write("favicon.svg", favicon());
   write("demo/index.html", demo());
-  for (const { path, html } of docs) write(path, html);
-  return 2 + docs.length;
+  for (const { path, html } of [...docs, ...stories]) write(path, html);
+  return 2 + docs.length + stories.length;
 }
 
 /** The site's one function (api/audit.mjs), called as Vercel calls it. */

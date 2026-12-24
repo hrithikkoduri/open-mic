@@ -15,7 +15,7 @@ const wait = (ms) => {
 function slugOf(text) {
   const m = text.trim().replace(/^git@github\.com:/, "").replace(/^(https?:\/\/)?(www\.)?(github\.com|open-mic\.dev)\//, "").match(/^([\w.-]+)\/([\w.-]+)/);
   // This site's own pages have two-part addresses too.
-  return m && !/^(docs|demo)$/.test(m[1]) && `${m[1]}/${m[2].replace(/\.git$/, "")}`;
+  return m && !/^(docs|demo|stories)$/.test(m[1]) && `${m[1]}/${m[2].replace(/\.git$/, "")}`;
 }
 const go = (url) => {
   history.pushState(null, "", url);

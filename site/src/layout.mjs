@@ -25,6 +25,7 @@ const RUNTA_BADGE = `<div class="runta">
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
 const LINKS = [
+  ["/#stories", "Real runs"],
   ["/#how", "How it works"],
   ["/docs/", "Docs"],
   [GITHUB, "GitHub"],
