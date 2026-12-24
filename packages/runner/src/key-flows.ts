@@ -1,7 +1,7 @@
 // The steps behind YOUR MOVE's "Sign in to Runta" and "Add the key" (SPEC §5.10, §7): what each key is for, where to
 // make it, how it's kept, the check with its provider and where it's saved. The panel's inline form walks them; open-mic
 // login and open-mic keys use the same checks, so the terminal and the panel never disagree.
-import { keySecretName, playgroundEndpoint, resolvePlayground, type LlmEndpoint, type PlaygroundRef } from "@open-mic/core";
+import { keySecretName, playersOn, playgroundEndpoint, resolvePlayground, type LlmEndpoint, type PlaygroundRef } from "@open-mic/core";
 import { account, credentialsPath, endpointsFor, keyStatus, readAgentConfig, readPlan, saveRuntaToken } from "@open-mic/runta";
 import { Runta } from "@runta/runta-sdk";
 import { checkEndpoint, endpointLabel, keyPageOf } from "./endpoint-check.ts";
@@ -71,19 +71,20 @@ export async function keyTargets(repo: string, playground?: string) {
   const acct = account();
   const config = readAgentConfig(repo);
   let pg: PlaygroundRef | undefined;
-  let named: string | undefined;
+  let shared: string | undefined; // the endpoint the plan's own models use, when it names any
   try {
     pg = resolvePlayground(repo, playground);
-    named = readPlan(pg).llm;
+    const plan = readPlan(pg);
+    if (playersOn(plan) === "llm") shared = playgroundEndpoint(config, plan.llm).name;
   } catch {
-    // no playground or plan yet: the default endpoint for the playground's own models
+    // no playground or plan yet: only the agent needs a key
   }
   const endpoints = endpointsFor(config, pg);
   const stored = await keyStatus(
     acct,
     endpoints.map((e) => e.name),
   );
-  const use = (e: LlmEndpoint): KeyUse => ({ agent: config.llm.some((x) => x.name === e.name), playground: e.name === playgroundEndpoint(config, named).name });
+  const use = (e: LlmEndpoint): KeyUse => ({ agent: config.llm.some((x) => x.name === e.name), playground: e.name === shared });
   return { acct, endpoints, stored, use };
 }
 

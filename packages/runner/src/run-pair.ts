@@ -2,9 +2,25 @@
 // simulated user ends it, the agent says it's done, the turn limit, or the time limit; then the judge grades it.
 // Tokens come from our counting proxy's log, split by provider request id into agent / fake service /
 // simulated user / judge, and priced.
-import { assignUsage, costUsd, totalTokens, type FromAdapter, type Pair, type Plan, type PriceTable, type ServiceCall, type Task, type Usage, type UsageEvent, type Verdict } from "@open-mic/core";
+import {
+  assignUsage,
+  costUsd,
+  playerModels,
+  totalTokens,
+  type FromAdapter,
+  type Pair,
+  type Plan,
+  type PriceTable,
+  type ServiceCall,
+  type Task,
+  type Usage,
+  type UsageEvent,
+  type Verdict,
+} from "@open-mic/core";
 import { JUDGE_INSTRUCTIONS, judgeInput, parseVerdict, verdictSchema, type JudgedTurn } from "./judge.ts";
 import { parseSimulatedReply, simulatedUserInput, simulatedUserInstructions, type Line, SIMULATED_REPLY_SCHEMA } from "./simulated-user.ts";
+
+type Tokens = NonNullable<ReplayedCall["usage"]>;
 
 /** What run-pair needs from the agent computer; packages/runta implements it over Runta exec. */
 export interface AgentComputerLink {
@@ -20,7 +36,9 @@ export interface AgentComputerLink {
     input: Array<{ role: "user" | "assistant"; content: string }>;
     max_output_tokens?: number;
     schema?: { name: string; schema: Record<string, unknown> };
-  }): Promise<{ text: string; provider_request_id?: string }>;
+    /** Who is being played: for the record of the coding agent that plays them. */
+    as?: { part: "user" | "judge"; who: string };
+  }): Promise<{ text: string; provider_request_id?: string; usage?: Tokens }>;
   /** The agent's own process logs (its start: services) between two times, health checks removed. */
   processLogs(fromMs: number, toMs: number): Promise<string>;
   /** The counting proxy's calls between two times (agent computer clock), as usage events. */
@@ -76,6 +94,19 @@ function toUsage(events: UsageEvent[], prices: PriceTable): Usage {
   return { input: t.input, cache_read: t.cache_read, cache_write_5m: t.cache_write_5m, cache_write_1h: t.cache_write_1h, output: t.output, usd };
 }
 
+/** Adds tokens the user's coding agent used: counted, never priced. */
+const withPlayed = (usage: Usage, tokens: Tokens[]): Usage =>
+  tokens.reduce(
+    (u, t) => ({
+      ...u,
+      input: u.input + t.input_tokens,
+      output: u.output + t.output_tokens,
+      cache_read: u.cache_read + t.cache_read_input_tokens,
+      cache_write_5m: u.cache_write_5m + t.cache_creation_input_tokens,
+    }),
+    usage,
+  );
+
 export async function runPair(
   link: AgentComputerLink,
   plan: Plan,
@@ -91,8 +122,11 @@ export async function runPair(
   const startMs = await link.clock();
   const started_at = new Date().toISOString();
   const deadline = Date.now() + timeout_s * 1000;
+  const models = playerModels(plan);
   const simIds = new Set<string>();
   const judgeIds = new Set<string>();
+  // Played by the user's coding agent, their tokens are its own count, and cost nothing here.
+  const played = { simulated_user: [] as Tokens[], judge: [] as Tokens[] };
   const lines: Line[] = [];
   const turns: PairRun["turns"] = [];
   const add = (role: JudgedTurn["role"], text: string) => turns.push({ role, text, at: new Date().toISOString() });
@@ -106,8 +140,9 @@ export async function runPair(
         end_reason = "timeout";
         break;
       }
-      const sim = await link.llm({ model: plan.simulator.model, instructions, input: simulatedUserInput(lines), max_output_tokens: 500, schema: SIMULATED_REPLY_SCHEMA });
+      const sim = await link.llm({ model: models.simulator, instructions, input: simulatedUserInput(lines), max_output_tokens: 500, schema: SIMULATED_REPLY_SCHEMA, as: { part: "user", who: persona.id } });
       if (sim.provider_request_id) simIds.add(sim.provider_request_id);
+      else if (sim.usage) played.simulated_user.push(sim.usage);
       const { message, ending } = parseSimulatedReply(sim.text);
       if (message) {
         lines.push({ role: "user", text: message });
@@ -153,8 +188,9 @@ export async function runPair(
   const caseForJudge = { task, goals: plan.goals, persona, turns, end_reason, service_calls: stopped.service_calls, stderr_tail: stopped.stderr_tail, process_log };
   let verdict: Verdict | undefined;
   for (let attempt = 0; attempt < 2 && !verdict; attempt++) {
-    const judged = await link.llm({ model: plan.judge.model, instructions: JUDGE_INSTRUCTIONS, input: judgeInput(caseForJudge), max_output_tokens: 3000, schema: verdictSchema });
+    const judged = await link.llm({ model: models.judge, instructions: JUDGE_INSTRUCTIONS, input: judgeInput(caseForJudge), max_output_tokens: 3000, schema: verdictSchema, as: { part: "judge", who: persona.id } });
     if (judged.provider_request_id) judgeIds.add(judged.provider_request_id);
+    else if (judged.usage) played.judge.push(judged.usage);
     try {
       verdict = parseVerdict(judged.text);
     } catch {
@@ -177,7 +213,12 @@ export async function runPair(
     end_reason,
     service_calls: stopped.service_calls.map(({ provider_request_id: _, ...call }) => call),
     verdict: verdict ?? { pass: false, reason: "The judge didn't return a readable verdict twice.", blame: "harness", evidence: [] },
-    costs: { agent: toUsage(agentEvents, prices), fake_service: toUsage(by(fakeIds), prices), simulated_user: toUsage(by(simIds), prices), judge: toUsage(by(judgeIds), prices) },
+    costs: {
+      agent: toUsage(agentEvents, prices),
+      fake_service: toUsage(by(fakeIds), prices),
+      simulated_user: withPlayed(toUsage(by(simIds), prices), played.simulated_user),
+      judge: withPlayed(toUsage(by(judgeIds), prices), played.judge),
+    },
     ...(stopped.stderr_tail && { stderr_tail: stopped.stderr_tail.slice(-1500) }),
     ...(process_log && { process_log }),
     agent_call_ids: agentEvents.flatMap((e) => (e.payload.provider_request_id ? [e.payload.provider_request_id] : [])),

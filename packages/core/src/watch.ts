@@ -4,7 +4,7 @@
 //   parsePatch    `git show --patch` → the files a commit changed, with their diffs
 //   redact        strips the progress link's secret token from anything that is shown or saved
 //   assembleRun   the plan, the state and those three → the whole run
-import type { Plan } from "./plan.ts";
+import { type Plan, playersOn } from "./plan.ts";
 import type { PlaygroundState } from "./results.ts";
 import { playedBy } from "./sampling.ts";
 
@@ -135,9 +135,41 @@ export interface WatchCommit {
   files: WatchFile[];
 }
 
+/** What is happening now and why (activity.ts keeps it in a file). */
+export interface Activity {
+  /** What is happening, in a few plain words: "Installing your agent on its Runta computer". */
+  now: string;
+  /** Why, in one short line: "it runs locked down, with only its LLM reachable". */
+  why?: string;
+  /** A page the user must open now (connecting GitHub): the panel puts it under YOUR MOVE, so a condensed message can't hide it. */
+  link?: { text: string; url: string };
+  /** A multi-step job (setting up a computer): each step, its reason, when it began, and whether it is done. */
+  steps?: Array<{ label: string; why?: string; at?: string; done: boolean }>;
+  at: string;
+}
+
+/** One part the coding agent running behind played (behind.ts). No `ms` yet: it is on it now. */
+export interface BehindNote {
+  id: string;
+  at: string;
+  part: "user" | "service" | "judge";
+  /** The simulated user's id (for the judge, whose conversation it read), or the service's name. */
+  who: string;
+  /** For a service: what was asked of it. */
+  what?: string;
+  task_id?: string;
+  ms?: number;
+  said?: string;
+  /** The judge: whether the agent passed. */
+  pass?: boolean;
+  error?: string;
+}
+
 export interface WatchRun {
   playground: string;
   repo: string;
+  /** What the agent under test is called: its name in the audit, else the repo's folder. */
+  agent?: string;
   branch: string;
   goals: Array<{ id: string; text: string }>;
   tasks: Array<{ id: string; title: string; goal_ids: string[]; opening?: string }>;
@@ -145,6 +177,10 @@ export interface WatchRun {
   personas: Array<{ id: string; name: string; behaviour?: string; tone?: string; voice?: string }>;
   /** Which persona plays each task in its core pair. */
   played: Record<string, string>;
+  /** The user's coding agent plays the simulated users, the services and the judge: they cost nothing here. */
+  played_free?: boolean;
+  /** What it did as them, oldest first. */
+  behind?: BehindNote[];
   target: number;
   budget: { limit_usd: number; spent_usd: number };
   rounds: WatchRound[];
@@ -155,6 +191,8 @@ export interface WatchRun {
   /** Changes to how tests are delivered, made between rounds to fix a bug in a test, each with its reason. */
   test_fixes?: Array<{ round: number; at: string; what: string[]; why: string }>;
   pr?: { url: string; number: number };
+  /** What a long job (setting up a computer) is on now, step by step. */
+  activity?: Activity;
   /** A finished run saved for replay (the hosted demo), not a live one. */
   recorded?: boolean;
 }
@@ -188,6 +226,10 @@ function playgroundTool(name: string, input: Input): { title: string; detail?: s
       return undefined;
     case "scan_repo":
       return { title: "Scanned the repo for leaked keys and outside hosts" };
+    case "save_audit":
+      return { title: "Saved the audit" };
+    case "add_finding":
+      return { title: "Added a finding to the audit" };
     case "start_playground":
       return { title: `Started the playground ${str(input.name)}`, detail: str(input.goal) || undefined };
     case "check_plan":
@@ -337,6 +379,9 @@ export interface WatchSources {
   playground: string;
   /** The repo's folder name. */
   repo: string;
+  agent?: string;
+  activity?: Activity;
+  behind?: BehindNote[];
   branch: string;
   plan: Plan;
   state: PlaygroundState;
@@ -368,11 +413,13 @@ export function assembleRun(src: WatchSources): WatchRun {
   return {
     playground: src.playground,
     repo: src.repo,
+    ...(src.agent && { agent: src.agent }),
     branch: src.branch,
     goals: plan.goals,
     tasks: plan.tasks.map((t) => ({ id: t.id, title: t.title, goal_ids: t.goal_ids, opening: t.opening })),
     personas: plan.personas.map((p) => ({ id: p.id, name: p.name, ...(p.behaviour && { behaviour: p.behaviour }), tone: p.tone, voice: p.voice })),
     played: playedBy(plan),
+    ...(playersOn(plan) === "coding_agent" && { played_free: true }),
     target: plan.target_pass_rate,
     budget: { limit_usd: plan.budget_usd, spent_usd: state.budget.spent_usd },
     rounds: state.rounds.map((r) => ({
@@ -431,6 +478,8 @@ export function assembleRun(src: WatchSources): WatchRun {
     }),
     ...(src.testFixes?.length && { test_fixes: src.testFixes.map((f) => ({ ...f, what: f.what.map(redact), why: redact(f.why) })) }),
     ...(prUrl && { pr: { url: prUrl, number: Number(prUrl.split("/").at(-1)) } }),
+    ...(src.activity && { activity: { ...src.activity, ...(src.activity.steps && { steps: src.activity.steps.map((s) => ({ ...s, label: redact(s.label) })) }) } }),
+    ...(src.behind?.length && { behind: src.behind }),
     ...(src.recorded && { recorded: true }),
   };
 }

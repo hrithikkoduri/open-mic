@@ -3,6 +3,9 @@
 // to "your own terminal".
 export const inWindow = (env = process.env) => env.OPEN_MIC_WINDOW === "1";
 
+/** The desktop app: the audit and its findings are on screen beside the conversation, with buttons to test them. */
+export const inApp = (env = process.env) => env.OPEN_MIC_APP === "1";
+
 /** How to ask the user to run an open-mic command, in the window or out of it. */
 export const askToRun = (command: string, env = process.env) =>
   inWindow(env)

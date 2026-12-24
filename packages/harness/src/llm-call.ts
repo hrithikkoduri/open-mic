@@ -11,6 +11,8 @@ export const LlmCallRequest = z.object({
   /** The conversation, in the caller's chosen roles. */
   input: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string() })).min(1),
   max_output_tokens: z.number().int().positive().max(32_000).default(2000),
+  /** Who is being played, for the record of the coding agent that plays them (core behind.ts). Not sent to a model. */
+  as: z.object({ part: z.enum(["user", "service", "judge"]), who: z.string(), what: z.string().optional() }).optional(),
   /** When set, the answer must be JSON matching this schema (OpenAI structured outputs). */
   schema: z.object({ name: z.string(), schema: z.record(z.string(), z.unknown()) }).optional(),
   /** The answer must be one JSON value, of any shape (JSON mode). For what a strict schema can't describe, such as a free-form body. */

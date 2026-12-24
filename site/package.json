@@ -9,6 +9,7 @@
     "check": "node build.mjs && node check.mjs"
   },
   "dependencies": {
+    "@vercel/blob": "^3.0.1",
     "marked": "18.4.1"
   },
   "engines": {

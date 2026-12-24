@@ -1,0 +1,323 @@
+/* One agent's audit. One reading column beside the conversation; the findings carry the weight. */
+.audit {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 34px 32px 40px;
+}
+.audit > header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.audit h1 {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.audit header p {
+  margin-top: 5px;
+  font-size: 14.5px;
+  color: var(--text-2);
+}
+.audit h2,
+.first-read h2 {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.audit section {
+  margin-top: 38px;
+}
+.audit .face,
+.first-read .face {
+  border-radius: 24%; /* the whole robot, antenna and all */
+}
+.findings {
+  margin-top: 6px;
+}
+.findings li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 28px;
+  padding: 17px 0;
+  border-bottom: 1px solid var(--line);
+}
+.findings li:last-child {
+  border-bottom: 0;
+}
+.findings h3 {
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.findings p {
+  margin-top: 3px;
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+.findings .asked {
+  color: var(--text-3);
+}
+.findings.others li {
+  padding: 9px 0;
+}
+.findings.others h3 {
+  font-size: 14px;
+  font-weight: 500;
+}
+.just-added {
+  animation: joined 2.4s var(--ease);
+}
+@keyframes joined {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  25% {
+    opacity: 1;
+    transform: none;
+    background: var(--raise);
+    box-shadow: 0 0 0 14px var(--raise);
+  }
+  to {
+    box-shadow: 0 0 0 14px transparent;
+  }
+}
+/* A finding that has been tested: its session's state, which opens it. */
+.tested {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 30px;
+  padding: 0 8px 0 11px;
+  border-radius: var(--r-s);
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--text);
+  transition: background 0.15s;
+}
+.tested:hover {
+  background: var(--raise);
+}
+.tested > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+.tested.good > i {
+  background: var(--pass);
+}
+.tested.wait > i {
+  border: 2px solid var(--live);
+  background: none;
+}
+.tested.live > i {
+  background: var(--live);
+  animation: ping 1.8s infinite;
+}
+.tested svg {
+  color: var(--text-3);
+}
+
+.agent-facts h2 + *,
+.squares {
+  margin-top: 12px;
+}
+.agent-facts h2:not(:first-child) {
+  margin-top: 30px;
+}
+.squares {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.squares i {
+  flex: 1;
+  max-width: 72px;
+  height: 22px;
+  border-radius: 3px;
+}
+.agent-facts .never {
+  background: var(--fail);
+}
+.agent-facts .sometimes {
+  background: var(--live);
+}
+.agent-facts .asks {
+  background: var(--pass);
+}
+.agent-facts .reads {
+  background: #474747;
+}
+.fold > button,
+.fold.plain {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: calc(100% + 20px);
+  margin: 0 -10px;
+  padding: 8px 10px;
+  border-radius: var(--r-s);
+}
+.fold > button:hover,
+.fold.open > button {
+  background: var(--raise);
+}
+.fold b {
+  flex: 1;
+  font-weight: 500;
+}
+.fold .dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.fold .caret {
+  color: var(--text-3);
+}
+.fold ul {
+  padding: 4px 0 10px 21px;
+}
+.fold li {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.8fr) minmax(0, 1.4fr) auto;
+  gap: 16px;
+  align-items: baseline;
+  padding: 5px 0;
+  color: var(--text-2);
+}
+.fold li strong {
+  font-weight: 500;
+  color: var(--text);
+}
+.fold li code:first-child {
+  color: var(--text);
+}
+.fold li code:last-child {
+  color: var(--text-3);
+}
+
+.audit > footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 44px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  color: var(--text-3);
+}
+.audit > footer > span:first-child {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.audit .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+}
+.audit .link:hover {
+  color: var(--text);
+}
+
+/* Beside it: ask about anything else. */
+.ask-audit {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+}
+.ask-audit h2 {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.ask-audit p {
+  margin-bottom: 12px;
+  color: var(--text-2);
+}
+.ask-audit button {
+  padding: 9px 13px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  color: var(--text-2);
+  transition:
+    border-color 0.15s,
+    color 0.15s;
+}
+.ask-audit button:hover {
+  border-color: #4a4a4a;
+  color: var(--text);
+}
+.divider.fixed {
+  cursor: default;
+  pointer-events: none;
+}
+/* In place of the audit until there is one. */
+.first-read {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 32px 9vh;
+  text-align: center;
+  animation: rise 0.4s var(--ease);
+}
+.first-read h1 {
+  margin-top: 26px;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.first-read > .btn {
+  height: 34px;
+  margin-top: 22px;
+  padding: 0 16px;
+}
+.first-read section {
+  width: min(480px, 100%);
+  margin-top: 48px;
+  text-align: left;
+}
+.first-read ol {
+  height: 104px;
+  margin-top: 18px;
+  font: 13px/26px var(--mono);
+  color: var(--text-3);
+}
+.first-read li {
+  animation: rise 0.25s var(--ease);
+}
+.first-read li:last-child {
+  color: var(--text);
+}
+
+/* A report an older version wrote: the way to a new one first, then the report as it is. */
+.old-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px 16px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--card);
+}
+.old-note p {
+  color: var(--text-2);
+}
+.old-note b {
+  font-weight: 600;
+  color: var(--text);
+}
+.old-report .doc {
+  margin-top: 36px;
+}

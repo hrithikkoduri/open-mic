@@ -6,9 +6,7 @@ import { Check } from "../face.tsx";
 import { Markdown } from "../md.tsx";
 import { useStick } from "../use-stick.ts";
 import { clock, commitTotals, ms, reveal, type Model, type Snapshot } from "../view.ts";
-import { Pane } from "./Pane.tsx";
 
-const WHERE = { laptop: "on your laptop", playground: "on the playground computer" } as const;
 /** Checking on a round is worth one quiet line, not a row of its own weight. */
 const QUIET = new Set(["round_status", "check_key", "check_plan"]);
 
@@ -115,7 +113,7 @@ export function ClaudePane({ snap, model, onDiff }: { snap: Snapshot; model: Mod
   };
 
   return (
-    <Pane area="claude" icon={<span className="claude-mark">✻</span>} title="Claude Code" meta={WHERE[snap.where]}>
+    <>
       {snap.status && (
         <div className="now" data-working={working || undefined} title={snap.status.why}>
           <span className="now-k">{working ? <i className="spinner" /> : <Check />}</span>
@@ -136,6 +134,6 @@ export function ClaudePane({ snap, model, onDiff }: { snap: Snapshot; model: Mod
         ))}
         {working && <div className="cursor" />}
       </div>
-    </Pane>
+    </>
   );
 }

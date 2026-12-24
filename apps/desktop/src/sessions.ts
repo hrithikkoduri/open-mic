@@ -6,8 +6,21 @@ export interface Session {
   index: number;
   kind: "runta" | "wake" | "laptop" | "finished" | "new";
   playground?: string;
-  /** How far it got, for the lobby's card. */
-  progress?: { status: string; rounds: number[]; spent_usd: number; limit_usd: number; ago: string };
+  /** How far it got, for its row on the home. */
+  progress?: {
+    status: string;
+    rounds: number[];
+    spent_usd: number;
+    limit_usd: number;
+    ago: string;
+    asleep?: boolean;
+    /** Each test round: how many tests passed, how many didn't, and how many there were (some may not have run). */
+    tests?: Array<{ passed: number; failed: number; total: number; tokens?: boolean }>;
+    /** What the coding agent waits for you to do. */
+    asks?: string;
+    /** The simulated users in the plan. */
+    people?: Array<{ id: string; name: string; behaviour?: string }>;
+  };
   /** Why it can't be opened right now, in Runta's words made plain. */
   problem?: string;
   /** Sample sessions only: where in the recorded run this one opens (0 to 1). */

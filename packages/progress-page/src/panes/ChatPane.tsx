@@ -1,13 +1,13 @@
 // One test conversation: a simulated user (a person with a name and a manner) talking to the user's agent. It reads
 // like a chat between people: who is typing, what the agent did between its lines, how it ended and the judge's verdict.
 import { memo, useState } from "react";
-import type { WatchRun, WatchServiceCall } from "@open-mic/core";
+import type { WatchServiceCall } from "@open-mic/core";
 import { AgentFace, Check, Cross, Face } from "../face.tsx";
 import { inline } from "../md.tsx";
 import { useStick } from "../use-stick.ts";
 import { clock, ms, reveal, type Model, type PairView } from "../view.ts";
 import { brief, ServiceList, Services, Tool } from "./Calls.tsx";
-import { Dots, Pane } from "./Pane.tsx";
+import { Dots } from "./Dots.tsx";
 import { usePlayhead } from "./playhead.ts";
 import { SaidText, Typed } from "./Said.tsx";
 import { againstTheMood, BLAME, ending, thread, type Item } from "./thread.ts";
@@ -116,13 +116,17 @@ function Verdict({ view }: { view: PairView }) {
 
 /** Why a test could not run, in plain words; the error itself is one click away. */
 const whyBroke = (error: string) =>
-  /credit|quota|billing|\b402\b/i.test(error)
-    ? "The LLM account that pays for the simulated users and the judge has no credit left. Add credit there, then run the round again."
-    : /\b(408|429|500|502|503|504|529)\b|overloaded|rate.?limit/i.test(error)
-      ? "The LLM provider was overloaded or turning calls away when the simulated user or the judge needed it."
-      : /timed? ?out/i.test(error)
-        ? "Something on our side took too long to answer."
-        : "Something on our side broke before the test could finish.";
+  /^(Claude Code|Codex):.*(\blimit\b)/is.test(error)
+    ? "The plan the simulated users and the judge run on has reached its limit for now. Run the round again once it resets."
+    : /^(Claude Code|Codex):.*(log ?in|sign ?in|api key|authentic|unauthorized)/is.test(error)
+      ? "The coding agent that plays the simulated users and the judge is signed out. Sign it in again, then run the round again."
+      : /credit|quota|billing|\b402\b/i.test(error)
+        ? "The LLM account that pays for the simulated users and the judge has no credit left. Add credit there, then run the round again."
+        : /\b(408|429|500|502|503|504|529)\b|overloaded|rate.?limit/i.test(error)
+          ? "The LLM provider was overloaded or turning calls away when the simulated user or the judge needed it."
+          : /timed? ?out/i.test(error)
+            ? "Something on our side took too long to answer."
+            : "Something on our side broke before the test could finish.";
 
 function Broke({ view }: { view: PairView }) {
   const [open, setOpen] = useState(false);
@@ -147,25 +151,8 @@ function Broke({ view }: { view: PairView }) {
   );
 }
 
-function Empty({ run, model }: { run: WatchRun; model: Model }) {
-  // Before the first round: the people who are about to call.
-  const cast = run.personas.map((p) => model.person(run.tasks.find((t) => run.played[t.id] === p.id)?.id ?? run.tasks[0]?.id ?? "", p.id));
-  return (
-    <div className="chat-empty">
-      <div className="cast">
-        {cast.map((p, i) => (
-          <Face key={i} person={p} size={52} />
-        ))}
-      </div>
-      <b>{run.personas.length} simulated users are getting ready</b>
-      <p>When the first round starts, each one talks to your agent here, live.</p>
-    </div>
-  );
-}
-
 export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?: PairView; model: Model; now: number; total: number; pinned: boolean; onFollow(): void }) {
-  const [briefOpen, setBriefOpen] = useState(false);
-  const [tab, setTab] = useState<"chat" | "services">("chat");
+  const [tab, setTab] = useState<"chat" | "brief" | "services">("chat");
   const live = !model.run.recorded;
   const all = view ? thread(view.turns, view.pair.turns) : [];
   // On a live page what arrives while you watch is acted out in order, one thing after another; what was already
@@ -181,12 +168,7 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
   // Until the last line has appeared the conversation is still going, whatever the run already knows.
   const status = view && view.status !== "queued" && !(caughtUp && head.settled) ? "live" : view?.status;
   const stick = useStick<HTMLDivElement>(`${view?.key}:${items.length}:${status}:${tab}:${!live && lastSaid && "text" in lastSaid ? reveal(lastSaid.text, ms(lastSaid.at), now).length : 0}`);
-  if (!view)
-    return (
-      <Pane area="chat" icon={<AgentFace size={24} />} title="Test conversations">
-        <Empty run={model.run} model={model} />
-      </Pane>
-    );
+  if (!view) return null;
 
   const { person, pair } = view;
   const task = model.run.tasks.find((t) => t.id === pair.task_id);
@@ -195,7 +177,8 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
   // The agent's steps since its last line already show it at work; only then is there no separate "working" row.
   const last = items.at(-1);
   const pendingSteps = Boolean(last && last.kind !== "user" && last.kind !== "agent");
-  const agentName = items.findLast((i) => i.kind === "agent")?.speaker ?? "Your agent";
+  const nameOf = (speaker: string) => (speaker === "Your agent" ? (model.run.agent ?? speaker) : speaker);
+  const agentName = nameOf(items.findLast((i) => i.kind === "agent")?.speaker ?? "Your agent");
   // Each turn with what the page needs beside it: whether its message is arriving now, and the outside-service calls
   // the agent made between the user's message and its reply (two computers' clocks, so a little slack either side).
   const arriving = (said: Item) => live && !head.settled && said === items.at(-1);
@@ -212,73 +195,70 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
   });
 
   return (
-    <Pane
-      area="chat"
-      icon={<Face person={person} size={24} />}
-      title={
-        <>
-          {person.name}
-          <span className="tab-sub">{person.behaviour}</span>
-        </>
-      }
-      meta={
-        <>
-          {pinned && (
-            <button type="button" className="chip-btn" onClick={onFollow}>
-              Follow live
-            </button>
-          )}
-          <span className="pill" data-status={status}>
-            <i className="dot" />
-            {status && STATUS[status]}
-          </span>
-        </>
-      }
-    >
-      {/* One line until it is opened, so the conversation keeps the room. */}
-      <button
-        type="button"
-        className="brief"
-        data-open={briefOpen || undefined}
-        onClick={() => setBriefOpen(!briefOpen)}
-        title={briefOpen ? "Fold the task away" : "Show the whole task and what it checks"}
-      >
-        <span className="brief-top">
-          <b>{view.title}</b>
-          <span>
-            Test {view.index + 1} of {total} · {pair.kind === "core" ? "every round" : "shuffled this round"}
-          </span>
-        </span>
-        {task?.opening && <span className="brief-want">{task.opening}</span>}
-        {briefOpen && goals.length > 0 && (
-          <span className="brief-goals">
-            <span>Checks</span>
-            {goals.map((g) => g.text).join(" · ")}
-          </span>
+    <section className="chat">
+      <header className="chat-head">
+        <Face person={person} size={42} />
+        <div className="chat-who">
+          <h1>{view.title}</h1>
+          <p>
+            <b>{person.name}</b>
+            {person.behaviour !== person.name && `, ${person.behaviour.toLowerCase()}`} · Test {view.index + 1} of {total}
+          </p>
+        </div>
+        {pinned && (
+          <button type="button" className="btn" onClick={onFollow}>
+            Back to live
+          </button>
         )}
-      </button>
+        <span className="pill" data-status={status}>
+          <i className="dot" />
+          {status && STATUS[status]}
+        </span>
+      </header>
       <div className="chat-tabs">
         <div className="seg" role="tablist" aria-label="What to show of this test">
           <button type="button" role="tab" aria-selected={tab === "chat"} onClick={() => setTab("chat")}>
             Conversation
+          </button>
+          <button type="button" role="tab" aria-selected={tab === "brief"} onClick={() => setTab("brief")}>
+            What it checks
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={tab === "services"}
             onClick={() => setTab("services")}
-            title="Every call your agent made to an outside service, and what the simulated service answered"
+            title="Every call the agent made to an outside service, and what the simulated service answered"
           >
             Services{pair.services?.length ? ` ${pair.services.length}` : ""}
           </button>
         </div>
       </div>
+      {tab === "brief" && (
+        <div className="brief">
+          {task?.opening && (
+            <section>
+              <h2>What {person.first} wants</h2>
+              <p>{task.opening}</p>
+            </section>
+          )}
+          <section>
+            <h2>What must hold</h2>
+            <ul>
+              {goals.map((g) => (
+                <li key={g.id}>{g.text}</li>
+              ))}
+            </ul>
+          </section>
+          {pair.kind === "fresh" && <p className="brief-note">Shuffled this round: another person tries this task.</p>}
+        </div>
+      )}
       {tab === "services" && <ServiceList calls={pair.services ?? []} live={status === "live"} />}
       <div className="thread" ref={stick.ref} onScroll={stick.onScroll} hidden={tab !== "chat"}>
         {rows.map(({ turn, services }, i) =>
           turn.side === "user" ? (
             <div key={i} className="turn" data-side="user">
-              <Face person={person} size={36} />
+              <Face person={person} size={34} />
               <div className="turn-body">
                 <div className="turn-head">
                   <b>{person.name}</b>
@@ -298,7 +278,7 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
               <div className="turn-body">
                 <div className="turn-head">
                   {turn.at && <time>{clock(ms(turn.at))}</time>}
-                  <b>{turn.speaker}</b>
+                  <b>{nameOf(turn.speaker)}</b>
                 </div>
                 {(turn.steps.length > 0 || services.length > 0) && (
                   <div className="steps">
@@ -324,13 +304,13 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
                   )
                 )}
               </div>
-              <AgentFace size={36} />
+              <AgentFace size={34} name={model.run.agent} />
             </div>
           ),
         )}
         {typing === "user" && (
           <div className="turn" data-side="user">
-            <Face person={person} size={36} />
+            <Face person={person} size={34} />
             <div className="turn-body">
               <div className="turn-head">
                 <b>{person.name}</b>
@@ -353,7 +333,7 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
                 <Dots />
               </div>
             </div>
-            <AgentFace size={36} />
+            <AgentFace size={34} name={model.run.agent} />
           </div>
         )}
         {status === "queued" && <div className="thread-note">{person.first} hasn't called yet.</div>}
@@ -367,6 +347,6 @@ export function ChatPane({ view, model, now, total, pinned, onFollow }: { view?:
         )}
         {(status === "passed" || status === "failed") && <Verdict view={view} />}
       </div>
-    </Pane>
+    </section>
   );
 }

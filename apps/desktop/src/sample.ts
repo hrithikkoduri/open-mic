@@ -1,10 +1,24 @@
 // The sample run: a real recorded run (the watch page's own recording,
 // packages/progress-page/src/recordings), and four sessions around it, one for each state a session can be in.
-import type { WatchRun } from "@open-mic/core";
+import type { BehindNote, WatchRun } from "@open-mic/core";
 import recording from "@watch/recordings/booking-safety.json";
 import type { Session } from "./sessions.ts";
 
-const recorded = recording as unknown as WatchRun;
+const source = recording as unknown as WatchRun;
+/** The recording kept what was said and judged; here it reads as the thread of the one who played it. */
+const played = source.rounds
+  .flatMap((r) =>
+    r.pairs.flatMap((p, i): BehindNote[] => {
+      const note = (n: Partial<BehindNote> & Pick<BehindNote, "at" | "part">, k: string): BehindNote => ({ id: `${r.n}:${i}:${k}`, who: p.persona_id, task_id: p.task_id, ms: 3200, ...n });
+      return [
+        ...p.turns.flatMap((t, k) => (t.role === "user" ? [note({ at: t.at, part: "user", said: t.text }, `u${k}`)] : [])),
+        ...(p.services ?? []).map((c, k) => note({ at: c.at, part: "service", who: c.service, what: `${c.method} ${c.path}`, said: `${c.status} ${c.answered ?? ""}` }, `s${k}`)),
+        ...(p.ended_at ? [note({ at: p.ended_at, part: "judge", ms: 7400, pass: p.pass, said: p.reason }, "j")] : []),
+      ];
+    }),
+  )
+  .sort((a, b) => a.at.localeCompare(b.at));
+const recorded: WatchRun = { ...source, played_free: true, behind: played };
 
 /** The recorded run under another session's name, so each sample session reads as its own. */
 export function sampleRun(name: string | undefined): WatchRun {
@@ -14,19 +28,31 @@ export function sampleRun(name: string | undefined): WatchRun {
 export const SAMPLE_REPO = "/Users/you/dev/airline-agent";
 export const SAMPLE_WATCH = "https://8080-01a25cc8.runta.dev/?t=…";
 
+const people = source.personas.map(({ id, name, behaviour }) => ({ id, name, behaviour }));
 export const sampleSessions: Session[] = [
   {
     index: 0,
     kind: "runta",
     playground: "booking-safety",
-    progress: { status: "Round 2 · testing", rounds: [0.11, 0.89], spent_usd: 0.4, limit_usd: 25, ago: "now" },
+    progress: {
+      status: "Round 2 · testing",
+      rounds: [0.11, 0.89],
+      spent_usd: 0.4,
+      limit_usd: 25,
+      ago: "now",
+      tests: [
+        { passed: 1, failed: 11, total: 12 },
+        { passed: 5, failed: 0, total: 12 },
+      ],
+      people,
+    },
     opensAt: 0.49,
   },
   {
     index: 1,
     kind: "laptop",
     playground: "refund-rules",
-    progress: { status: "Plan ready · waiting for your go", rounds: [], spent_usd: 0, limit_usd: 25, ago: "2 h ago" },
+    progress: { status: "Plan ready · waiting for your go", rounds: [], spent_usd: 0, limit_usd: 25, ago: "2 h ago", asks: "Confirm the plan: 9 tests, 4 simulated users, up to $25", people },
     opensAt: 0.0985,
     holds: true,
   },
@@ -34,7 +60,18 @@ export const sampleSessions: Session[] = [
     index: 2,
     kind: "wake",
     playground: "wrong-alert",
-    progress: { status: "Runta shut it down after round 2", rounds: [0.5, 0.75], spent_usd: 6.85, limit_usd: 40, ago: "9 d ago" },
+    progress: {
+      status: "Runta shut it down after round 2",
+      rounds: [0.5, 0.75],
+      spent_usd: 6.85,
+      limit_usd: 40,
+      ago: "9 d ago",
+      tests: [
+        { passed: 6, failed: 6, total: 12 },
+        { passed: 9, failed: 3, total: 12 },
+      ],
+      people,
+    },
     problem: "Runta couldn't start it: your Runta credit is used up. Add credit at dashboard.runta.com, then open it again.",
   },
   {

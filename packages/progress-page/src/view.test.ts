@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { WatchPair, WatchRun } from "@open-mic/core";
 import { cachedShare, changeOf, dollars, fixEffect, roundSpend, sent, spendOf, testSpend, tokens } from "./economics.ts";
-import { follow, ms, prepare, reveal, snapshot, wordStops, type PairView, type RoundView } from "./view.ts";
+import { follow, ms, prepare, reveal, snapshot, spoken, wordStops, type PairView, type RoundView } from "./view.ts";
 
 const T = (s: number) => new Date(Date.UTC(2026, 11, 8, 6, 0, s)).toISOString();
 const pair = (over: Partial<WatchPair>): WatchPair => ({ task_id: "t1", persona_id: "curt-impatient", kind: "core", status: "done", turns: [], ...over });
@@ -210,4 +210,22 @@ describe("what the token fixes changed, on the page", () => {
     expect(fixEffect([before])).toBeUndefined();
     expect(fixEffect([before, round(2, true, [test("a", cost(1, 1, 1))], true)])).toBeUndefined();
   });
+});
+
+it("leaves the app's own words out of the conversation, and keeps the user's", () => {
+  const user = (text: string) => ({ at: T(1), where: "laptop" as const, kind: "user" as const, text });
+  const events = [
+    user("Open Mic: carry on with the wrong-booking playground"),
+    { ...user("No response requested."), kind: "say" as const },
+    user("Open Mic: a question about my agent, for its audit: what if a payment fails?"),
+    user("Open Mic: test finding 2 of the audit: It asks first"),
+    user("Open Mic: pick up my agent's audit from open-mic.dev"),
+    user("Open Mic looks nice"),
+  ];
+  expect(spoken(events).map((e) => "text" in e && e.text)).toEqual(["what if a payment fails?", "Open Mic looks nice"]);
+});
+
+it("tells the move to Runta once", () => {
+  const moved = (s: number) => ({ at: T(s), where: "playground" as const, kind: "moved" as const });
+  expect(spoken([moved(1), { at: T(2), where: "playground", kind: "say", text: "Round 1 is done." }, moved(3)]).map((e) => e.kind)).toEqual(["moved", "say"]);
 });

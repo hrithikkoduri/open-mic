@@ -9,6 +9,7 @@ import "./styles/tokens.css";
 import "./styles/shell.css";
 import "./styles/panes.css";
 import "./styles/rails.css";
+import "./styles/ready.css";
 
 const root = createRoot(document.getElementById("root")!);
 if (import.meta.env.VITE_DEMO)

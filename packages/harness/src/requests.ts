@@ -9,6 +9,10 @@ export const HarnessRequest = z.discriminatedUnion("op", [
   z.object({ op: z.literal("stop"), conversation_id: z.string() }),
   /** One LLM call for the runner's simulated user or judge (llm-call.ts). */
   LlmCallRequest.extend({ op: z.literal("llm") }),
+  /** What the pretend services wait to have answered (relay.ts); waits a while for something. */
+  z.object({ op: z.literal("asked"), wait_s: z.number().min(0).max(60).default(10) }),
+  /** The answer to one of those, or why there is none. */
+  z.object({ op: z.literal("answer"), id: z.string(), text: z.string().optional(), error: z.string().optional() }),
   /** Send saved agent LLM requests again, as they were, and return the provider's counts (replay.ts). */
   z.object({ op: z.literal("replay"), ids: z.array(z.string().min(1)).max(5000) }),
   /** Read saved agent LLM requests, conversation by conversation, and name the token waste in them (waste.ts). Nothing is sent anywhere. */

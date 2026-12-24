@@ -2,7 +2,11 @@
 // and everything the studio shows for it (packages/runner/src/app-bridge.ts, app-studio.ts). The app decides nothing.
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import type { AuditRecord } from "@open-mic/audit";
 import type { WatchRun } from "@open-mic/core";
+import type { Agent } from "./Home.tsx";
+import { repoOfLink } from "./link.ts";
 import { sampleLeavePlan, sampleMachine } from "./sample-machine.ts";
 import type { Driver, Opened, SessionList } from "./sessions.ts";
 
@@ -37,6 +41,10 @@ interface StudioAnswer {
   todos: Todo[];
   forms: FormMeta[];
   confirm: boolean;
+  /** While an agent is being read: the files opened so far. */
+  opened?: string[];
+  /** The repo's audit as it is now. */
+  audit?: AuditRecord;
   handoff?: string;
   problem?: string;
 }
@@ -54,15 +62,58 @@ const cliError = (err: unknown) =>
     .replace(/\x1b\[[0-9;]*m/g, "")
     .trim();
 
+/** Hears the repo the website sent the user from: one that opened the app, and any that arrive while it is open. */
+export function onArrival(hear: (repo: string) => void): () => void {
+  const take = async () => {
+    const repo = repoOfLink((await invoke<string | null>("take_link")) ?? "");
+    if (repo) hear(repo);
+  };
+  void take();
+  const listening = listen("link-arrived", () => void take());
+  return () => void listening.then((stop) => stop());
+}
+
 export const pickRepo = () => invoke<string | null>("pick_repo");
 export const initialRepo = () => invoke<string | null>("initial_repo").catch(() => null);
 export const initialSession = () => invoke<string | null>("initial_session").catch(() => null);
 export const openInBrowser = (url: string) => (inApp ? void invoke("open_in_browser", { url }).catch(() => undefined) : void window.open(url, "_blank", "noreferrer"));
 export const listSessions = async (repo: string, driver: Driver) => JSON.parse(await invoke<string>("sessions", { repo, codex: driver === "codex" })) as SessionList;
 
-export async function openSession(repo: string, index: number, driver: Driver): Promise<Opened> {
+/** The agents the app knows, each with its audit and sessions (runner app-agents.ts). */
+export async function listAgents(): Promise<{ agents: Agent[]; notes: string[] }> {
   try {
-    return JSON.parse(await invoke<string>("open_session", { repo, index, codex: driver === "codex" })) as Opened;
+    return JSON.parse(await invoke<string>("agents")) as { agents: Agent[]; notes: string[] };
+  } catch (err) {
+    throw new Error(cliError(err));
+  }
+}
+/** An agent added from its folder, or from a GitHub link (which is downloaded first). */
+export interface Added {
+  folder: string;
+  /** Whether open-mic.dev had an audit of it that is new here. */
+  website: "brought" | "none" | "unreachable";
+}
+/** `site`: owner/name, when the user came from that repo's audit on open-mic.dev. */
+export async function addAgent(what: ({ folder: string } | { link: string }) & { site?: string }): Promise<Added> {
+  try {
+    return JSON.parse(await invoke<string>("change_agents", { add: true, what: JSON.stringify(what) })) as Added;
+  } catch (err) {
+    throw new Error(cliError(err));
+  }
+}
+/** The coding agent, to read the repo's agent, to answer a question about it, or to carry on from the website's audit. */
+export async function openAudit(repo: string, driver: Driver, { question, pickUp = false }: { question?: string; pickUp?: boolean } = {}): Promise<Opened> {
+  try {
+    return JSON.parse(await invoke<string>("open_audit", { repo, question, pickUp, codex: driver === "codex" })) as Opened;
+  } catch (err) {
+    throw new Error(cliError(err));
+  }
+}
+
+/** A session from the list, a new one on a finding of the audit, or one just set up on Runta, on its computer `there`. */
+export async function openSession(repo: string, which: { index: number } | { finding: number } | { there: string }, driver: Driver): Promise<Opened> {
+  try {
+    return JSON.parse(await invoke<string>("open_session", { repo, ...which, codex: driver === "codex" })) as Opened;
   } catch (err) {
     throw new Error(cliError(err));
   }
@@ -158,8 +209,8 @@ export function useStudio(repo: string, playground: string | undefined, since: n
         const text = await invoke<string>("studio", { repo, playground, since, movedAt, watch });
         if (stopped) return;
         if (text !== raw.current) {
-          raw.current = text;
           setAnswer(JSON.parse(text) as StudioAnswer);
+          raw.current = text; // only once it reads: a broken answer must not pass as seen
         }
         setProblem(undefined);
       } catch (err) {

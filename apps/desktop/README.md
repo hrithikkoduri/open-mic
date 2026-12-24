@@ -7,6 +7,7 @@ command, which it carries along with Node.
 ```bash
 npm ci && (cd ../.. && npm ci)     # the app shares code with packages/, so both are needed
 npm run app                        # builds the app and its disk image
+npm run release                    # the same, signed and checked by Apple: what people download
 npx tauri dev                      # development, with the `open-mic` on your PATH (or OPEN_MIC_CLI="node …/open-mic.mjs")
 ```
 

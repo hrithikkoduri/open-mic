@@ -114,8 +114,12 @@ export const Plan = z.strictObject({
   /** The open-mic.yaml LLM endpoint the simulated user, judge and fake services call (OpenAI or OpenAI-compatible).
    * Unset: the agent's first OpenAI or OpenAI-compatible endpoint, else OpenAI. */
   llm: z.string().min(1).optional(),
-  simulator: z.strictObject({ model: z.string().min(1) }),
-  judge: z.strictObject({ model: z.string().min(1) }),
+  /**
+   * Models of an LLM endpoint for the simulated users and the judge. Left out, the user's own coding agent plays them
+   * (Claude Code or Codex, running behind the one they talk to), so no key is needed for the testing side.
+   */
+  simulator: z.strictObject({ model: z.string().min(1) }).optional(),
+  judge: z.strictObject({ model: z.string().min(1) }).optional(),
   /** Writes fake-service replies. Defaults to the simulator's model. */
   fake_service: z
     .strictObject({
@@ -131,6 +135,17 @@ export const Plan = z.strictObject({
     })
     .optional(),
 });
+
+type Players = Pick<Plan, "simulator" | "judge" | "llm">;
+/** Who plays the simulated users, the judge and the pretend services: the user's own coding agent, or models the plan names. */
+export const playersOn = (plan: Players): "coding_agent" | "llm" => (plan.simulator || plan.judge || plan.llm ? "llm" : "coding_agent");
+
+/** The model for each part. For the coding agent they are Claude Code's names: a quick one to talk, a strong one to judge. */
+export function playerModels(plan: Players & Pick<Plan, "fake_service">): { simulator: string; judge: string; services: string } {
+  if (playersOn(plan) === "coding_agent") return { simulator: "haiku", judge: "sonnet", services: "haiku" };
+  if (!plan.simulator || !plan.judge) throw new Error("the plan names a model for only some of its players: name both simulator and judge, or neither (then the user's coding agent plays them)");
+  return { simulator: plan.simulator.model, judge: plan.judge.model, services: plan.fake_service?.model ?? plan.simulator.model };
+}
 
 /** The plan as it runs: without the tasks and simulated users switched off in the plan form (never without all of them). */
 export function activePlan(plan: Plan): Plan {

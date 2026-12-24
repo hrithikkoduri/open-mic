@@ -829,3 +829,79 @@ only a terminal can answer (trusting a folder, signing in). The studio reads the
 - The disk image is made with `hdiutil`; Tauri's own step drives Finder and fails with no one at the screen.
 **Why:** the app is for people who won't run commands; every hidden need (Node, the package, Runta's CLI) was a
 command waiting to happen. Tried on Runta with a throwaway session and nothing but `/usr/bin:/bin` on the PATH.
+
+### 101. The audit is a folder that keeps growing, and home is one list (2026-12-23)
+- An agent has one audit, in `.open-mic/audit`: `audit.md` to read, `findings.json` as data. Reading the agent again, or
+  asking it something, adds findings and never drops one. A finding remembers the sessions that tested it.
+- Home shows the agents' audits and the ongoing sessions side by side; where an audit was made doesn't matter. New takes
+  a GitHub link (cloned into `~/Open Mic`) or a folder.
+- The coding agent starts on an audit's page only to read the agent or to answer a question. It may use Open Mic's audit
+  tools and write in `.open-mic` without asking; anything else still asks, and so does trusting the folder.
+- What the user types reaches the CLI on stdin and goes into a shell line only inside single quotes.
+**Why:** three screens for one thing were confusing, and a report nobody could ask about was a dead end. Checked with the
+real Claude Code on a public agent: read in 58 s with four findings; a question answered in 21 s added a fifth.
+
+### 102. Each screen shows the one thing that matters now (2026-12-23)
+- There is one way back from anywhere: Your agents. A session's title is the agent's name, never its folder's.
+- The plan is shown where it is confirmed. Writing to the agent instead of confirming counts as asking for something else:
+  it stops waiting, answers or changes the plan, and asks again.
+- Until the first round there is no score or spending to show, so the Run tab and the watch page show the same live list:
+  what is done, what is going on now with its time and its current step, and what is next (progress-page ready.ts).
+  Setting up the agent's computer now reports its steps, as the playground computer's setup did.
+- The watch page is announced when it is ready. It shows the conversation large, with the round's tests beside it; the
+  coding agent's work, the changes and the spending open in a drawer. It uses the app's design language.
+- What the app types for the user, and Claude Code's "No response requested.", are left out of the conversation.
+**Why:** the first person to use it from start to finish got lost at the back button, looked for the plan and couldn't
+find it, and couldn't tell whether anything was happening.
+
+### 103. The coding agent they connected plays the users and the judge (2026-12-24)
+
+- A plan that names no `simulator` or `judge` model is played by the user's own Claude Code (or Codex), in sessions of
+  its own behind the one they talk to: a quick model talks and answers for the services, a strong one judges. The
+  only key asked for is the agent's own. Plans that name models work as before.
+- Each call has no tools, no settings, no saved session and an empty folder: the judge can't see the fixes it grades.
+- The services answer on the agent computer, which can't call out. The question waits there (harness relay.ts) and the
+  runner fetches it while the agent takes its turn.
+- Their tokens are counted and never priced: the budget is the agent's own spending.
+- Signed out, or the plan's limit reached: the round stops and says so, instead of failing every test left.
+- A dropped line to Runta is opened again by itself, three times, then with a button.
+  **Why:** people had connected Claude Code and were then asked for an OpenAI key, and asked why. Checked on 15 real
+  conversations from the Dexter run: 12 verdicts matched the OpenAI judge's criterion by criterion; in the other three the
+  rules as written were on Claude's side. A whole test with it playing everyone took about half a minute, passed the
+  careful agent and failed the careless one.
+
+### 104. The one that plays the tests has a thread you can watch (2026-12-24)
+- Each part it plays is written down as it starts and as it ends (state/behind.jsonl, core behind.ts): the user it was and
+  what they said, the service and what it answered, the judgement and why. The run carries the newest 200.
+- In the app it is a second tab of the left pane, "Playing the tests", from the move to Runta on. It is only to watch:
+  nobody talks to it, so it can't be steered in the middle of a test.
+- Looking in on a round is no longer a line in the conversation each time, only while it is what's going on.
+**Why:** the user asked where they could see it. Its results showed on the watch page, the thread itself nowhere.
+
+### 105. The home shows state, not a list (2026-12-24)
+- A session is a card: its rounds as columns, the latest score, what it cost, who is testing, and either what it is on or,
+  in amber, the exact thing it waits for. That comes from the coding agent itself (show_move), read with the state file.
+- An agent is a card: what it does, its tools coloured by whether they ask first, and a mark for each finding.
+- Every agent has a robot of its own, drawn from its name, the same on the home, its audit, its tests and the watch page.
+**Why:** the user found two plain lists too bland, and they hid what the app already knew; one said "Testing · 100%" while
+it was waiting for an answer.
+
+### 106. An audit goes from the website into the app by itself (2026-12-24)
+- The website's first page reads a public repo and keeps each audit under the repo's name on GitHub, one per version of the
+  code. The page that was there is gone (107).
+- Its button opens the app with that name (openmic://audit?repo=owner/name). The app says what it will do, downloads the
+  code from GitHub, fetches the audit, and Claude Code starts out knowing it, without reading the code again.
+- Any page can send such a link, so nothing happens before the user says yes, and only that exact shape of link counts.
+- Someone who has the code already picks its folder, which must be that repo's. Pasting the link in the app finds the
+  website's audit too. A private repo's name is never sent to the website.
+- With an audit here already, the website's findings join it; the facts stay with whichever read the code last.
+- Without a repo on GitHub there is no website audit: the user picks a folder in the app and it is read there.
+**Why:** the user asked how a website audit reaches the app, and wanted as few clicks as possible and nothing to copy.
+
+### 107. The site is about the app, in one page (2026-12-24)
+- The first page tells all of it: the box, three steps, the download. The three steps follow one customer from a real
+  recorded test, before and after the fix. "How it works" is further down that page, not a page of its own.
+- Nothing on the site is about npm or commands. The docs are four short pages about using the app; the technical ones
+  moved to docs/ in this repo, and their old addresses lead there.
+- The app is signed with an Apple Developer ID and checked by Apple (`npm run release`), so opening it takes no extra steps.
+**Why:** the user found the old page too detailed and too different from the first one, and wants anyone to understand it.

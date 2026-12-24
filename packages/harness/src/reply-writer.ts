@@ -74,7 +74,7 @@ export function llmReplyWriter({ model, call }: { model: string; call: LlmCaller
   return async (request) => {
     const input: Array<{ role: "user" | "assistant"; content: string }> = [{ role: "user", content: replyPrompt(request) }];
     for (let attempt = 1; ; attempt++) {
-      const answer = await call({ model, instructions: REPLY_INSTRUCTIONS, input, max_output_tokens: 4000, json: true });
+      const answer = await call({ model, instructions: REPLY_INSTRUCTIONS, input, max_output_tokens: 4000, json: true, as: { part: "service", who: request.brief.name, what: `${request.method} ${request.path}` } });
       try {
         if (!answer.text) throw new Error("no text in the model's answer");
         return { ...parseReply(answer.text), provider_request_id: answer.provider_request_id };

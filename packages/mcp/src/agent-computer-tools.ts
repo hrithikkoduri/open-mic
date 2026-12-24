@@ -10,6 +10,7 @@ import {
   findAgentComputer,
   harnessLink,
   keyStatus,
+  playersOf,
   endpointsFor,
   readAgentConfig,
   readPlan,
@@ -18,12 +19,13 @@ import {
   shutdownAgentComputer,
   tryPair,
 } from "@open-mic/runta";
-import { hostOf, SANDBOX_KEY } from "@open-mic/core";
+import { hostOf, SANDBOX_KEY, stepLogger } from "@open-mic/core";
 import { runPair } from "@open-mic/runner";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, repoArg, text } from "./args.ts";
 import { askToRun } from "./window-note.ts";
 import { roundsAllowedHere } from "./round-tools.ts";
+import { setupWords } from "./setup-words.ts";
 /** Installing and testing the agent happen on the playground computer, never the laptop (SPEC §2). */
 const laptopRefusal = () =>
   text(
@@ -68,7 +70,7 @@ export function registerAgentComputerTools(server: McpServer) {
     {
       title: "Check LLM keys",
       description:
-        "Says which LLM endpoints this playground needs keys for (open-mic.yaml's llm, plus OpenAI for the playground's own models when the agent has no OpenAI or OpenAI-compatible endpoint) and whether each key is stored in the user's Runta account. The user adds them in their own terminal with `open-mic keys`, run in the repo, which checks each key and model with its endpoint; never through chat.",
+        "Says which LLM endpoints this playground needs keys for (open-mic.yaml's llm: the agent's own; you play the simulated users, the judge and the services, so they need none) and whether each key is stored in the user's Runta account. The user adds them in their own terminal with `open-mic keys`, run in the repo, which checks each key and model with its endpoint; never through chat.",
       inputSchema: playgroundArgs,
     },
     safely(async (args) => {
@@ -89,9 +91,7 @@ export function registerAgentComputerTools(server: McpServer) {
           ...endpoints.map((e) => [e.name, { kind: e.kind, host: hostOf(e), key: status[e.name] ? "stored" : "missing" }]),
           ...(config.sandbox.mode === "external" ? [[SANDBOX_KEY, { kind: "sandbox", host: config.sandbox.host, key: status[SANDBOX_KEY] ? "stored" : "missing" }]] : []),
         ]),
-        next: missing.length
-          ? `${askToRun(`cd ${pg?.repo ?? args.repo ?? "<the repo>"} && open-mic keys`)}: it asks for ${missing.join(", ")}, and checks each key`
-          : "all keys stored",
+        next: missing.length ? `${askToRun(`cd ${pg?.repo ?? args.repo ?? "<the repo>"} && open-mic keys`)}: it asks for ${missing.join(", ")}, and checks each key` : "all keys stored",
       });
     }),
   );
@@ -107,7 +107,15 @@ export function registerAgentComputerTools(server: McpServer) {
     safely(async (args) => {
       if (!roundsAllowedHere()) return laptopRefusal();
       const pg = playgroundOf(args);
-      const result = await setupForPlayground(account(), pg, await buildHarnessBundle());
+      const steps = stepLogger(pg.repo, "Installing your agent on its own computer", "the simulated users talk to it there", {});
+      let result: Awaited<ReturnType<typeof setupForPlayground>>;
+      try {
+        result = await setupForPlayground(account(), pg, await buildHarnessBundle(), (step) => steps.log(setupWords(step)));
+      } catch (err) {
+        steps.stop("The install stopped: working out why");
+        throw err;
+      }
+      steps.finish("Your agent is installed on its own computer");
       return text({ playground: pg.name, agent_computer: agentComputerName(pg), runtime_id: result.runtime_id, steps_seconds: Object.fromEntries(result.steps.map((s) => [s.step, s.seconds])) });
     }),
   );
@@ -133,7 +141,7 @@ export function registerAgentComputerTools(server: McpServer) {
     {
       title: "Run one pair",
       description:
-        "Runs one pair from the plan on the agent computer: the simulated user (playing the persona, wanting the task) talks with the agent until it is satisfied, gives up, the agent says it is done, or a limit is hit; then the judge grades it against the task's success criteria and blames any failure on the agent, the simulated user, the fake service or the harness. Returns the transcript, the verdict, and the tokens and cost of the agent, the fake service, the simulated user and the judge, counted by our proxy.",
+        "Runs one pair from the plan on the agent computer: the simulated user (playing the persona, wanting the task) talks with the agent until it is satisfied, gives up, the agent says it is done, or a limit is hit; then the judge grades it against the task's success criteria and blames any failure on the agent, the simulated user, the fake service or the harness. Returns the transcript, the verdict, and the tokens and cost of the agent, the fake service, the simulated user and the judge, counted by our proxy (the last three run on the user's coding agent, at no extra cost, unless the plan names models for them).",
       inputSchema: {
         ...playgroundArgs,
         task_id: z.string().describe("A task id from the plan"),
@@ -147,8 +155,9 @@ export function registerAgentComputerTools(server: McpServer) {
       const acct = account();
       const rt = await agentComputerReady(acct, pg);
       if (!rt) return text(`no agent computer for playground ${pg.name}: run setup_agent_computer first`, true);
-      const link = harnessLink(rt, readAgentConfig(pg.repo), (id, body) => acct.rest.patchRuntime(id, body));
-      return text(await runPair(link, readPlan(pg), { task_id, persona_id, kind: "core" }, readPrices(pg.repo), { max_turns }));
+      const plan = readPlan(pg);
+      const link = harnessLink(rt, readAgentConfig(pg.repo), { patchRuntime: (id, body) => acct.rest.patchRuntime(id, body), players: playersOf(pg, plan) });
+      return text(await runPair(link, plan, { task_id, persona_id, kind: "core" }, readPrices(pg.repo), { max_turns }));
     }),
   );
 

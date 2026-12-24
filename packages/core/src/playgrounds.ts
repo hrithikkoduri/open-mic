@@ -2,6 +2,7 @@
 // goal, each with its own plan, state, branch and computers.
 //   .open-mic/prices.yaml              shared by the repo's playgrounds
 //   .open-mic/recorded-replies.json    shared: the fake service's recorded replies
+//   .open-mic/audit/                 shared: the audit of the agent and what it found (audit.ts)
 //   .open-mic/<name>/plan.yaml         the playground's plan
 //   .open-mic/<name>/state/            its rounds
 //   .open-mic/<name>/report.json       write_report's data
@@ -23,6 +24,7 @@ export const MAX_NAME_LENGTH = 30;
 /** Why a playground name can't be used, or undefined when it can. */
 export function nameProblem(name: string): string | undefined {
   if (!NAME.test(name)) return `"${name}" isn't a playground name: use lowercase letters, digits and single hyphens, like "wrong-booking"`;
+  if (name === "audit") return `"audit" is the audit's own folder: name the playground after what it tests`;
   if (name.length > MAX_NAME_LENGTH) return `"${name}" is longer than ${MAX_NAME_LENGTH} characters`;
   return undefined;
 }
@@ -40,6 +42,15 @@ export const recordingsFile = (repo: string) => join(playgroundsRoot(repo), "rec
 export const tokenFindingsFile = (pg: PlaygroundRef) => join(stateDir(pg), "token-findings.json");
 /** Which coding agent works on this playground (claude or codex): start_playground writes it from the MCP client. */
 export const driverFile = (pg: PlaygroundRef) => join(playgroundDir(pg), "driver");
+/** The coding agent the playground was started with; undefined when it isn't written down. */
+export function playgroundDriver(pg: PlaygroundRef): "claude" | "codex" | undefined {
+  try {
+    const d = readFileSync(driverFile(pg), "utf8").trim();
+    return d === "claude" || d === "codex" ? d : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /** Written when a playground is set aside (open-mic finish): its work is on the laptop, its computers are gone. */
 export const finishedFile = (pg: PlaygroundRef) => join(playgroundDir(pg), "finished.json");

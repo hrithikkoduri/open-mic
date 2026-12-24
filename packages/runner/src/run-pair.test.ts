@@ -136,4 +136,35 @@ describe("runPair", () => {
     const { link } = fakeLink(["bye\nEND: satisfied"], [], "not json");
     expect((await runPair(link, plan, pair, PRICES)).verdict).toMatchObject({ pass: false, blame: "harness" });
   });
+
+  it("counts the tokens of the user's coding agent when it plays everyone, and charges nothing for them", async () => {
+    const { simulator: _s, judge: _j, ...rest } = plan;
+    const asked: string[] = [];
+    const { link } = fakeLink([], []);
+    const usage = { input_tokens: 100, output_tokens: 10, cache_read_input_tokens: 5, cache_creation_input_tokens: 0 };
+    const run = await runPair(
+      {
+        ...link,
+        llm: async (req) => {
+          asked.push(req.model);
+          return {
+            usage,
+            text:
+              req.schema?.name === "simulated_reply"
+                ? (await fakeLink(["hi", "thanks!\nEND: satisfied"], []).link.llm(req)).text
+                : '{"test":{"problem":"none","why":""},"checks":[{"rule":"done","status":"met","cause":"none","why":"ok"}],"reason":"ok","evidence":[]}',
+          };
+        },
+        countedCalls: async () => [event("req_agent1", 1000, 500, 40)],
+      },
+      Plan.parse(rest),
+      pair,
+      PRICES,
+      { max_turns: 2 },
+    );
+    expect(asked).toEqual(["haiku", "haiku", "sonnet"]);
+    expect(run.costs.simulated_user).toMatchObject({ input: 200, output: 20, usd: 0 });
+    expect(run.costs.judge).toMatchObject({ input: 100, usd: 0 });
+    expect(run.costs.agent.usd).toBeGreaterThan(0);
+  });
 });

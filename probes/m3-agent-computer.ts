@@ -61,7 +61,14 @@ try {
       secretIds: { openai: secret.id },
       log: (s) => log(s),
     },
-    { name, repoDir: repo, playground: "find-order", config: AgentConfig.parse(parse(configYaml)), endpoints: endpointsNeedingKeys(AgentConfig.parse(parse(configYaml))), harnessBundle: new URL("../dist/open-mic-harness.mjs", import.meta.url).pathname },
+    {
+      name,
+      repoDir: repo,
+      playground: "find-order",
+      config: AgentConfig.parse(parse(configYaml)),
+      endpoints: endpointsNeedingKeys(AgentConfig.parse(parse(configYaml)), "llm"),
+      harnessBundle: new URL("../dist/open-mic-harness.mjs", import.meta.url).pathname,
+    },
   );
   log("setup steps (seconds)", result.steps.map((s) => `${s.step}: ${s.seconds}`).join(" | "));
 

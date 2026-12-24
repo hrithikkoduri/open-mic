@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Plan, PRICES, type PlaygroundRef, type UsageEvent } from "@open-mic/core";
+import { PlayersAway } from "@open-mic/runta";
 import { describe, expect, it } from "vitest";
 import { runRound, type RoundLink } from "./round.ts";
 import { pairPath, statePath, writeState } from "./state.ts";
@@ -188,6 +189,24 @@ describe("runRound", () => {
     expect(broke.rounds[0].pairs[0]).toMatchObject({ status: "error", error: "harness llm: OpenAI 503: overloaded" });
     expect(broke.rounds[0].core_pass_rate).toBeUndefined();
     expect(stopped).toHaveLength(2); // each broken try still closed its conversation on the agent computer
+  });
+
+  it("stops the round when the coding agent that plays everyone is signed out or out of plan", async () => {
+    const pg = repo();
+    const { link } = fakeLink();
+    let calls = 0;
+    const away: RoundLink = {
+      ...link,
+      llm: async (req) => {
+        if (++calls > 3) throw new PlayersAway("Claude Code: You've hit your session limit");
+        return link.llm(req);
+      },
+    };
+    await runRound({ playground: pg, round: 1, plan: plan(5), prices: PRICES, link: away, retry_pause_ms: 1 });
+    const [r] = state(pg).rounds;
+    expect(r.pairs[0].status).toBe("done");
+    expect(r.pairs.slice(1).every((p: { status: string; error: string }) => p.status === "error" && /session limit/.test(p.error))).toBe(true);
+    expect(calls).toBe(4); // asked once more, not once for every test left
   });
 
   it("refuses a round that is already committed", async () => {

@@ -4,7 +4,20 @@ import { existsSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { hostOf, resolvePlayground } from "@open-mic/core";
 import { keySecretName } from "@open-mic/core";
-import { account, credentialsPath, endpointsFor, agentComputerReady, pinnedAgentComputer, harnessLink, keyStatus, readAgentConfig, readPlan, readPrices, saveRuntaToken } from "@open-mic/runta";
+import {
+  account,
+  credentialsPath,
+  endpointsFor,
+  playersOf,
+  agentComputerReady,
+  pinnedAgentComputer,
+  harnessLink,
+  keyStatus,
+  readAgentConfig,
+  readPlan,
+  readPrices,
+  saveRuntaToken,
+} from "@open-mic/runta";
 import { claudeCodeProblem, claudeInstalled, installPlugin } from "./claude-setup.ts";
 import { connect, list } from "./connect.ts";
 import { checkRuntaToken } from "./key-flows.ts";
@@ -147,17 +160,17 @@ async function runner() {
   const acct = account();
   const rt = await agentComputerReady(acct, pg);
   if (!rt) throw new Error(`no agent computer for playground ${pg.name}: run setup_agent_computer first`);
+  const plan = readPlan(pg);
   const state = await runRound({
     playground: pg,
     round: Number(values.round),
-    plan: readPlan(pg),
+    plan,
     prices: readPrices(values.repo),
-    link: harnessLink(
-      rt,
-      readAgentConfig(values.repo),
-      acct.rest.patchRuntime,
-      endpointsFor(readAgentConfig(values.repo), pg).map((e) => hostOf(e)),
-    ),
+    link: harnessLink(rt, readAgentConfig(values.repo), {
+      patchRuntime: acct.rest.patchRuntime,
+      hosts: endpointsFor(readAgentConfig(values.repo), pg).map((e) => hostOf(e)),
+      players: playersOf(pg, plan),
+    }),
     ...(values["max-pairs"] && { max_pairs: Number(values["max-pairs"]) }),
     ...(values["token-saving"] && { token_saving: true }),
   });
@@ -256,6 +269,7 @@ try {
   else if (command === "keys") await keysCommand(process.argv.slice(3));
   else if (command === "leave" && process.argv.includes("--json")) await (await import("./app-leave.ts")).leaveJson(gitRoot() ?? process.cwd());
   else if (command === "machine" && process.argv.includes("--json")) await (await import("./app-machine.ts")).machineJson();
+  else if (command === "agents" && process.argv.includes("--json")) await (await import("./app-agents.ts")).agentsJson();
   else if (command === "sessions" && process.argv.includes("--json")) await (await import("./app-bridge.ts")).sessionsJson(gitRoot() ?? process.cwd());
   else if (command === "open" && process.argv.includes("--json")) await (await import("./app-bridge.ts")).openJson(gitRoot() ?? process.cwd());
   else if (command === "studio" && process.argv.includes("--json")) await (await import("./app-studio.ts")).studioJson(gitRoot() ?? process.cwd());

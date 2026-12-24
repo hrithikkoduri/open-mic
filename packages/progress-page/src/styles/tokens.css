@@ -1,18 +1,18 @@
-/* The design language. A plain, flat computer screen: neutral greys, hairline borders, square corners, no gradients
-   or glows. The interface is set in a monospace face with small capital labels; what people say is set in a sans. Colour means something or it isn't there: green and red are pass and fail, amber is live, and the brand's
-   one colour, the red live light, appears only in the mark. Prose is Geist, anything a machine wrote is Geist Mono. */
+/* The desktop app's design language (apps/desktop styles/tokens.css): neutral greys, hairlines, soft corners, room to
+   read. Colour means something or it isn't there: green and red are pass and fail, amber is live, and the brand's one
+   colour, the red live light, appears only in the mark. Mono is for code. */
 :root {
   color-scheme: dark;
-  --bg: #0a0a0a;
+  --bg: #0b0b0b;
   --pane: #111111;
   --bar: #151515;
-  --raise: #1a1a1a;
-  --raise-2: #242424;
-  --line: #242424;
-  --line-2: #343434;
+  --raise: #1b1b1b;
+  --raise-2: #232323;
+  --line: #212121;
+  --line-2: #2f2f2f;
   --text: #ededed;
-  --text-2: #a1a1a1;
-  --text-3: #6f6f6f;
+  --text-2: #a3a3a3;
+  --text-3: #7a7a7a;
   --live: #e2a04e;
   --clay: #d97757;
   --pass: #3fb950;
@@ -24,7 +24,7 @@
   --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --pixel: "Silkscreen", var(--mono);
-  --r: 3px;
+  --r: 10px;
 }
 * {
   box-sizing: border-box;
@@ -38,7 +38,7 @@ body,
   margin: 0;
 }
 body {
-  font: 12.5px/1.5 var(--mono);
+  font: 13.5px/1.5 var(--sans);
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
@@ -89,8 +89,9 @@ code {
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  font-size: 12px;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--text-2);
   white-space: nowrap;
 }
@@ -121,18 +122,18 @@ code {
 
 .seg {
   display: inline-flex;
-  border: 1px solid var(--line-2);
-  border-radius: 2px;
-  overflow: hidden;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
 }
 .seg button {
-  padding: 3px 9px;
-  font-size: 11.5px;
-  color: var(--text-3);
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-2);
   white-space: nowrap;
-}
-.seg button + button {
-  border-left: 1px solid var(--line-2);
 }
 .seg button:hover {
   color: var(--text);

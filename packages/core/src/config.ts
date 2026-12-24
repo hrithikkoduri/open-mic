@@ -128,8 +128,12 @@ export function playgroundEndpoint(config: Pick<AgentConfig, "llm">, named?: str
   return config.llm.find((e) => e.kind !== "anthropic") ?? PLAYGROUND_OPENAI;
 }
 
-/** Every endpoint that needs a stored key: the agent's, plus OpenAI for the playground when the agent has none it can use. */
-export function endpointsNeedingKeys(config: Pick<AgentConfig, "llm">, named?: string): LlmEndpoint[] {
+/**
+ * Every endpoint that needs a stored key: the agent's own. Only when the plan names models for the simulated users and the
+ * judge may there be one more, OpenAI, for an agent that has no endpoint they can use.
+ */
+export function endpointsNeedingKeys(config: Pick<AgentConfig, "llm">, players: "coding_agent" | "llm", named?: string): LlmEndpoint[] {
+  if (players === "coding_agent") return config.llm;
   const own = playgroundEndpoint(config, named);
   return config.llm.some((e) => e.name === own.name) ? config.llm : [...config.llm, own];
 }

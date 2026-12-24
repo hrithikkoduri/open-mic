@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, extname, join } from "node:path";
+import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -13,10 +14,10 @@ const out = join(here, "dist");
 async function build({ clean = true } = {}) {
   // Pages are plain modules; a fresh import each time picks up edits while serving.
   const fresh = (file) => import(`${join(here, "src", file)}?${Date.now()}`);
-  const { home } = await fresh("home.mjs");
-  const { favicon, crowdRow } = await fresh("brand.mjs");
+  const { first } = await fresh("first.mjs");
+  const { favicon } = await fresh("brand.mjs");
   const { demo } = await fresh("demo.mjs");
-  const docs = existsSync(join(here, "src", "docs.mjs")) ? (await fresh("docs.mjs")).docsPages() : [];
+  const docs = (await fresh("docs.mjs")).docsPages();
 
   if (clean) rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
@@ -26,12 +27,22 @@ async function build({ clean = true } = {}) {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, html);
   };
-  write("index.html", home());
+  write("index.html", first());
+  cpSync(join(here, "audit", "examples.mjs"), join(out, "examples.js"));
   write("favicon.svg", favicon());
-  for (const row of ["back", "front"]) write(`img/crowd-${row}.svg`, crowdRow(row));
   write("demo/index.html", demo());
   for (const { path, html } of docs) write(path, html);
   return 2 + docs.length;
+}
+
+/** The site's one function (api/audit.mjs), called as Vercel calls it. */
+async function api(req, res) {
+  const handlers = await import(join(here, "api", "audit.mjs"));
+  const body = req.method === "POST" ? Readable.toWeb(req) : undefined;
+  const answer = await handlers[req.method]?.(new Request(new URL(req.url, `http://${req.headers.host}`), { method: req.method, headers: req.headers, body, duplex: "half" }));
+  if (!answer) return void res.writeHead(405).end();
+  res.writeHead(answer.status, Object.fromEntries(answer.headers));
+  Readable.fromWeb(answer.body).pipe(res);
 }
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".ico": "image/x-icon" };
@@ -44,6 +55,7 @@ if (process.argv.includes("--serve")) {
   rebuild();
   createServer((req, res) => {
     try {
+      if (new URL(req.url ?? "/", "http://x").pathname.replace(/\/$/, "") === "/api/audit") return void api(req, res);
       if (!extname(req.url ?? "") && Date.now() - built > 1000) {
         rebuild();
         built = Date.now();
@@ -54,6 +66,8 @@ if (process.argv.includes("--serve")) {
         if (!req.url.split("?")[0].endsWith("/")) return void res.writeHead(308, { location: `${req.url.split("?")[0]}/` }).end();
         file = join(file, "index.html");
       }
+      // As vercel.json does: /owner/name is the first page, which reads the repo from its address.
+      if (!existsSync(file) && /^\/[\w.-]+\/[\w.-]+\/?$/.test(new URL(req.url ?? "/", "http://x").pathname)) file = join(out, "index.html");
       if (!existsSync(file)) return void res.writeHead(404, { "content-type": "text/plain" }).end("Not found");
       res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" }).end(readFileSync(file));
     } catch (err) {

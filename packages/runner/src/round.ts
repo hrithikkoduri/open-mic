@@ -1,6 +1,7 @@
 // One round (SPEC §5.4): the round's core and fresh pairs, one at a time, with the budget enforced before each pair.
 // Writes state.json after every pair, so round_status and the progress page see progress as it happens.
 import { samplePairs, type Plan, type PlaygroundRef, type PriceTable } from "@open-mic/core";
+import { PlayersAway } from "@open-mic/runta";
 import { runPair, type AgentComputerLink, type ReplayedCall, type RunPairOptions } from "./run-pair.ts";
 import { passRate, readPairRun, readState, runnerAlive, summarize, totalUsd, writeLiveTurns, writePairRun, writeState } from "./state.ts";
 import { summarizeReplay } from "./token-saving.ts";
@@ -102,6 +103,7 @@ export async function runRound({ playground, round, plan, prices, link, pid = pr
       writeState(playground, state);
     }
     for (const summary of current().pairs) {
+      if (summary.status !== "queued") continue; // nobody can play it (below)
       if (state.budget.spent_usd >= state.budget.limit_usd) return stopForBudget().then(() => state);
       summary.status = "running";
       writeState(playground, state);
@@ -120,6 +122,11 @@ export async function runRound({ playground, round, plan, prices, link, pid = pr
           current().usd += usd;
           break;
         } catch (err) {
+          if (err instanceof PlayersAway) {
+            // Signed out, or the plan's limit: every test left would fail the same way.
+            for (const p of current().pairs) if (p === summary || p.status === "queued") Object.assign(p, { status: "error", error: err.message.slice(0, 2000) });
+            break;
+          }
           if (attempt === 1) {
             await new Promise((r) => setTimeout(r, retry_pause_ms));
             continue;

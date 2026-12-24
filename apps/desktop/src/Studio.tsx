@@ -3,7 +3,8 @@
 // SampleStudio and LiveStudio say where the run comes from.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { WatchRun } from "@open-mic/core";
-import { prepare, snapshot } from "@watch/view.ts";
+import { ms, prepare, snapshot } from "@watch/view.ts";
+import { Behind } from "./Behind.tsx";
 import { ChangesTab } from "./ChangesTab.tsx";
 import { Conversation } from "./Conversation.tsx";
 import { DocsTab, type StudioDoc } from "./DocsTab.tsx";
@@ -57,6 +58,8 @@ function Tabs({ tab, onTab, counts, yours }: { tab: Tab; onTab(t: Tab): void; co
 
 interface StudioProps {
   repo: string;
+  /** What the agent under test is called. */
+  agent: string;
   /** The playground's name, once it has one. */
   name?: string;
   driver: Driver;
@@ -73,14 +76,19 @@ interface StudioProps {
   problem?: string;
   /** The session is moving to Runta right now. */
   moving?: boolean;
-  /** The watch page: what to show in the app, the real link, and the link with its token hidden. */
-  watch?: { url: string; link: string; shown: string };
+  /** The line to Runta dropped: it is being opened again, or that didn't work. The work there goes on either way. */
+  line?: "back" | "lost";
+  onReconnect?(): void;
+  /** The watch page: what to show in the app, and the real link. */
+  watch?: { url: string; link: string };
   /** Shown in the bar: the sample run's playback. */
   barExtra?: ReactNode;
   terminal: ReactNode;
   terminalNeeded?: boolean;
   /** A live session: its terminal shows until the agent has said something. */
   live?: boolean;
+  /** A session that has been going, before the first look at it: nothing is known yet, so nothing is claimed. */
+  loading?: boolean;
   /** Leaving stops the agent (it runs on this Mac): ask first. */
   leaveStops?: boolean;
   onSend?(text: string): void;
@@ -105,10 +113,12 @@ export function StudioView(p: StudioProps) {
   const panes = useRef<HTMLDivElement>(null);
 
   const where = p.where ?? snap.where;
+  const behind = useMemo(() => (p.run.behind ?? []).filter((n) => !p.run.recorded || ms(n.at) <= p.now), [p.run, p.now]);
   // How far along: what the agent's log shows, and at least what the app can see for itself.
   const stage = Math.max(snap.stage, where === "playground" ? 2 : p.run.tasks.length ? 1 : 0);
   const lastEvent = snap.events.at(-1);
   const waiting = lastEvent?.kind === "tool" && lastEvent.tool === "Ask" && !lastEvent.answer ? lastEvent.title.replace(/^Asked you:\s*/, "") : undefined;
+  const yours = p.todos.length > 0 || Boolean(waiting);
   const opened = snap.rounds.flatMap((r) => r.pairs).find((x) => x.key === test);
   // The opened test's neighbours in its round that have something to show.
   const peers = opened ? (snap.rounds.find((r) => r.n === opened.round)?.pairs.filter((x) => x.status !== "queued") ?? []) : [];
@@ -142,18 +152,17 @@ export function StudioView(p: StudioProps) {
         right={
           <>
             {p.barExtra}
-            <span className={`phase phase-${p.finished ? "done" : snap.phase.key}`}>
-              <i />
-              {p.finished ? "Finished" : snap.phase.label}
-            </span>
-            <button
-              className="btn"
-              onClick={() => setWatching(true)}
-              disabled={!p.watch}
-              title={p.watch ? "The live page anyone with the link can watch" : "There is a watch page once the session is on Runta"}
-            >
-              <Screen /> Watch page
-            </button>
+            {!p.loading && (
+              <span className={`phase phase-${p.finished ? "done" : yours ? "yours" : snap.phase.key}`}>
+                <i />
+                {p.finished ? "Finished" : yours ? "Waiting for you" : snap.phase.label}
+              </span>
+            )}
+            {p.watch && (
+              <button className="btn" onClick={() => setWatching(true)} title="The live page anyone with the link can watch">
+                <Screen /> Watch page
+              </button>
+            )}
             <LeaveMenu
               agent={p.driver === "codex" ? "Codex" : "Claude Code"}
               onRunta={where === "playground" && !p.finished}
@@ -178,10 +187,12 @@ export function StudioView(p: StudioProps) {
           <>
             <button className="crumb" onClick={() => (p.leaveStops ? setLeaving(true) : p.onLeave())}>
               <Back size={14} />
-              {p.repo.split("/").pop()}
+              Your agents
             </button>
             <span className="crumb-sep">/</span>
-            <span className="crumb here">{p.name ?? "New session"}</span>
+            <span className="crumb here" title={p.name && `Session ${p.name}`}>
+              {p.agent}
+            </span>
           </>
         )}
       </TopBar>
@@ -189,6 +200,16 @@ export function StudioView(p: StudioProps) {
         <div className="notice">
           <Place at="playground" size={13} />
           <b>Moving to Runta…</b> From here the session keeps going with this app closed.
+        </div>
+      ) : p.line ? (
+        <div className="notice">
+          {p.line === "back" ? <i className="spin" /> : <Place at="playground" size={13} />}
+          <b>{p.line === "back" ? "Reconnecting to Runta…" : "The connection to Runta was lost."}</b> What runs there keeps going.
+          {p.line === "lost" && (
+            <button className="btn small" onClick={p.onReconnect}>
+              Reconnect
+            </button>
+          )}
         </div>
       ) : (
         p.problem && <div className="trouble">{p.problem}</div>
@@ -204,14 +225,25 @@ export function StudioView(p: StudioProps) {
           terminal={p.terminal}
           terminalNeeded={p.terminalNeeded}
           quiet={Boolean(p.live) && snap.events.length === 0}
+          behind={
+            p.run.played_free && where === "playground" && !p.loading
+              ? { thread: <Behind notes={behind} model={model} now={p.now} agent={p.driver === "codex" ? "Codex" : "Claude Code"} />, busy: behind.some((n) => n.ms === undefined) }
+              : undefined
+          }
           onSend={p.onSend}
           onPick={p.onPick}
         />
         <div className="divider" onPointerDown={drag} />
         <section className="stage">
-          <Tabs tab={tab} onTab={setTab} counts={{ Changes: snap.commits.length }} yours={p.todos.length > 0 || Boolean(waiting)} />
+          <Tabs tab={tab} onTab={setTab} counts={{ Changes: snap.commits.length }} yours={yours} />
           <div className="stage-body" key={tab}>
-            {tab === "Run" && (
+            {tab === "Run" && p.loading && (
+              <div className="opening catching-up">
+                <i className="spin big" />
+                <b>Catching up with the session</b>
+              </div>
+            )}
+            {tab === "Run" && !p.loading && (
               <RunTab
                 run={p.run}
                 snap={snap}
@@ -222,6 +254,9 @@ export function StudioView(p: StudioProps) {
                 todos={p.todos}
                 forms={p.forms}
                 confirm={p.confirm}
+                live={Boolean(p.live)}
+                watch={p.watch?.link}
+                onWatch={() => setWatching(true)}
                 actions={{
                   submit: p.onSubmit,
                   confirmPlan: p.onConfirm,
@@ -237,12 +272,12 @@ export function StudioView(p: StudioProps) {
             {tab === "Changes" && <ChangesTab commits={snap.commits} branch={p.run.branch} drafts={snap.drafts} />}
             {tab === "Documents" && <DocsTab docs={docs} load={p.loadDoc} />}
           </div>
-          <TestDrawer p={opened} place={opened ? `${peers.findIndex((x) => x.key === test) + 1} of ${peers.length}` : undefined} onStep={stepTest} onClose={closeTest} />
+          <TestDrawer p={opened} agent={p.agent} place={opened ? `${peers.findIndex((x) => x.key === test) + 1} of ${peers.length}` : undefined} onStep={stepTest} onClose={closeTest} />
         </section>
       </div>
 
       {ending && <LeaveSheet repo={p.repo} what={ending} playground={p.name} onClose={() => setEnding(undefined)} onDone={p.onLeave} />}
-      {watching && p.watch && <WatchView url={p.watch.url} link={p.watch.link} shown={p.watch.shown} onBack={() => setWatching(false)} onOpen={p.onOpenLink} />}
+      {watching && p.watch && <WatchView url={p.watch.url} link={p.watch.link} title={p.agent} onBack={() => setWatching(false)} onOpen={p.onOpenLink} />}
     </div>
   );
 }

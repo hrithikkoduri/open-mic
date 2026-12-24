@@ -1,33 +1,30 @@
 // The watch page, inside the studio: the same live page anyone with the link sees, opened over the window and closed
-// again with Back. The link can be copied or opened in a browser from here.
-import { useEffect, useState } from "react";
+// again with Back. It leaves its name off here (?in=app): this bar has it.
+import { useEffect } from "react";
 import { Back, Check, Copy, Out } from "./icons.tsx";
+import { useCopied } from "./use-copied.ts";
 
-/** url: the page to show. link: what Copy copies and the browser opens (the real link, with its token). shown: the link with its token hidden. */
-export function WatchView({ url, link, shown, onBack, onOpen }: { url: string; link: string; shown: string; onBack(): void; onOpen(url: string): void }) {
-  const [copied, setCopied] = useState(false);
+const inside = (url: string) => `${url}${url.includes("?") ? "&" : "?"}in=app`;
+
+/** url: the page to show. link: what Copy copies and the browser opens (the real link, with its token). */
+export function WatchView({ url, link, title, onBack, onOpen }: { url: string; link: string; title: string; onBack(): void; onOpen(url: string): void }) {
+  const [copied, copy] = useCopied(link);
   useEffect(() => {
     const key = (e: KeyboardEvent) => e.key === "Escape" && onBack();
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [onBack]);
-  const copy = () => {
-    void navigator.clipboard?.writeText(link);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1600);
-  };
   return (
     <div className="watch">
       <header className="watch-bar" data-tauri-drag-region>
-        <button className="btn" onClick={onBack}>
-          <Back /> Back to the studio
+        <button className="crumb" onClick={onBack}>
+          <Back size={14} />
+          {title}
         </button>
-        <div className="watch-link">
-          <span className="live-dot" />
-          <b>Watch page</b>
-          <code>{shown}</code>
-        </div>
+        <span className="crumb-sep">/</span>
+        <span className="crumb here">Watch page</span>
         <div className="watch-actions">
+          {copied && <span>Anyone with this link can watch every conversation.</span>}
           <button className="btn" onClick={copy}>
             {copied ? <Check /> : <Copy />} {copied ? "Copied" : "Copy link"}
           </button>
@@ -36,8 +33,7 @@ export function WatchView({ url, link, shown, onBack, onOpen }: { url: string; l
           </button>
         </div>
       </header>
-      <p className="watch-note">Anyone with this link can watch every conversation. It holds a secret token: share it only with people who should see this playground.</p>
-      <iframe title="Watch page" src={url} />
+      <iframe title="Watch page" src={inside(url)} />
     </div>
   );
 }

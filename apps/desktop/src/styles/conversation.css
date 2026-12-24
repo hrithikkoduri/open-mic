@@ -329,3 +329,128 @@
 .work:not(.active) .work-head {
   min-height: 20px;
 }
+
+/* Two threads: the one that talks to you, and the one behind it that plays the tests. */
+.threads {
+  flex: none;
+  display: flex;
+  gap: 18px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+.threads button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 0 8px;
+  border-bottom: 2px solid transparent;
+  color: var(--text-2);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.threads button:hover {
+  color: var(--text);
+}
+.threads button[aria-selected="true"] {
+  border-color: var(--text);
+  color: var(--text);
+}
+.busy-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--live);
+  animation: ping 1.8s infinite;
+}
+.convo-body[hidden],
+.segmented[hidden] {
+  display: none;
+}
+.behind .stream-in {
+  gap: 26px;
+}
+.behind-about,
+.behind-none {
+  color: var(--text-2);
+}
+.behind h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.behind time {
+  flex: none;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.part {
+  display: flex;
+  gap: 11px;
+  padding-top: 13px;
+}
+.part-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: var(--text-3);
+}
+.part > div {
+  flex: 1;
+  min-width: 0;
+}
+.part header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 22px;
+}
+.part header b {
+  font-weight: 500;
+  color: var(--text-2);
+}
+.part p {
+  margin-top: 2px;
+  font-size: 14px;
+  line-height: 1.55;
+  user-select: text;
+}
+.part code,
+.part-reply {
+  display: block;
+  overflow: hidden;
+  font: 12px/1.6 var(--mono);
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.part-reply {
+  width: 100%;
+  color: var(--text-3);
+}
+.part-reply:hover {
+  color: var(--text-2);
+}
+.part-reply.open {
+  overflow: visible;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.part[data-pass="true"] .part-mark,
+.part[data-pass="true"] header b {
+  color: var(--pass);
+}
+.part[data-pass="false"] .part-mark,
+.part[data-pass="false"] header b,
+.part.failed p {
+  color: var(--fail);
+}

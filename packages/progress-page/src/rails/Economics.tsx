@@ -91,7 +91,7 @@ export function Economics({ snap, model, onPick, onClose }: { snap: Snapshot; mo
             <div className="econ-stat">
               <span>The testing</span>
               <b>{split ? dollars(all.testing.usd) : "–"}</b>
-              <em>simulated users, simulated services and the judge</em>
+              <em>{model.run.played_free ? "Claude Code or Codex, already connected, plays the users, the services and the judge" : "simulated users, simulated services and the judge"}</em>
             </div>
             <div className="econ-stat">
               <span>One conversation with your agent</span>
@@ -256,7 +256,7 @@ export function Economics({ snap, model, onPick, onClose }: { snap: Snapshot; mo
                 )}
               </div>
               <div className="econ-scroll">
-                <table className="econ-table tests">
+                <table className="econ-table">
                   <thead>
                     <tr>
                       <th rowSpan={2}>Simulated user</th>

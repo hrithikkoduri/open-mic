@@ -35,21 +35,45 @@ export function Face({ person, size = 30 }: { person: Pick<Person, "mood" | "nam
   return <img className="face" width={size} height={size} src={portrait(person.name, person.mood)} alt={person.name} />;
 }
 
-/** The user's agent: one voxel robot, the same every time. */
-const ROBOT = new Avatar(voxelBot, {
-  backgroundColor: ["d3e6ea"],
-  bodyColor: ["44707f"],
-  accentColor: ["f2b45c"],
-  eyesVariant: ["round"],
-  mouthVariant: ["grill"],
-  topVariant: ["antenna"],
-  chestVariant: ["buttons"],
-  topProbability: 100,
-  chestProbability: 100,
-}).toDataUri();
+/**
+ * The user's agent: a voxel robot, always the same one for the same name, so an agent is known by its face. Without a
+ * name (an older run), the one Open Mic draws everywhere. `awake`: it moves, slowly, because it is being tested now.
+ */
+const BODY = ["44707f", "9a5b45", "5f7347", "6b6296", "a4783a", "7c4f63", "3f7a68", "55698f"];
+const ACCENT = ["f2b45c", "f6d8a8", "ffd166", "e9e3d0"];
+/** A choice from a list by the name, spread out so that names a letter apart don't end up twins. */
+function choose(list: string[], name: string, salt: number): string[] {
+  let h = 2166136261 ^ salt;
+  for (const c of name) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  h = Math.imul(h ^ (h >>> 15), 2246822507);
+  h = Math.imul(h ^ (h >>> 13), 3266489909);
+  return [list[((h ^ (h >>> 16)) >>> 0) % list.length]];
+}
+const robots = new Map<string, string>();
+function robot(name: string | undefined, awake: boolean): string {
+  const key = `${name ?? ""}|${awake}`;
+  if (!robots.has(key))
+    robots.set(
+      key,
+      new Avatar(voxelBot, {
+        seed: name ?? "open-mic",
+        backgroundColor: name ? choose(GROUNDS, name, 5) : ["d3e6ea"],
+        bodyColor: name ? choose(BODY, name, 3) : ["44707f"],
+        accentColor: name ? choose(ACCENT, name, 17) : ["f2b45c"],
+        eyesVariant: name ? choose(["round", "square", "visor", "happy", "cyclops"], name, 19) : ["round"],
+        mouthVariant: name ? choose(["grill", "speaker", "smile", "line"], name, 23) : ["grill"],
+        topVariant: name ? choose(["antenna", "twin", "dish", "fin", "lightbar", "studs"], name, 29) : ["antenna"],
+        chestVariant: name ? choose(["buttons", "vents", "screen", "dial", "slot"], name, 31) : ["buttons"],
+        animationVariant: [awake ? "slow" : "none"],
+        topProbability: 100,
+        chestProbability: 100,
+      }).toDataUri(),
+    );
+  return robots.get(key)!;
+}
 
-export function AgentFace({ size = 30 }: { size?: number }) {
-  return <img className="face" width={size} height={size} src={ROBOT} alt="Your agent" />;
+export function AgentFace({ size = 30, name, awake = false }: { size?: number; name?: string; awake?: boolean }) {
+  return <img className="face" width={size} height={size} src={robot(name, awake)} alt={name ?? "Your agent"} />;
 }
 
 /**

@@ -2,8 +2,8 @@
 // type. It says what Open Mic is, where they are, the steps and what each needs, then asks where to start, with
 // options that fit where this repo already is (nothing yet, an audit, a playground part-way through).
 import { existsSync } from "node:fs";
-import { basename, join } from "node:path";
-import { journey, listPlaygrounds, playgroundsRoot } from "@open-mic/core";
+import { basename } from "node:path";
+import { findAuditText, journey, listPlaygrounds } from "@open-mic/core";
 import { PINNED_FILE } from "@open-mic/runta";
 import { inWindow, MESSAGE_STYLE } from "./window-note.ts";
 
@@ -19,7 +19,7 @@ export interface WelcomeFacts {
 export function welcomeFacts(repo: string, signedIn: boolean, describe: (name: string) => string): WelcomeFacts {
   return {
     repo,
-    auditDone: existsSync(join(playgroundsRoot(repo), "audit.md")),
+    auditDone: Boolean(findAuditText(repo)),
     playgrounds: listPlaygrounds(repo).map((name) => ({ name, where: describe(name) })),
     signedIn,
     onPlaygroundComputer: existsSync(PINNED_FILE),
@@ -69,11 +69,11 @@ export function welcomeGuide(f: WelcomeFacts) {
     "- Test (now, or something new): ask in one line what must never go wrong, then call start_playground and follow its guide.",
     "- Plan the tests: call start_playground with a name from the audit's top risk, and follow its guide.",
     "- Carry on: call start_playground with that playground's name; it says where it stands.",
-    "- Show the audit again: the summary from .open-mic/audit.md in a few lines, then ask the same question without that option.",
+    "- Show the audit again: the summary from .open-mic/audit/audit.md in a few lines, and each finding with what tested it (findings.json), then ask the same question without that option.",
     "- Tell me more: four bullets, then ask the same question without that option:",
     "  your agent runs on its own Runta computer whose network reaches only its LLM hosts, and its keys never go inside it (Runta adds them on the way out);",
     "  a second Runta computer runs me for the rounds, so they keep going when your laptop sleeps, and a private page shows every conversation;",
-    "  costs: Runta credits for the computers and your LLM keys for the agent, simulated users and judge; you set a budget and I ask before going past it;",
+    "  costs: Runta credits for the computers, and your agent's own LLM calls; the simulated users and the judge run on me, so they need no key; you set a budget and I ask before going past it;",
     "  keys are typed only in the panel (or open-mic login / open-mic keys), hidden, never in this chat.",
     MESSAGE_STYLE,
   ].join("\n");

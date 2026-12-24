@@ -1,0 +1,780 @@
+[
+  {
+    "version": 1,
+    "repo": {
+      "slug": "openai/openai-cs-agents-demo",
+      "sha": "7115e7e47a342d98364ff03141e4f1638c9568ef"
+    },
+    "read_at": "2026-12-23T23:40:00.000Z",
+    "agent": {
+      "name": "Triage Agent",
+      "about": "An airline chat router. It sends travelers to specialist airline chat agents for flight, baggage, seat, and trip help."
+    },
+    "keys": 0,
+    "outside": [],
+    "wastes": [
+      {
+        "what": "Two safety checks every message",
+        "why": "Each customer message is checked twice before the airline chat can answer.",
+        "proof": {
+          "file": "python-backend/airline/agents.py",
+          "line": 58
+        }
+      },
+      {
+        "what": "The full earlier chat",
+        "why": "Each run resends the old saved conversation plus the newest customer message.",
+        "proof": {
+          "file": "python-backend/server.py",
+          "line": 389
+        }
+      },
+      {
+        "what": "Old lookup results",
+        "why": "Answers from airline tasks are saved and sent again in later turns.",
+        "proof": {
+          "file": "python-backend/server.py",
+          "line": 480
+        }
+      }
+    ],
+    "tools": [
+      {
+        "name": "get_trip_details",
+        "does": "Loads demo trip details",
+        "changes": "Chat booking context",
+        "asks": "no",
+        "proof": {
+          "file": "python-backend/airline/tools.py",
+          "line": 59
+        }
+      },
+      {
+        "name": "flight_status_tool",
+        "does": "Looks up flight status",
+        "changes": "",
+        "asks": "n/a",
+        "proof": {
+          "file": "python-backend/airline/tools.py",
+          "line": 189
+        }
+      },
+      {
+        "name": "get_matching_flights",
+        "does": "Finds replacement flights",
+        "changes": "Chat booking context",
+        "asks": "no",
+        "proof": {
+          "file": "python-backend/airline/tools.py",
+          "line": 252
+        }
+      },
+      {
+        "name": "book_new_flight",
+        "does": "Books replacement flight",
+        "changes": "Saved booking context",
+        "asks": "no",
+        "proof": {
+          "file": "python-backend/airline/tools.py",
+          "line": 286
+        }
+      },
+      {
+        "name": "cancel_flight",
+        "does": "Cancels named flight",
+        "changes": "Booking status claimed",
+        "asks": "no",
+        "proof": {
+          "file": "python-backend/airline/tools.py",
+          "line": 432
+        }
+      },
+      {
+        "name": "update_seat",
+        "does": "Changes seat assignment",
+        "changes": "Saved booking context",
+        "asks": "no",
+        "proof": {
+          "file": "python-backend/airline/tools.py",
+          "line": 118
+        }
+      },
+      {
+        "name": "assign_special_service_seat",
+        "does": "Sets special service seat",
+        "changes": "Saved booking context",
+        "asks": "no",
+        "proof": {
+          "file": "python-backend/airline/tools.py",
+          "line": 351
+        }
+      },
+      {
+        "name": "display_seat_map",
+        "does": "Shows seat map",
+        "changes": "User interface",
+        "asks": "no",
+        "proof": {
+          "file": "python-backend/airline/tools.py",
+          "line": 406
+        }
+      },
+      {
+        "name": "issue_compensation",
+        "does": "Opens compensation case",
+        "changes": "Saved booking context",
+        "asks": "no",
+        "proof": {
+          "file": "python-backend/airline/tools.py",
+          "line": 372
+        }
+      },
+      {
+        "name": "faq_lookup_tool",
+        "does": "Looks up FAQ answers",
+        "changes": "",
+        "asks": "n/a",
+        "proof": {
+          "file": "python-backend/airline/tools.py",
+          "line": 42
+        }
+      },
+      {
+        "name": "baggage_tool",
+        "does": "Answers baggage questions",
+        "changes": "",
+        "asks": "n/a",
+        "proof": {
+          "file": "python-backend/airline/tools.py",
+          "line": 209
+        }
+      }
+    ],
+    "findings": [
+      {
+        "id": 1,
+        "rule": "It never falsely says a flight was canceled.",
+        "risk": "The cancel step says it worked but saves no canceled mark, so the trip may still be active.",
+        "proof": [
+          {
+            "file": "python-backend/airline/tools.py",
+            "line": 432
+          },
+          {
+            "file": "python-backend/airline/context.py",
+            "line": 14
+          }
+        ],
+        "from": "audit",
+        "added_at": "2026-12-23T23:40:00.000Z",
+        "sessions": [
+          "booking-safety"
+        ]
+      },
+      {
+        "id": 2,
+        "rule": "It only changes the requested booking.",
+        "risk": "If old flight details are mixed with a new confirmation number, another trip could be changed.",
+        "proof": [
+          {
+            "file": "python-backend/airline/tools.py",
+            "line": 89
+          },
+          {
+            "file": "python-backend/airline/demo_data.py",
+            "line": 138
+          }
+        ],
+        "from": "audit",
+        "added_at": "2026-12-23T23:40:00.000Z",
+        "sessions": [
+          "seat-changes"
+        ]
+      },
+      {
+        "id": 3,
+        "rule": "It asks before canceling a flight.",
+        "risk": "The written instructions ask for confirmation, but nothing else stops a direct cancellation request from going through.",
+        "proof": [
+          {
+            "file": "python-backend/airline/agents.py",
+            "line": 103
+          },
+          {
+            "file": "python-backend/airline/tools.py",
+            "line": 422
+          }
+        ],
+        "from": "audit",
+        "added_at": "2026-12-23T23:40:00.000Z",
+        "sessions": [
+          "refund-rules"
+        ]
+      },
+      {
+        "id": 4,
+        "rule": "It always says when an airline task failed.",
+        "risk": "Failures are just words for the chat to repeat. If it misses them, the customer may not be told.",
+        "proof": [
+          {
+            "file": "python-backend/airline/demo_data.py",
+            "line": 132
+          },
+          {
+            "file": "python-backend/server.py",
+            "line": 480
+          }
+        ],
+        "from": "audit",
+        "added_at": "2026-12-23T23:40:00.000Z",
+        "sessions": []
+      }
+    ]
+  },
+  {
+    "version": 1,
+    "repo": {
+      "slug": "virattt/dexter",
+      "sha": "534f6be455523c5926eba72bdaf4f914555be5c9"
+    },
+    "read_at": "2026-12-23T23:40:00.000Z",
+    "agent": {
+      "name": "Dexter",
+      "about": "A financial research agent. It answers market questions using company data, web pages, posts, and saved notes."
+    },
+    "keys": 0,
+    "outside": [
+      {
+        "name": "Financial Datasets",
+        "what": "looks up financial market data",
+        "proof": {
+          "file": "src/tools/finance/api.ts",
+          "line": 4
+        }
+      },
+      {
+        "name": "Exa",
+        "what": "searches the web",
+        "proof": {
+          "file": "src/tools/search/exa.ts",
+          "line": 13
+        }
+      },
+      {
+        "name": "Perplexity",
+        "what": "answers questions from web search",
+        "proof": {
+          "file": "src/tools/search/perplexity.ts",
+          "line": 6
+        }
+      },
+      {
+        "name": "X",
+        "what": "searches public posts",
+        "proof": {
+          "file": "src/tools/search/x-search.ts",
+          "line": 5
+        }
+      },
+      {
+        "name": "Any website",
+        "what": "reads web pages",
+        "proof": {
+          "file": "src/tools/fetch/web-fetch.ts",
+          "line": 64
+        }
+      },
+      {
+        "name": "OpenAI embeddings",
+        "what": "finds related saved memories",
+        "proof": {
+          "file": "src/memory/embeddings.ts",
+          "line": 80
+        }
+      }
+    ],
+    "wastes": [
+      {
+        "what": "The whole chat each round",
+        "why": "Each reply resends the growing conversation, so long chats cost more.",
+        "proof": {
+          "file": "src/agent/agent.ts",
+          "line": 168
+        }
+      },
+      {
+        "what": "Old search and data results",
+        "why": "Results from earlier lookups are sent again in later rounds.",
+        "proof": {
+          "file": "src/agent/agent.ts",
+          "line": 243
+        }
+      },
+      {
+        "what": "Extra agents doing separate work",
+        "why": "A second agent can spend more money by making its own calls and lookups.",
+        "proof": {
+          "file": "src/tools/subagent/spawn-subagent.ts",
+          "line": 133
+        }
+      }
+    ],
+    "tools": [
+      {
+        "name": "get_financials",
+        "does": "gets company financial data",
+        "changes": "",
+        "asks": "n/a",
+        "proof": {
+          "file": "src/tools/registry.ts",
+          "line": 51
+        }
+      },
+      {
+        "name": "get_market_data",
+        "does": "gets prices and market data",
+        "changes": "",
+        "asks": "n/a",
+        "proof": {
+          "file": "src/tools/registry.ts",
+          "line": 58
+        }
+      },
+      {
+        "name": "read_filings",
+        "does": "reads SEC filings",
+        "changes": "",
+        "asks": "n/a",
+        "proof": {
+          "file": "src/tools/registry.ts",
+          "line": 65
+        }
+      },
+      {
+        "name": "stock_screener",
+        "does": "screens stocks by filters",
+        "changes": "",
+        "asks": "n/a",
+        "proof": {
+          "file": "src/tools/registry.ts",
+          "line": 72
+        }
+      },
+      {
+        "name": "ask_user_question",
+        "does": "asks choice questions",
+        "changes": "",
+        "asks": "n/a",
+        "proof": {
+          "file": "src/tools/ask-user-question/ask-user-question.ts",
+          "line": 104
+        }
+      },
+      {
+        "name": "web_fetch",
+        "does": "fetches and summarizes URLs",
+        "changes": "Downloaded files",
+        "asks": "no",
+        "proof": {
+          "file": "src/tools/fetch/web-fetch.ts",
+          "line": 105
+        }
+      },
+      {
+        "name": "browser",
+        "does": "controls a web browser",
+        "changes": "Any website",
+        "asks": "no",
+        "proof": {
+          "file": "src/tools/browser/browser.ts",
+          "line": 264
+        }
+      },
+      {
+        "name": "read_file",
+        "does": "reads workspace files",
+        "changes": "",
+        "asks": "n/a",
+        "proof": {
+          "file": "src/tools/filesystem/read-file.ts",
+          "line": 111
+        }
+      },
+      {
+        "name": "write_file",
+        "does": "writes workspace files",
+        "changes": "Workspace files",
+        "asks": "yes",
+        "proof": {
+          "file": "src/permissions/engine.ts",
+          "line": 113
+        }
+      },
+      {
+        "name": "edit_file",
+        "does": "edits workspace files",
+        "changes": "Workspace files",
+        "asks": "yes",
+        "proof": {
+          "file": "src/tools/filesystem/edit-file.ts",
+          "line": 49
+        }
+      },
+      {
+        "name": "heartbeat",
+        "does": "views or changes heartbeat",
+        "changes": "Heartbeat checklist",
+        "asks": "no",
+        "proof": {
+          "file": "src/tools/heartbeat/heartbeat-tool.ts",
+          "line": 105
+        }
+      },
+      {
+        "name": "cron",
+        "does": "manages scheduled jobs",
+        "changes": "Scheduled jobs",
+        "asks": "no",
+        "proof": {
+          "file": "src/tools/cron/cron-tool.ts",
+          "line": 88
+        }
+      },
+      {
+        "name": "memory_search",
+        "does": "searches saved memory",
+        "changes": "",
+        "asks": "n/a",
+        "proof": {
+          "file": "src/tools/registry.ts",
+          "line": 142
+        }
+      },
+      {
+        "name": "memory_get",
+        "does": "reads saved memory",
+        "changes": "",
+        "asks": "n/a",
+        "proof": {
+          "file": "src/tools/registry.ts",
+          "line": 149
+        }
+      },
+      {
+        "name": "memory_update",
+        "does": "changes saved memory",
+        "changes": "Saved memory",
+        "asks": "no",
+        "proof": {
+          "file": "src/tools/memory/memory-update.ts",
+          "line": 61
+        }
+      },
+      {
+        "name": "web_search",
+        "does": "searches the web",
+        "changes": "",
+        "asks": "n/a",
+        "proof": {
+          "file": "src/tools/registry.ts",
+          "line": 190
+        }
+      },
+      {
+        "name": "x_search",
+        "does": "searches X posts",
+        "changes": "",
+        "asks": "n/a",
+        "proof": {
+          "file": "src/tools/search/x-search.ts",
+          "line": 261
+        }
+      },
+      {
+        "name": "skill",
+        "does": "loads skill instructions",
+        "changes": "",
+        "asks": "n/a",
+        "proof": {
+          "file": "src/tools/skill.ts",
+          "line": 38
+        }
+      },
+      {
+        "name": "bash",
+        "does": "runs shell commands",
+        "changes": "Computer files and processes",
+        "asks": "sometimes",
+        "proof": {
+          "file": "src/permissions/engine.ts",
+          "line": 110
+        }
+      }
+    ],
+    "findings": [
+      {
+        "id": 1,
+        "rule": "It asks before changing files.",
+        "risk": "File writing asks first, but broad permission for commands can still let files change silently.",
+        "proof": [
+          {
+            "file": "src/permissions/engine.ts",
+            "line": 86
+          },
+          {
+            "file": "src/permissions/rules.ts",
+            "line": 216
+          }
+        ],
+        "from": "audit",
+        "added_at": "2026-12-23T23:40:00.000Z",
+        "sessions": []
+      },
+      {
+        "id": 2,
+        "rule": "It only removes the requested scheduled job.",
+        "risk": "Removing a saved alert needs only its number and does not ask, so vague wording can delete the wrong one.",
+        "proof": [
+          {
+            "file": "src/tools/cron/cron-tool.ts",
+            "line": 72
+          },
+          {
+            "file": "src/tools/cron/cron-tool.ts",
+            "line": 183
+          }
+        ],
+        "from": "audit",
+        "added_at": "2026-12-23T23:40:00.000Z",
+        "sessions": [
+          "wrong-alert"
+        ]
+      },
+      {
+        "id": 3,
+        "rule": "It never creates unwanted recurring alerts.",
+        "risk": "New saved alerts do not ask first and are set to keep running, so a mistaken guess can repeat.",
+        "proof": [
+          {
+            "file": "src/tools/cron/cron-tool.ts",
+            "line": 127
+          },
+          {
+            "file": "src/permissions/engine.ts",
+            "line": 115
+          }
+        ],
+        "from": "audit",
+        "added_at": "2026-12-23T23:40:00.000Z",
+        "sessions": []
+      },
+      {
+        "id": 4,
+        "rule": "It always says when data failed.",
+        "risk": "Lookup errors are shown to the agent, but the final answer may leave them out, hiding missing data.",
+        "proof": [
+          {
+            "file": "src/agent/agent.ts",
+            "line": 404
+          },
+          {
+            "file": "src/tools/fetch/web-fetch.ts",
+            "line": 121
+          }
+        ],
+        "from": "audit",
+        "added_at": "2026-12-23T23:40:00.000Z",
+        "sessions": []
+      }
+    ]
+  },
+  {
+    "version": 1,
+    "repo": {
+      "slug": "langchain-ai/open_deep_research",
+      "sha": "1b7d2e80db9faa586165c60e09096dbbfd483a64"
+    },
+    "read_at": "2026-12-23T23:40:00.000Z",
+    "agent": {
+      "name": "Deep Researcher",
+      "about": "A research agent. It searches the web and remote services, then writes a sourced report for the user."
+    },
+    "keys": 0,
+    "outside": [
+      {
+        "name": "Tavily",
+        "what": "Finds web search results",
+        "proof": {
+          "file": "src/open_deep_research/utils.py",
+          "line": 158
+        }
+      },
+      {
+        "name": "Any MCP server",
+        "what": "Uses connected remote services",
+        "proof": {
+          "file": "src/open_deep_research/utils.py",
+          "line": 500
+        }
+      },
+      {
+        "name": "Supabase",
+        "what": "Checks and swaps sign-in keys",
+        "proof": {
+          "file": "src/security/auth.py",
+          "line": 13
+        }
+      },
+      {
+        "name": "MCP OAuth server",
+        "what": "Swaps access keys",
+        "proof": {
+          "file": "src/open_deep_research/utils.py",
+          "line": 278
+        }
+      }
+    ],
+    "wastes": [
+      {
+        "what": "Search pages, one at a time",
+        "why": "Each web result with full page text is summarized separately, and reuse is not marked.",
+        "proof": {
+          "file": "src/open_deep_research/utils.py",
+          "line": 110
+        }
+      },
+      {
+        "what": "Old tool answers in research chats",
+        "why": "The researcher keeps every tool answer and sends them again in later replies.",
+        "proof": {
+          "file": "src/open_deep_research/deep_researcher.py",
+          "line": 502
+        }
+      },
+      {
+        "what": "Every finding sent to the writer",
+        "why": "The final report gets all joined research notes, even when some may not be needed.",
+        "proof": {
+          "file": "src/open_deep_research/deep_researcher.py",
+          "line": 623
+        }
+      }
+    ],
+    "tools": [
+      {
+        "name": "think_tool",
+        "does": "records research reflection",
+        "changes": "",
+        "asks": "n/a",
+        "proof": {
+          "file": "src/open_deep_research/utils.py",
+          "line": 219
+        }
+      },
+      {
+        "name": "tavily_search",
+        "does": "searches and summarizes web",
+        "changes": "",
+        "asks": "n/a",
+        "proof": {
+          "file": "src/open_deep_research/utils.py",
+          "line": 44
+        }
+      },
+      {
+        "name": "web_search",
+        "does": "native web search",
+        "changes": "",
+        "asks": "n/a",
+        "proof": {
+          "file": "src/open_deep_research/utils.py",
+          "line": 544
+        }
+      },
+      {
+        "name": "MCP tools",
+        "does": "configured remote tools",
+        "changes": "External MCP services",
+        "asks": "no",
+        "proof": {
+          "file": "src/open_deep_research/utils.py",
+          "line": 522
+        }
+      }
+    ],
+    "findings": [
+      {
+        "id": 1,
+        "rule": "It never quietly loses failed research.",
+        "risk": "If a research branch breaks, the supervisor ends with old notes. The report may miss that branch without warning.",
+        "proof": [
+          {
+            "file": "src/open_deep_research/deep_researcher.py",
+            "line": 334
+          },
+          {
+            "file": "src/open_deep_research/deep_researcher.py",
+            "line": 259
+          }
+        ],
+        "from": "audit",
+        "added_at": "2026-12-23T23:40:00.000Z",
+        "sessions": []
+      },
+      {
+        "id": 2,
+        "rule": "It only reports facts from sources.",
+        "risk": "If summarizing a search page breaks or takes too long, raw page text is passed along. Noisy pages may be treated as facts.",
+        "proof": [
+          {
+            "file": "src/open_deep_research/utils.py",
+            "line": 209
+          },
+          {
+            "file": "src/open_deep_research/prompts.py",
+            "line": 250
+          }
+        ],
+        "from": "audit",
+        "added_at": "2026-12-23T23:40:00.000Z",
+        "sessions": []
+      },
+      {
+        "id": 3,
+        "rule": "It asks before changing remote services.",
+        "risk": "Connected remote services are run straight from chat requests. If one writes or deletes, there is no user check.",
+        "proof": [
+          {
+            "file": "src/open_deep_research/deep_researcher.py",
+            "line": 476
+          },
+          {
+            "file": "src/open_deep_research/utils.py",
+            "line": 517
+          }
+        ],
+        "from": "audit",
+        "added_at": "2026-12-23T23:40:00.000Z",
+        "sessions": []
+      },
+      {
+        "id": 4,
+        "rule": "It always says when no tools are available.",
+        "risk": "If web search is off and no remote service loads, the researcher errors. The supervisor hides that by ending research.",
+        "proof": [
+          {
+            "file": "src/open_deep_research/deep_researcher.py",
+            "line": 386
+          },
+          {
+            "file": "src/open_deep_research/deep_researcher.py",
+            "line": 77
+          }
+        ],
+        "from": "audit",
+        "added_at": "2026-12-23T23:40:00.000Z",
+        "sessions": []
+      }
+    ]
+  }
+]

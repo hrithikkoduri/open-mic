@@ -7,7 +7,7 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { createInterface } from "node:readline/promises";
-import { driverFile, listFinishedPlaygrounds, listPlaygrounds } from "@open-mic/core";
+import { ASK_AUDIT, type Finding, listFinishedPlaygrounds, listPlaygrounds, PICK_UP_AUDIT, playgroundDriver, READ_AUDIT } from "@open-mic/core";
 import {
   account,
   agentNote,
@@ -20,6 +20,7 @@ import {
   repoHash,
   repoSlug,
   sh,
+  shellQuote,
   wakePlayground,
   type Account,
   type PlaygroundEntry,
@@ -99,18 +100,29 @@ export interface Opening {
   title?: string;
 }
 
+/**
+ * What Claude Code may do without asking while it reads the agent: Open Mic's own reading tools, and writing in
+ * Open Mic's own folder. Everything else asks, as the user has it set up. Codex has no such list.
+ */
+const AUDIT_TOOLS = ["Edit(.open-mic/**)", ...["scan_repo", "save_audit", "add_finding", "show_status", "show_move"].map((t) => `mcp__plugin_open-mic_open-mic__${t}`)];
+
 /** The coding agent on the laptop with its first message: Claude Code or Codex, with the user's own permissions. */
-const agentHere = (driver: Driver, message: string, title?: string): Opening => ({ left: `${driver} ${JSON.stringify(message)}`, where: "your laptop", title, driver });
+const agentHere = (driver: Driver, message: string, title?: string, allowed: string[] = []): Opening => ({
+  left: [driver, shellQuote(message), ...(allowed.length && driver === "claude" ? ["--allowedTools", shellQuote(allowed.join(","))] : [])].join(" "),
+  where: "your laptop",
+  title,
+  driver,
+});
+
+/** The coding agent reading this repo's agent, for its audit; or answering a question about it. */
+export const auditOpening = (driver: Driver, question?: string): Opening => agentHere(driver, question ? `${ASK_AUDIT} ${question}` : READ_AUDIT, undefined, AUDIT_TOOLS);
+/** The coding agent carrying on from the audit open-mic.dev made: it starts out knowing it. */
+export const pickUpOpening = (driver: Driver): Opening => agentHere(driver, PICK_UP_AUDIT, undefined, AUDIT_TOOLS);
+/** A new session, on one of the audit's findings. */
+export const findingOpening = (driver: Driver, f: Finding): Opening => agentHere(driver, `Open Mic: test finding ${f.id} of the audit: ${f.rule}`);
 
 /** Which agent a laptop playground reopens with: the one that started it (start_playground wrote it), else the default. */
-function driverOf(repo: string, name: string, fallback: Driver): Driver {
-  try {
-    const d = readFileSync(driverFile({ repo, name }), "utf8").trim();
-    return DRIVERS.includes(d as Driver) ? (d as Driver) : fallback;
-  } catch {
-    return fallback;
-  }
-}
+const driverOf = (repo: string, name: string, fallback: Driver): Driver => playgroundDriver({ repo, name }) ?? fallback;
 const onPlaygroundComputer = (name: string): Opening => ({
   left: `${JSON.stringify(process.execPath)} ${JSON.stringify(process.argv[1])} connect ${name} --in-window`,
   where: "the playground computer",
@@ -158,6 +170,23 @@ export async function openingFor(repo: string, choice: SessionChoice, driver: Dr
   if (note) say(note);
   const moved = (await sh(rt as unknown as RuntimeLike, `test -e ${CLAUDE_STARTED}`, 30)).code === 0;
   return moved ? there : agentHere(driverOf(repo, choice.playground, driver), carryOnMessage(choice.playground), choice.playground);
+}
+
+/**
+ * Where a playground just set up on Runta goes on: its own computer. The sessions list can't say so yet: it calls a
+ * session "on Runta" once the agent has started there, which is what this opening does.
+ */
+export async function openingThere(repo: string, playground: string, driver: Driver, say?: (line: string) => void): Promise<{ acct?: Account; opening: Opening }> {
+  const { acct, entries } = await onRunta(repo, say);
+  return { acct, opening: thereOf(repo, playground, driver, entries) };
+}
+
+/** The opening on a playground's own computer; throws with the reason when it can't be opened there now. */
+export function thereOf(repo: string, playground: string, driver: Driver, entries: PlaygroundEntry[]): Opening {
+  const entry = entries.find((e) => e.playground === playground);
+  if (!entry) throw new Error(`couldn't find ${playground}'s computer on Runta`);
+  if (entry.computer_state === "shutdown") throw new Error(`${playground}'s computer was shut down${entry.stopped_why ? `: ${entry.stopped_why}` : ""}`);
+  return { ...onPlaygroundComputer(playground), driver: driverOf(repo, playground, driver) };
 }
 
 /**

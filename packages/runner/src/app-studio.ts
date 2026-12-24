@@ -10,13 +10,15 @@ import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
+  type AuditRecord,
   claudeEvents,
+  findAuditText,
   handoffFile,
   planFile,
   playgroundBranch,
   playgroundDir,
-  playgroundsRoot,
   readActivity,
+  readAudit,
   readConfirm,
   readMove,
   writeConfirm,
@@ -53,6 +55,24 @@ const ask = async <T>(page: { base: string; token: string }, path: string): Prom
   if (!res.ok) throw new Error(res.status === 401 ? "the watch link's token is no longer valid" : `the playground computer answered ${res.status}`);
   return (await res.json()) as T;
 };
+
+/** The repo's files the coding agent opened, oldest first: what the audit page shows while the agent is being read. */
+export function filesOpened(jsonl: string, repo: string): string[] {
+  const out: string[] = [];
+  for (const line of jsonl.split("\n")) {
+    if (!line.includes('"file_path"')) continue;
+    try {
+      const content = (JSON.parse(line) as { message?: { content?: Array<{ type?: string; name?: string; input?: { file_path?: string } }> } }).message?.content;
+      for (const b of Array.isArray(content) ? content : []) {
+        const file = b.type === "tool_use" && b.name === "Read" ? b.input?.file_path : undefined;
+        if (file?.startsWith(`${repo}/`) && !out.includes(file.slice(repo.length + 1))) out.push(file.slice(repo.length + 1));
+      }
+    } catch {
+      // a line still being written
+    }
+  }
+  return out;
+}
 
 /** The laptop's own conversation for this session: the repo's newest, if it was written since the app opened it. */
 function conversationSince(repo: string, since: number): string | null {
@@ -130,6 +150,10 @@ export interface StudioAnswer {
   confirm: boolean;
   /** setup_playground_computer finished on the laptop: the agent moves to the playground computer now. */
   handoff?: string;
+  /** The files opened so far, for a reading in progress. */
+  opened?: string[];
+  /** The repo's audit as it is now: it grows while the coding agent reads. */
+  audit?: AuditRecord;
   /** Why the newest facts couldn't be read; the rest is still good. */
   problem?: string;
 }
@@ -145,7 +169,7 @@ export async function studioJson(cwd: string) {
   const page = watchPage();
   const f: WindowFacts = {
     playground: name,
-    auditDone: existsSync(join(playgroundsRoot(repo), "audit.md")),
+    auditDone: Boolean(findAuditText(repo)),
     planWritten: Boolean(pg && existsSync(planFile(pg))),
     configWritten: existsSync(join(repo, "open-mic.yaml")),
     where: page ? "the playground computer" : "your laptop",
@@ -162,6 +186,7 @@ export async function studioJson(cwd: string) {
       Object.assign(f, { activity: remote.activity, agentMove: remote.move, signedIn: true, missingKeys: [] });
       f.remote = { state: remote.state, pairsPerRound: remote.pairs_per_round.core + remote.pairs_per_round.fresh, stopped: over, asking: remote.stop && !over ? remote.stop.detail : undefined, started: true };
       run = await ask<WatchRun>(page, "/api/watch");
+      run.activity ??= remote.activity; // a computer set up by an older version says it only in its state
     } catch (err) {
       problem = `Can't reach the playground computer (${(err as Error).message}). Trying again.`;
       run = emptyRun(repo, name, null);
@@ -198,11 +223,18 @@ export async function studioJson(cwd: string) {
   } catch {
     handoff = undefined; // being written
   }
-  const answer: StudioAnswer = { playground: name, where: f.where, run, todos: list, forms, confirm: Boolean(f.confirmAsked), ...(handoff && { handoff }), ...(problem && { problem }) };
+  const log = page || name ? null : conversationSince(repo, Number(v.since ?? 0));
+  let audit: AuditRecord | undefined;
+  try {
+    audit = readAudit(repo);
+  } catch {
+    audit = undefined; // being written
+  }
+  const answer: StudioAnswer = { playground: name, where: f.where, run, todos: list, forms, confirm: Boolean(f.confirmAsked), ...(audit && { audit }), ...(!name && log && { opened: filesOpened(readFileSync(log, "utf8"), repo) }), ...(handoff && { handoff }), ...(problem && { problem }) };
   console.log(JSON.stringify(answer));
 }
 
-const stdin = () =>
+export const stdin = () =>
   new Promise<string>((done) => {
     let text = "";
     process.stdin.setEncoding("utf8");
@@ -224,6 +256,12 @@ export async function submitJson(cwd: string) {
     if (confirm) writeConfirm(repo, { ...confirm, confirmed_at: new Date().toISOString() });
     return done({ ok: true, saved: "Plan confirmed" });
   }
+  // They wrote to the agent instead of confirming: it stops waiting, reads what they wrote, and asks again.
+  if (form === "plan-change") {
+    const confirm = readConfirm(repo);
+    if (confirm) writeConfirm(repo, { ...confirm, change_requested_at: new Date().toISOString() });
+    return done({ ok: true });
+  }
   if (form === "handoff-taken") {
     rmSync(handoffFile(repo), { force: true });
     return done({ ok: true });
@@ -244,14 +282,15 @@ export async function docJson(cwd: string) {
   const v = values();
   const repo = v.repo ?? cwd;
   const pg = v.playground ? { repo, name: v.playground } : undefined;
-  const local = v.id === "audit" ? join(playgroundsRoot(repo), "audit.md") : pg ? join(playgroundDir(pg), "report.md") : undefined;
+  const local = v.id === "audit" ? findAuditText(repo) : pg ? join(playgroundDir(pg), "report.md") : undefined;
   if (local && existsSync(local)) return console.log(JSON.stringify({ text: readFileSync(local, "utf8") }));
   if (!pg || !process.env.OPEN_MIC_WATCH_URL) return console.log(JSON.stringify({}));
   try {
     const acct = account();
     const rt = (await acct.runta.runtimes.list(["running"])).find((r) => r.name === computerName("playground", pg));
-    const remote = v.id === "audit" ? ".open-mic/audit.md" : `.open-mic/${pg.name}/report.md`;
-    const out = rt ? await sh(rt as unknown as RuntimeLike, `cat ${playgroundRepoPath(repo)}/${remote}`, 30) : undefined;
+    // A computer set up before the audit had its own folder has the report beside it.
+    const there = v.id === "audit" ? ["audit/audit.md", "audit.md"] : [`${pg.name}/report.md`];
+    const out = rt ? await sh(rt as unknown as RuntimeLike, `cd ${playgroundRepoPath(repo)}/.open-mic && { ${there.map((f) => `cat ${f} 2>/dev/null`).join(" || ")}; }`, 30) : undefined;
     console.log(JSON.stringify(out?.code === 0 ? { text: out.out } : {}));
   } catch {
     console.log(JSON.stringify({}));

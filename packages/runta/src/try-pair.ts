@@ -9,6 +9,7 @@ import { agentComputerReady, readAgentConfig, readPlan, readPrices, type Account
 import { processLogs } from "./process-logs.ts";
 import type { RuntimeLike } from "./shell.ts";
 import { HARNESS_PATH, HARNESS_SOCKET } from "./agent-computer.ts";
+import { answeringServices, type Players, playersOf } from "./players.ts";
 
 export interface TryPairOptions {
   task_id: string;
@@ -83,8 +84,11 @@ export async function tryPair(acct: Account, pg: PlaygroundRef, { task_id, lines
   if (!rt) throw new Error(`no agent computer for playground ${pg.name}: run setup_agent_computer first`);
 
   let task: { id: string; prepare?: string } = { id: task_id };
+  let players: Players | undefined;
   try {
-    task = readPlan(pg).tasks.find((t) => t.id === task_id) ?? task;
+    const plan = readPlan(pg);
+    task = plan.tasks.find((t) => t.id === task_id) ?? task;
+    players = plan.services.length ? playersOf(pg, plan) : undefined;
   } catch {
     // try_pair works before a plan exists too.
   }
@@ -93,11 +97,14 @@ export async function tryPair(acct: Account, pg: PlaygroundRef, { task_id, lines
   const before_pair = await beforePair(rt, config, task);
   const start = await clock(rt);
   const { conversation_id } = (await harness(rt, "start", { task_id })) as { conversation_id: string };
+  players?.on(task_id);
   const transcript: TranscriptTurn[] = [];
   let ended: TryPairResult["ended"] = "lines_used";
   for (const text of lines) {
     transcript.push({ role: "user", text });
-    const { turn } = (await harness(rt, "send", { conversation_id, text, timeout_s })) as { turn: { messages: FromAdapter[]; ended: string } };
+    const computer = rt;
+    const send = async () => (await harness(computer, "send", { conversation_id, text, timeout_s })) as { turn: { messages: FromAdapter[]; ended: string } };
+    const { turn } = await (players ? answeringServices(computer, players, send) : send());
     transcript.push(...toTurns(turn.messages));
     if (turn.ended !== "turn_end") ended = turn.ended === "timeout" ? "timeout" : "exited";
     else if (turn.messages.at(-1)?.type === "done") ended = "agent_done";

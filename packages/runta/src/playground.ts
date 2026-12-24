@@ -3,7 +3,21 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { activePlan, AgentConfig, endpointsNeedingKeys, keySecretName, sandboxKeyNames, Plan, planFile, pricesFile, priceTable, type LlmEndpoint, type PlaygroundRef, type PriceTable } from "@open-mic/core";
+import {
+  activePlan,
+  AgentConfig,
+  endpointsNeedingKeys,
+  keySecretName,
+  playersOn,
+  sandboxKeyNames,
+  Plan,
+  planFile,
+  pricesFile,
+  priceTable,
+  type LlmEndpoint,
+  type PlaygroundRef,
+  type PriceTable,
+} from "@open-mic/core";
 import { Runta } from "@runta/runta-sdk";
 import { parse, parseDocument } from "yaml";
 import { loadRuntaToken } from "./credentials.ts";
@@ -194,17 +208,17 @@ export async function keyStatus({ runta }: Account, names: string[]): Promise<Re
   return Object.fromEntries(names.map((n) => [n, secrets.find((s) => s.displayName === keySecretName(n))?.id]));
 }
 
-/** The LLM endpoints a playground needs keys for: the agent's, plus OpenAI for the playground's own models if needed. */
+/** The LLM endpoints a playground needs keys for: the agent's, plus OpenAI when the plan names models for the testing side and the agent has none they can use. */
 export function endpointsFor(config: AgentConfig, pg?: PlaygroundRef): LlmEndpoint[] {
-  let named: string | undefined;
   if (pg) {
     try {
-      named = readPlan(pg).llm;
+      const plan = readPlan(pg);
+      return endpointsNeedingKeys(config, playersOn(plan), plan.llm);
     } catch {
-      // no plan yet: the default endpoint
+      // no plan yet: the user's coding agent plays the testing side
     }
   }
-  return endpointsNeedingKeys(config, named);
+  return endpointsNeedingKeys(config, "coding_agent");
 }
 
 const storedIds = (keys: Record<string, string | undefined>) => Object.fromEntries(Object.entries(keys).filter((e): e is [string, string] => Boolean(e[1])));

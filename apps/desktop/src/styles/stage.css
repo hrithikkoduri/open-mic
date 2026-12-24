@@ -1298,3 +1298,100 @@
   font-size: 12px;
   color: var(--text-3);
 }
+
+/* The plan, where it is confirmed. */
+.plan-card {
+  padding: 20px 22px 18px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--card);
+  animation: rise 0.28s var(--ease);
+}
+.plan-card h2,
+.getting-ready h2 {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.plan-card > p {
+  margin-top: 3px;
+  color: var(--text-2);
+}
+.plan-card ul {
+  margin: 14px 0 0;
+}
+.plan-card li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+}
+.plan-card li svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--text-3);
+}
+.plan-card li span {
+  flex: 1;
+  min-width: 0;
+}
+.plan-card li em {
+  flex: none;
+  font-style: normal;
+  color: var(--text-3);
+}
+.plan-card footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.getting-ready .ready {
+  align-self: stretch;
+  margin-top: 12px;
+}
+.now {
+  position: relative;
+}
+.now-spin {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 14px;
+  height: 14px;
+}
+
+/* The watch page is there. */
+.watch-ready {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px 12px 16px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  animation: rise 0.35s var(--ease);
+}
+.watch-ready > svg {
+  flex: none;
+  color: var(--text-2);
+}
+.watch-ready p {
+  flex: 1;
+  min-width: 0;
+}
+.watch-ready b {
+  font-weight: 600;
+}
+.watch-ready span {
+  color: var(--text-2);
+}
+@container (max-width: 520px) {
+  .watch-ready {
+    flex-wrap: wrap;
+  }
+  .watch-ready p {
+    flex-basis: calc(100% - 40px);
+  }
+}

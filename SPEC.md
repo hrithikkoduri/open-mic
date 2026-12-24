@@ -165,7 +165,7 @@ that tool names the playground and returns the guide for the journey (`packages/
 | `scan_repo` | no | Facts for the audit: LLM SDKs and models, env vars read, hosts named in the code, declared tools, entry points |
 | `check_plan` | no | Validates `plan.yaml` and `open-mic.yaml`. Lists the core pairs for the seed, and services with no brief |
 | `setup_agent_computer` | yes | Creates or reuses the agent computer, uploads the repo, runs setup, starts processes, locks the network, sets stub env and key swaps, starts the harness and fake service. Safe to run twice |
-| `check_key` | yes | Says which LLM endpoints need keys (the agent's, plus OpenAI for the playground's own models when needed) and whether each is stored. Keys are set with `open-mic keys` in the user's terminal, never through chat |
+| `check_key` | yes | Says which LLM endpoints need keys (the agent's own; one more only when the plan names models for the testing side) and whether each is stored. Keys are set with `open-mic keys` in the user's terminal, never through chat |
 | `try_pair` | yes | Runs one conversation now (scripted lines, or the simulated user from M4) and returns the transcript, fake-service calls and tokens |
 | `move_to_cloud` | yes | Creates the playground computer (or uses Fennec's), installs Claude Code and our MCP, uploads the repo working copy and the conversation, stores the Runta token as a Runta secret swapped in for `api.runta.com` (never inside), and starts the runner and progress page there |
 | `start_round` | yes | Starts round N (core plus fresh pairs) in the runner and returns at once |
@@ -182,10 +182,12 @@ Claude Code opens the PR itself with `gh` and the user's own git credentials.
 `models`; plain settings the agent reads (a base URL or model variable) go in `env`. Claude Code works these out from
 the code and asks the user what the code can't tell ("Parasail, DeepSeek v4.1"), then gives them `open-mic keys`. On the
 agent computer each endpoint's host is the only one allowed for it, its key is "stub", and Runta's gateway swaps the
-real key in (`Authorization: Bearer` for OpenAI and compatible APIs, `x-api-key` for Anthropic). The simulated user,
-judge and fake services call the playground's own endpoint: the plan's `llm`, else the agent's first OpenAI or
-OpenAI-compatible endpoint (Chat Completions for compatible ones, with a strict JSON schema, or plain JSON mode where a
-provider refuses one), else OpenAI, so only an Anthropic-only agent needs a second key.
+real key in (`Authorization: Bearer` for OpenAI and compatible APIs, `x-api-key` for Anthropic). The simulated users,
+the judge and the fake services are played by the user's own coding agent (`claude -p` or `codex exec` on the playground
+computer: no tools, no saved session, an empty folder), so the agent's key is the only one asked for. The fake
+service on the agent computer reaches it over a relay the runner polls while the agent takes its turn. A plan that
+names `simulator` and `judge` models uses an LLM endpoint for them instead: the plan's `llm`, else the agent's first
+OpenAI or OpenAI-compatible one, else OpenAI.
 
 ### 5.2 Agent config and adapter (in the user's repo)
 

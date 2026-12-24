@@ -1,0 +1,81 @@
+/* What gets the agent ready (Ready.tsx), the same in the app and on the watch page. */
+.ready {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ready li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 0;
+  color: var(--text-3);
+  transition: color 0.3s;
+}
+.ready li + li {
+  border-top: 1px solid var(--line);
+}
+.ready li[data-state="done"] {
+  color: var(--text-2);
+}
+.ready li[data-state="now"] {
+  color: var(--text);
+  font-weight: 550;
+}
+.ready-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 20px;
+  color: var(--pass);
+}
+.ready-mark svg {
+  width: 14px;
+  height: 14px;
+}
+.ready-dot {
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--text-3);
+  border-radius: 50%;
+}
+.ready-spin {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--line-2);
+  border-top-color: var(--live);
+  border-radius: 50%;
+  animation: ready-turn 0.8s linear infinite;
+}
+@keyframes ready-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ready-what {
+  flex: 1;
+  min-width: 0;
+}
+.ready-what em {
+  display: block;
+  overflow: hidden;
+  font-style: normal;
+  font-weight: 400;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: ready-in 0.3s ease-out;
+}
+@keyframes ready-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.ready time {
+  flex: none;
+  font-weight: 400;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
