@@ -23,7 +23,6 @@
   --brand-live: #ff453a;
   --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --pixel: "Silkscreen", var(--mono);
   --r: 10px;
 }
 * {

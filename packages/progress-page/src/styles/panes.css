@@ -5,12 +5,16 @@
   flex-direction: column;
   min-height: 0;
 }
+/* The conversation keeps a readable width, however wide the window is; its head lines up with it. */
+.chat {
+  --side: max(24px, calc((100% - 840px) / 2));
+}
 .chat-head {
   flex: none;
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 18px 24px 14px;
+  padding: 22px var(--side) 16px;
 }
 .chat-who {
   flex: 1;
@@ -19,9 +23,9 @@
 .chat-head h1 {
   margin: 0;
   overflow: hidden;
-  font-size: 17px;
+  font-size: 20px;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -39,7 +43,7 @@
 .brief {
   flex: 1;
   min-height: 0;
-  padding: 22px 24px;
+  padding: 22px var(--side);
   overflow-y: auto;
 }
 .brief section + section {
@@ -290,9 +294,9 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
   min-height: 0;
-  padding: 24px;
+  padding: 24px var(--side);
   overflow-y: auto;
 }
 .turn {
@@ -360,13 +364,14 @@
   width: 6px;
   height: 6px;
 }
+/* What the agent did before it answered: quiet, on a line of its own beside the bubble. */
 .steps {
   display: grid;
-  gap: 5px;
+  gap: 6px;
   max-width: 100%;
-  padding: 9px 13px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  margin: 2px 0 4px;
+  padding: 2px 0 2px 14px;
+  border-left: 2px solid var(--line-2);
   font-size: 12px;
   color: var(--text-2);
 }
@@ -478,7 +483,7 @@
 .chat-tabs {
   flex: none;
   display: flex;
-  padding: 0 24px 14px;
+  padding: 0 var(--side) 14px;
   border-bottom: 1px solid var(--line);
 }
 /* A test's calls to outside services, as a view of their own beside the conversation. */
@@ -755,6 +760,11 @@
 }
 
 @media (max-width: 759px) {
+  .chat-head h1 {
+    font-size: 17px;
+    white-space: normal;
+    text-wrap: balance;
+  }
   .chat-head,
   .chat-tabs {
     padding-right: 14px;

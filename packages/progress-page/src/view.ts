@@ -175,7 +175,7 @@ export function snapshot(model: Model, now: number): Snapshot {
       return {
         n: r.n,
         // The last round: the core tests once more after the token fixes; with Runta's own saving measured too when the plan asks.
-        label: r.token_saving ? (r.runta_saving ? "Token-saving check" : "Token round") : `Round ${r.n}`,
+        label: r.token_saving ? "Cost check" : `Round ${r.n}`,
         short: r.token_saving ? (r.runta_saving ? "Saving" : "Tokens") : `R${r.n}`,
         tokenSaving: Boolean(r.token_saving),
         running,

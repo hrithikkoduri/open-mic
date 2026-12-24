@@ -2,7 +2,7 @@
 // runs it, and adds Open Mic to the coding agent by itself. What it can't carry is the agent (Claude Code or Codex) and
 // git: for those it runs the maker's own installer here, at one click. When all is in place it moves on by itself.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { mark } from "./brand.ts";
+import { mark } from "@watch/brand.ts";
 import { Check, Out } from "./icons.tsx";
 import { checkMachine, inApp, openInBrowser, type Machine } from "./live.ts";
 import { AgentLogo } from "./logos.tsx";

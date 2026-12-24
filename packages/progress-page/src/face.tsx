@@ -76,22 +76,6 @@ export function AgentFace({ size = 30, name, awake = false }: { size?: number; n
   return <img className="face" width={size} height={size} src={robot(name, awake)} alt={name ?? "Your agent"} />;
 }
 
-/**
- * Open Mic's mark: a microphone on a dark tile. A rounded head with three grille slits cut in from the right, held in
- * a cradle on a stand, and the red light that says the mic is on.
- */
-export function Mark({ size = 22 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 22 22" aria-hidden="true">
-      <rect x=".25" y=".25" width="21.5" height="21.5" rx="4.5" fill="var(--brand-bg)" stroke="var(--line-2)" strokeWidth=".5" />
-      <rect x="7.6" y="2.8" width="6.8" height="10" rx="3.4" fill="var(--brand-1)" />
-      <path d="M11.4 5.6h3M11.4 7.6h3M11.4 9.6h3" stroke="var(--brand-bg)" strokeWidth=".8" strokeLinecap="round" />
-      <path d="M5.2 10.4a5.8 5.8 0 0 0 11.6 0M11 16.2v2.4M8.2 18.8h5.6" fill="none" stroke="var(--brand-2)" strokeWidth="1.3" strokeLinecap="round" />
-      <circle cx="17.6" cy="4.4" r="1.5" fill="var(--brand-live)" />
-    </svg>
-  );
-}
-
 const svg = { width: 14, height: 14, viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 export const Check = () => (
   <svg {...svg}>
@@ -123,6 +107,11 @@ export const Lock = () => (
 export const Out = () => (
   <svg {...svg}>
     <path d="M6 3.5h6.5V10M12.5 3.5 4 12" />
+  </svg>
+);
+export const Down = () => (
+  <svg {...svg}>
+    <path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10" />
   </svg>
 );
 export const Branch = () => (
