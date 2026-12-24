@@ -1,7 +1,7 @@
 // The plan form (SPEC §5.10): while Claude Code waits for the user to confirm the plan, the Plan tab is a form. Tasks and
 // simulated users switch on and off, dials set how much changes between rounds and how often outside services fail, and
 // two buttons answer Claude Code. Every part says what it does. Pure: the plan in, lines and the change to make out.
-import { activePlan, FAULT_KINDS, playedBy, type FaultKind, type Faults, type Plan } from "@open-mic/core";
+import { activePlan, FAULT_KINDS, MEASURES, playedBy, SAYS, scoringOf, type FaultKind, type Faults, type Plan, type Say, type Scoring } from "@open-mic/core";
 import type { PlanEdit } from "@open-mic/runta";
 import { bold, tone, wrapPlain as wrap } from "./style.ts";
 
@@ -12,9 +12,11 @@ export type FormRow =
   | { kind: "fault"; fault: FaultKind; on: boolean; label: string }
   | { kind: "refuse"; service: string; on: boolean; label: string }
   | { kind: "option"; key: "optimize_tokens" | "token_saving_check"; on: boolean; label: string; note: string }
+  | { kind: "measure"; key: keyof Scoring; say: Say; label: string; note: string }
   | { kind: "button"; action: "confirm" | "change"; label: string };
 
 const FAULT_LABEL: Record<FaultKind, string> = { down: "Down (503)", slow: "Slow (answers after 8 s)", error: "Server error (500)", malformed: "Garbled reply", rate_limited: "Rate limited (429)" };
+const SAY_WORD: Record<Say, string> = { must: "must pass", warn: "warning", show: "shown only" };
 const NO_FAULTS: Faults = { rate: 0, kinds: [...FAULT_KINDS], refused: [] };
 const faultsOf = (plan: Plan): Faults => plan.fake_service?.faults ?? NO_FAULTS;
 const tenths = (n: number) => Math.round(n * 10);
@@ -42,6 +44,7 @@ export function planFormRows(plan: Plan): FormRow[] {
     for (const fault of FAULT_KINDS) rows.push({ kind: "fault", fault, on: faults.kinds.includes(fault), label: FAULT_LABEL[fault] });
     for (const s of plan.services) rows.push({ kind: "refuse", service: s.name, on: faults.refused.includes(s.name), label: s.name });
   }
+  for (const m of scoringOf(plan)) if (m.id !== "job") rows.push({ kind: "measure", key: m.id, say: m.say, label: MEASURES[m.id].name, note: SAY_WORD[m.say] });
   rows.push(
     { kind: "option", key: "optimize_tokens", on: plan.optimize_tokens, label: "Optimize token economics", note: "about one more round" },
     { kind: "option", key: "token_saving_check", on: plan.token_saving_check, label: "Also measure Runta's token saving", note: "about one more round" },
@@ -55,6 +58,10 @@ export type FormAction = "toggle" | "less" | "more" | { set: number };
 /** The change an action on a row makes to the plan file, or a line saying why it can't be made. Buttons make none. */
 export function planFormEdit(plan: Plan, row: FormRow, action: FormAction): PlanEdit[] | string {
   const faults = faultsOf(plan);
+  if (row.kind === "measure") {
+    const next = (SAYS.indexOf(row.say) + (action === "less" ? SAYS.length - 1 : 1)) % SAYS.length;
+    return [{ path: ["scoring", row.key], value: SAYS[next] }];
+  }
   if (row.kind === "option") return action === "toggle" ? [{ path: [row.key], value: !row.on }] : [];
   if (row.kind === "task") {
     if (action !== "toggle") return [];
@@ -168,6 +175,14 @@ export function renderPlanForm(plan: Plan, cursor: number, width: number, flash?
     lines.push(`  ${tone.muted("Also refuse calls as unauthorized or forbidden (401, 403) on:")}`);
     for (const r of rows) if (r.kind === "refuse") check(r, r.label);
   }
+
+  head("HOW EVERY TEST IS SCORED");
+  say("Its own rules must always be met. For the rest, a miss fails the test, only warns, or is only shown.");
+  for (const r of rows)
+    if (r.kind === "measure") {
+      const left = ` ${mark(i)}${i === cursor ? bold(r.label) : r.label}`;
+      put(`${left}${" ".repeat(Math.max(2, w + 2 - visible(left) - r.note.length))}${r.say === "must" ? bold(r.note) : r.say === "warn" ? tone.yours(r.note) : tone.muted(r.note)}`);
+    }
 
   head("AFTER THE FIXES");
   say(

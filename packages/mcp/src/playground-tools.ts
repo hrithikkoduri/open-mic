@@ -10,6 +10,7 @@ import {
   finishedFile,
   linkSession,
   listPlaygrounds,
+  MEASURES,
   nameProblem,
   Plan,
   planFile,
@@ -19,6 +20,7 @@ import {
   reportTextPath,
   resolvePlayground,
   samplePairs,
+  scoringOf,
   writeActivity,
   writeApproved,
   writeConfirm,
@@ -100,7 +102,7 @@ export function registerPlaygroundTools(server: McpServer) {
     {
       title: "Have the user confirm the plan",
       description:
-        'Turns the panel\'s Plan tab into a form and waits until the user confirms the plan there. In the form they switch tasks and simulated users on or off and set the dials (shuffled tests a round, how much service data changes, how often service calls fail and how), each with a line saying what it does. Call it once check_plan passes, instead of asking "start?" yourself; first say one line: "Look at the plan in the panel on the right, change what you like, and confirm it there." Returns confirmed with what they chose (the plan file already holds it), or change_requested (ask what to change, edit the plan, check_plan, then confirm_plan again), or waiting (call it again). Only in the Open Mic window.',
+        'Turns the panel\'s Plan tab into a form and waits until the user confirms the plan there. In the form they switch tasks and simulated users on or off and set the dials (shuffled tests a round, how much service data changes, how often service calls fail and how, and what a miss does on each measure every test is scored on), each with a line saying what it does. Call it once check_plan passes, instead of asking "start?" yourself; first say one line: "Look at the plan in the panel on the right, change what you like, and confirm it there." Returns confirmed with what they chose (the plan file already holds it), or change_requested (ask what to change, edit the plan, check_plan, then confirm_plan again), or waiting (call it again). Only in the Open Mic window.',
       inputSchema: { ...playgroundArgs, wait_s: z.number().int().min(10).max(1800).optional() },
     },
     async ({ wait_s = 900, ...args }) => {
@@ -137,6 +139,7 @@ export function registerPlaygroundTools(server: McpServer) {
           tasks: plan.tasks.map((t) => t.id),
           simulated_users: plan.personas.map((p) => p.name),
           tests_a_round: { own_user: core.length, shuffled: fresh.length },
+          a_miss_on_each_measure: Object.fromEntries(scoringOf(plan).map((m) => [MEASURES[m.id].name, m.say])),
           ...(plan.services.length && { service_replies_that_change: plan.fake_service?.variation ?? 0, service_faults: plan.fake_service?.faults ?? "none" }),
           budget_usd: plan.budget_usd,
         },

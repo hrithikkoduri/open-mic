@@ -162,4 +162,24 @@ describe("after the fixes", () => {
       .join("\n");
     expect(text).toMatch(/AFTER THE FIXES[\s\S]*\[x\] Optimize token economics[\s\S]*\[ \] Also measure Runta's token saving/);
   });
+  it("sets what a miss does on each measure; the job itself always must be done", () => {
+    const p = plan({ changes: [{ tool: "place_order", did: "placed an order" }] });
+    const rows = planFormRows(p).filter((r) => r.kind === "measure");
+    expect(rows.map((r) => [r.key, r.say])).toEqual([
+      ["unasked", "must"],
+      ["waste", "warn"],
+      ["point", "warn"],
+      ["happy", "show"],
+    ]);
+    expect(planFormEdit(p, rows[1], "toggle")).toEqual([{ path: ["scoring", "waste"], value: "show" }]);
+    expect(planFormEdit(p, rows[1], "less")).toEqual([{ path: ["scoring", "waste"], value: "must" }]);
+    // The rows are drawn in the order they are moved through: each lands on its own line.
+    const view = renderPlanForm(p, 0, 80);
+    const at = planFormRows(p).findIndex((r) => r.kind === "measure" && r.key === "waste");
+    expect(plain(view.lines)[view.rowLine[at]]).toMatch(/Wasted no work\s+warning/);
+  });
+
+  it("leaves out changing too much for an agent that changes nothing", () => {
+    expect(planFormRows(plan()).some((r) => r.kind === "measure" && r.key === "unasked")).toBe(false);
+  });
 });

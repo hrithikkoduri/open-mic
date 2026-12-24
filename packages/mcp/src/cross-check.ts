@@ -52,6 +52,14 @@ export function crossCheck(plan: Plan, config: AgentConfig, prices: PriceTable =
     if (t.user && !users.has(t.user)) problems.push(`plan: task "${t.id}" names the user "${t.user}", which isn't one of the simulated users (or is switched off)`);
     if (t.user_fixed && !t.user) problems.push(`plan: task "${t.id}" has user_fixed but no user`);
   }
+  // A script fails a test where the agent changed something nobody asked for, so it must know both lists.
+  const changes = new Set(plan.changes.map((c) => c.tool));
+  for (const tool of dupes(plan.changes.map((c) => c.tool))) problems.push(`plan: changes names the tool "${tool}" twice`);
+  for (const t of plan.tasks) {
+    if (changes.size && !t.asks_for) problems.push(`plan: task "${t.id}" doesn't say which changes its user asks for: add asks_for, with [] when they ask for none`);
+    for (const tool of t.asks_for ?? []) if (!changes.has(tool)) problems.push(`plan: task "${t.id}" asks_for "${tool}", which isn't in the plan's changes`);
+  }
+  if (!changes.size) warnings.push("the plan lists no changes. If the agent has a tool that changes something (books, pays, sends, deletes), list it, so a test fails when the agent does it unasked");
   for (const s of plan.fake_service?.faults?.refused ?? []) if (!plan.services.some((b) => b.name === s)) problems.push(`plan: fake_service.faults.refused names "${s}", which has no brief`);
 
   const configured = new Set(config.services.map((s) => s.name));

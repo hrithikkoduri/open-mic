@@ -24,9 +24,10 @@ import {
   writeConfirm,
   type PlaygroundRef,
   type PlaygroundState,
+  ScoringSchema,
   type WatchRun,
 } from "@open-mic/core";
-import { account, computerName, currentConversation, loadRuntaToken, missingKeys, playgroundRepoPath, readAgentConfig, repoHash, sh, type RuntimeLike } from "@open-mic/runta";
+import { account, computerName, currentConversation, editPlan, loadRuntaToken, missingKeys, playgroundRepoPath, readAgentConfig, repoHash, sh, type RuntimeLike } from "@open-mic/runta";
 import { keySteps, loginStep, type FormStep } from "./key-flows.ts";
 import type { Todo } from "./panel.ts";
 import { newestPlayground } from "./panel-facts.ts";
@@ -279,6 +280,15 @@ export async function submitJson(cwd: string) {
   const done = (o: object) => console.log(JSON.stringify(o));
   if (form === "confirm") {
     const confirm = readConfirm(repo);
+    // What a miss does on each measure, as they left it. Written before the confirm: that is what locks the plan.
+    const chosen = await stdin();
+    if (confirm && chosen) {
+      const scoring = ScoringSchema.parse(JSON.parse(chosen));
+      editPlan(
+        { repo, name: confirm.playground },
+        (Object.keys(scoring) as Array<keyof typeof scoring>).map((id) => ({ path: ["scoring", id], value: scoring[id] })),
+      );
+    }
     if (confirm) writeConfirm(repo, { ...confirm, confirmed_at: new Date().toISOString() });
     return done({ ok: true, saved: "Plan confirmed" });
   }

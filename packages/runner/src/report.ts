@@ -1,6 +1,6 @@
 // write_report's data (SPEC §5.8): scores per round, cost per task, what still fails, and the token-saving check.
 // Claude Code writes the prose.
-import type { PairSummary, PlaygroundState, Round } from "@open-mic/core";
+import { MEASURES, warnings, type PairSummary, type PlaygroundState, type Round } from "@open-mic/core";
 
 export interface TokenSavingReport {
   /** The last regular round (token saving off) and the check round (on), on the same code. */
@@ -27,6 +27,10 @@ export interface ReportData {
   agent_usd_per_task: Array<{ task_id: string; first_round: number; first_usd: number; last_round: number; last_usd: number }>;
   /** Pairs that failed in the latest round, with the judge's blame and reason. */
   still_failing: Array<{ task_id: string; persona_id: string; blame?: string; reason?: string }>;
+  /** Every measure in the first and the latest round: how many tests did well on it, of those scored on it. */
+  measures?: Array<{ measure: string; first_round: { n: number; ok: number; of: number }; last_round: { n: number; ok: number; of: number } }>;
+  /** Tests that passed in the latest round with something to look at. */
+  passed_with_a_warning?: Array<{ task_id: string; persona_id: string; warnings: string[] }>;
   /** The token-saving check, when it ran. */
   token_saving?: TokenSavingReport;
   /** The token round: the same core tests before and after the token fixes. */
@@ -100,6 +104,23 @@ export function tokenEconomicsReport(regular: Round[], check: Round | undefined)
   };
 }
 
+function measured(rounds: Round[]): Pick<ReportData, "measures" | "passed_with_a_warning"> {
+  const scored = rounds.filter((r) => r.pairs.some((p) => p.score));
+  const [first, last] = [scored.at(0), scored.at(-1)];
+  if (!first || !last) return {}; // from before there were measures
+  const tally = (r: Round, id: keyof typeof MEASURES) => {
+    const got = r.pairs.flatMap((p) => p.score?.filter((s) => s.id === id) ?? []);
+    return { n: r.n, ok: got.filter((s) => s.ok).length, of: got.length };
+  };
+  const warned = last.pairs.filter((p) => p.pass && warnings(p.score).length);
+  return {
+    measures: (Object.keys(MEASURES) as Array<keyof typeof MEASURES>)
+      .map((id) => ({ measure: MEASURES[id].name, first_round: tally(first, id), last_round: tally(last, id) }))
+      .filter((m) => m.last_round.of),
+    ...(warned.length && { passed_with_a_warning: warned.map((p) => ({ task_id: p.task_id, persona_id: p.persona_id, warnings: warnings(p.score).map((w) => `${MEASURES[w.id].name}: ${w.text}`) })) }),
+  };
+}
+
 export function reportData(state: PlaygroundState): ReportData {
   const all = [...state.rounds].sort((a, b) => a.n - b.n);
   const rounds = all.filter((r) => !r.token_saving);
@@ -136,6 +157,7 @@ export function reportData(state: PlaygroundState): ReportData {
     still_failing: (latest?.pairs ?? [])
       .filter((p) => p.status !== "done" || !p.pass)
       .map((p) => ({ task_id: p.task_id, persona_id: p.persona_id, ...(p.blame && { blame: p.blame }), reason: p.reason ?? p.error })),
+    ...measured(rounds),
     ...(saving && { token_saving: saving }),
     ...(economics && { token_economics: economics }),
   };
