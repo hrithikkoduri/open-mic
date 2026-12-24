@@ -943,3 +943,10 @@ seconds behind a button that never changed.
 - A private repo is checked in the app, from its folder. The page says so beside the download button under
   the box, at the download further down, and when someone pastes a repo it can't see.
 **Why:** the user saw that the page offered an audit and nothing after it, and nothing at all for private repos.
+
+### 112. The badge says why Runta (2026-12-24)
+- "Powered by Runta" sits in the corner of the site as it does in the app. Pointing at it, or reaching it by keyboard,
+  opens a small card: a computer of its own, nothing gets out, keys it can't leak, it keeps going. Each is something a
+  test really relies on (docs/architecture.md, docs/keys-and-safety.md), not a slogan.
+- Where the badge would cover words, in a small window or on a phone, it sits at the foot. A tap goes to Runta.
+**Why:** the user wants people to see why this kind of work needs Runta, on the site and in the app.
