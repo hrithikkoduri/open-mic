@@ -219,6 +219,10 @@ button:hover .chev, summary:hover .chev { color: var(--text); }
 .foot .why a { text-decoration: underline; text-decoration-color: var(--text-3); }
 /* Without a pointer there is nothing to hover: a tap goes to Runta. */
 @media (hover: none) { .why { display: none; } }
+/* A page shorter than the screen fills it, so the foot is at the bottom. While a repo is being read there is nothing to go to: only the badge. */
+.audit, .docs { flex: 1 0 auto; }
+.reading ~ .foot { border-color: transparent; }
+.reading ~ .foot nav { visibility: hidden; }
 @media (min-width: 1100px) and (min-height: 740px) {
   .runta { position: fixed; z-index: 3; right: 20px; bottom: 18px; }
   .badge { height: 36px; padding: 0 15px 0 12px; border: 1px solid var(--line-2); border-radius: 18px; background: #0d0d0d; font-size: 13.5px; transition: border-color 0.15s; }
