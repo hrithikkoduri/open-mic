@@ -5,7 +5,7 @@ export const AUDITS = [
   "facts": {
    "slug": "virattt/dexter",
    "about": "An autonomous agent for deep financial research",
-   "stars": 28110,
+   "stars": 28111,
    "sha": "534f6be455523c5926eba72bdaf4f914555be5c9",
    "files": 239
   },
@@ -509,14 +509,14 @@ export const AUDITS = [
    "Opened src/tools/filesystem/read-file.ts"
   ],
   "keys": 0,
-  "kind": "A finance agent",
+  "called": "Dexter",
   "read_at": "2026-12-24T01:36:51.104221+00:00"
  },
  {
   "facts": {
    "slug": "SWE-agent/mini-swe-agent",
    "about": "The 100 line AI agent that solves GitHub issues or helps you in your command line. Radically simple, no huge configs, no giant monorepo—but scores >74% on SWE-bench verified!",
-   "stars": 10838,
+   "stars": 10866,
    "sha": "eea7bc9f9c5eed05a176203c4eb8734c95d26e1e",
    "files": 232
   },
@@ -743,7 +743,7 @@ export const AUDITS = [
    "Opened src/minisweagent/environments/extra/swerex_modal.py"
   ],
   "keys": 0,
-  "kind": "A coding agent",
+  "called": "mini-swe-agent",
   "read_at": "2026-12-24T01:36:51.104386+00:00"
  },
  {
@@ -1074,7 +1074,7 @@ export const AUDITS = [
    "Opened python-backend/airline/models.py"
   ],
   "keys": 0,
-  "kind": "A support agent",
+  "called": "OpenAI Customer Service",
   "read_at": "2026-12-24T01:36:51.104388+00:00"
  },
  {
@@ -1362,7 +1362,7 @@ export const AUDITS = [
    "Opened src/open_deep_research/utils.py"
   ],
   "keys": 0,
-  "kind": "A research agent",
+  "called": "Open Deep Research",
   "read_at": "2026-12-24T01:36:51.104389+00:00"
  }
 ];

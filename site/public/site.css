@@ -56,9 +56,10 @@ form input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline
 form input::placeholder { color: #505050; }
 .fine { margin-top: 14px; font-size: 14px; color: var(--text-3); }
 .fine[data-bad] { color: var(--fail); }
-.try { margin-top: 26px; font-size: 15px; color: var(--text-3); }
-.try a { white-space: nowrap; color: var(--text-2); }
-.try i { margin: 0 5px; font-style: normal; color: var(--text-3); }
+.try { margin-top: 26px; font-size: 15px; line-height: 1.9; color: var(--text-3); text-wrap: balance; }
+.try span { margin: 0 7px; white-space: nowrap; }
+.try a { color: var(--text-2); }
+.try small { font-size: 14px; }
 .stage { position: relative; flex: 1; display: flex; align-items: flex-end; min-height: 230px; padding-bottom: 5vh; }
 .stage svg { position: absolute; left: 50%; bottom: 3vh; width: min(720px, 120vw); height: 112vh; transform: translateX(-50%); }
 .stage polygon { fill: rgba(242, 240, 234, 0.03); }

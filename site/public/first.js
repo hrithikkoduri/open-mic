@@ -73,6 +73,9 @@ async function live(slug) {
   }
 }
 
+/** 28111 as 28.1k: exact enough to stay true between updates of the examples. */
+const thousands = (n) => (n < 1000 ? String(n) : `${(n / 1000).toFixed(1)}k`);
+
 function home(problem, slug) {
   page.className = "home";
   page.innerHTML = `
@@ -80,7 +83,7 @@ function home(problem, slug) {
     <p class="sub">Paste its GitHub link. We read the code and show you what could go wrong for your users.</p>
     <form><label for="repo">github.com/</label><input id="repo" placeholder="you/your-agent" autocomplete="off" autocapitalize="off" spellcheck="false" /><button class="btn">Check my agent</button></form>
     <p class="fine" role="status"${problem ? " data-bad" : ""}>${problem ? esc(problem) : "Free. No account. Public repos."}</p>
-    <p class="try">See one: ${AUDITS.map((a) => `<a href="/${a.facts.slug}">${esc(a.kind)}</a>`).join(" <i>·</i> ")}</p>
+    <p class="try">See one: ${AUDITS.map((a) => `<span><a href="/${a.facts.slug}">${esc(a.called)}</a> <small title="${a.facts.stars.toLocaleString("en-US")} stars on GitHub">(${thousands(a.facts.stars)} ★)</small></span>`).join(" ")}</p>
     <div class="stage" aria-hidden="true"><svg viewBox="0 0 400 560" preserveAspectRatio="none"><polygon points="200,-40 6,520 394,520" /><polygon points="200,-40 104,520 296,520" /><ellipse cx="200" cy="520" rx="194" ry="22" /></svg><img src="/img/agent.svg" alt="" /></div>`;
   const form = page.querySelector("form");
   const box = page.querySelector("input");
