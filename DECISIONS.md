@@ -946,7 +946,7 @@ seconds behind a button that never changed.
 
 ### 112. The badge sells Runta (2026-12-24)
 - "Powered by Runta" sits in the corner of the site as it does in the app. Pointing at it, or reaching it by keyboard,
-  opens a small card that sells Runta for what it calls itself, a persistent agent runtime: runs for hours, sleeps when
-  idle, safe to break things in. Each is true of a test here (docs/architecture.md) and of Runta's own docs and pricing.
+  opens a small card that sells Runta for what it calls itself, a persistent agent runtime: a computer that stays, runs
+  for hours, sleeps when idle, safe to break things in. A title and four even points, no text between. Each is true of a test here (docs/architecture.md) and of Runta's own docs and pricing.
 - Where the badge would cover words, in a small window or on a phone, it sits at the foot. A tap goes to Runta.
 **Why:** the user wants people to see why this kind of work needs Runta, on the site and in the app.
