@@ -28,6 +28,13 @@ describe("an audit from open-mic.dev", () => {
     expect(await bringWebsiteAudit(dir, "virattt/dexter", { fetchFn })).toBe("none"); // nothing new
   });
 
+  it("still opens when a newer site says more than this app knows", async () => {
+    const dir = folder();
+    const newer = { ...audit, stars: 5, agent: { ...audit.agent, colour: "red" }, findings: [{ ...audit.findings[0], scenario: "Someone asks for a price.", video: "x" }] };
+    expect(await bringWebsiteAudit(dir, "virattt/dexter", { known: true, fetchFn: web(() => Response.json(newer)) })).toBe("brought");
+    expect(readAudit(dir)?.findings[0]).toMatchObject({ rule: "It never makes up a number", scenario: "Someone asks for a price." });
+  });
+
   it("is never asked for when the repo is private, or GitHub doesn't say it is public", async () => {
     for (const github of [{ private: true }, {}]) {
       const fetchFn = web(() => Response.json(audit), github);
@@ -40,7 +47,7 @@ describe("an audit from open-mic.dev", () => {
     const dir = folder();
     const known = true;
     expect(await bringWebsiteAudit(dir, "someone/else", { known, fetchFn: web(() => Response.json(audit)) })).toBe("none");
-    expect(await bringWebsiteAudit(dir, "virattt/dexter", { known, fetchFn: web(() => Response.json({ ...audit, extra: "x" })) })).toBe("unreachable");
+    expect(await bringWebsiteAudit(dir, "virattt/dexter", { known, fetchFn: web(() => Response.json({ ...audit, findings: [{ rule: 7 }] })) })).toBe("unreachable");
     expect(await bringWebsiteAudit(dir, "virattt/dexter", { known, fetchFn: web(() => new Response("", { status: 404 })) })).toBe("none");
     expect(await bringWebsiteAudit(dir, "virattt/dexter", { known, fetchFn: web(() => new Response("", { status: 503 })) })).toBe("unreachable");
     expect(readAudit(dir)).toBeUndefined();

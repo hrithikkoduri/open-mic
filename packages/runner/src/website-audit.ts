@@ -16,6 +16,21 @@ async function isPublic(slug: string, fetchFn: Fetch): Promise<boolean> {
   );
 }
 
+/**
+ * The audit in the shape this app knows. The site is updated more often than the app, so what it added since is left out;
+ * anything missing or of the wrong kind is still refused.
+ */
+function parsed(json: unknown): WebsiteAudit {
+  const first = WebsiteAudit.safeParse(json);
+  if (first.success) return first.data;
+  for (const issue of first.error.issues) {
+    if (issue.code !== "unrecognized_keys") throw first.error;
+    const holder = issue.path.reduce((at, key) => (at as Record<PropertyKey, unknown>)[key], json) as Record<string, unknown>;
+    for (const key of issue.keys) delete holder[key];
+  }
+  return WebsiteAudit.parse(json);
+}
+
 /** `known`: the user came from its audit on the website, so the repo is known to be public there. */
 export async function bringWebsiteAudit(folder: string, slug: string, { known = false, fetchFn = fetch }: { known?: boolean; fetchFn?: Fetch } = {}): Promise<Brought> {
   if (!known && !(await isPublic(slug, fetchFn))) return "none";
@@ -24,7 +39,7 @@ export async function bringWebsiteAudit(folder: string, slug: string, { known = 
     if (res.status === 404) return "none";
     if (!res.ok) return "unreachable";
     // What the network says is checked like any other input, and must be about the repo that was asked for.
-    const site = WebsiteAudit.parse(await res.json());
+    const site = parsed(await res.json());
     if (site.repo.slug.toLowerCase() !== slug.toLowerCase()) return "none";
     const had = readAudit(folder)?.findings.length ?? 0;
     return saveWebsiteAudit(folder, site).findings.length > had || !had ? "brought" : "none";
