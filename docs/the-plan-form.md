@@ -2,7 +2,7 @@
 
 Before anything is spent, Claude Code stops and asks you to confirm the plan. The Run view's **Plan** tab turns into a form, and every part of it says what it does.
 
-![The Run view's Plan tab: goals, tasks with their simulated users, and the users](img:tui-plan.png)
+![The Run view's Plan tab: goals, tasks with their simulated users, and the users](tui-plan.png)
 
 ## What you can change
 
@@ -39,4 +39,4 @@ Each change is written to the plan file at once, in place, so the file in your f
 
 Your confirm is the approval the whole run is held to. From then on the goals, the success criteria, the pass target, which tasks and users are in, and the dials are locked: a round refuses to start if any of them differs from what you approved, and there is no way to approve such a change from inside a run.
 
-So this form is the moment to get the plan right. After you confirm, the Plan tab shows what you approved under "Between rounds". See [it fixes the agent, never the test](docs:rounds-and-fixes#it-fixes-the-agent-never-the-test).
+So this form is the moment to get the plan right. After you confirm, the Plan tab shows what you approved under "Between rounds". See [it fixes the agent, never the test](rounds-and-fixes.md#it-fixes-the-agent-never-the-test).

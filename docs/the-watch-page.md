@@ -2,9 +2,9 @@
 
 Every run has a page for the browser. It shows the run as it happens, and replays it afterwards.
 
-[Watch the demo run](site:demo)
+[Watch the demo run](https://open-mic.dev/demo/)
 
-![The watch page during a round: Claude Code's work, the live conversation, the round's tests and the code changes](img:watch-page.png)
+![The watch page during a round: Claude Code's work, the live conversation, the round's tests and the code changes](watch-page.png)
 
 ## Getting the link
 

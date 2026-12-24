@@ -2,7 +2,7 @@
 
 Open Mic is a plugin for your own Claude Code, a window around it, and two computers on Runta.
 
-<!-- map -->
+![Your laptop, two computers on Runta, and a pull request on GitHub](architecture.svg)
 
 ## Why two computers
 

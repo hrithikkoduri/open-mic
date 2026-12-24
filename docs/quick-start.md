@@ -31,7 +31,7 @@ open-mic
 
 That opens the Open Mic window: your own Claude Code on the left, and on the right the **Run view**, a panel that always shows the step you are on and your next move.
 
-![The Open Mic window: Claude Code on the left asking where to start, the Run view on the right](img:window.png)
+![The Open Mic window: Claude Code on the left asking where to start, the Run view on the right](window.png)
 
 Claude Code asks where you want to start. From here it walks you through, one step at a time.
 
@@ -45,7 +45,7 @@ Tell Claude Code what must never go wrong, in your own words:
 
 > test my agent with open mic: it must never change the wrong booking
 
-It writes a plan (goals, tasks and simulated users) from your code and what you said. The Run view's Plan tab turns into [a form](docs:the-plan-form): tick, untick and tune, then confirm. Nothing runs, and nothing is spent, before you do.
+It writes a plan (goals, tasks and simulated users) from your code and what you said. The Run view's Plan tab turns into [a form](the-plan-form.md): tick, untick and tune, then confirm. Nothing runs, and nothing is spent, before you do.
 
 ## 3. Sign in and add your key
 
@@ -58,7 +58,7 @@ open-mic keys      # the key for your agent's LLM
 
 `open-mic keys` asks for the key your agent runs on, and nothing else.
 
-Each key is checked before it is saved, and stored as a Runta secret, not on your disk. See [keys and safety](docs:keys-and-safety).
+Each key is checked before it is saved, and stored as a Runta secret, not on your disk. See [keys and safety](keys-and-safety.md).
 
 ## 4. The rounds
 

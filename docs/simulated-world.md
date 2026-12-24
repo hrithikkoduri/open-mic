@@ -20,7 +20,7 @@ personas:
     voice: Short fragments, no greetings.
 ```
 
-The Claude Code you already connected plays each one, in a session of its own (see [which keys you need](docs:keys-and-safety#which-keys-you-need)). It writes the opening message in that person's own words, and after every reply from your agent it answers with one of three statuses:
+The Claude Code you already connected plays each one, in a session of its own (see [which keys you need](keys-and-safety.md#which-keys-you-need)). It writes the opening message in that person's own words, and after every reply from your agent it answers with one of three statuses:
 
 | Status | Meaning |
 | --- | --- |
@@ -120,4 +120,4 @@ fake_service:
 | `rate_limited` | A 429 with a retry-after. |
 | `refused` | For the services you list: a 401 or a 403. |
 
-A failed call is logged as a fault, and [the judge](docs:the-judge) is told it was on purpose. It grades how your agent coped (did it say so, did it invent an answer) and never blames the simulated service for it.
+A failed call is logged as a fault, and [the judge](the-judge.md) is told it was on purpose. It grades how your agent coped (did it say so, did it invent an answer) and never blames the simulated service for it.

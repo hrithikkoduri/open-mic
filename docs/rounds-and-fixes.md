@@ -12,7 +12,7 @@ For every test in the round:
 4. **Talk.** Your agent replies; the simulated user answers. This goes on until the user is satisfied or gives up, or until `max_turns` or the timeout.
 5. **Collect.** The conversation, your agent's tool steps and every service call are saved.
 
-Then the [judge](docs:the-judge) grades each conversation. A test that broke on Open Mic's side, and still broke when run again, is counted as [couldn't run](docs:the-judge#a-test-that-could-not-run-is-not-a-failure): it is left out of the pass rate.
+Then the [judge](the-judge.md) grades each conversation. A test that broke on Open Mic's side, and still broke when run again, is counted as [couldn't run](the-judge.md#a-test-that-could-not-run-is-not-a-failure): it is left out of the pass rate.
 
 ## The fix
 
@@ -32,7 +32,7 @@ A run could cheat by making its tests easier. This one cannot.
 
 Once you approve the plan, **what the tests check is locked**: the goals, the success criteria, the pass target, which tasks and users are in, and the dials. A round refuses to start if any of them differs from the plan you approved, and names each difference. There is no way to approve such a change from inside a run.
 
-**How a test is delivered** may still change: the simulated user's instructions, a service's facts or its brief. That is allowed for one reason only, a bug in the test itself, and only with the bug stated. Every such fix shows on [the watch page](docs:the-watch-page), in the Changes column, with its reason.
+**How a test is delivered** may still change: the simulated user's instructions, a service's facts or its brief. That is allowed for one reason only, a bug in the test itself, and only with the bug stated. Every such fix shows on [the watch page](the-watch-page.md), in the Changes column, with its reason.
 
 So when the score goes up, it is because your agent got better.
 
@@ -61,7 +61,7 @@ Claude Code's own usage is yours, on your own Claude subscription or key. It is 
 
 ## The token round
 
-Once your agent behaves, Open Mic makes a conversation with it cost less. This is on by default (`optimize_tokens`; the tick "Optimize token economics" in [the plan form](docs:the-plan-form)). Nothing in it waits for you: you may well have logged off by now, and that is fine.
+Once your agent behaves, Open Mic makes a conversation with it cost less. This is on by default (`optimize_tokens`; the tick "Optimize token economics" in [the plan form](the-plan-form.md)). Nothing in it waits for you: you may well have logged off by now, and that is fine.
 
 **Open Mic measures.** After the fix rounds, it looks at the LLM requests your agent really sent in the last round and reports:
 
@@ -76,7 +76,7 @@ It reports; it does not prescribe.
 
 **The token round is the judge.** The last round runs the regular tests again. Two things are enforced: what the tests check stays locked, and if your agent passes fewer of those tests than before, the token changes are undone. A change stays only if the tests still pass.
 
-The report, [the watch page](docs:the-watch-page#token-economics) and the Run view's Rounds tab show one conversation before and after, and whether your agent still passes.
+The report, [the watch page](the-watch-page.md#token-economics) and the Run view's Rounds tab show one conversation before and after, and whether your agent still passes.
 
 ### Measuring Runta's token saving
 

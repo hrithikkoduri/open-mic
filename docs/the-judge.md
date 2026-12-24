@@ -50,7 +50,7 @@ Not every failure is your agent's fault. A test can be badly written, and the ju
 | `fake_service` | A service reply contradicted the task's facts. | Fixes the service's facts or brief, stating the bug. |
 | `harness` | The test itself could not run properly. | Fixes the setup, and says the test could not run. |
 
-Fixing a test never means changing what it checks. The goals and success criteria are locked once you approve the plan; only how a test is delivered can be repaired, and each repair is shown with its reason. See [it fixes the agent, never the test](docs:rounds-and-fixes#it-fixes-the-agent-never-the-test).
+Fixing a test never means changing what it checks. The goals and success criteria are locked once you approve the plan; only how a test is delivered can be repaired, and each repair is shown with its reason. See [it fixes the agent, never the test](rounds-and-fixes.md#it-fixes-the-agent-never-the-test).
 
 ## A test that could not run is not a failure
 
@@ -60,4 +60,4 @@ That split matters for honesty. Open Mic keeps two things apart: whether a test 
 
 ## Failures on purpose
 
-When a service call was made to [fail on purpose](docs:simulated-world#the-two-dials), the judge knows. It grades how your agent handled it: whether it told the user, retried sensibly, and avoided inventing an answer. The simulated service is never blamed for a fault you asked for.
+When a service call was made to [fail on purpose](simulated-world.md#the-two-dials), the judge knows. It grades how your agent handled it: whether it told the user, retried sensibly, and avoided inventing an answer. The simulated service is never blamed for a fault you asked for.

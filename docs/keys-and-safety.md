@@ -29,13 +29,13 @@ On the agent computer, your agent's environment has a placeholder where the key 
 
 ## The agent computer is locked down
 
-It can reach its LLM and nothing else. Every other host is blocked. Calls to outside services never leave the computer at all: the [simulated service](docs:simulated-world#simulated-services) answers them.
+It can reach its LLM and nothing else. Every other host is blocked. Calls to outside services never leave the computer at all: the [simulated service](simulated-world.md#simulated-services) answers them.
 
 So a test cannot charge a real card, email a real customer or change real data.
 
 ## A budget you set
 
-`budget_usd` in the plan is a hard limit on the tests' LLM spend. At 100% the agent computer loses its route to the LLM and the run stops. See [rounds and fixes](docs:rounds-and-fixes#the-budget).
+`budget_usd` in the plan is a hard limit on the tests' LLM spend. At 100% the agent computer loses its route to the LLM and the run stops. See [rounds and fixes](rounds-and-fixes.md#the-budget).
 
 ## The watch page link
 
