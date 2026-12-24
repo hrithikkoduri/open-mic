@@ -12,5 +12,6 @@ export * from "./own-files.ts";
 export * from "./approved.ts";
 export * from "./activity.ts";
 export * from "./behind.ts";
+export * from "./history.ts";
 export * from "./journey.ts";
 export * from "./watch.ts";

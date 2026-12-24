@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
-import { keepOutOfGit, playgroundBranch, sandboxKeyNames, type PlaygroundRef } from "@open-mic/core";
+import { keepOutOfGit, playgroundBranch, sandboxKeyNames, type PlaygroundRef, wholeHistory } from "@open-mic/core";
 import { IDLE_SUSPEND_SECS, installNodeCommand } from "./agent-computer.ts";
 import { CLAUDE_LAUNCH, claudeLaunchScript, currentConversation, projectsDirName, tmuxConf } from "./carry-conversation.ts";
 import { currentCodexSession, type Driver, driverName, installDriverCommand, signInWords } from "./drivers.ts";
@@ -109,6 +109,7 @@ async function carryConversation(rt: RuntimeLike, driver: Driver, repoDir: strin
 
 /** The repo with its git history: tracked files, new files git doesn't ignore, and .git. Never .env. */
 function repoWithHistory(repoDir: string): string {
+  wholeHistory(repoDir); // a repo the app just downloaded may still be getting its older commits
   const files = repoFiles(repoDir).filter((f) => !/(^|\/)\.env(\.|$)/.test(f) || f.endsWith(".env.example"));
   const path = join(mkdtempSync(join(tmpdir(), "open-mic-pg-")), "repo.tgz");
   execFileSync("tar", ["--no-xattrs", "-czf", path, "--null", "-T", "-"], { cwd: repoDir, input: [...files, ".git"].join("\0"), env: { ...process.env, COPYFILE_DISABLE: "1" } });
@@ -228,21 +229,30 @@ export async function setupPlaygroundComputer(
   // reset: checkpoint restores into a new computer before each conversation (checkpoint-reset.ts): making one needs the
   // account's computer and checkpoint paths, so only then does the token reach beyond this agent computer.
   const wide = readAgentConfig(repoDir).reset.mode === "checkpoint";
-  await step(wide ? "give it the Runta token for your computers (checkpoint reset), and your GitHub login for the PR" : "give it the Runta token for its agent computer only, and your GitHub login for the PR", async () => {
-    const secret = await acct.runta.secrets.set(RUNTA_TOKEN_SECRET, loadRuntaToken());
-    if (readAgentConfig(repoDir).sandbox.mode === "runta") agent.secret_ids.runta = secret.id; // the agent's sandboxes use it too
-    const github =
-      repo && ghToken ? githubSecretRules(repo, (await acct.runta.secrets.set(GITHUB_TOKEN_SECRET, ghToken)).id, (await acct.runta.secrets.set(GITHUB_BASIC_SECRET, githubBasic(ghToken))).id) : [];
-    await acct.rest.patchRuntime(rt.id, {
-      secret_configuration: [
-        {
-          secret_id: secret.id,
-          egress_rules: runtaTokenPaths(wide, agent.id).map((path_pattern) => ({ host_pattern: "api.runta.com", path_pattern, action: "header" as const, name: "Authorization", value_template: "Bearer ${secret}" })),
-        },
-        ...github,
-      ],
-    });
-  });
+  await step(
+    wide ? "give it the Runta token for your computers (checkpoint reset), and your GitHub login for the PR" : "give it the Runta token for its agent computer only, and your GitHub login for the PR",
+    async () => {
+      const secret = await acct.runta.secrets.set(RUNTA_TOKEN_SECRET, loadRuntaToken());
+      if (readAgentConfig(repoDir).sandbox.mode === "runta") agent.secret_ids.runta = secret.id; // the agent's sandboxes use it too
+      const github =
+        repo && ghToken ? githubSecretRules(repo, (await acct.runta.secrets.set(GITHUB_TOKEN_SECRET, ghToken)).id, (await acct.runta.secrets.set(GITHUB_BASIC_SECRET, githubBasic(ghToken))).id) : [];
+      await acct.rest.patchRuntime(rt.id, {
+        secret_configuration: [
+          {
+            secret_id: secret.id,
+            egress_rules: runtaTokenPaths(wide, agent.id).map((path_pattern) => ({
+              host_pattern: "api.runta.com",
+              path_pattern,
+              action: "header" as const,
+              name: "Authorization",
+              value_template: "Bearer ${secret}",
+            })),
+          },
+          ...github,
+        ],
+      });
+    },
+  );
   await step("install Node", () => mustSh(rt, installNodeCommand, 300, "installing Node"));
   await step(`install ${driverName(driver)}`, () => mustSh(rt, installDriverCommand(driver), 600, `installing ${driverName(driver)}`));
   await step("install tmux", () =>
