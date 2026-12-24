@@ -7,6 +7,7 @@ import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { playgroundDir, readApproved, type PlaygroundRef } from "@open-mic/core";
 import { runtaReach, runtaRepos, sameRepo, type Reach } from "./github-app.ts";
+import { approvedSince } from "./github-connect.ts";
 import { githubRepoOf, laptopGithubToken, type GithubRepo } from "./github.ts";
 import type { Account } from "./playground.ts";
 
@@ -17,6 +18,8 @@ export interface GithubTarget {
   /** The repo it was forked from, when the user's agent is someone else's. */
   fork_of?: GithubRepo;
   via?: Via;
+  /** When it was settled whose repo it is, in ms: a list of repos older than a fork can't have it. */
+  at?: number;
   /** They skipped before it could be told whose repo it is: that is found out if they want it after all. */
   unsettled?: boolean;
   /** They asked for the pull request after skipping it: open it as soon as it is settled how. */
@@ -86,8 +89,8 @@ export interface GithubStep {
   target?: string;
   fork_of?: string;
   via?: Via;
-  /** connect: connect GitHub. add: let Runta reach this repo. fork: fork it on GitHub first. */
-  ask?: "connect" | "add" | "fork";
+  /** connect: connect GitHub. add: let Runta reach this repo. refresh: approve it again, so Runta sees it. fork: fork it on GitHub first. */
+  ask?: "connect" | "add" | "refresh" | "fork";
   /** For `add` and `fork`: the page on GitHub. */
   page?: string;
   /** Skipping still gives a pull request, from their own login. */
@@ -128,18 +131,19 @@ export async function githubStep(pg: PlaygroundRef, acct: Account | undefined): 
   const settled = known ?? (await settle(repo, facts!, acct));
   if (!settled) return say(undefined, { mine: false, ask: "connect", ...wanted });
   if ("page" in settled) return say(undefined, { mine: false, ask: "fork", page: settled.page, ...wanted });
-  const target = writeTarget(pg, { ...settled, ...wanted });
-  const next = nextStep(await runtaReach(acct, target.repo), login);
+  const target = writeTarget(pg, { at: Date.now(), ...settled, ...wanted });
+  const reach = await runtaReach(acct, target.repo);
+  const next = nextStep(reach, login, reach.state === "unseen" && (await approvedSince(acct, target.at ?? 0)));
   if (next.via) return say(writeTarget(pg, { ...target, via: next.via }), { public: isPublic });
   return say(target, { public: isPublic, ask: next.ask, ...(next.page && { page: next.page }) });
 }
 
 /** What Runta's reach means for the user: nothing to do, or the one thing that is theirs. */
-export function nextStep(reach: Reach, login: boolean): { via?: Via; ask?: "connect" | "add"; page?: string } {
+export function nextStep(reach: Reach, login: boolean, approvedAgain = false): { via?: Via; ask?: "connect" | "add" | "refresh"; page?: string } {
   if (reach.state === "reached") return { via: "runta" };
   if (reach.state === "add") return { ask: "add", page: reach.page };
-  // Connected, and Runta can't see it: asking them to connect again might not help, so their own login does it when it can.
-  if (reach.state === "unseen" && login) return { via: "login" };
+  // Connected, and Runta doesn't see it: approving again refreshes its list. When that didn't help, nothing they can do will.
+  if (reach.state === "unseen") return approvedAgain ? { via: login ? "login" : "none" } : { ask: "refresh" };
   return { ask: "connect" };
 }
 

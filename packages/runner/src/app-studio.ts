@@ -65,6 +65,14 @@ const values = () =>
   }).values;
 
 /** A form the app draws: what the panel's form shows, without the functions behind it. */
+/** GitHub's part, in one line (its card: GithubCards.tsx). */
+const MOVES: Record<NonNullable<GithubStep["ask"]>, string> = {
+  connect: "Connect GitHub to get the fixes as a pull request",
+  add: "Let Runta reach this repo on GitHub",
+  refresh: "Approve GitHub again, so Runta sees this repo",
+  fork: "Fork this repo to your GitHub",
+};
+
 export type FormMeta = Omit<FormStep, "check" | "save">;
 const meta = ({ check: _check, save: _save, ...rest }: FormStep): FormMeta => rest;
 
@@ -250,7 +258,7 @@ export async function studioJson(cwd: string) {
   const list = todos(f).filter((t) => t.text !== KEY_LATER && (t.command !== "open-mic keys" || keyForms.length));
   // Never in the way of the rest: without an answer, the card just isn't there yet.
   const github = pg && f.planWritten ? await githubFor(pg).catch(() => undefined) : undefined;
-  if (github?.ask && f.signedIn !== false) list.push({ text: "Connect GitHub to get the fixes as a pull request", command: "github" });
+  if (github?.ask && f.signedIn !== false) list.push({ text: MOVES[github.ask], command: "github" });
   const made = pg && readTarget(pg)?.pr;
   if (made) run.pr ??= made;
   const forms: FormMeta[] = [];

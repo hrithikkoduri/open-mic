@@ -29,9 +29,10 @@ describe("how the pull request is opened", () => {
     expect(nextStep({ state: "add", page: "https://github.com/x" }, true)).toEqual({ ask: "add", page: "https://github.com/x" });
   });
 
-  it("falls back to their own login when Runta should see the repo and can't", () => {
-    expect(nextStep({ state: "unseen" }, true)).toEqual({ via: "login" });
-    expect(nextStep({ state: "unseen" }, false)).toEqual({ ask: "connect" });
+  it("asks to approve GitHub again when Runta's list is behind, and only once", () => {
+    expect(nextStep({ state: "unseen" }, true)).toEqual({ ask: "refresh" });
+    expect(nextStep({ state: "unseen" }, true, true)).toEqual({ via: "login" });
+    expect(nextStep({ state: "unseen" }, false, true)).toEqual({ via: "none" });
   });
 });
 

@@ -6,21 +6,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { approvedFile, type PlaygroundRef } from "@open-mic/core";
-import {
-  type Account,
-  account,
-  configDir,
-  gh,
-  githubConnectPage,
-  type GithubStep,
-  githubStep,
-  installationPage,
-  laptopGithubToken,
-  repoHash,
-  runtaRepos,
-  skipGithub,
-  wantPullRequest,
-} from "@open-mic/runta";
+import { type Account, account, gh, githubConnectPage, type GithubStep, githubStep, installationPage, laptopGithubToken, repoHash, runtaRepos, skipGithub, wantPullRequest } from "@open-mic/runta";
 import { type FormStep, loginStep } from "./key-flows.ts";
 import { openPullRequest } from "./pull-request.ts";
 
@@ -49,24 +35,9 @@ export async function githubFor(pg: PlaygroundRef): Promise<GithubStep | undefin
   return step;
 }
 
-/** One page to connect GitHub, for as long as it lasts: asking again would leave a request behind each time. */
-const pageFile = () => join(configDir(), "github-connect.json");
-const PAGE_LASTS_MS = 50 * 60_000;
-async function connectPage(): Promise<string> {
-  try {
-    const kept = JSON.parse(readFileSync(pageFile(), "utf8")) as { at: number; url: string };
-    if (Date.now() - kept.at < PAGE_LASTS_MS) return kept.url;
-  } catch {
-    // none yet
-  }
-  const url = await githubConnectPage(account(), "Open Mic: open the pull request with your agent's fixes");
-  writeFileSync(pageFile(), JSON.stringify({ at: Date.now(), url }), { mode: 0o600 });
-  return url;
-}
-
 /** What the user did in the app about GitHub. `value`: {playground}. */
 export async function submitGithub(what: string, repo: string, value: string): Promise<{ ok: true; saved?: string; open?: string }> {
-  if (what === "connect") return { ok: true, open: await connectPage() };
+  if (what === "connect") return { ok: true, open: await githubConnectPage(account()) };
   const { playground } = JSON.parse(value || "{}") as { playground?: string };
   if (!playground) throw new Error("which session?");
   const pg = { repo, name: playground };

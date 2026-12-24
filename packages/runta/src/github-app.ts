@@ -1,8 +1,8 @@
 // GitHub through Runta's own app (SPEC §5.8): the user connects it to their Runta organization once and picks the repos;
 // a computer bound to a repo gets git and gh credentials Runta swaps in at its gateway, and a pull request made there is
 // Runta's (runta-integration[bot]). Tested 2026-12-24 on a new fork.
-// What Runta says it can reach is not always so: its list is a snapshot from when GitHub was connected, it keeps old names
-// and repos of an app that was uninstalled. So a repo counts as reached only when Runta can read its branches.
+// What Runta says it can reach is not always so: its list is a snapshot from when GitHub was last approved
+// (github-connect.ts), with old names and repos of an app that was uninstalled. So a repo counts as reached only when Runta can read its branches.
 import type { GithubRepo } from "./github.ts";
 import type { Account } from "./playground.ts";
 
@@ -68,13 +68,6 @@ export async function runtaReach(acct: Account, repo: GithubRepo): Promise<Reach
   const theirs = installations.filter((i) => same(i.account_login, repo.owner)).sort((a, b) => b.installation_id - a.installation_id)[0];
   if (!theirs) return { state: "connect" };
   return !listed && theirs.repository_selection === "selected" ? { state: "add", page: installationPage(theirs) } : { state: "unseen" };
-}
-
-/** A page for the user to connect GitHub in their own browser. It lasts an hour. */
-export async function githubConnectPage({ rest }: Account, reason: string): Promise<string> {
-  const { data } = await rest.api<{ data: { lifecycle: { authorization_url?: string } } }>("POST", "/v2/github/authorization-requests", { reason: reason.slice(0, 500) });
-  if (!data.lifecycle.authorization_url) throw new Error("Runta made no page to connect GitHub");
-  return data.lifecycle.authorization_url;
 }
 
 /** Takes a computer's GitHub access away, and its two keys with it: once the computer is deleted, those can't be removed. */
