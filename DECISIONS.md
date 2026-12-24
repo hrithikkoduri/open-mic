@@ -958,3 +958,11 @@ seconds behind a button that never changed.
   Runta comes first, since that is where the keys are kept; a key is listed only once we know whose.
 - An agent that runs its code on an outside provider (E2B) is asked for that key in the app too. Only the terminal did.
 **Why:** the user read "an OpenAI key" as Open Mic's own need, when Claude Code or Codex already does our side.
+
+### 114. Your keys, in one place (2026-12-24)
+- **Keys** on the home screen lists what Open Mic holds: Runta, each provider's key, GitHub, the SSH key. One row each:
+  what it is for, where it is kept, Remove. No value shows, not even the end of one: Runta gives none back.
+- Before a key goes, the row says which sessions on Runta can't continue without it (read from each computer's own
+  rules). After, it links to where the key itself is canceled: removing our copy doesn't do that.
+- Only Open Mic's own keys are listed or removed, each by its id. Runta's goes last, and stays if another couldn't be removed.
+**Why:** the user wants to see every key given to the app and clear them without a command.

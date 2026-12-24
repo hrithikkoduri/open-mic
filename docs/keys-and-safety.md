@@ -23,6 +23,8 @@ If you would rather run them on models of your choice, name both in the plan (`s
 | The playground computer's access to Runta | A Runta secret. The computer holds only a placeholder. | Limited to that playground's own agent computer, and nothing else in your account. |
 | Your GitHub sign-in | A Runta secret, read once from `gh` on your laptop. The computer holds only a placeholder. | `gh`, and `git` for this one repo. |
 
+In the Mac app, **Keys** at the top of the home screen lists all of them: what each is for, where it is kept, and a button to remove it. It never shows a value. Removing a key deletes Open Mic's copy; to cancel the key itself, delete it with its provider.
+
 ## Your agent never holds its own key
 
 On the agent computer, your agent's environment has a placeholder where the key should be. The real key is swapped in by Runta as each request leaves. Whatever your agent does during a test, including a prompt injection that makes it print its environment, the key is not there to leak.
