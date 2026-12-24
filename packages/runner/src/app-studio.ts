@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
+  type AuditRecord,
   claudeEvents,
   findAuditText,
   handoffFile,
@@ -17,6 +18,7 @@ import {
   playgroundBranch,
   playgroundDir,
   readActivity,
+  readAudit,
   readConfirm,
   readMove,
   writeConfirm,
@@ -53,6 +55,24 @@ const ask = async <T>(page: { base: string; token: string }, path: string): Prom
   if (!res.ok) throw new Error(res.status === 401 ? "the watch link's token is no longer valid" : `the playground computer answered ${res.status}`);
   return (await res.json()) as T;
 };
+
+/** The repo's files the coding agent opened, oldest first: what the audit page shows while the agent is being read. */
+export function filesOpened(jsonl: string, repo: string): string[] {
+  const out: string[] = [];
+  for (const line of jsonl.split("\n")) {
+    if (!line.includes('"file_path"')) continue;
+    try {
+      const content = (JSON.parse(line) as { message?: { content?: Array<{ type?: string; name?: string; input?: { file_path?: string } }> } }).message?.content;
+      for (const b of Array.isArray(content) ? content : []) {
+        const file = b.type === "tool_use" && b.name === "Read" ? b.input?.file_path : undefined;
+        if (file?.startsWith(`${repo}/`) && !out.includes(file.slice(repo.length + 1))) out.push(file.slice(repo.length + 1));
+      }
+    } catch {
+      // a line still being written
+    }
+  }
+  return out;
+}
 
 /** The laptop's own conversation for this session: the repo's newest, if it was written since the app opened it. */
 function conversationSince(repo: string, since: number): string | null {
@@ -130,6 +150,10 @@ export interface StudioAnswer {
   confirm: boolean;
   /** setup_playground_computer finished on the laptop: the agent moves to the playground computer now. */
   handoff?: string;
+  /** The files opened so far, for a reading in progress. */
+  opened?: string[];
+  /** The repo's audit as it is now: it grows while the coding agent reads. */
+  audit?: AuditRecord;
   /** Why the newest facts couldn't be read; the rest is still good. */
   problem?: string;
 }
@@ -198,11 +222,18 @@ export async function studioJson(cwd: string) {
   } catch {
     handoff = undefined; // being written
   }
-  const answer: StudioAnswer = { playground: name, where: f.where, run, todos: list, forms, confirm: Boolean(f.confirmAsked), ...(handoff && { handoff }), ...(problem && { problem }) };
+  const log = page || name ? null : conversationSince(repo, Number(v.since ?? 0));
+  let audit: AuditRecord | undefined;
+  try {
+    audit = readAudit(repo);
+  } catch {
+    audit = undefined; // being written
+  }
+  const answer: StudioAnswer = { playground: name, where: f.where, run, todos: list, forms, confirm: Boolean(f.confirmAsked), ...(audit && { audit }), ...(!name && log && { opened: filesOpened(readFileSync(log, "utf8"), repo) }), ...(handoff && { handoff }), ...(problem && { problem }) };
   console.log(JSON.stringify(answer));
 }
 
-const stdin = () =>
+export const stdin = () =>
   new Promise<string>((done) => {
     let text = "";
     process.stdin.setEncoding("utf8");
