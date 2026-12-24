@@ -219,6 +219,7 @@ it("leaves the app's own words out of the conversation, and keeps the user's", (
     { ...user("No response requested."), kind: "say" as const },
     user("Open Mic: a question about my agent, for its audit: what if a payment fails?"),
     user("Open Mic: test finding 2 of the audit: It asks first"),
+    user("Open Mic: pick up my agent's audit from open-mic.dev"),
     user("Open Mic looks nice"),
   ];
   expect(spoken(events).map((e) => "text" in e && e.text)).toEqual(["what if a payment fails?", "Open Mic looks nice"]);

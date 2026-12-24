@@ -100,7 +100,7 @@ const moodOf = (id: string, name: string): Mood => {
 };
 
 /** What the app itself types to start the coding agent; after the colon of a question come the user's own words. */
-const APP_SAYS = /^(?:Start Open Mic$|Open Mic: (?:audit my agent$|carry on with the \S+ playground$|test finding \d+ of the audit|the \S+ playground is finished))/;
+const APP_SAYS = /^(?:Start Open Mic$|Open Mic: (?:audit my agent$|pick up my agent's audit from open-mic\.dev$|carry on with the \S+ playground$|test finding \d+ of the audit|the \S+ playground is finished))/;
 const ASKS = /^Open Mic: a question about my agent, for its audit:\s*/;
 
 /** The conversation as people had it: without what the app typed for the user, the filler Claude Code logs after a stop, and the move to Runta told again when its log is condensed. */

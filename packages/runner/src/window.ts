@@ -7,7 +7,7 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { createInterface } from "node:readline/promises";
-import { ASK_AUDIT, type Finding, listFinishedPlaygrounds, listPlaygrounds, playgroundDriver, READ_AUDIT } from "@open-mic/core";
+import { ASK_AUDIT, type Finding, listFinishedPlaygrounds, listPlaygrounds, PICK_UP_AUDIT, playgroundDriver, READ_AUDIT } from "@open-mic/core";
 import {
   account,
   agentNote,
@@ -104,7 +104,7 @@ export interface Opening {
  * What Claude Code may do without asking while it reads the agent: Open Mic's own reading tools, and writing in
  * Open Mic's own folder. Everything else asks, as the user has it set up. Codex has no such list.
  */
-const AUDIT_TOOLS = ["Edit(.open-mic/**)", ...["scan_repo", "save_audit", "add_finding", "show_status"].map((t) => `mcp__plugin_open-mic_open-mic__${t}`)];
+const AUDIT_TOOLS = ["Edit(.open-mic/**)", ...["scan_repo", "save_audit", "add_finding", "show_status", "show_move"].map((t) => `mcp__plugin_open-mic_open-mic__${t}`)];
 
 /** The coding agent on the laptop with its first message: Claude Code or Codex, with the user's own permissions. */
 const agentHere = (driver: Driver, message: string, title?: string, allowed: string[] = []): Opening => ({
@@ -116,6 +116,8 @@ const agentHere = (driver: Driver, message: string, title?: string, allowed: str
 
 /** The coding agent reading this repo's agent, for its audit; or answering a question about it. */
 export const auditOpening = (driver: Driver, question?: string): Opening => agentHere(driver, question ? `${ASK_AUDIT} ${question}` : READ_AUDIT, undefined, AUDIT_TOOLS);
+/** The coding agent carrying on from the audit open-mic.dev made: it starts out knowing it. */
+export const pickUpOpening = (driver: Driver): Opening => agentHere(driver, PICK_UP_AUDIT, undefined, AUDIT_TOOLS);
 /** A new session, on one of the audit's findings. */
 export const findingOpening = (driver: Driver, f: Finding): Opening => agentHere(driver, `Open Mic: test finding ${f.id} of the audit: ${f.rule}`);
 

@@ -1,6 +1,7 @@
 // What the desktop app (apps/desktop, Tauri) asks the CLI, as JSON on stdout, so the app keeps no logic of its own:
 //   open-mic sessions --json [--repo <dir>]                     the repo's sessions, as the picker lists them
 //   open-mic open --json --audit | --finding <n>                reads the agent, answers a question (stdin), or tests a finding
+//   open-mic open --json --pick-up                              carries on from the audit open-mic.dev made
 //   open-mic open --json --there <playground>                   moves to its computer on Runta, once that is set up
 //   open-mic open --json --repo <dir> --index <n> [--codex]     opens one: the agent's command, where it runs, the watch link
 // Lines for the user (a wake's progress, a Runta note) come back in "notes".
@@ -12,7 +13,7 @@ import { stdin } from "./app-studio.ts";
 import { readPlan, remoteProgressLink, type Account, type Driver } from "@open-mic/runta";
 import { ago, statusWords } from "./playground-picker.ts";
 import type { SessionChoice } from "./session-picker.ts";
-import { auditOpening, findingOpening, openingFor, openingThere, pickDriver, repoSessions } from "./window.ts";
+import { auditOpening, findingOpening, openingFor, openingThere, pickDriver, pickUpOpening, repoSessions } from "./window.ts";
 
 const plain = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "");
 
@@ -112,6 +113,7 @@ function args() {
       index: { type: "string" },
       codex: { type: "boolean" },
       audit: { type: "boolean" },
+      "pick-up": { type: "boolean" },
       finding: { type: "string" },
       there: { type: "string" },
     },
@@ -139,6 +141,7 @@ export async function openJson(cwd: string) {
   const driver: Driver | undefined = pickDriver(v.codex ? "codex" : undefined);
   if (!driver) throw new Error(v.codex ? "Codex isn't installed" : "neither Claude Code nor Codex is installed");
   const notes: string[] = [];
+  if (v["pick-up"]) return console.log(JSON.stringify({ ...pickUpOpening(driver), watch: null, notes }));
   if (v.audit) return console.log(JSON.stringify({ ...auditOpening(driver, (await stdin()) || undefined), watch: null, notes }));
   if (v.finding) {
     const finding = readAudit(repo)?.findings.find((f) => f.id === Number(v.finding));
