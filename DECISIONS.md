@@ -1006,10 +1006,12 @@ is in the conversation, so "See it" lands on it.
 - Skipping never loses the pull request: their own login opens it, and with no login the end of the run has a button.
 - Not compulsory: some people can't approve apps at work, some agents aren't on GitHub, and Runta's connection has broken.
 - A repo counts as reached only when Runta can read its branches. Its list is a snapshot from the day GitHub was connected:
-  it misses new repos, keeps old names, and keeps repos of an app that was uninstalled. When the list is behind, the user's
-  own login opens it.
+  it misses new repos, keeps old names, and keeps repos of an app that was uninstalled. Approving GitHub again refreshes it
+  (52 repos became 59, the new fork among them), so when the list is behind the app asks for that, once. A repo that is
+  still missing afterwards is one only Runta can fix: the user's own login opens it.
+- A folder with only recent history can't send whole commits: Runta's computer gets the rest from GitHub first.
 - A computer's GitHub access is taken away before the computer is deleted: afterwards its two keys can't be removed.
-**Shown:** on a fork made that minute, a computer let in through an older repo pushed and opened a pull request as
+**Shown:** on a new fork, the app's own command chose Runta by itself and the pull request was opened by
 `runta-integration[bot]`. The access covers every repo the app may reach, so the docs say to pick only the ones to test.
 
 ### 119. A repo that isn't the user's is forked, never written to (2026-12-24)
