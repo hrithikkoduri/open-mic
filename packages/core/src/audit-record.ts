@@ -8,6 +8,8 @@ export const NewFinding = z.strictObject({
   rule: z.string().min(3).max(160),
   /** Why this agent might break it, in a sentence or two. */
   risk: z.string().min(3).max(400),
+  /** What a simulated user would say or do to put the rule to the test, in a sentence. Older audits have none. */
+  scenario: z.string().min(3).max(300).optional(),
   proof: z.array(Proof).min(1),
   /** What the user asked that led to it, when they did. */
   question: z.string().optional(),

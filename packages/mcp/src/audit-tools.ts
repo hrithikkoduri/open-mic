@@ -45,7 +45,7 @@ export function registerAuditTools(server: McpServer) {
     {
       title: "Add a finding to the audit",
       description:
-        "When the user asks the audit about something else (\"what happens when a payment fails?\"), read the code to answer, then call this if it turned up something worth testing: it joins the audit's findings, and they can test it. Nothing there to worry about: say so in one line and add nothing.",
+        'When the user asks the audit about something else ("what happens when a payment fails?"), read the code to answer, then call this if it turned up something worth testing: it joins the audit\'s findings, and they can test it. Give it a scenario: one sentence, what a person would say or do that puts it to the test. Nothing there to worry about: say so in one line and add nothing.',
       inputSchema: { ...repoArg, finding: NewFinding },
     },
     async ({ repo, finding }) => {

@@ -120,6 +120,14 @@ describe("the audit", () => {
     ]);
   });
 
+  it("gives a finding from an older audit its scenario, from a newer read of the same rule", () => {
+    const dir = repo();
+    saveAudit(dir, audit("It never makes up a number."));
+    const { findings, ...facts } = audit("It never makes up a number.");
+    saveAudit(dir, { ...facts, findings: [{ ...findings[0], scenario: "Someone asks for a price it can't find." }] });
+    expect(readAudit(dir)!.findings).toMatchObject([{ id: 1, scenario: "Someone asks for a price it can't find." }]);
+  });
+
   it("finds what was picked, and refuses what is gone", () => {
     const dir = repo();
     saveAudit(dir, audit("It asks before it deletes.", "It cites real sources."));

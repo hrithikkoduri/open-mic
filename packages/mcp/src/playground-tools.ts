@@ -248,10 +248,11 @@ export function registerPlaygroundTools(server: McpServer) {
 }
 
 /** What the user picked, as the goals the plan must hold. */
+const oneOf = (f: Finding) => `${f.rule} (from the audit: ${f.risk})${f.scenario ? ` The user was shown this scenario, so make it one of the tasks: ${f.scenario}` : ""}`;
 const fromAudit = (picked: Finding[]) =>
   picked.length === 1
-    ? `${picked[0].rule} (from the audit: ${picked[0].risk})`
-    : `${picked.length} things the user picked from the audit. Give each a goal of its own in this one plan, however many that is, and at least one task (past five goals, one or two each):\n${picked.map((f) => `- ${f.rule} (${f.risk})`).join("\n")}`;
+    ? oneOf(picked[0])
+    : `${picked.length} things the user picked from the audit. Give each a goal of its own in this one plan, however many that is, and at least one task (past five goals, one or two each):\n${picked.map((f) => `- ${oneOf(f)}`).join("\n")}`;
 const costWords = (cheaper: boolean, tests: boolean) =>
   !cheaper
     ? "They did not pick cutting its cost: set optimize_tokens: false."

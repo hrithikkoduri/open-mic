@@ -46,11 +46,11 @@ describe("a session from a finding", () => {
   it("holds everything the user picked, each as a goal, and all of them remember it", () => {
     const dir = repo();
     audited(dir);
-    addFinding(dir, { rule: "It says when it failed", risk: "Failures are hidden.", proof: [{ file: "src/agent.ts", line: 3 }] });
+    addFinding(dir, { rule: "It says when it failed", risk: "Failures are hidden.", scenario: "The network is down.", proof: [{ file: "src/agent.ts", line: 3 }] });
     const started = startPlayground(dir, "alerts", undefined, undefined, { findings: [1, 2], costRound: true });
     const guide = started.ok && !started.exists && started.guide;
     expect(guide).toContain("2 things the user picked from the audit");
-    expect(guide).toContain("- It says when it failed (Failures are hidden.)");
+    expect(guide).toContain("- It says when it failed (from the audit: Failures are hidden.) The user was shown this scenario, so make it one of the tasks: The network is down.");
     expect(guide).toContain("keep optimize_tokens: true");
     expect(readAudit(dir)!.findings.map((f) => f.sessions)).toEqual([["alerts"], ["alerts"]]);
   });

@@ -72,7 +72,8 @@ const heading = (rule: string) => rule.trim().replace(/\.$/, "");
 
 /** `found` after `had`: a rule already there stays as it is, with its sessions; the others get the next numbers. */
 function added(had: Finding[], found: NewFinding[], from: Finding["from"], at: string): Finding[] {
-  const all = [...had];
+  // A finding from before audits wrote scenarios gets its one from a newer read.
+  const all = had.map((x) => ({ ...x, ...(!x.scenario && { scenario: found.find((f) => same(f.rule, x.rule))?.scenario }) }));
   for (const f of found) if (!all.some((x) => same(x.rule, f.rule))) all.push({ ...f, rule: heading(f.rule), id: Math.max(0, ...all.map((x) => x.id)) + 1, from, added_at: at, sessions: [] });
   return all;
 }
@@ -135,7 +136,7 @@ export function auditReport(a: AuditRecord): string {
       "It has no tools.",
     ),
     "## What to test",
-    a.findings.map((f, i) => `${i + 1}. **${f.rule.replace(/\.$/, "")}.** ${f.risk}${f.proof.map(at).join("")}`).join("\n"),
+    a.findings.map((f, i) => `${i + 1}. **${f.rule.replace(/\.$/, "")}.** ${f.risk}${f.scenario ? ` To test it: ${f.scenario}` : ""}${f.proof.map(at).join("")}`).join("\n"),
   ].join("\n\n")}\n`;
 }
 

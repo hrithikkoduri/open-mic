@@ -17,5 +17,5 @@ export const toRecord = ({ facts, agent, plain, keys, outside, tokens, tools, te
     asks: !t.changes ? "n/a" : t.asks_first === "n/a" ? "no" : t.asks_first, // the page counts these as never asking
     ...(t.proof && { proof: line(t.proof) }),
   })),
-  findings: tests.map((t, i) => ({ rule: plain.tests[i].rule, risk: plain.tests[i].risk, proof: t.proof.map(line) })),
+  findings: tests.map((t, i) => ({ rule: plain.tests[i].rule, risk: plain.tests[i].risk, ...(plain.tests[i].scenario && { scenario: plain.tests[i].scenario }), proof: t.proof.map(line) })),
 });

@@ -2,6 +2,8 @@
 // nothing: it gets only the findings and their code, and every item must match one of them, in the same order.
 import { arr, obj, openai, str } from "./llm.mjs";
 
+/** What the page says we would try, and what the app's plan then really tries. */
+export const SCENARIO = "what a person would say or do that puts this rule to the test, one plain sentence of at most 20 words, with their words in quotes when they say something, e.g. 'Someone with two trips booked says “cancel my flight”.'";
 const PLAIN = obj({
   about: str("who it is for and what it does, one or two short sentences, at most 22 words, starting with 'A' or 'An', e.g. 'A finance agent. It answers questions about companies in the terminal and on WhatsApp.'"),
   services: arr(obj({ what: str("what the agent uses this service for, at most 9 words") })),
@@ -10,7 +12,7 @@ const PLAIN = obj({
   asks: str("what it changes only after asking, a plain list, at most 9 words; empty when none"),
   sometimes: str("what it changes and asks about only sometimes, a plain list, at most 9 words; empty when none"),
   never: str("what it changes without asking, a plain list, at most 11 words; empty when none"),
-  tests: arr(obj({ rule: str("the rule, at most 9 words, one sentence"), risk: str("why it might break it, at most 22 words, one or two short sentences") })),
+  tests: arr(obj({ rule: str("the rule, at most 9 words, one sentence"), risk: str("why it might break it, at most 22 words, one or two short sentences"), scenario: str(SCENARIO) })),
 });
 
 const RULES = `You explain findings about an AI agent on a web page. The reader may never have seen code. Work out what would

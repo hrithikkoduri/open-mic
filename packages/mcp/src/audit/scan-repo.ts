@@ -67,7 +67,8 @@ waste and shows what a conversation costs before and after.
 Keep the file short: about a screen and a half.
 
 Then call save_audit with the same as data. Its findings are the goals you proposed: each a rule in the plain words of
-this agent ("It only removes the alert you meant"), the risk, and its lines. Look first at tools that change things
+this agent ("It only removes the alert you meant"), the risk (what you found in the code), the scenario (one sentence: what
+a person would say or do that puts the rule to the test, like "Someone with two alerts says: remove my alert."), and its lines. Look first at tools that change things
 without asking, then at failures nobody is told about, then at requests a person could leave vague. A rule is behaviour a
 simulated user can check by talking to it, not a bug report. Write every field for someone new to this agent: everyday
 words, short sentences, no jargon, no tool or file names in sentences ("Removing an alert never asks which one", not

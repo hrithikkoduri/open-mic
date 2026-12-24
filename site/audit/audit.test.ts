@@ -38,6 +38,7 @@ describe("the website's audits", () => {
     for (const a of AUDITS) {
       const { version: _v, repo, read_at: _r, ...rest } = toRecord(a);
       expect(() => NewAudit.parse(rest)).not.toThrow();
+      for (const f of rest.findings) expect(f.scenario).toBeTruthy();
       expect(repo.slug).toBe(a.facts.slug);
     }
     expect(AuditRecord.shape.version.value).toBe(1);

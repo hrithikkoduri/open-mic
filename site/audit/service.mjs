@@ -25,7 +25,8 @@ export async function savedAudit(link, { store = defaultStore() } = {}) {
 export async function audit(link, { say = () => {}, store = defaultStore(), env = process.env, now = () => new Date(), read = { repoFacts, repoFiles, auditRepo, plainWords } } = {}) {
   const facts = await read.repoFacts(parseRepo(link), { token: env.GITHUB_TOKEN });
   const saved = await savedAudit(facts.slug, { store });
-  if (saved?.facts.sha === facts.sha) return saved;
+  // One from before audits wrote a scenario for each test is read again.
+  if (saved?.facts.sha === facts.sha && saved.plain.tests.every((t) => t.scenario)) return saved;
   const apiKey = env.OPENAI_API_KEY;
   if (!apiKey || store.missing) throw new AuditError("We can't read new repos right now. Open Mic can read it on your Mac instead.");
   const day = dayKey(now());
