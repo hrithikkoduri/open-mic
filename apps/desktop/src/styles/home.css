@@ -468,3 +468,13 @@
 .arrival .start-problem {
   color: #e8c18b;
 }
+
+.start-slow {
+  margin-top: 10px;
+  color: var(--text-2);
+}
+/* On the light button the turning mark is dark. */
+.btn.primary .spin {
+  border-color: #00000030;
+  border-top-color: #111;
+}

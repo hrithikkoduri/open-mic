@@ -7,11 +7,11 @@
 //   open-mic agents --json --forget   {"folder": …} on stdin: takes it off the list; its files stay
 // The list is only folders. What each holds is read from the folder and from Runta every time.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { parseArgs } from "node:util";
-import { agentName, type AuditRecord, findAuditText, keepOutOfGit, readAudit } from "@open-mic/core";
+import { agentName, type AuditRecord, fetchHistoryBehind, findAuditText, keepOutOfGit, readAudit } from "@open-mic/core";
 import { credentialsPath } from "@open-mic/runta";
 import { appSessions, type AppSession } from "./app-bridge.ts";
 import { stdin } from "./app-studio.ts";
@@ -82,6 +82,18 @@ export function cloneFolder(slug: string, dir = clonesDir(), at: (folder: string
   throw new Error(`${join(dir, name)} is taken by something else: move it, then try again`);
 }
 
+/**
+ * The newest code first, its history behind (core history.ts). Under another name until it is whole, so a download that was
+ * cut off is never taken for the agent.
+ */
+export function download(url: string, folder: string) {
+  const coming = join(dirname(folder), `.${basename(folder)}.downloading`);
+  rmSync(coming, { recursive: true, force: true });
+  git(dirname(folder), "clone", "--quiet", "--depth", "1", url, coming);
+  renameSync(coming, folder);
+  fetchHistoryBehind(folder);
+}
+
 function clone(link: string): string {
   const slug = githubSlug(link);
   if (!slug) throw new Error("That isn't a GitHub link. It looks like github.com/owner/name.");
@@ -92,7 +104,7 @@ function clone(link: string): string {
   if (there) return folder;
   mkdirSync(dirname(folder), { recursive: true });
   try {
-    git(dirname(folder), "clone", "--quiet", `https://github.com/${slug}.git`, folder);
+    download(`https://github.com/${slug}.git`, folder);
   } catch (err) {
     const why = String((err as { stderr?: string }).stderr ?? err);
     if (/not found|could not read Username|Authentication failed/i.test(why)) throw new Error(`GitHub can't show ${slug} to this Mac. Check the link; if it's private, choose its folder instead.`);

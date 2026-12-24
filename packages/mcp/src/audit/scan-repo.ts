@@ -9,11 +9,14 @@ import { readFileSync, statSync } from "node:fs";
 import { AUDIT_TEXT_PATH, openAudit } from "@open-mic/core";
 import { inApp, STAY_IN_REPO } from "../window-note.ts";
 import { outsideHosts, type Hosts } from "./hosts.ts";
+import { wholeHistory } from "@open-mic/core";
 import { scanSecrets, type FoundSecret } from "./secrets.ts";
 import { estimateTokenWaste, type TokenWaste } from "./trace.ts";
 
 export interface ScanResult {
   secrets: FoundSecret[];
+  /** Set when only part of the history could be searched. */
+  secrets_note?: string;
   hosts: Hosts;
   token_waste?: TokenWaste;
   guide: string;
@@ -98,5 +101,12 @@ export function scanRepo(repo: string, tracePath?: string): ScanResult {
     token_waste = estimateTokenWaste(readFileSync(tracePath, "utf8"));
   }
   openAudit(repo);
-  return { secrets: scanSecrets(repo), hosts: outsideHosts(repo), ...(token_waste && { token_waste }), guide: auditGuide() };
+  const whole = wholeHistory(repo);
+  return {
+    secrets: scanSecrets(repo),
+    ...(!whole && { secrets_note: "The repo's older commits aren't on this computer, so only the code and the commits here were searched. Say so." }),
+    hosts: outsideHosts(repo),
+    ...(token_waste && { token_waste }),
+    guide: auditGuide(),
+  };
 }
