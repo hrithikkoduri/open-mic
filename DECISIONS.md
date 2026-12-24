@@ -888,7 +888,7 @@ it was waiting for an answer.
 
 ### 106. An audit goes from the website into the app by itself (2026-12-24)
 - The website's first page reads a public repo and keeps each audit under the repo's name on GitHub, one per version of the
-  code. The page that was there is now /how-it-works/.
+  code. The page that was there is gone (107).
 - Its button opens the app with that name (openmic://audit?repo=owner/name). The app says what it will do, downloads the
   code from GitHub, fetches the audit, and Claude Code starts out knowing it, without reading the code again.
 - Any page can send such a link, so nothing happens before the user says yes, and only that exact shape of link counts.
@@ -897,3 +897,11 @@ it was waiting for an answer.
 - With an audit here already, the website's findings join it; the facts stay with whichever read the code last.
 - Without a repo on GitHub there is no website audit: the user picks a folder in the app and it is read there.
 **Why:** the user asked how a website audit reaches the app, and wanted as few clicks as possible and nothing to copy.
+
+### 107. The site is about the app, in one page (2026-12-24)
+- The first page tells all of it: the box, three steps, the download. The three steps follow one customer from a real
+  recorded test, before and after the fix. "How it works" is further down that page, not a page of its own.
+- Nothing on the site is about npm or commands. The docs are four short pages about using the app; the technical ones
+  moved to docs/ in this repo, and their old addresses lead there.
+- The app isn't signed with an Apple Developer ID yet, so the site says how to open it the first time.
+**Why:** the user found the old page too detailed and too different from the first one, and wants anyone to understand it.
