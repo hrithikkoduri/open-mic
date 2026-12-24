@@ -47,6 +47,7 @@
     "open-mic": "tsx packages/runner/src/open-mic.ts",
     "progress-page": "npm run dev -w @open-mic/progress-page",
     "build": "node scripts/build.mjs",
+    "demo": "tsx scripts/demo.ts",
     "prepack": "node scripts/build.mjs && node scripts/readme-for-npm.mjs",
     "postpack": "node scripts/readme-for-npm.mjs --restore-after-pack",
     "prepublishOnly": "node scripts/readme-for-npm.mjs",
