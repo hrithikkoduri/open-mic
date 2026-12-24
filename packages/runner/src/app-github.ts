@@ -1,7 +1,7 @@
 // GitHub for the desktop app (apps/desktop), as JSON: how a session's pull request is opened, the user's part in it, and
 // the repos to pick an agent from.
 //   open-mic repos --json                        the user's repos, or what is needed to list them
-//   open-mic submit --json --form github:<what>  connect, skip, want, open or send (app-studio.ts submitJson)
+//   open-mic submit --json --form github:<what>  connect, skip, want or open (app-studio.ts submitJson)
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
@@ -22,7 +22,7 @@ import {
   wantPullRequest,
 } from "@open-mic/runta";
 import { type FormStep, loginStep } from "./key-flows.ts";
-import { openPullRequest, sendToOwners } from "./pull-request.ts";
+import { openPullRequest } from "./pull-request.ts";
 
 const signedIn = (): Account | undefined => {
   try {
@@ -64,10 +64,10 @@ async function connectPage(): Promise<string> {
   return url;
 }
 
-/** What the user did in the app about GitHub. `value`: {playground, pr}. */
+/** What the user did in the app about GitHub. `value`: {playground}. */
 export async function submitGithub(what: string, repo: string, value: string): Promise<{ ok: true; saved?: string; open?: string }> {
   if (what === "connect") return { ok: true, open: await connectPage() };
-  const { playground, pr } = JSON.parse(value || "{}") as { playground?: string; pr?: string };
+  const { playground } = JSON.parse(value || "{}") as { playground?: string };
   if (!playground) throw new Error("which session?");
   const pg = { repo, name: playground };
   rmSync(stepCache(pg), { force: true });
@@ -77,10 +77,6 @@ export async function submitGithub(what: string, repo: string, value: string): P
     return { ok: true };
   }
   if (what === "open") return { ok: true, saved: await openPullRequest(pg) };
-  if (what === "send") {
-    const sent = await sendToOwners(pg, pr);
-    return sent.theirs ? { ok: true, open: sent.url } : { ok: true, saved: sent.url };
-  }
   throw new Error(`github:${what}`);
 }
 

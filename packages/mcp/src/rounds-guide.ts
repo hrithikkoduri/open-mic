@@ -27,9 +27,7 @@ export function prSteps(pg: PlaygroundRef, github: PlaygroundGithub | undefined,
     `   - gh pr create -R ${repo} --base ${github.base_branch} --head ${branch} --label tested-on-runta --title "<what changed, in a few plain words>" --body-file <that file>`,
     `   The pull request holds the fixes to the agent's code and nothing else: never git add open-mic.yaml, .open-mic/ or the report. If the branch has no commit of its own (no fix to the agent was needed), there is no PR: tell the user the result and that nothing in their agent had to change.`,
     ...(github.fork_of
-      ? [
-          `   ${repo} is the user's fork of ${github.fork_of}, which isn't theirs. The PR goes into ${repo} and nowhere else: always pass -R ${repo}, and never open one on ${github.fork_of} (the user can send it there from the app).`,
-        ]
+      ? [`   ${repo} is the user's fork of ${github.fork_of}, which isn't theirs. The PR goes into ${repo} and nowhere else: always pass -R ${repo}, and never open one on ${github.fork_of}.`]
       : []),
     ...(github.via === "runta" ? ["   git and gh here are Runta's GitHub app: the PR is opened by Runta. Don't sign gh in as anyone."] : []),
     `   If a PR from ${branch} is already open (gh pr list -R ${repo} --head ${branch}), push and update its body with gh pr edit instead. Give the user the PR link.`,

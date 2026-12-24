@@ -23,8 +23,6 @@ export interface GithubTarget {
   wanted?: boolean;
   /** Opened from here, after the run. */
   pr?: { url: string; number: number };
-  /** The pull request to the original owners. */
-  sent?: string;
 }
 
 export const slugOfRepo = (r: GithubRepo) => `${r.owner}/${r.name}`;
@@ -95,7 +93,6 @@ export interface GithubStep {
   /** Skipping still gives a pull request, from their own login. */
   login: boolean;
   wanted?: boolean;
-  sent?: string;
 }
 
 /**
@@ -117,7 +114,6 @@ export async function githubStep(pg: PlaygroundRef, acct: Account | undefined): 
       ...(t.fork_of && { fork_of: slugOfRepo(t.fork_of) }),
       ...(t.via && { via: t.via }),
       ...(t.wanted && { wanted: true }),
-      ...(t.sent && { sent: t.sent }),
     }),
     ...more,
   });

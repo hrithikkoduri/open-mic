@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mergeRepos } from "./app-github.ts";
-import { requestText, withoutWatchLink } from "./pull-request.ts";
+import { requestText } from "./pull-request.ts";
 
 describe("the repos to pick from", () => {
   it("puts the newest first and lists a repo both know once", () => {
@@ -24,10 +24,5 @@ describe("the pull request's text", () => {
     expect(t.title).toBe("Open Mic: 12 of 12 tests pass, up from 1");
     expect(t.body).toBe("Tested and fixed on [Runta](https://runta.com) against simulated users.\n\nIt changed the wrong booking.\n");
     expect(requestText(undefined).title).toBe("Open Mic: fixes from simulated tests");
-  });
-
-  it("never sends the watch page's secret link to someone else's repo", () => {
-    const body = "What changed.\nEvery conversation and verdict: https://x.runta.app/?t=abcdefghij0123456789\nDone.";
-    expect(withoutWatchLink(body)).toBe("What changed.\nDone.");
   });
 });

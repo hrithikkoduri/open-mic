@@ -1,5 +1,5 @@
-// The pull request, when it isn't the coding agent on Runta that opens it: after a run whose user skipped GitHub, and to
-// the original owners of a repo the user forked. The one made on the way (rounds-guide prSteps) needs none of this.
+// The pull request, when it isn't the coding agent on Runta that opens it: after a run whose user skipped GitHub. The one
+// made on the way (rounds-guide prSteps) needs none of this. Always on the user's own repo or fork, never on someone else's.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -12,7 +12,6 @@ import {
   disconnectGithub,
   gh,
   type GithubRepo,
-  laptopGithubToken,
   mustSh,
   playgroundRepoPath,
   putFile,
@@ -124,29 +123,3 @@ export async function throughRunta(acct: Account, pg: PlaygroundRef, branch: str
     await rt.delete();
   }
 }
-
-/**
- * To the owners of the repo the user forked, from the user's own account: Runta's app works only where the owner installed
- * it. Without a login here, the page on GitHub where the user opens it themselves.
- */
-export async function sendToOwners(pg: PlaygroundRef, pr: string | undefined): Promise<{ url: string; theirs: boolean }> {
-  const target = readTarget(pg);
-  if (!target?.fork_of) throw new Error("This repo is yours: there is no one else to send it to.");
-  if (target.sent) return { url: target.sent, theirs: false };
-  const { default_branch = "main" } = await repoFacts(target.fork_of);
-  const branch = playgroundBranch(pg.name);
-  const upstream = slugOfRepo(target.fork_of);
-  if (!laptopGithubToken()) return { url: `https://github.com/${upstream}/compare/${default_branch}...${target.repo.owner}:${target.repo.name}:${branch}?expand=1`, theirs: true };
-  // The same words as the one on their fork, without the link to their own watch page.
-  const own = pr ? await gh<{ title: string; body: string | null }>("api", `repos/${slugOfRepo(target.repo)}/pulls/${numberOf(pr)}`).catch(() => undefined) : undefined;
-  const text = own ? { title: own.title, body: withoutWatchLink(own.body ?? "") } : textOf(pg);
-  const url = await create(upstream, `${target.repo.owner}:${branch}`, default_branch, text);
-  writeTarget(pg, { ...target, sent: url });
-  return { url, theirs: false };
-}
-/** The watch page's address holds a secret: whoever has it can open the run. */
-export const withoutWatchLink = (body: string) =>
-  body
-    .split("\n")
-    .filter((l) => !/[?&]t=[\w-]{10,}/.test(l))
-    .join("\n");
