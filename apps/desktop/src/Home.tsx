@@ -1,10 +1,11 @@
-// The app's home, one page: the audits, the sessions still going, and New. An audit is of one agent and holds what was
+// The app's home, one page: the sessions still going, the agents with their audits, and New. An audit is of one agent and holds what was
 // found; a session tests one of those findings. Where an audit was made (here or on open-mic.dev) makes no difference.
 import { useState } from "react";
 import type { AuditRecord } from "@open-mic/audit";
-import { standing } from "./Findings.tsx";
-import { Chevron, Plus } from "./icons.tsx";
+import { AgentCard } from "./AgentCard.tsx";
+import { Plus } from "./icons.tsx";
 import { PoweredByRunta } from "./logos.tsx";
+import { SessionCard } from "./SessionCard.tsx";
 import type { Driver, Session } from "./sessions.ts";
 import { Start, StartSheet } from "./Start.tsx";
 import { TopBar } from "./TopBar.tsx";
@@ -20,46 +21,6 @@ export interface Agent {
   /** Read by an older version, which left only a report: when. */
   reported_at?: string;
   sessions: Session[];
-}
-
-const tested = (a: Agent) => (a.audit?.findings ?? []).filter((f) => f.sessions.some((name) => a.sessions.some((s) => s.playground === name && s.kind === "finished"))).length;
-
-function AuditRow({ agent, onOpen }: { agent: Agent; onOpen(): void }) {
-  const total = agent.audit?.findings.length;
-  const done = tested(agent);
-  return (
-    <li>
-      <button onClick={onOpen}>
-        <span>
-          <b>{agent.name}</b>
-          <em>{agent.slug ?? agent.audit?.repo?.slug ?? agent.folder}</em>
-        </span>
-        <span className="state">{total === undefined ? (agent.reported_at ? "Read before" : "Not read yet") : done ? `${done} of ${total} tested` : `${total} to test`}</span>
-        <Chevron size={14} />
-      </button>
-    </li>
-  );
-}
-
-function SessionRow({ agent, session, onOpen }: { agent: Agent; session: Session; onOpen(): void }) {
-  const { words, tone } = standing(session);
-  const finding = agent.audit?.findings.find((f) => f.sessions.includes(session.playground ?? ""));
-  return (
-    <li>
-      <button onClick={onOpen}>
-        <span>
-          <b>{finding?.rule.replace(/\.$/, "") ?? session.playground}</b>
-          <em>{agent.name}</em>
-        </span>
-        <span className={`state ${tone}`}>
-          <i />
-          {words}
-        </span>
-        <Chevron size={14} />
-      </button>
-      {session.problem && <p role="alert">{session.problem}</p>}
-    </li>
-  );
 }
 
 export interface HomeProps {
@@ -103,28 +64,29 @@ export function Home(p: HomeProps) {
               </button>
             </header>
             {p.note && <p className="home-note">{p.note}</p>}
-            <div className="home-lists">
-              <section>
-                <h2>Audits</h2>
-                <ul>
-                  {p.agents.map((a) => (
-                    <AuditRow key={a.folder} agent={a} onOpen={() => p.onAudit(a)} />
-                  ))}
-                </ul>
-              </section>
+            {going.length > 0 && (
               <section>
                 <h2>Ongoing sessions</h2>
-                {going.length ? (
-                  <ul>
-                    {going.map(({ agent, session }) => (
-                      <SessionRow key={`${agent.folder}:${session.playground}`} agent={agent} session={session} onOpen={() => p.onSession(agent, session)} />
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="none">Nothing is running. Open an audit to test something.</p>
-                )}
+                <div className="session-cards">
+                  {going.map(({ agent, session }) => (
+                    <SessionCard key={`${agent.folder}:${session.playground}`} agent={agent} session={session} onOpen={() => p.onSession(agent, session)} />
+                  ))}
+                </div>
               </section>
-            </div>
+            )}
+            <section>
+              <h2>Audits</h2>
+              <div className="agent-cards">
+                {p.agents.map((a) => (
+                  <AgentCard key={a.folder} agent={a} onOpen={() => p.onAudit(a)} />
+                ))}
+                <button className="agent-card add" onClick={() => setStarting(true)}>
+                  <Plus size={20} />
+                  <b>Check another agent</b>
+                  <span>From a GitHub link, or a folder</span>
+                </button>
+              </div>
+            </section>
           </div>
         )}
       </main>

@@ -36,7 +36,7 @@ function Verdict({ p }: { p: PairView }) {
 }
 
 /** step: to the test before (-1) or after (+1) this one in its round; the arrow keys do the same. */
-export function TestDrawer({ p, place, onStep, onClose }: { p?: PairView; place?: string; onStep(by: -1 | 1): void; onClose(): void }) {
+export function TestDrawer({ p, agent, place, onStep, onClose }: { p?: PairView; agent: string; place?: string; onStep(by: -1 | 1): void; onClose(): void }) {
   useEffect(() => {
     if (!p) return;
     const key = (e: KeyboardEvent) => {
@@ -93,7 +93,7 @@ export function TestDrawer({ p, place, onStep, onClose }: { p?: PairView; place?
                       <span className="speaker">{it.speaker}</span>
                       <Markdown text={it.text} />
                     </div>
-                    <AgentFace size={26} />
+                    <AgentFace size={26} name={agent} />
                   </div>
                 );
               if (it.kind === "handoff")
@@ -134,7 +134,7 @@ export function TestDrawer({ p, place, onStep, onClose }: { p?: PairView; place?
                     <i />
                   </span>
                 </div>
-                <AgentFace size={26} />
+                <AgentFace size={26} name={agent} />
               </div>
             )}
           </div>

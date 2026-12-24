@@ -44,10 +44,10 @@ export interface AuditPageProps {
 }
 
 /** In place of the audit until there is one: the files as they are opened, or the way to begin. */
-function NotYet({ reading, files, others, onRead }: { reading: boolean; files: string[]; others: ReactNode; onRead(): void }) {
+function NotYet({ name, reading, files, others, onRead }: { name: string; reading: boolean; files: string[]; others: ReactNode; onRead(): void }) {
   return (
     <div className="first-read">
-      <AgentFace size={104} />
+      <AgentFace size={104} name={name} awake={reading} />
       <h1>{reading ? "Reading your agent…" : "This agent hasn't been read yet"}</h1>
       {reading ? (
         <ol>
@@ -170,11 +170,11 @@ export function AuditPage(p: AuditPageProps) {
                 <Reader text={p.report} />
               </div>
             ) : !audit || reading ? (
-              <NotYet reading={reading} files={p.reading ?? []} others={otherSessions} onRead={p.onRead} />
+              <NotYet name={p.name} reading={reading} files={p.reading ?? []} others={otherSessions} onRead={p.onRead} />
             ) : (
               <div className="audit">
                 <header>
-                  <AgentFace size={64} />
+                  <AgentFace size={64} name={audit.agent.name} />
                   <div>
                     <h1>{audit.agent.name}</h1>
                     <p>{audit.agent.about}</p>

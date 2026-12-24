@@ -9,7 +9,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const line = (p?: { file: string; line: number }) => p && <code title={`${p.file}:${p.line}`}>{`${p.file.split("/").pop()}:${p.line}`}</code>;
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
-const KINDS: Array<{ key: string; is(t: Tool): boolean; label(n: number): string }> = [
+export const KINDS: Array<{ key: string; is(t: Tool): boolean; label(n: number): string }> = [
   { key: "never", is: (t) => Boolean(t.changes) && t.asks !== "yes" && t.asks !== "sometimes", label: (n) => plural(n, "changes things without asking", "change things without asking") },
   { key: "sometimes", is: (t) => Boolean(t.changes) && t.asks === "sometimes", label: (n) => plural(n, "changes things, and sometimes asks", "change things, and sometimes ask") },
   { key: "asks", is: (t) => Boolean(t.changes) && t.asks === "yes", label: (n) => plural(n, "changes things, and asks first", "change things, and ask first") },

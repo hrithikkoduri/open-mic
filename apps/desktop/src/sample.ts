@@ -28,19 +28,31 @@ export function sampleRun(name: string | undefined): WatchRun {
 export const SAMPLE_REPO = "/Users/you/dev/airline-agent";
 export const SAMPLE_WATCH = "https://8080-01a25cc8.runta.dev/?t=…";
 
+const people = source.personas.map(({ id, name, behaviour }) => ({ id, name, behaviour }));
 export const sampleSessions: Session[] = [
   {
     index: 0,
     kind: "runta",
     playground: "booking-safety",
-    progress: { status: "Round 2 · testing", rounds: [0.11, 0.89], spent_usd: 0.4, limit_usd: 25, ago: "now" },
+    progress: {
+      status: "Round 2 · testing",
+      rounds: [0.11, 0.89],
+      spent_usd: 0.4,
+      limit_usd: 25,
+      ago: "now",
+      tests: [
+        { passed: 1, failed: 11, total: 12 },
+        { passed: 5, failed: 0, total: 12 },
+      ],
+      people,
+    },
     opensAt: 0.49,
   },
   {
     index: 1,
     kind: "laptop",
     playground: "refund-rules",
-    progress: { status: "Plan ready · waiting for your go", rounds: [], spent_usd: 0, limit_usd: 25, ago: "2 h ago" },
+    progress: { status: "Plan ready · waiting for your go", rounds: [], spent_usd: 0, limit_usd: 25, ago: "2 h ago", asks: "Confirm the plan: 9 tests, 4 simulated users, up to $25", people },
     opensAt: 0.0985,
     holds: true,
   },
@@ -48,7 +60,18 @@ export const sampleSessions: Session[] = [
     index: 2,
     kind: "wake",
     playground: "wrong-alert",
-    progress: { status: "Runta shut it down after round 2", rounds: [0.5, 0.75], spent_usd: 6.85, limit_usd: 40, ago: "9 d ago" },
+    progress: {
+      status: "Runta shut it down after round 2",
+      rounds: [0.5, 0.75],
+      spent_usd: 6.85,
+      limit_usd: 40,
+      ago: "9 d ago",
+      tests: [
+        { passed: 6, failed: 6, total: 12 },
+        { passed: 9, failed: 3, total: 12 },
+      ],
+      people,
+    },
     problem: "Runta couldn't start it: your Runta credit is used up. Add credit at dashboard.runta.com, then open it again.",
   },
   {

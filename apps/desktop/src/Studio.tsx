@@ -272,7 +272,7 @@ export function StudioView(p: StudioProps) {
             {tab === "Changes" && <ChangesTab commits={snap.commits} branch={p.run.branch} drafts={snap.drafts} />}
             {tab === "Documents" && <DocsTab docs={docs} load={p.loadDoc} />}
           </div>
-          <TestDrawer p={opened} place={opened ? `${peers.findIndex((x) => x.key === test) + 1} of ${peers.length}` : undefined} onStep={stepTest} onClose={closeTest} />
+          <TestDrawer p={opened} agent={p.agent} place={opened ? `${peers.findIndex((x) => x.key === test) + 1} of ${peers.length}` : undefined} onStep={stepTest} onClose={closeTest} />
         </section>
       </div>
 

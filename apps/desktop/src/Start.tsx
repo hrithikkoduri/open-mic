@@ -1,5 +1,6 @@
 // Where every audit begins: a GitHub link, or a folder on this Mac.
 import { useEffect, useState } from "react";
+import { AgentFace } from "@watch/face.tsx";
 import { Folder } from "./icons.tsx";
 import { AgentLogo } from "./logos.tsx";
 import type { Driver } from "./sessions.ts";
@@ -24,6 +25,11 @@ export function Start({ driver, link = "", onDriver, onLink, onFolder }: StartPr
   };
   return (
     <div className="start">
+      <div className="start-faces" aria-hidden="true">
+        {["Dexter", "Triage Agent", "Deep Researcher"].map((name, i) => (
+          <AgentFace key={name} name={name} size={i === 1 ? 76 : 58} awake />
+        ))}
+      </div>
       <h1>Which agent do you want to check?</h1>
       <form
         onSubmit={(e) => {
