@@ -1,16 +1,18 @@
 // The Run tab: where the session is on its way from audit to pull request, what is happening now (or what is yours to
 // do), the score round by round, the goals, and the current round's tests. A test opens its conversation and verdict.
 import { useState } from "react";
-import type { WatchRun } from "@open-mic/core";
+import { warnings, type WatchRun } from "@open-mic/core";
 import { Face } from "@watch/face.tsx";
 import { ready, type ReadyStep } from "@watch/ready.ts";
 import { Ready } from "@watch/Ready.tsx";
-import { money, STAGES, type PairView, type RoundView, type Snapshot } from "@watch/view.ts";
+import { money, scoreOf, STAGES, type PairView, type RoundView, type Snapshot } from "@watch/view.ts";
 import { Arrow, Check, Cloud, Cross, Lock, Out } from "./icons.tsx";
 import type { FormMeta, Todo } from "./live.ts";
 import { GithubLogo, Place, RuntaLogo } from "./logos.tsx";
 import { isConfirm, Moves, type MoveActions } from "./Moves.tsx";
 import { PlanCard } from "./PlanCard.tsx";
+import { ScoreRows } from "./Score.tsx";
+import type { Measured } from "./Scored.tsx";
 import { WatchNotice } from "./WatchNotice.tsx";
 
 /** Status notes come in lower case; a line on its own starts with a capital. */
@@ -192,13 +194,15 @@ function Goals({ run, round }: { run: WatchRun; round?: RoundView }) {
       <ul>
         {run.goals.map((g) => {
           const tests = (round?.pairs ?? []).filter((p) => run.tasks.find((t) => t.id === p.pair.task_id)?.goal_ids.includes(g.id));
-          const passed = tests.filter((t) => t.status === "passed").length;
+          // A goal is held or broken by the test's own rules; what every test is checked for has its rows below.
+          const held = (t: PairView) => (t.status === "failed" && scoreOf(t.pair).find((s) => s.id === "job")?.ok ? "passed" : t.status);
+          const passed = tests.filter((t) => held(t) === "passed").length;
           return (
             <li key={g.id}>
               <span className="goal-text">{g.text}</span>
               <span className="goal-pips">
                 {tests.map((t) => (
-                  <i key={t.key} className={t.status} />
+                  <i key={t.key} className={held(t)} />
                 ))}
               </span>
               <span className="goal-count">{tests.length ? `${passed} of ${tests.length}` : "–"}</span>
@@ -248,6 +252,7 @@ function FirstSteps() {
 const STATUS_WORD: Record<PairView["status"], string> = { queued: "Waiting", live: "Talking now", judging: "Being judged", passed: "Passed", failed: "Didn't pass", broken: "Couldn't run" };
 
 function TestTile({ p, onOpen }: { p: PairView; onOpen(): void }) {
+  const warned = warnings(p.pair.score).length;
   return (
     <button className={`test ${p.status}`} onClick={onOpen} disabled={p.status === "queued"}>
       <Face person={p.person} size={34} />
@@ -255,6 +260,7 @@ function TestTile({ p, onOpen }: { p: PairView; onOpen(): void }) {
         <b>{p.person.name}</b>
         <span>{p.title}</span>
       </span>
+      {p.status === "passed" && warned > 0 && <span className="test-warned">{warned === 1 ? "1 warning" : `${warned} warnings`}</span>}
       <span className="test-state" title={STATUS_WORD[p.status]}>
         {p.status === "passed" && <Check size={14} />}
         {p.status === "failed" && <Cross size={14} />}
@@ -280,6 +286,8 @@ export function RunTab({
   todos,
   forms,
   confirm,
+  measures,
+  onMeasures,
   planning = false,
   live,
   watch,
@@ -296,6 +304,9 @@ export function RunTab({
   todos: Todo[];
   forms: FormMeta[];
   confirm: boolean;
+  /** What every test is scored on, and what the person has set so far. */
+  measures?: Measured;
+  onMeasures(m: Measured): void;
   /** The user just picked what to test: its plan is being written. */
   planning?: boolean;
   /** Now is really now: running times count on by themselves. */
@@ -308,6 +319,7 @@ export function RunTab({
 }) {
   const [picked, setPicked] = useState<number | undefined>();
   const round = snap.rounds.find((r) => r.n === picked) ?? snap.current;
+  const warned = round?.pairs.filter((p) => p.status === "passed" && warnings(p.pair.score).length).length ?? 0;
   const yours = todos.length > 0 || Boolean(waiting);
   // Until the first round there is no score, no spending and no test to show: only what gets it ready.
   const before = !snap.rounds.length;
@@ -316,7 +328,7 @@ export function RunTab({
     <div className="run">
       <Journey stage={stage} done={Boolean(snap.pr) || finished} where={where} />
       <Moves todos={todos.filter((t) => !confirm || !isConfirm(t))} forms={forms} waiting={confirm ? undefined : waiting} actions={actions} />
-      {confirm && <PlanCard run={run} onConfirm={actions.confirmPlan} onRead={actions.showPlan} />}
+      {confirm && <PlanCard run={run} measures={measures} onMeasures={onMeasures} onConfirm={actions.confirmPlan} onRead={actions.showPlan} />}
       {steps ? (
         <GettingReady steps={steps} now={snap.now} live={live} where={where} paused={yours} />
       ) : (
@@ -330,7 +342,8 @@ export function RunTab({
             <Budget spent={snap.spent} limit={run.budget.limit_usd} free={Boolean(run.played_free)} />
             <Computers where={where} finished={finished} />
           </div>
-          <Goals run={run} round={snap.current} />
+          <Goals run={run} round={round} />
+          {round && <ScoreRows round={round} onOpen={onOpenTest} />}
         </>
       ) : (
         !run.tasks.length && <FirstSteps />
@@ -343,6 +356,7 @@ export function RunTab({
               <span className="tally">
                 <b className="pass">{round.passed} passed</b>
                 <b className="fail">{round.failed} didn't</b>
+                {warned > 0 && <b className="warn">{warned} with a warning</b>}
                 {round.pairs.length - round.done > 0 && <b>{round.pairs.length - round.done} to go</b>}
               </span>
             </div>

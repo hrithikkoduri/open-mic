@@ -171,7 +171,7 @@ export function LiveStudio({ repo, agent: agentName, session, picks, driver, onL
       }}
       onPick={(index) => agent.send(String(index + 1))}
       onSubmit={(form, value) => submitForm(repo, form, value)}
-      onConfirm={async () => void (await submitForm(repo, "confirm"))}
+      onConfirm={async (scoring) => void (await submitForm(repo, "confirm", JSON.stringify(scoring)))}
       onOpenLink={openInBrowser}
       onReopen={name ? () => void reopen(name) : undefined}
       loadDoc={loadDoc}

@@ -7,6 +7,7 @@ import "./styles/home.css";
 import "./styles/audit.css";
 import "./styles/conversation.css";
 import "./styles/stage.css";
+import "./styles/score.css";
 import "@watch/styles/ready.css";
 import "./styles/leave.css";
 import "./styles/setup.css";

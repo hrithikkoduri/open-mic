@@ -2,7 +2,7 @@
 // and the watch page one click away. Everything shown comes from one run (core watch.ts WatchRun) at one moment;
 // SampleStudio and LiveStudio say where the run comes from.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { WatchRun } from "@open-mic/core";
+import type { Scoring, WatchRun } from "@open-mic/core";
 import { ms, prepare, snapshot } from "@watch/view.ts";
 import { Behind } from "./Behind.tsx";
 import { ChangesTab } from "./ChangesTab.tsx";
@@ -14,6 +14,7 @@ import type { FormMeta, LeaveWhat, Submitted, Todo } from "./live.ts";
 import { Place } from "./logos.tsx";
 import { PlanTab } from "./PlanTab.tsx";
 import { RunTab } from "./RunTab.tsx";
+import { toScoring, type Measured } from "./Scored.tsx";
 import type { Driver } from "./sessions.ts";
 import { TestDrawer } from "./TestDrawer.tsx";
 import { TopBar } from "./TopBar.tsx";
@@ -96,7 +97,8 @@ interface StudioProps {
   onSend?(text: string): void;
   onPick?(index: number): void;
   onSubmit(form: string, value: string): Promise<Submitted>;
-  onConfirm(): Promise<void>;
+  /** The plan as they left it: what a miss does on each measure. */
+  onConfirm(scoring: Partial<Scoring>): Promise<void>;
   onOpenLink(url: string): void;
   onReopen?(): void;
   loadDoc(id: string): Promise<string | undefined>;
@@ -111,6 +113,9 @@ export function StudioView(p: StudioProps) {
   const [watching, setWatching] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [ending, setEnding] = useState<LeaveWhat>();
+  // What they set here goes with the confirm; until they touch it, the plan's own stands.
+  const [set, setMeasures] = useState<Measured>();
+  const measures = (p.confirm && set) || p.run.scoring;
   const [split, setSplit] = useState(() => Number(localStorage.getItem("open-mic.split")) || 42);
   const panes = useRef<HTMLDivElement>(null);
 
@@ -256,13 +261,15 @@ export function StudioView(p: StudioProps) {
                 todos={p.todos}
                 forms={p.forms}
                 confirm={p.confirm}
+                measures={measures}
+                onMeasures={setMeasures}
                 planning={p.planning}
                 live={Boolean(p.live)}
                 watch={p.watch?.link}
                 onWatch={() => setWatching(true)}
                 actions={{
                   submit: p.onSubmit,
-                  confirmPlan: p.onConfirm,
+                  confirmPlan: () => p.onConfirm(toScoring(measures ?? [])),
                   showPlan: () => setTab("Plan"),
                   answer: () => document.querySelector<HTMLTextAreaElement>(".composer textarea")?.focus(),
                   open: p.onOpenLink,
@@ -271,7 +278,7 @@ export function StudioView(p: StudioProps) {
                 onOpenTest={setTest}
               />
             )}
-            {tab === "Plan" && <PlanTab run={p.run} model={model} />}
+            {tab === "Plan" && <PlanTab run={p.run} model={model} measures={measures} onMeasures={p.confirm ? setMeasures : undefined} />}
             {tab === "Changes" && <ChangesTab commits={snap.commits} branch={p.run.branch} drafts={snap.drafts} />}
             {tab === "Documents" && <DocsTab docs={docs} load={p.loadDoc} />}
           </div>
