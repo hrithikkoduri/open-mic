@@ -950,3 +950,11 @@ seconds behind a button that never changed.
   for hours, sleeps when idle, safe to break things in. A title and four even points, no text between. Each is true of a test here (docs/architecture.md) and of Runta's own docs and pricing.
 - Where the badge would cover words, in a small window or on a phone, it sits at the foot. A tap goes to Runta.
 **Why:** the user wants people to see why this kind of work needs Runta, on the site and in the app.
+
+### 113. A key is asked for with its reason (2026-12-24)
+- The title says why: "Your agent runs on gpt-5.2, so it needs an OpenAI key". The model and the provider are the agent's
+  own, read from its code; a model served by someone else says so ("deepseek-v3 through Fireworks").
+- Under it, where to make the key, the field, and three short lines: what it pays for, where it's kept, who never sees it.
+  Runta comes first, since that is where the keys are kept; a key is listed only once we know whose.
+- An agent that runs its code on an outside provider (E2B) is asked for that key in the app too. Only the terminal did.
+**Why:** the user read "an OpenAI key" as Open Mic's own need, when Claude Code or Codex already does our side.
