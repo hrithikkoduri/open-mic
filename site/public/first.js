@@ -106,9 +106,9 @@ function home(problem, slug) {
       <form><label for="repo">github.com/</label><input id="repo" placeholder="you/your-agent" autocomplete="off" autocapitalize="off" spellcheck="false" /><button class="btn">Check my agent</button></form>
       <p class="fine" role="status"${problem ? " data-bad" : ""}>${problem ? esc(problem) : "Free. No account."} <a href="/#download">Private repo? Check it in the Mac app</a></p>
       <ol class="path">
-        <li><b>Free check</b><span>Here, in about a minute.</span></li>
-        <li><b>Test rounds</b><span>Difficult customers try it, in the Mac app.</span></li>
-        <li><b>Pull request</b><span>What failed, fixed. You review it.</span></li>
+        <li><b>Free check</b><span>We read its code and list what could go wrong.</span></li>
+        <li><b>Simulated users</b><span>AI plays your users and tries to make it slip up.</span></li>
+        <li><b>Pull request</b><span>It fixes what failed, and you review the changes.</span></li>
       </ol>
       <p class="try"><b>Or see one we checked</b>${AUDITS.map((a) => `<span><a href="/${a.facts.slug}">${esc(a.called)}</a> <small title="${a.facts.stars.toLocaleString("en-US")} stars on GitHub">(${thousands(a.facts.stars)} ★)</small></span>`).join(" ")}</p>
     </div>`;
