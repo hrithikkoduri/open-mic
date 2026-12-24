@@ -7,7 +7,7 @@
 // saves it as data (save_audit).
 import { readFileSync, statSync } from "node:fs";
 import { AUDIT_TEXT_PATH, openAudit } from "@open-mic/core";
-import { STAY_IN_REPO } from "../window-note.ts";
+import { inApp, STAY_IN_REPO } from "../window-note.ts";
 import { outsideHosts, type Hosts } from "./hosts.ts";
 import { scanSecrets, type FoundSecret } from "./secrets.ts";
 import { estimateTokenWaste, type TokenWaste } from "./trace.ts";
@@ -19,7 +19,7 @@ export interface ScanResult {
   guide: string;
 }
 
-export const AUDIT_GUIDE = `Write ${AUDIT_TEXT_PATH} for the user, in plain words. Nothing here needed a Runta account.
+const AUDIT_GUIDE = `Write ${AUDIT_TEXT_PATH} for the user, in plain words. Nothing here needed a Runta account.
 ${STAY_IN_REPO}
 If a secret outside test files was found, tell the user in chat first, before anything else: which kind and where
 (masked), and to rotate it.
@@ -67,9 +67,14 @@ waste and shows what a conversation costs before and after.
 Keep the file short: about a screen and a half.
 
 Then call save_audit with the same as data. Its findings are the goals you proposed: each a rule in the plain words of
-this agent ("It only removes the alert you meant"), the risk, and its lines.
+this agent ("It only removes the alert you meant"), the risk, and its lines. Look first at tools that change things
+without asking, then at failures nobody is told about, then at requests a person could leave vague. A rule is behaviour a
+simulated user can check by talking to it, not a bug report. Write every field for someone new to this agent: everyday
+words, short sentences, no jargon, no tool or file names in sentences ("Removing an alert never asks which one", not
+"cron.remove lacks a confirmation gate").`;
 
-Then, in chat: one line, the three numbers as a small table, the risks as at most five one-line bullets, and where the
+/** How it ends in Claude Code or the terminal window: what was found, then what to test. */
+const END_IN_CHAT = `Then, in chat: one line, the three numbers as a small table, the risks as at most five one-line bullets, and where the
 full audit is (the panel's Audit tab in the open-mic window, else ${AUDIT_TEXT_PATH}). No paragraphs.
 Then call show_status ("Audit done: pick what to test", why: "the first playground tests one goal").
 Then, without waiting for the user to type anything, ask with AskUserQuestion: "What should the first playground
@@ -79,6 +84,12 @@ start_playground with that finding's number and a short name from it, and follow
 use that. If they ask about something else in their agent, answer it from the code; call add_finding if it is worth
 testing; then ask again. The audit is theirs to keep asking, now or weeks later.`;
 
+/** How it ends in the desktop app, which shows the audit itself, each finding with a button that tests it. */
+const END_IN_APP = `The app shows the audit beside you, and a button on each finding starts its test. So end with one short sentence in chat
+saying it is done. Don't list the findings, ask what to test, or start a playground.`;
+
+export const auditGuide = (app = inApp()) => `${AUDIT_GUIDE}\n\n${app ? END_IN_APP : END_IN_CHAT}`;
+
 export function scanRepo(repo: string, tracePath?: string): ScanResult {
   let token_waste: TokenWaste | undefined;
   if (tracePath) {
@@ -86,5 +97,5 @@ export function scanRepo(repo: string, tracePath?: string): ScanResult {
     token_waste = estimateTokenWaste(readFileSync(tracePath, "utf8"));
   }
   openAudit(repo);
-  return { secrets: scanSecrets(repo), hosts: outsideHosts(repo), ...(token_waste && { token_waste }), guide: AUDIT_GUIDE };
+  return { secrets: scanSecrets(repo), hosts: outsideHosts(repo), ...(token_waste && { token_waste }), guide: auditGuide() };
 }

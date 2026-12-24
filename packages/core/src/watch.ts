@@ -188,6 +188,10 @@ function playgroundTool(name: string, input: Input): { title: string; detail?: s
       return undefined;
     case "scan_repo":
       return { title: "Scanned the repo for leaked keys and outside hosts" };
+    case "save_audit":
+      return { title: "Saved the audit" };
+    case "add_finding":
+      return { title: "Added a finding to the audit" };
     case "start_playground":
       return { title: `Started the playground ${str(input.name)}`, detail: str(input.goal) || undefined };
     case "check_plan":
