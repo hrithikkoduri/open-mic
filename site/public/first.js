@@ -244,7 +244,7 @@ const offer = (slug) => `<h2>Reading only tells you so much.</h2>
       <p class="fine">This audit comes along. Nothing to copy, no account.</p>`;
 
 const opening = (slug) => `<h2>Two steps, and this audit is in the app.</h2>
-      <ol class="todo"><li><b>Install it.</b> Open the download and drag Open Mic to Applications.</li><li><b>Open your audit.</b> Open Mic gets the code from GitHub, and Claude Code starts from what we found.</li></ol>
+      <ol class="todo"><li><b>Install it.</b> Open the download and drag Open Mic to Applications.</li><li><b>Open your audit.</b> Open Mic gets the code from GitHub, and your Claude Code or Codex starts from what we found.</li></ol>
       <p class="do"><a class="btn big" href="${appLink(slug)}">Open your audit in Open Mic</a></p>
       <p class="fine">Nothing happens? Start Open Mic yourself once, then click again. <a href="${DOWNLOAD}">Download it again</a></p>`;
 

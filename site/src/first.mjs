@@ -33,7 +33,7 @@ const story = `<div id="story">
       </div>
     </li>
     <li>
-      <div><h3>Get it fixed</h3><p>Claude Code fixes your agent and tests it again, until it holds up. You get a pull request to review.</p></div>
+      <div><h3>Get it fixed</h3><p>Your own Claude Code or Codex fixes your agent and tests it again, until it holds up. You get a pull request to review.</p></div>
       <div class="shown chat">
         ${says("them", "Cancel today's San Francisco to Los Angeles flight.")}
         ${says("agent", "Shall I cancel FLT-123 on confirmation LL0EZ6?")}
