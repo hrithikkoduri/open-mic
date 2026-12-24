@@ -1015,8 +1015,8 @@ is in the conversation, so "See it" lands on it.
 ### 119. A repo that isn't the user's is forked, never written to (2026-12-24)
 - Whether they can push is looked up when the plan is shown, which says "This repo isn't yours, so the fixes go to a fork".
   The fork is made (or an older one used) only after they confirm.
-- The pull request opens on the fork. **Send to the owners** opens one upstream, only on a press that names the repo, from
-  the user's own account (an app works only where the owner installed it), and without the watch page's secret link.
+- The pull request opens on the fork and nowhere else. Sending it on to the original owners was built and taken out: the
+  user wants the fork and its pull request, and that is all; anyone can open one upstream from GitHub's own page.
 **Why:** all four example agents are someone else's. Before, the tests ran and the push was refused at the very end.
 
 ### 120. Pick a repo from GitHub (2026-12-24)

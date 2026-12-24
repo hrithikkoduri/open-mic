@@ -65,6 +65,6 @@ Come back in ten minutes or tomorrow morning; it makes no difference to the run.
 
 A branch named `open-mic/<playground>` with one commit per round, each holding only the fixes to your agent's code. The pull request's text is the report: the score per round, tokens and cost per task before and after, the failures that remain and who was to blame. It is opened from your own GitHub account.
 
-**When the repo isn't yours,** the fixes go to a fork on your GitHub, and the pull request opens there. The plan says so before anything runs. The original owners see nothing unless you press **Send to the owners** in the Mac app.
+**When the repo isn't yours,** the fixes go to a fork on your GitHub, and the pull request opens there. The plan says so before anything runs. Nothing is sent to the original repo.
 
 Nothing of Open Mic's own is committed. The plan, the audit, the adapter and the results stay in your folder, where git ignores them. See [what it leaves in your repo](your-repo.md).
