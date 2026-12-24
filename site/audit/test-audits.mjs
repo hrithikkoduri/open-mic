@@ -1,4 +1,4 @@
-// Real audits, as the audit agent handed them in, with its own plain wording (`plain`). Their scenarios were written later, by
+// For the tests only: the site never shows these. Real audits, as the audit agent handed them in, with its own plain wording (`plain`). Their scenarios were written later, by
 // Claude, from the same findings: audits didn't have them yet.
 export const AUDITS = [
  {

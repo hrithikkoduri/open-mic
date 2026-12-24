@@ -1,7 +1,6 @@
 // The website's audits: reading a repo now, and the ones already read. Each new one costs real money, so a repo is read
 // once for each version of its code, and all of them together have a limit for the day.
 import { auditRepo } from "./agent.mjs";
-import { AUDITS } from "./examples.mjs";
 import { plainWords } from "./plain.mjs";
 import { AuditError, parseRepo, repoFacts, repoFiles } from "./repo.mjs";
 import { findSecrets, TEST_FILE } from "./secrets.mjs";
@@ -22,10 +21,10 @@ async function spend(store, day, cost) {
   await store.write(day, { usd: sofar.usd + cost, audits: sofar.audits + 1 });
 }
 
-/** The newest audit of a repo, or one of the examples; undefined when it was never read. */
+/** The newest audit of a repo; undefined when it was never read. */
 export async function savedAudit(link, { store = defaultStore() } = {}) {
   const { slug } = parseRepo(link);
-  return (await store.read(auditKey(slug))) ?? AUDITS.find((a) => a.facts.slug.toLowerCase() === slug.toLowerCase());
+  return store.read(auditKey(slug));
 }
 
 /** The audit of a repo as its code is now: the saved one when it is of this version, else a new one. `say` hears each step. */

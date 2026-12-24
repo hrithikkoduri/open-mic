@@ -81,11 +81,6 @@ form input::placeholder { color: #505050; }
 .path b { font-weight: 500; color: var(--ink); }
 .path span { color: var(--text-2); text-wrap: pretty; }
 .mac-row { display: flex; align-items: center; gap: 18px; margin-top: 18px; font-size: 15px; line-height: 1.4; color: var(--text-2); }
-.try { max-width: 500px; margin-top: 26px; font-size: 15px; line-height: 1.9; color: var(--text-3); }
-.try b { display: block; font-size: 14px; font-weight: 400; }
-.try span { margin-right: 16px; white-space: nowrap; }
-.try a { color: var(--text-2); }
-.try small { font-size: 14px; }
 
 /* The audit, top to bottom: who it is, three numbers, what it can touch, what to test. */
 .audit { width: 100%; max-width: 820px; margin: 0 auto; padding: 30px 24px 90px; }

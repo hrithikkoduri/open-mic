@@ -31,7 +31,7 @@ export const blobStore = () => {
   };
 };
 
-/** Vercel without a Blob store: nothing can be kept, so nothing new is read. The examples still open. */
+/** Vercel without a Blob store: nothing can be kept, so nothing is read. */
 const noStore = { missing: true, read: async () => undefined };
 
 export function defaultStore(env = process.env) {
