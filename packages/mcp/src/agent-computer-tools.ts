@@ -18,12 +18,13 @@ import {
   shutdownAgentComputer,
   tryPair,
 } from "@open-mic/runta";
-import { hostOf, SANDBOX_KEY } from "@open-mic/core";
+import { hostOf, SANDBOX_KEY, stepLogger } from "@open-mic/core";
 import { runPair } from "@open-mic/runner";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, repoArg, text } from "./args.ts";
 import { askToRun } from "./window-note.ts";
 import { roundsAllowedHere } from "./round-tools.ts";
+import { setupWords } from "./setup-words.ts";
 /** Installing and testing the agent happen on the playground computer, never the laptop (SPEC §2). */
 const laptopRefusal = () =>
   text(
@@ -107,7 +108,15 @@ export function registerAgentComputerTools(server: McpServer) {
     safely(async (args) => {
       if (!roundsAllowedHere()) return laptopRefusal();
       const pg = playgroundOf(args);
-      const result = await setupForPlayground(account(), pg, await buildHarnessBundle());
+      const steps = stepLogger(pg.repo, "Installing your agent on its own computer", "the simulated users talk to it there", {});
+      let result: Awaited<ReturnType<typeof setupForPlayground>>;
+      try {
+        result = await setupForPlayground(account(), pg, await buildHarnessBundle(), (step) => steps.log(setupWords(step)));
+      } catch (err) {
+        steps.stop("The install stopped: working out why");
+        throw err;
+      }
+      steps.finish("Your agent is installed on its own computer");
       return text({ playground: pg.name, agent_computer: agentComputerName(pg), runtime_id: result.runtime_id, steps_seconds: Object.fromEntries(result.steps.map((s) => [s.step, s.seconds])) });
     }),
   );

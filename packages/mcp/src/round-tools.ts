@@ -76,7 +76,10 @@ export function registerRoundTools(server: McpServer) {
       if (!readApproved(pg)) writeApproved(pg, readWholePlan(pg));
       const steps = stepLogger(pg.repo, "Moving to Runta: setting up the playground computer", "so the work keeps going when your laptop sleeps", SETUP_WHY);
       const driver = driverOfClient(server.server.getClientVersion()?.name);
-      const result = await setupPlaygroundComputer(account(), pg, { ...shippedTools(), log: steps.log, driver });
+      const result = await setupPlaygroundComputer(account(), pg, { ...shippedTools(), log: steps.log, driver }).catch((err: unknown) => {
+        steps.stop("Setting up the computer stopped: working out why");
+        throw err;
+      });
       steps.finish("The playground computer is ready: Claude Code moves there now", "it carries this conversation on");
       if (!inWindow()) return text(result);
       writeFileSync(handoffFile(pg.repo), JSON.stringify({ playground: pg.name, at: new Date().toISOString() }) + "\n");
