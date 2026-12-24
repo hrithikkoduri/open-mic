@@ -14,11 +14,10 @@ const out = join(here, "dist");
 async function build({ clean = true } = {}) {
   // Pages are plain modules; a fresh import each time picks up edits while serving.
   const fresh = (file) => import(`${join(here, "src", file)}?${Date.now()}`);
-  const { home } = await fresh("home.mjs");
-  const { check } = await fresh("check.mjs");
-  const { favicon, crowdRow } = await fresh("brand.mjs");
+  const { first } = await fresh("first.mjs");
+  const { favicon } = await fresh("brand.mjs");
   const { demo } = await fresh("demo.mjs");
-  const docs = existsSync(join(here, "src", "docs.mjs")) ? (await fresh("docs.mjs")).docsPages() : [];
+  const docs = (await fresh("docs.mjs")).docsPages();
 
   if (clean) rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
@@ -28,14 +27,12 @@ async function build({ clean = true } = {}) {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, html);
   };
-  write("index.html", check());
+  write("index.html", first());
   cpSync(join(here, "audit", "examples.mjs"), join(out, "examples.js"));
-  write("how-it-works/index.html", home());
   write("favicon.svg", favicon());
-  for (const row of ["back", "front"]) write(`img/crowd-${row}.svg`, crowdRow(row));
   write("demo/index.html", demo());
   for (const { path, html } of docs) write(path, html);
-  return 3 + docs.length;
+  return 2 + docs.length;
 }
 
 /** The site's one function (api/audit.mjs), called as Vercel calls it. */

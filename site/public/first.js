@@ -1,7 +1,7 @@
-// The first page: paste a link, watch the repo being read, see what could go wrong, open it in the app (src/check.mjs).
+// The first page: paste a link, watch the repo being read, see what could go wrong, open it in the app (src/first.mjs).
 import { AUDITS } from "/examples.js";
 
-const DOWNLOAD = "https://github.com/hrithikkoduri/open-mic/releases/latest/download/Open-Mic-apple-silicon.dmg";
+const DOWNLOAD = document.querySelector("script[data-download]").dataset.download;
 const page = document.getElementById("page");
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -16,7 +16,8 @@ const wait = (ms) => {
 /** owner/name out of whatever was pasted: a link, github.com/…, open-mic.dev/…, or the name itself. */
 function slugOf(text) {
   const m = text.trim().replace(/^git@github\.com:/, "").replace(/^(https?:\/\/)?(www\.)?(github\.com|open-mic\.dev)\//, "").match(/^([\w.-]+)\/([\w.-]+)/);
-  return m && `${m[1]}/${m[2].replace(/\.git$/, "")}`;
+  // This site's own pages have two-part addresses too.
+  return m && !/^(docs|demo)$/.test(m[1]) && `${m[1]}/${m[2].replace(/\.git$/, "")}`;
 }
 const go = (url) => {
   history.pushState(null, "", url);
@@ -27,7 +28,12 @@ function render() {
   visit++;
   const slug = slugOf(location.pathname.slice(1));
   scrollTo(0, 0);
-  if (!slug) return home();
+  if (!slug) {
+    home();
+    // "How it works" is further down this page.
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    return;
+  }
   const saved = AUDITS.find((a) => a.facts.slug.toLowerCase() === slug.toLowerCase());
   return saved ? report(saved) : live(slug);
 }
@@ -74,7 +80,7 @@ function home(problem, slug) {
     <p class="sub">Paste its GitHub link. We read the code and show you what could go wrong for your users.</p>
     <form><label for="repo">github.com/</label><input id="repo" placeholder="you/your-agent" autocomplete="off" autocapitalize="off" spellcheck="false" /><button class="btn">Check my agent</button></form>
     <p class="fine" role="status"${problem ? " data-bad" : ""}>${problem ? esc(problem) : "Free. No account. Public repos."}</p>
-    <p class="try">See one: ${AUDITS.map((a) => `<a href="/${a.facts.slug}">${esc(a.kind)}</a>`).join("<i>·</i>")}</p>
+    <p class="try">See one: ${AUDITS.map((a) => `<a href="/${a.facts.slug}">${esc(a.kind)}</a>`).join(" <i>·</i> ")}</p>
     <div class="stage" aria-hidden="true"><svg viewBox="0 0 400 560" preserveAspectRatio="none"><polygon points="200,-40 6,520 394,520" /><polygon points="200,-40 104,520 296,520" /><ellipse cx="200" cy="520" rx="194" ry="22" /></svg><img src="/img/agent.svg" alt="" /></div>`;
   const form = page.querySelector("form");
   const box = page.querySelector("input");
@@ -211,7 +217,7 @@ const offer = (slug) => `<h2>Reading only tells you so much.</h2>
       <p class="fine">This audit comes along. Nothing to copy, no account.</p>`;
 
 const opening = (slug) => `<h2>Two steps, and this audit is in the app.</h2>
-      <ol class="todo"><li><b>Install it.</b> Open the download and drag Open Mic to Applications.</li><li><b>Open your audit.</b> Open Mic gets the code from GitHub, and Claude Code starts from what we found.</li></ol>
+      <ol class="todo"><li><b>Install it.</b> Open the download and drag Open Mic to Applications. macOS blocks it the first time: <a href="/docs/#install-it" target="_blank">how to open it</a>.</li><li><b>Open your audit.</b> Open Mic gets the code from GitHub, and Claude Code starts from what we found.</li></ol>
       <p class="do"><a class="btn big" href="${appLink(slug)}">Open your audit in Open Mic</a></p>
       <p class="fine">Nothing happens? Start Open Mic yourself once, then click again. <a href="${DOWNLOAD}">Download it again</a></p>`;
 
@@ -229,9 +235,13 @@ function downloaded(slug) {
 
 document.addEventListener("click", (e) => {
   const a = e.target.closest("a[href^='/']");
-  if (!a || a.dataset.page !== undefined || e.metaKey || e.ctrlKey) return;
+  // The other pages (/docs/, /demo/) are pages of their own; this one draws the first page and every /owner/name.
+  if (!a || !(a.pathname === "/" || slugOf(a.pathname.slice(1))) || a.hash || e.metaKey || e.ctrlKey) return;
   e.preventDefault();
   go(a.getAttribute("href"));
 });
-addEventListener("popstate", render);
+addEventListener("popstate", () => {
+  // A jump within the first page is the browser's own.
+  if (page.className !== "home" || location.pathname !== "/") render();
+});
 render();

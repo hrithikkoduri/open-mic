@@ -15,5 +15,12 @@
       "source": "/:owner([\\w.-]+)/:repo([\\w.-]+)/",
       "destination": "/index.html"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/docs/:page(quick-start|how-a-run-goes|simulated-world|the-judge|rounds-and-fixes|the-plan-form|the-watch-page|commands|keys-and-safety|your-repo|architecture)/",
+      "destination": "https://github.com/hrithikkoduri/open-mic/blob/main/docs/:page.md",
+      "permanent": false
+    }
   ]
 }
