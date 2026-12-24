@@ -928,3 +928,9 @@ version had a second list to tick, of actions, each "in your test" or not: they 
   search, the move to Runta) waits for them. A download that was cut off starts over.
 **Why:** on its first day live, one repo got "Someone uses a task that calls several functions", and another took 45
 seconds behind a button that never changed.
+
+### 110. The film's stage is the first page (2026-12-24)
+- Its last scene, "It bombed. Then it didn't.", stands on the left of a black page, and the audit box on the right. The
+  picture fades into the page, so nothing looks embedded.
+- It plays large and only when asked, with sound. It ends on "Get your free audit", so the box lights up as it closes.
+**Why:** the user made the film for this page, and wanted it captivating without taking over the one thing to do there.

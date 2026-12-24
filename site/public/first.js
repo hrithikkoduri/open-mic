@@ -76,15 +76,38 @@ async function live(slug) {
 /** 28111 as 28.1k: exact enough to stay true between updates of the examples. */
 const thousands = (n) => (n < 1000 ? String(n) : `${(n / 1000).toFixed(1)}k`);
 
+/** The film, large, over the page. It ends on "Get your free audit": it closes, and the box for that lights up. */
+function film() {
+  const show = document.createElement("dialog");
+  show.className = "theatre";
+  show.setAttribute("aria-label", "The Open Mic film");
+  show.innerHTML = `<video src="/film/intro.mp4" poster="/film/poster.webp" controls playsinline width="1920" height="1080"></video><button aria-label="Close the film">Close</button>`;
+  const video = show.querySelector("video");
+  show.querySelector("button").addEventListener("click", () => show.close());
+  show.addEventListener("click", (e) => e.target === show && show.close()); // beside the film
+  show.addEventListener("close", () => show.remove());
+  video.addEventListener("ended", () => {
+    show.close();
+    page.querySelector("form")?.classList.add("lit");
+    page.querySelector("#repo")?.focus();
+  });
+  document.body.append(show);
+  show.showModal();
+  video.play().catch(() => {}); // refused by the browser: its own controls are there
+}
+
 function home(problem, slug) {
   page.className = "home";
   page.innerHTML = `
-    <h1>Find what breaks your AI agent.</h1>
-    <p class="sub">Paste its GitHub link. We read the code and show you what could go wrong for your users.</p>
-    <form><label for="repo">github.com/</label><input id="repo" placeholder="you/your-agent" autocomplete="off" autocapitalize="off" spellcheck="false" /><button class="btn">Check my agent</button></form>
-    <p class="fine" role="status"${problem ? " data-bad" : ""}>${problem ? esc(problem) : "Free. No account. Public repos."}</p>
-    <p class="try">See one: ${AUDITS.map((a) => `<span><a href="/${a.facts.slug}">${esc(a.called)}</a> <small title="${a.facts.stars.toLocaleString("en-US")} stars on GitHub">(${thousands(a.facts.stars)} ★)</small></span>`).join(" ")}</p>
-    <div class="stage" aria-hidden="true"><svg viewBox="0 0 400 560" preserveAspectRatio="none"><polygon points="200,-40 6,520 394,520" /><polygon points="200,-40 104,520 296,520" /><ellipse cx="200" cy="520" rx="194" ry="22" /></svg><img src="/img/agent.svg" alt="" /></div>`;
+    <button class="film" aria-label="Watch the film, 37 seconds, with sound"><img src="/film/poster.webp" width="1920" height="1080" alt="A robot alone on a stage, in the spotlight. Above it: It bombed, crossed out. Then it didn't." /><span><i aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M8 5.2v13.6L19 12z" fill="currentColor" /></svg></i>Watch the film<small>0:37</small></span></button>
+    <div class="ask">
+      <h1>Find what breaks your AI agent.</h1>
+      <p class="sub">Paste its GitHub link. We read the code and show you what could go wrong for your users.</p>
+      <form><label for="repo">github.com/</label><input id="repo" placeholder="you/your-agent" autocomplete="off" autocapitalize="off" spellcheck="false" /><button class="btn">Check my agent</button></form>
+      <p class="fine" role="status"${problem ? " data-bad" : ""}>${problem ? esc(problem) : "Free. No account. Public repos."}</p>
+      <p class="try"><b>Or see one we checked</b>${AUDITS.map((a) => `<span><a href="/${a.facts.slug}">${esc(a.called)}</a> <small title="${a.facts.stars.toLocaleString("en-US")} stars on GitHub">(${thousands(a.facts.stars)} ★)</small></span>`).join(" ")}</p>
+    </div>`;
+  page.querySelector(".film").addEventListener("click", film);
   const form = page.querySelector("form");
   const box = page.querySelector("input");
   if (slug) box.value = slug;

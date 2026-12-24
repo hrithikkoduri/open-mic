@@ -14,7 +14,7 @@ npm run check    # builds, then checks every local link, image and #heading in d
 | `build.mjs` | The build: pages from `src/`, files from `public/`, docs from `content/docs/`. |
 | `src/` | The pages and the layout. `first.mjs` is the first page; `brand.mjs` draws the icon. |
 | `content/docs/` | The docs, one Markdown file per page. `](download:)` links to the app. |
-| `public/` | Files copied as they are: the stylesheet, the first page's script, the images, and the demo. `img/app.png` is the app playing its own sample run. |
+| `public/` | Files copied as they are: the stylesheet, the first page's script, the images, and the demo. `img/app.png` is the app playing its own sample run. `film/` is the intro film at 1080p, and its frame at 29.3 s for the picture. |
 | `public/img/faces/` | The agent's robot and the simulated users' faces: DiceBear's Voxel Bot and Lorelei styles (both CC0), with the same options the watch page uses (`packages/progress-page/src/face.tsx`). |
 | `public/demo/run/` | The watch page's replay of a recorded run: a copy of the product's own demo build. |
 
