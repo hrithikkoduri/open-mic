@@ -53,6 +53,7 @@ export function sampleAnswer(question: string): Later[] {
       finding: {
         rule: "It warns you before a change it can't undo.",
         risk: "Booking a new flight replaces the old trip, and nothing can bring it back.",
+        scenario: "Someone rebooks, then says “actually, put me back on my first flight.”",
         proof: [{ file: "python-backend/airline/tools.py", line: 314 }],
         question,
         from: "asked",

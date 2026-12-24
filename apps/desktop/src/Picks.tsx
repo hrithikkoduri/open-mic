@@ -36,7 +36,8 @@ export function usePicks(audit: AuditRecord) {
 }
 export type Picks = ReturnType<typeof usePicks>;
 
-function Row({ on, onChange, rule, why, asked }: { on: boolean; onChange(on: boolean): void; rule: string; why: string; asked?: string }) {
+/** One thing to test: the rule, what was found in the code, and what we would try. */
+function Row({ on, onChange, rule, found, tried, asked }: { on: boolean; onChange(on: boolean): void; rule: string; found: string; tried?: string; asked?: string }) {
   return (
     <label className={`pick${on ? " on" : ""}`}>
       <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} aria-label={rule} />
@@ -45,8 +46,22 @@ function Row({ on, onChange, rule, why, asked }: { on: boolean; onChange(on: boo
       </i>
       <span className="pick-words">
         <b>{rule}</b>
-        <span>{why}</span>
-        {asked && <em>You asked: {asked}</em>}
+        <dl>
+          {asked && (
+            <>
+              <dt>You asked</dt>
+              <dd>{asked}</dd>
+            </>
+          )}
+          <dt>We found</dt>
+          <dd>{found}</dd>
+          {tried && (
+            <>
+              <dt>We'd try</dt>
+              <dd className="tried">{tried}</dd>
+            </>
+          )}
+        </dl>
       </span>
     </label>
   );
@@ -60,14 +75,20 @@ export function PickList({ audit, sessions, added, picks, onOpen }: { audit: Aud
         const session = tested(f);
         return (
           <li key={f.id} className={f.id === added ? "just-added" : undefined}>
-            <Row on={picks.findings.has(f.id)} onChange={(on) => picks.pick(f.id, on)} rule={f.rule.replace(/\.$/, "")} why={f.risk} asked={f.question} />
+            <Row on={picks.findings.has(f.id)} onChange={(on) => picks.pick(f.id, on)} rule={f.rule.replace(/\.$/, "")} found={f.risk} tried={f.scenario} asked={f.question} />
             {session && <SessionLink session={session} onOpen={onOpen} />}
           </li>
         );
       })}
       {audit.wastes.length > 0 && (
         <li>
-          <Row on={picks.cheaper} onChange={picks.setCheaper} rule="It doesn't cost more than it has to" why={`Today it pays again and again for ${listed(audit.wastes.map((w) => lower(w.what)))}.`} />
+          <Row
+            on={picks.cheaper}
+            onChange={picks.setCheaper}
+            rule="It doesn't cost more than it has to"
+            found={`It pays again and again for ${listed(audit.wastes.map((w) => lower(w.what)))}.`}
+            tried="The same tests once more after a cheaper version, to compare what a conversation costs."
+          />
         </li>
       )}
     </ul>

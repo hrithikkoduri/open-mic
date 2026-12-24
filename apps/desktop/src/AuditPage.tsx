@@ -67,7 +67,7 @@ function Audited({ audit, others, ...p }: AuditPageProps & { audit: AuditRecord;
             {picks.all ? "Clear all" : "Pick everything"}
           </button>
         </div>
-        <p className="section-note">What this agent should always do, and why it might not. Untick what you don't need.</p>
+        <p className="section-note">What this agent should always do. Untick what you don't need.</p>
         <PickList audit={audit} sessions={p.sessions} added={p.added} picks={picks} onOpen={p.onOpen} />
       </section>
       {others}
