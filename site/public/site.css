@@ -213,12 +213,11 @@ button:hover .chev, summary:hover .chev { color: var(--text); }
 .runta { position: relative; }
 .badge { display: flex; align-items: center; gap: 8px; }
 .badge b { font-weight: 500; color: var(--text); }
-.why { position: absolute; z-index: 4; right: 0; bottom: 100%; width: 318px; padding-bottom: 12px; visibility: hidden; opacity: 0; transform: translateY(6px); transition: opacity 0.16s, transform 0.16s, visibility 0s 0.16s; }
+.why { position: absolute; z-index: 4; right: 0; bottom: 100%; width: 290px; padding-bottom: 12px; visibility: hidden; opacity: 0; transform: translateY(6px); transition: opacity 0.16s, transform 0.16s, visibility 0s 0.16s; }
 .runta:hover .why, .runta:focus-within .why { visibility: visible; opacity: 1; transform: none; transition-delay: 0.1s, 0.1s, 0.1s; }
 .why > div { padding: 18px 20px 19px; border: 1px solid var(--line-2); border-radius: 12px; background: #101010; box-shadow: 0 24px 60px #000c; font-size: 14px; line-height: 1.5; }
 .why b { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
-.why p { margin-top: 6px; }
-.why dl { margin-top: 12px; padding-top: 4px; border-top: 1px solid var(--line); }
+.why dl { margin-top: 4px; }
 .why dt { margin-top: 9px; font-weight: 500; color: var(--ink); }
 .why dd { color: var(--text-2); text-wrap: pretty; }
 .why a { display: inline-block; margin-top: 14px; font-weight: 500; color: var(--ink); }

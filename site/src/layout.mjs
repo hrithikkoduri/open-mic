@@ -8,14 +8,14 @@ export const ABOUT = "Open Mic tests your AI agent in a simulated world, with us
 
 /** What Runta is, and what that gives a test. The Mac app shows the same (apps/desktop/src/RuntaBadge.tsx). */
 const WHY_RUNTA = [
-  ["Runs for hours", "Round after round, with your laptop closed."],
-  ["Sleeps when idle", "Wakes with everything in place. Asleep, you only pay for storage."],
-  ["Safe to break things in", "Your agent only reaches its AI model, and never holds your keys."],
+  ["A computer that stays", "Files and progress are always there."],
+  ["Runs for hours", "Even with your laptop closed."],
+  ["Sleeps when idle", "You only pay for storage."],
+  ["Safe to break things in", "Locked network, no keys inside."],
 ];
 const RUNTA_BADGE = `<div class="runta">
   <div class="why" id="why-runta"><div>
     <b>Persistent runtimes for AI agents</b>
-    <p>Not a throwaway sandbox. On Runta, every agent gets a computer that stays, with its files and progress.</p>
     <dl>${WHY_RUNTA.map(([what, why]) => `<dt>${what}</dt><dd>${why}</dd>`).join("")}</dl>
     <a href="${RUNTA}" target="_blank" rel="noreferrer">Start free on Runta ↗</a>
   </div></div>
