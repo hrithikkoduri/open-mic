@@ -12,7 +12,7 @@ export function nextAfterStop(stop: Stop, state: PlaygroundState, plan: Plan): s
   const finish = tokenSavingDue(state, plan)
     ? `call token_findings and follow its next: if it leads to a cost fix, commit it and run the token round (start_round with round ${nextRound} and token_saving: true, then round_status); with nothing to fix, skip the token round. Then write_report`
     : "write_report";
-  const report = "write the report from it in plain words (rounds_guide step 7 says where; it is the pull request's text, never committed), and tell the user the result";
+  const report = "then write_report again with words (rounds_guide step 7), and tell the user the result";
   if (stop.reason === "target_met" || stop.reason === "max_rounds") return `The rounds are over (${stop.detail}). Make no untested fixes: ${finish}, ${report}.`;
   const failing = "say how many tasks still fail and why, in a line or two";
   if (stop.reason === "no_progress")

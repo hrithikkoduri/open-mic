@@ -6,8 +6,10 @@
 //   assembleRun   the plan, the state and those three → the whole run
 import type { MeasureId, Say, Scored } from "./measures.ts";
 import { type Plan, playersOn } from "./plan.ts";
+import type { ReportWords } from "./run-report.ts";
 import type { PlaygroundState } from "./results.ts";
 import { playedBy } from "./sampling.ts";
+export * from "./run-report.ts";
 export { DEFAULT_SCORING, MEASURES, warnings, type MeasureId, type Say, type Scored, type Scoring } from "./measures.ts";
 
 export interface WatchTurn {
@@ -199,6 +201,8 @@ export interface WatchRun {
   pr?: { url: string; number: number };
   /** What a long job (setting up a computer) is on now, step by step. */
   activity?: Activity;
+  /** What the coding agent wrote about the run, once it is over (run-report.ts works out the numbers beside it). */
+  report?: ReportWords;
   /** A finished run saved for replay (the hosted demo), not a live one. */
   recorded?: boolean;
 }
@@ -398,6 +402,7 @@ export interface WatchSources {
   commits: WatchCommit[];
   testFixes?: Array<{ round: number; at: string; what: string[]; why: string }>;
   tokenFindings?: TokenFindings;
+  report?: ReportWords;
   recorded?: boolean;
 }
 
@@ -497,6 +502,7 @@ export function assembleRun(src: WatchSources): WatchRun {
     ...(prUrl && { pr: { url: prUrl, number: Number(prUrl.split("/").at(-1)) } }),
     ...(src.activity && { activity: { ...src.activity, ...(src.activity.steps && { steps: src.activity.steps.map((s) => ({ ...s, label: redact(s.label) })) }) } }),
     ...(src.behind?.length && { behind: src.behind }),
+    ...(src.report && { report: src.report }),
     ...(src.recorded && { recorded: true }),
   };
 }
