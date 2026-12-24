@@ -111,21 +111,20 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const see = (a, p) => (p ? `<a href="https://github.com/${a.facts.slug}/blob/${a.facts.sha}/${p.file}#L${p.line}" title="${esc(p.code)}" target="_blank" rel="noreferrer">Code ↗</a>` : "<i></i>");
 const chevron = `<svg class="chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" /></svg>`;
 
-/** What it can do, in the order of worry: each kind of tool, and what they touch. */
-function kinds(a) {
-  const pick = (test) => a.tools.filter(test);
-  const changes = (asks) => pick((t) => t.changes && t.asks_first === asks);
-  const s = (list, one, many) => (list.length === 1 ? one : many);
-  const never = pick((t) => t.changes && !["yes", "sometimes"].includes(t.asks_first));
-  const sometimes = changes("sometimes");
-  const asks = changes("yes");
-  const reads = pick((t) => !t.changes);
+/** What it can do, folded: a line for what it does without asking, what it asks about, and what it only looks up. */
+function actions(a) {
+  const n = (list, one, many) => `${list.length} ${list.length === 1 ? one : many}`;
+  const alone = a.tools.filter((t) => t.changes && t.asks_first !== "yes");
+  const asks = a.tools.filter((t) => t.changes && t.asks_first === "yes");
+  const reads = a.tools.filter((t) => !t.changes);
   return [
-    ["never", never, s(never, "changes things without asking", "change things without asking"), a.plain.never],
-    ["sometimes", sometimes, s(sometimes, "changes things, and sometimes asks", "change things, and sometimes ask"), a.plain.sometimes],
-    ["asks", asks, s(asks, "changes things, and asks first", "change things, and ask first"), a.plain.asks],
-    ["reads", reads, s(reads, "only reads", "only read"), a.plain.reads],
-  ].filter(([, list]) => list.length);
+    [alone, `Does ${n(alone, "thing", "things")} without asking first`],
+    [asks, `Asks first before ${n(asks, "thing", "things")}`],
+    [reads, `Looks things up in ${n(reads, "way", "ways")}`],
+  ]
+    .filter(([list]) => list.length)
+    .map(([list, words]) => `<details><summary>${words}${chevron}</summary><ul>${list.map((t) => `<li><b>${esc(cap(t.does))}</b>${see(a, t.proof)}</li>`).join("")}</ul></details>`)
+    .join("");
 }
 
 /** The three numbers. One with something behind it opens its list right below them. */
@@ -154,7 +153,6 @@ function facts(a) {
 async function report(a) {
   const { plain } = a;
   const numbers = facts(a);
-  const rows = kinds(a);
   page.className = "audit";
   page.innerHTML = top(esc(a.agent.name), esc(plain.about));
   const $ = (q) => page.querySelector(q);
@@ -163,15 +161,11 @@ async function report(a) {
       <div class="numbers">${numbers.map((f, i) => { const inner = `<b class="${f.tone ?? ""}">${f.n}</b><strong>${f.label}</strong><span>${esc(f.note)}</span>`; return f.more ? `<button aria-expanded="false" data-i="${i}">${inner}${chevron}</button>` : `<div>${inner}</div>`; }).join("")}</div>
       <div class="more" hidden></div>
     </section>`,
-    `<section class="can">
-      <h2>What it can do<small>${a.tools.length === 1 ? "It has 1 tool" : `It has ${a.tools.length} tools, one square each`}</small></h2>
-      ${a.tools.length > 1 ? `<p class="tools" role="img" aria-label="${a.tools.length} tools">${rows.map(([kind, list]) => `<i class="${kind}"></i>`.repeat(list.length)).join("")}</p>` : ""}
-      ${rows.map(([kind, list, label, what]) => `<details><summary><i class="${kind}"></i><b>${list.length} ${label}</b><span>${esc(what)}</span>${chevron}</summary><ul>${list.map((t) => `<li><code>${esc(t.name)}</code><span>${esc(cap(t.does))}</span>${see(a, t.proof)}</li>`).join("")}</ul></details>`).join("")}
-    </section>`,
     `<section class="tests">
       <h2>What we'd test first</h2>
       <ol>${a.tests.map((t, i) => { const p = proofOf(a, t); return `<li><h3>${esc(plain.tests[i].rule)}</h3><p>${esc(plain.tests[i].risk)} <a href="${p.url}" title="${esc(p.code)}" target="_blank" rel="noreferrer">See the code</a></p></li>`; }).join("")}</ol>
     </section>`,
+    ...(a.tools.length ? [`<section class="can"><h2>What it can do</h2>${actions(a)}</section>`] : []),
     `<section class="next">
       ${got(a.facts.slug) ? opening(a.facts.slug) : offer(a.facts.slug)}
     </section>

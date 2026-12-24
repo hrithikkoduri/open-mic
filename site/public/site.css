@@ -106,26 +106,14 @@ button:hover .chev, summary:hover .chev { color: var(--text); }
 .facts a:hover, .can a:hover, .tests a:hover { color: var(--text); }
 
 .can, .tests { margin-top: 52px; }
-.can h2 { margin-bottom: 14px; }
-.can h2 small { margin-left: 14px; font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--text-3); }
-/* One square a tool: the picture before the words. */
-.tools { display: flex; gap: 5px; margin-bottom: 12px; }
-.tools i { flex: 1; max-width: 90px; height: 30px; border-radius: 2px; }
-.never { background: var(--fail); }
-.sometimes { background: #d9a14a; }
-.asks { background: var(--pass); }
-.reads { background: #474747; }
-.can summary { display: grid; grid-template-columns: 12px 292px 1fr 14px; gap: 12px; align-items: baseline; margin: 0 -12px; padding: 10px 12px; border-radius: var(--r); list-style: none; cursor: pointer; transition: background 0.15s; }
+.can h2 { margin-bottom: 8px; }
+.can details + details { border-top: 1px solid var(--line); }
+.can summary { display: flex; align-items: center; justify-content: space-between; padding: 13px 2px; list-style: none; cursor: pointer; color: var(--text); }
 .can summary::-webkit-details-marker { display: none; }
-.can summary:hover, .can [open] > summary { background: #242424; }
-.can summary i { width: 12px; height: 12px; border-radius: 2px; }
-.can summary b { font-weight: 500; color: var(--ink); }
-.can summary span { color: var(--text-2); }
-.can summary .chev { align-self: center; }
-.can details ul { padding: 4px 0 12px 24px; }
-.can details li { display: grid; grid-template-columns: 292px 1fr auto; gap: 12px; align-items: baseline; padding: 6px 0; }
-.can code { font: 13px/1.5 var(--mono); overflow-wrap: anywhere; color: var(--text); }
-.can details li span { color: var(--text-2); }
+.can summary:hover { color: var(--ink); }
+.can details ul { padding: 0 2px 12px; }
+.can details li { display: flex; justify-content: space-between; gap: 20px; padding: 5px 0; }
+.can li b { font-weight: 400; color: var(--text-2); }
 
 .tests ol { margin-top: 14px; counter-reset: t; }
 .tests li { position: relative; padding: 17px 0 18px 38px; border-top: 1px solid var(--line); counter-increment: t; }
@@ -242,13 +230,9 @@ button:hover .chev, summary:hover .chev { color: var(--text); }
   .numbers b { grid-row: 1 / 3; font-size: 38px; }
   .numbers strong { margin: 0; }
   .more { padding: 6px 18px 10px; }
-  .more li, .can details li { grid-template-columns: 1fr auto; gap: 1px 14px; }
-  .more li span, .can details li span { grid-area: 2 / 1 / 3 / 3; }
-  .more li a, .can details li a { grid-area: 1 / 2; }
-  .can h2 small { display: block; margin: 4px 0 0; }
-  .tools { gap: 3px; }
-  .can summary { grid-template-columns: 12px 1fr 14px; }
-  .can summary span { grid-area: 2 / 2; margin-top: -8px; }
+  .more li { grid-template-columns: 1fr auto; gap: 1px 14px; }
+  .more li span { grid-area: 2 / 1 / 3 / 3; }
+  .more li a { grid-area: 1 / 2; }
   .next { padding: 26px 20px; }
   .next .btn { width: 100%; }
   .how { padding: 60px 18px 0; }
