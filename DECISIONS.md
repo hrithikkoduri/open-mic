@@ -982,3 +982,20 @@ compensation to a user who only asked a question, with nine tool calls instead o
 **Shown:** on that run's 33 tests of rounds 2 to 4 the script flags that one test and no other. The real judge (Sonnet, as
 in a run) read all 45 conversations: it flags the two in round 3 that a careful reading flags, and every line it quotes
 is in the conversation, so "See it" lands on it.
+
+### 116. The report: the agent's words, our numbers (2026-12-24)
+- `write_report` is called twice: without words it answers with the run's numbers and the audit's findings; with words it
+  makes the report. The coding agent writes what was caught, what was wrong and is fixed, and what is left. Every number is
+  worked out from the run (`core/run-report.ts`), and a fix may only point at a round and a test that happened.
+- One report, four places: the app, the watch page, a PDF, and the pull request's text. They can't disagree.
+- The PDF is made by the engine (pdfkit, its standalone build, loaded only when asked for), so the app saves it to
+  Downloads in one press and the watch page serves it at `/report.pdf`, behind the same token.
+**Why:** the user wants a report worth keeping: what the audit caught, how it was tested, what improved, what was fixed.
+**Shown:** on the recorded airline run, Claude Code (Sonnet) wrote the words on its first try, inside the limits.
+
+### 117. The watch page has three places (2026-12-24)
+- Live (who is talking now), Results (each round, the goals, every measure, the fixes), Report (once the run is over, and
+  what the link then opens on). A viewer's own choice always wins.
+- The conversation keeps a readable width; what the agent did between its lines is quiet, beside the bubble.
+- In a round still going, tests to come are grey, never red.
+**Why:** the user asked for a more beautiful page; and a link opened after a run showed its last conversation, not its result.

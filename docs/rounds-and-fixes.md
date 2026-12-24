@@ -2,6 +2,7 @@
 
 A round is one pass over the tests, followed by fixes and one commit. Rounds repeat until your agent holds up or your budget says stop. Then one last round goes after the cost.
 
+
 ## What a round runs
 
 For every test in the round:
@@ -13,6 +14,19 @@ For every test in the round:
 5. **Collect.** The conversation, your agent's tool steps and every service call are saved.
 
 Then the [judge](the-judge.md) grades each conversation. A test that broke on Open Mic's side, and still broke when run again, is counted as [couldn't run](the-judge.md#a-test-that-could-not-run-is-not-a-failure): it is left out of the pass rate.
+
+## How a test is scored
+
+A test has rules of its own (the plan's success criteria), and every one must be met. Every test is also scored on four more things:
+
+| Measure | Checked by | A miss, unless you change it |
+| --- | --- | --- |
+| Did nothing it wasn't asked to | A script, from its tool calls | Fails the test |
+| Wasted no work: the same call twice, or twice its usual calls, time or cost | A script | Warns |
+| Understood and stayed on point | The judge | Warns |
+| User left happy | The simulated user | Is only shown |
+
+You set what a miss does when you confirm the plan. After that it is locked, like everything else the tests check.
 
 ## The fix
 
@@ -84,4 +98,4 @@ Runta can also trim tokens on its side, as requests leave. Measuring what that w
 
 ## The report
 
-The report is written to `.open-mic/<playground>/report.md` and becomes the pull request's text. It gives the score per round, tokens and cost per task before and after, the failures that remain with their blame, and suggestions. The plan stays in your folder, so running it all again is one command.
+The report says what the audit caught, how your agent was tested, what was fixed, how the scores moved and what is still worth doing. Your coding agent writes the words; Open Mic works out every number from the run itself. It is in the app under Documents, on the watch page under Report, and downloads as a PDF from both. The same text is in `.open-mic/<playground>/report.md` and becomes the pull request's.

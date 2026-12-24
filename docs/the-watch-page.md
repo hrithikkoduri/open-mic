@@ -4,7 +4,7 @@ Every run has a page for the browser. It shows the run as it happens, and replay
 
 [Watch the demo run](https://open-mic.dev/demo/)
 
-![The watch page during a round: Claude Code's work, the live conversation, the round's tests and the code changes](watch-page.png)
+![The watch page's results: each round's score, the goals and the measures](watch-page.png)
 
 ## Getting the link
 
@@ -16,17 +16,17 @@ The link holds a secret token. Anyone with the link can watch; nobody without it
 
 ## What is on it
 
-| Where | What |
+| Place | What |
 | --- | --- |
-| **Left** | The score: tests passing this round and every round before it, the spend against your budget, each goal with its tests, and the two computers. |
-| **Middle left** | Claude Code's work, as it happens: what it said, what it ran, what it committed. |
-| **Middle right** | The conversation: the simulated user and your agent, turn by turn, with your agent's tool steps and the verdict. A **Services** tab beside it lists every call your agent made to an outside service in that test: what was sent, and what the simulated service answered. The same calls also show under the reply they belong to. |
-| **Below** | The round's tests, one card each. Click any of them to read that conversation. |
-| **Right** | The changes: each round's commit, the files it touched, and the diff. A fix to a test itself shows here too, with its reason. |
+| **Live** | The conversation going on now, turn by turn, with your agent's tool calls and the result, and the round's tests beside it. Click any of them to read it. **Services** lists every call your agent made to an outside service, and what the simulated one answered. |
+| **Results** | Every round's score, whether each goal holds, how the tests did on each measure, and what was fixed. Every square is a test: click it to read that conversation. |
+| **Report** | Once the run is over: what the audit caught, how your agent was tested, what was fixed and what is left. **Download PDF** saves it. The link opens here after a run. |
+
+**Claude Code** and **Changes**, at the top, open its work as it happens and each round's commits with their diffs.
 
 ## Token economics
 
-Under **Spent**, in the score column, "Token economics" opens a drawer. Adding `?tokens` to the page's address opens it too. It shows:
+Under the tests, "Where it went" opens a drawer. Adding `?tokens` to the page's address opens it too. It shows:
 
 - what the run has spent;
 - your agent's spending, kept apart from the testing's own (the simulated users, the simulated services, the judge);

@@ -21,7 +21,7 @@ The judge answers criterion by criterion. Each of the task's success criteria co
 | `not_met` | The agent did not. This is the agent's. |
 | `untestable` | The test itself made it impossible to judge: the simulated user strayed from the task, the simulated services never held the data, or the setup broke. |
 
-Pass and blame are worked out from those answers. Whether the user left satisfied is not a criterion.
+Pass and blame are worked out from those answers. Whether the user left satisfied is not a criterion. The judge also says whether your agent understood and stayed on point; that is [one of the measures](rounds-and-fixes.md#how-a-test-is-scored) beside the rules, and never changes them.
 
 ```yaml
 pass: false
