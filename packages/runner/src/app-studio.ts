@@ -5,9 +5,9 @@
 //   open-mic doc --json      one of the session's documents (the audit, the report)
 // A session on Runta is read from its watch page (OPEN_MIC_WATCH_URL: the link with its token, passed in the
 // environment); one on the laptop from the repo's own files, with the same functions the watch page's server uses.
-import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
   type AuditRecord,
@@ -31,6 +31,7 @@ import { account, computerName, currentConversation, editPlan, loadRuntaToken, m
 import { keySteps, loginStep, type FormStep } from "./key-flows.ts";
 import type { Todo } from "./panel.ts";
 import { newestPlayground } from "./panel-facts.ts";
+import { pdfName, reportPdf } from "./report-pdf.ts";
 import { watchRun } from "./watch-data.ts";
 import { KEY_LATER, todos, type WindowFacts } from "./window-view.ts";
 
@@ -331,4 +332,25 @@ export async function docJson(cwd: string) {
   } catch {
     console.log(JSON.stringify({}));
   }
+}
+
+/** Saves the report as a PDF in Downloads, and answers where. The run is this Mac's, or the one on the playground computer. */
+export async function pdfJson(cwd: string) {
+  const v = values();
+  const repo = v.repo ?? cwd;
+  const page = watchPage();
+  if (!v.playground) throw new Error("which playground?");
+  const run = page ? await ask<WatchRun>(page, "/api/watch") : watchRun({ repo, name: v.playground }, undefined, null);
+  const pdf = await reportPdf(run);
+  if (!pdf) return console.log(JSON.stringify({ ok: false, why: "No test has finished yet, so there is nothing to save." }));
+  // Never over a file that is there: "… 2.pdf", as a browser would.
+  const name = pdfName(run).replace(/\.pdf$/, "");
+  const free = (n: number): string => {
+    const file = join(homedir(), "Downloads", `${name}${n > 1 ? ` ${n}` : ""}.pdf`);
+    return existsSync(file) ? free(n + 1) : file;
+  };
+  const file = free(1);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, pdf);
+  console.log(JSON.stringify({ ok: true, file }));
 }

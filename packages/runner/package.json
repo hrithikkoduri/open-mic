@@ -6,12 +6,16 @@
     "open-mic": "./src/open-mic.ts"
   },
   "dependencies": {
+    "@inquirer/search": "4.4.1",
     "@open-mic/core": "*",
     "@open-mic/runta": "*",
-    "@inquirer/search": "4.4.1",
-    "@runta/runta-sdk": "^0.2.0"
+    "@runta/runta-sdk": "^0.2.0",
+    "pdfkit": "^0.21.0"
   },
   "exports": {
     ".": "./src/index.ts"
+  },
+  "devDependencies": {
+    "@types/pdfkit": "^0.17.7"
   }
 }

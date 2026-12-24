@@ -50,7 +50,7 @@ const commands: Record<string, string> = {
 //   open-mic runner --repo <dir> --playground <name> --round <n> [--max-pairs <k>] [--token-saving]   one round (start_round launches it)
 //   open-mic progress-page --repo <dir> --playground <name> [--port <n>]   the progress page (setup runs it on the playground computer)
 //   open-mic keep-awake --repo <dir> --playground <name>     the idle watchdog (setup runs it on the playground computer)
-//   open-mic sessions|open|studio|submit|doc|secrets --json  the desktop app's questions (app-bridge.ts, app-studio.ts, app-keys.ts)
+//   open-mic sessions|open|studio|submit|doc|report-pdf|secrets --json  the desktop app's questions (app-bridge.ts, app-studio.ts, app-keys.ts)
 const usage = [
   "usage: open-mic            in your agent's repo: the Open Mic window (Claude Code beside a live panel)",
   "       open-mic --codex    the same window with Codex instead of Claude Code",
@@ -275,6 +275,7 @@ try {
   else if (command === "open" && process.argv.includes("--json")) await (await import("./app-bridge.ts")).openJson(gitRoot() ?? process.cwd());
   else if (command === "studio" && process.argv.includes("--json")) await (await import("./app-studio.ts")).studioJson(gitRoot() ?? process.cwd());
   else if (command === "submit" && process.argv.includes("--json")) await (await import("./app-studio.ts")).submitJson(gitRoot() ?? process.cwd());
+  else if (command === "report-pdf" && process.argv.includes("--json")) await (await import("./app-studio.ts")).pdfJson(gitRoot() ?? process.cwd());
   else if (command === "doc" && process.argv.includes("--json")) await (await import("./app-studio.ts")).docJson(gitRoot() ?? process.cwd());
   else if (command === "panel") await panelApp(parseArgs({ args: process.argv.slice(3), options: { repo: { type: "string" } } }).values.repo ?? process.cwd());
   else if ((!command || command === "--codex") && gitRoot() && process.stdout.isTTY) await openWindow(gitRoot()!, command === "--codex" ? "codex" : undefined);

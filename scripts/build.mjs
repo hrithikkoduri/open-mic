@@ -21,20 +21,29 @@ function watchPage() {
   return html;
 }
 const page = watchPage();
+/** The report PDF's typeface, inside the bundle like the page (packages/runner/src/report-pdf.ts). */
+const fonts = Object.fromEntries(["Regular", "Medium", "SemiBold"].map((w) => [w, readFileSync(`packages/runner/src/fonts/Geist-${w}.ttf`, "base64")]));
 
-const requireShim = "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);";
-const common = { bundle: true, platform: "node", format: "esm", target: "node22", logLevel: "info", external: ["esbuild"] };
+// Under a name of its own: a bundled library may import createRequire too (pdfkit does), and one file can't declare it twice.
+const requireShim = "import { createRequire as openMicRequire } from 'node:module'; const require = openMicRequire(import.meta.url); const openMicFile = import.meta.filename;";
+// pdfkit's own build with its data files inside: a single-file program has nowhere to read them from.
+const common = { bundle: true, platform: "node", format: "esm", target: "node22", logLevel: "info", external: ["esbuild"], alias: { pdfkit: join(process.cwd(), "node_modules/pdfkit/js/pdfkit.standalone.js") }, define: { __filename: "openMicFile" } };
 
 await build({
   ...common,
   entryPoints: ["packages/runner/src/open-mic.ts"],
   outfile: "dist/open-mic.mjs",
   banner: { js: `#!/usr/bin/env node\n${requireShim}` },
-  define: { __WATCH_PAGE__: JSON.stringify(page) },
+  define: { ...common.define, __WATCH_PAGE__: JSON.stringify(page), __REPORT_FONTS__: JSON.stringify(fonts) },
 });
 chmodSync("dist/open-mic.mjs", 0o755);
-await build({ ...common, entryPoints: ["packages/mcp/src/server.ts"], outfile: "dist/open-mic-mcp.mjs", banner: { js: requireShim } });
+await build({ ...common, entryPoints: ["packages/mcp/src/server.ts"], outfile: "dist/open-mic-mcp.mjs", banner: { js: requireShim }, define: { ...common.define, __REPORT_FONTS__: "undefined" } });
 await build({ ...common, entryPoints: ["packages/harness/src/cli.ts"], outfile: "dist/open-mic-harness.mjs", banner: { js: requireShim } });
+
+// Each must at least start: the tests run from source, so only this sees a bundle that can't.
+execFileSync(process.execPath, ["dist/open-mic.mjs", "--help"], { stdio: ["ignore", "ignore", "inherit"], timeout: 20_000 });
+execFileSync(process.execPath, ["dist/open-mic-mcp.mjs"], { input: "", stdio: ["pipe", "ignore", "inherit"], timeout: 20_000 });
+execFileSync(process.execPath, ["--check", "dist/open-mic-harness.mjs"], { stdio: "inherit" });
 
 // The Claude Code plugin carries the package's version, so `open-mic setup` after an upgrade installs the new files.
 const { version } = JSON.parse(readFileSync("package.json", "utf8"));
