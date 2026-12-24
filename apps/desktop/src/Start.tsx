@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { AgentFace } from "@watch/face.tsx";
 import { Folder } from "./icons.tsx";
 import { AgentLogo } from "./logos.tsx";
+import { useSlow } from "./use-slow.ts";
 import type { Driver } from "./sessions.ts";
 
 export interface StartProps {
@@ -17,6 +18,7 @@ export function Start({ driver, link = "", onDriver, onLink, onFolder }: StartPr
   const [text, setText] = useState(link);
   const [problem, setProblem] = useState<string>();
   const [busy, setBusy] = useState<"link" | "folder">();
+  const slow = useSlow(busy === "link");
   const go = async (from: "link" | "folder", add: () => Promise<string | undefined>) => {
     setBusy(from);
     setProblem(undefined);
@@ -51,9 +53,15 @@ export function Start({ driver, link = "", onDriver, onLink, onFolder }: StartPr
           }}
         />
         <button className="btn primary" disabled={Boolean(busy)}>
-          {busy === "link" ? "Downloading…" : "Check it"}
+          {busy === "link" && <i className="spin" />}
+          {busy === "link" ? "Getting the code" : "Check it"}
         </button>
       </form>
+      {slow && (
+        <p className="start-slow" role="status">
+          Still downloading. A big repo can take a minute.
+        </p>
+      )}
       {problem && <p className="start-problem">{problem}</p>}
       <div className="start-or">or</div>
       <button className="btn start-folder" disabled={Boolean(busy)} onClick={() => void go("folder", onFolder)}>

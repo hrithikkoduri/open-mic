@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AgentFace } from "@watch/face.tsx";
 import { Folder } from "./icons.tsx";
 import { GithubLogo } from "./logos.tsx";
+import { useSlow } from "./use-slow.ts";
 
 export function Arrival({
   repo,
@@ -21,6 +22,7 @@ export function Arrival({
   const [busy, setBusy] = useState<"open" | "folder">();
   const [problem, setProblem] = useState<string>();
   const name = repo.split("/")[1];
+  const slow = useSlow(busy === "open");
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && !busy && onClose();
     window.addEventListener("keydown", esc);
@@ -47,8 +49,10 @@ export function Arrival({
         {leaves && <p>The session you have open closes. On Runta, it keeps going.</p>}
         {problem && <p className="start-problem">{problem}</p>}
         <button className="btn primary" autoFocus disabled={Boolean(busy)} onClick={() => void go("open", onOpen)}>
-          {busy === "open" ? "Getting the code…" : "Open it"}
+          {busy === "open" && <i className="spin" />}
+          {busy === "open" ? "Getting the code" : "Open it"}
         </button>
+        {slow && <p role="status">Still downloading. A big repo can take a minute.</p>}
         <button className="btn ghost" disabled={Boolean(busy)} onClick={() => void go("folder", onFolder)}>
           <Folder /> I have the code on this Mac
         </button>
