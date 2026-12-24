@@ -7,7 +7,7 @@ import type { AuditRecord, Picked } from "@open-mic/audit";
 import type { WatchRun } from "@open-mic/core";
 import type { Agent } from "./Home.tsx";
 import { repoOfLink } from "./link.ts";
-import { sampleLeavePlan, sampleMachine } from "./sample-machine.ts";
+import { sampleKeys, sampleLeavePlan, sampleMachine } from "./sample-machine.ts";
 import type { Driver, Opened, SessionList } from "./sessions.ts";
 
 /** Running as the desktop app (not a browser tab showing the sample). */
@@ -156,6 +156,39 @@ export async function checkMachine(install = false): Promise<Machine> {
   if (!inApp) return sampleMachine(install);
   try {
     return JSON.parse(await invoke<string>("machine", { install })) as Machine;
+  } catch (err) {
+    throw new Error(cliError(err));
+  }
+}
+
+/** One key of the user's, as the CLI knows it (runner app-keys.ts KeptKey). Never its value. */
+export interface KeptKey {
+  id: string;
+  name: string;
+  what: string;
+  here: boolean;
+  runta: boolean;
+  /** Sessions on Runta that can't continue without it. */
+  used_by: string[];
+  /** Where the key itself is canceled: removing it here doesn't. */
+  page?: string;
+  from_shell?: boolean;
+}
+
+export async function listKeys(): Promise<{ keys: KeptKey[]; problem?: string }> {
+  if (!inApp) return sampleKeys();
+  try {
+    return JSON.parse(await invoke<string>("secrets")) as { keys: KeptKey[]; problem?: string };
+  } catch (err) {
+    throw new Error(cliError(err));
+  }
+}
+
+/** Removes exactly these. Answers which went, and why any didn't. */
+export async function removeKeys(ids: string[]): Promise<{ removed: string[]; failed: Record<string, string> }> {
+  if (!inApp) return new Promise((done) => setTimeout(() => done({ removed: ids, failed: {} }), 900));
+  try {
+    return JSON.parse(await invoke<string>("secrets", { remove: ids.join(",") })) as { removed: string[]; failed: Record<string, string> };
   } catch (err) {
     throw new Error(cliError(err));
   }

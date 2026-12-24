@@ -250,6 +250,22 @@ async fn leave(
     .map_err(|e| e.to_string())?
 }
 
+/// The keys Open Mic has of the user's (JSON, runner app-keys.ts): what each is for and where it is kept, never a value.
+/// With `remove`, their ids joined by commas, it removes exactly those.
+#[tauri::command]
+async fn secrets(remove: Option<String>) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut script = format!("{} secrets --json", shell::cli());
+        if let Some(ids) = &remove {
+            let ids = ids.split(',').map(word).collect::<Result<Vec<_>, _>>()?;
+            script += &format!(" --remove {}", ids.join(","));
+        }
+        shell::run(&script, &home())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Asks for the agent's repo with macOS's own folder picker. None: they cancelled.
 #[tauri::command]
 async fn pick_repo() -> Result<Option<String>, String> {
@@ -321,6 +337,7 @@ pub fn run() {
             initial_session,
             machine,
             leave,
+            secrets,
             agents,
             change_agents,
             open_audit,

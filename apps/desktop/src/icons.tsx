@@ -71,6 +71,12 @@ export const Lock = (p: P) => (
     <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
   </Svg>
 );
+export const Key = (p: P) => (
+  <Svg {...p}>
+    <circle cx="5.2" cy="10.8" r="2.9" />
+    <path d="M7.3 8.7 13 3M10.8 5.2l2 2" />
+  </Svg>
+);
 export const Branch = (p: P) => (
   <Svg {...p}>
     <circle cx="4.5" cy="3.5" r="1.6" />

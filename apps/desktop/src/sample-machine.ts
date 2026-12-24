@@ -1,6 +1,6 @@
 // What the setup screen and the Leave sheets show in a browser tab, where there is no CLI to ask (the sample run).
 // ?setup=missing shows a computer with no coding agent and no git; ?setup=adding one where Open Mic is being added.
-import type { LeavePlan, LeaveWhat, Machine } from "./live.ts";
+import type { KeptKey, LeavePlan, LeaveWhat, Machine } from "./live.ts";
 
 const wait = <T>(value: T, ms: number) => new Promise<T>((done) => setTimeout(() => done(value), ms));
 
@@ -49,4 +49,23 @@ export function sampleLeavePlan(what: LeaveWhat): Promise<LeavePlan> {
     },
     900,
   );
+}
+
+/** The Keys view in a browser tab: `?keys=none|offline` shows its other states. */
+export async function sampleKeys(): Promise<{ keys: KeptKey[]; problem?: string }> {
+  await new Promise((r) => setTimeout(r, 500));
+  const state = new URLSearchParams(window.location.search).get("keys");
+  if (state === "none") return { keys: [] };
+  const runta = { id: "runta", name: "Runta", what: "Runs your tests", here: true, runta: true, used_by: ["booking-safety", "refund-rules"], page: "https://dashboard.runta.com/login" };
+  const ssh = { id: "ssh", name: "SSH key", what: "Connects this Mac to Runta", here: true, runta: true, used_by: [] };
+  if (state === "offline") return { keys: [{ ...runta, runta: false, used_by: [] }, ssh], problem: "Couldn't list the keys in your Runta account (fetch failed)." };
+  return {
+    keys: [
+      runta,
+      { id: "key:openai", name: "OpenAI", what: "Your agent's model", here: false, runta: true, used_by: ["booking-safety"], page: "https://platform.openai.com/api-keys" },
+      { id: "key:deepseek", name: "DeepSeek", what: "Your agent's model", here: false, runta: true, used_by: [], page: "https://platform.deepseek.com/api_keys" },
+      { id: "github", name: "GitHub", what: "Opens your pull request", here: false, runta: true, used_by: ["booking-safety"] },
+      ssh,
+    ],
+  };
 }

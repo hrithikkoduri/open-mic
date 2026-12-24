@@ -187,3 +187,80 @@
   background: rgba(248, 81, 73, 0.1);
   border-color: var(--fail);
 }
+
+/* Your keys: one row each, the same shape. */
+.sheet.keys header {
+  padding-bottom: 0;
+}
+.key-rows {
+  margin: 14px 24px 0;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.key-rows li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+}
+.key-rows li + li {
+  border-top: 1px solid var(--line);
+}
+.key-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--raise-2);
+  color: var(--text-2);
+}
+.key-what {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.45;
+}
+.key-what b {
+  display: block;
+  font-weight: 550;
+}
+.key-what em {
+  display: block;
+  font-style: normal;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.key-what p {
+  margin-top: 5px;
+  font-size: 12.5px;
+  color: var(--text);
+}
+.key-what .key-failed {
+  color: var(--fail);
+}
+.key-rows .gone .key-mark,
+.key-rows .gone b {
+  opacity: 0.5;
+}
+.key-rows .gone > svg {
+  flex: none;
+  color: var(--pass);
+}
+.key-ask {
+  display: flex;
+  gap: 8px;
+}
+.keys footer {
+  align-items: center;
+}
+.keys footer p {
+  flex: 1;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text);
+}
+.keys footer .key-all {
+  margin-right: auto;
+}
