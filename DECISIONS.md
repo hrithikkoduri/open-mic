@@ -885,3 +885,15 @@ find it, and couldn't tell whether anything was happening.
 - Every agent has a robot of its own, drawn from its name, the same on the home, its audit, its tests and the watch page.
 **Why:** the user found two plain lists too bland, and they hid what the app already knew; one said "Testing · 100%" while
 it was waiting for an answer.
+
+### 106. An audit goes from the website into the app by itself (2026-12-24)
+- The website's first page reads a public repo and keeps each audit under the repo's name on GitHub, one per version of the
+  code. The page that was there is now /how-it-works/.
+- Its button opens the app with that name (openmic://audit?repo=owner/name). The app says what it will do, downloads the
+  code from GitHub, fetches the audit, and Claude Code starts out knowing it, without reading the code again.
+- Any page can send such a link, so nothing happens before the user says yes, and only that exact shape of link counts.
+- Someone who has the code already picks its folder, which must be that repo's. Pasting the link in the app finds the
+  website's audit too. A private repo's name is never sent to the website.
+- With an audit here already, the website's findings join it; the facts stay with whichever read the code last.
+- Without a repo on GitHub there is no website audit: the user picks a folder in the app and it is read there.
+**Why:** the user asked how a website audit reaches the app, and wanted as few clicks as possible and nothing to copy.
