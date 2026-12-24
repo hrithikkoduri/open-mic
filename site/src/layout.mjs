@@ -6,17 +6,16 @@ export const DOWNLOAD = `${GITHUB}/releases/latest/download/Open-Mic-apple-silic
 export const TAGLINE = "Find what breaks your AI agent";
 export const ABOUT = "Open Mic tests your AI agent in a simulated world, with users, tasks and services that go wrong on purpose. It fixes what fails and gives you a pull request. Start with a free check of its GitHub repo.";
 
-/** Why Open Mic runs there: only what a test really relies on. The Mac app shows the same (apps/desktop/src/RuntaBadge.tsx). */
+/** What Runta is, and what that gives a test. The Mac app shows the same (apps/desktop/src/RuntaBadge.tsx). */
 const WHY_RUNTA = [
-  ["A computer of its own", "Your agent never runs on your Mac."],
-  ["Nothing gets out", "It can only reach its AI model."],
-  ["Keys it can't leak", "Runta adds them as each request leaves."],
-  ["It keeps going", "Close your laptop, the tests carry on."],
+  ["Runs for hours", "Round after round, with your laptop closed."],
+  ["Sleeps when idle", "Wakes with everything in place. Asleep, you only pay for storage."],
+  ["Safe to break things in", "Your agent only reaches its AI model, and never holds your keys."],
 ];
 const RUNTA_BADGE = `<div class="runta">
   <div class="why" id="why-runta"><div>
-    <b>Why Open Mic runs on Runta</b>
-    <p>To see an agent break, you need a safe place for it to break in.</p>
+    <b>Persistent runtimes for AI agents</b>
+    <p>Not a throwaway sandbox. On Runta, every agent gets a computer that stays, with its files and progress.</p>
     <dl>${WHY_RUNTA.map(([what, why]) => `<dt>${what}</dt><dd>${why}</dd>`).join("")}</dl>
     <a href="${RUNTA}" target="_blank" rel="noreferrer">Start free on Runta ↗</a>
   </div></div>
