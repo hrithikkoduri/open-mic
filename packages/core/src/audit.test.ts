@@ -2,7 +2,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { addFinding, auditTextFile, findAuditText, linkSession, openAudit, readAudit, saveAudit, type NewAudit, type NewFinding } from "./audit.ts";
+import { addFinding, auditTextFile, findAuditText, linkSession, openAudit, readAudit, saveAudit } from "./audit.ts";
+import type { NewAudit, NewFinding } from "./audit-record.ts";
 import { listPlaygrounds, nameProblem } from "./playgrounds.ts";
 
 const repo = () => mkdtempSync(join(tmpdir(), "open-mic-audit-"));
