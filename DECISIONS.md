@@ -934,3 +934,10 @@ seconds behind a button that never changed.
   picture fades into the page, so nothing looks embedded.
 - It plays large and only when asked, with sound. It ends on "Get your free audit", so the box lights up as it closes.
 **Why:** the user made the film for this page, and wanted it captivating without taking over the one thing to do there.
+
+### 111. The first page sells the fix, not the check (2026-12-24)
+- The headline ends in "Then fix it." Under the box are the three steps: a free check here, test rounds in the Mac app,
+  a pull request. Only the check is called free.
+- A private repo is checked in the app, from its folder. The page says so under the box, at the download, and when
+  someone pastes a repo it can't see.
+**Why:** the user saw that the page offered an audit and nothing after it, and nothing at all for private repos.

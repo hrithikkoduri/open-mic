@@ -15,7 +15,7 @@ const story = `<div id="story">
   <h2>How it works</h2>
   <ol>
     <li>
-      <div><h3>See what could go wrong</h3><p>Paste your agent's GitHub link. We read the code and list what to test first.</p></div>
+      <div><h3>See what could go wrong</h3><p>Paste your agent's GitHub link. We read the code and list what to test first. This part is free.</p></div>
       <div class="shown list">
         <p>It only changes the requested booking.</p>
         <p class="this">It asks before canceling a flight.</p>
@@ -46,9 +46,10 @@ const story = `<div id="story">
 
 <section class="app" id="download">
   <h2>Open Mic for Mac</h2>
-  <p>Follow every test as it happens, or close the app and come back later. The tests keep going.</p>
+  <p>It takes the check further: test rounds, fixes, and a pull request. Close it whenever you like. The tests keep going.</p>
   <p class="do"><a class="btn big" href="${DOWNLOAD}">Download for Mac</a></p>
   <p class="fine">Needs a Mac with Apple silicon, and Claude Code or Codex.</p>
+  <p class="private"><b>Private repo?</b> Choose its folder in the app. Your own Claude Code or Codex reads it on your Mac, and nothing goes to this website.</p>
   <img class="window" src="/img/app.png" width="1920" height="1200" loading="lazy" alt="The Open Mic app during a test: Claude Code explaining what it found on the left; on the right, round 2 running, tests passing, money spent and the goals being tested" />
 </section>
 </div>`;
