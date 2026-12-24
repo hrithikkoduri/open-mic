@@ -1,6 +1,6 @@
 [package]
 name = "open-mic-desktop"
-version = "0.1.82"
+version = "0.1.83"
 description = "Open Mic on your Mac: sessions, the agent and the watch page in one window"
 edition = "2021"
 publish = false

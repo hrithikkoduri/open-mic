@@ -6,7 +6,7 @@ const wait = <T>(value: T, ms: number) => new Promise<T>((done) => setTimeout(()
 
 export function sampleMachine(install: boolean): Promise<Machine> {
   const want = new URLSearchParams(window.location.search).get("setup");
-  const ready: Machine = { version: "0.1.82", claude: { installed: true, version: "2.1.352 (Claude Code)" }, codex: { installed: false }, git: true, ready: true };
+  const ready: Machine = { version: "0.1.83", claude: { installed: true, version: "2.1.352 (Claude Code)" }, codex: { installed: false }, git: true, ready: true };
   if (want === "missing") return wait({ ...ready, claude: { installed: false }, git: false, ready: false }, 700);
   if (want === "adding" && !install)
     return wait({ ...ready, claude: { installed: true, version: "2.1.352 (Claude Code)", problem: "the Open Mic plugin isn't installed in Claude Code" }, ready: false }, 700);
