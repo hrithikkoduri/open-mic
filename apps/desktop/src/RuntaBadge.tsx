@@ -5,9 +5,10 @@ import { RuntaLogo } from "./logos.tsx";
 
 const RUNTA = "https://runta.com";
 const WHY = [
-  ["Runs for hours", "Round after round, with your laptop closed."],
-  ["Sleeps when idle", "Wakes with everything in place. Asleep, you only pay for storage."],
-  ["Safe to break things in", "Your agent only reaches its AI model, and never holds your keys."],
+  ["A computer that stays", "Files and progress are always there."],
+  ["Runs for hours", "Even with your laptop closed."],
+  ["Sleeps when idle", "You only pay for storage."],
+  ["Safe to break things in", "Locked network, no keys inside."],
 ];
 
 export function PoweredByRunta() {
@@ -16,7 +17,6 @@ export function PoweredByRunta() {
       <span className="runta-why" id="why-runta">
         <span>
           <b>Persistent runtimes for AI agents</b>
-          <span>Not a throwaway sandbox. On Runta, every agent gets a computer that stays, with its files and progress.</span>
           <dl>
             {WHY.map(([what, why]) => (
               <div key={what}>
@@ -26,7 +26,7 @@ export function PoweredByRunta() {
             ))}
           </dl>
           <button className="link" onClick={() => openInBrowser(RUNTA)}>
-            Start free on Runta
+            Start free on Runta ↗
           </button>
         </span>
       </span>
