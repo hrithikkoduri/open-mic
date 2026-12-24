@@ -910,6 +910,8 @@ it was waiting for an answer.
 - The audit's page is one list to tick: what this agent should always do for the people who use it, and why it might not, from its code. The same page
   fits any agent, because each line is about that agent: a coding agent gets "It stays in the right folder", an airline
   one "It only changes the requested booking". When it wastes money, its cost is one more line in the list.
+- Each line has three parts: the rule, what was found in the code, and what a person would say or do to test it. That
+  scenario comes from the audit, and it becomes one of the plan's tasks, so what was shown is what is tried.
 - Everything starts ticked, and everything ticked goes into one test: one plan with a goal for each, one pull request. The
   plan is still confirmed first.
 - What it does without asking, looks up or calls is only there to read, folded below. Nothing in it is a choice.
