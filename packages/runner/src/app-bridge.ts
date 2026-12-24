@@ -1,6 +1,7 @@
 // What the desktop app (apps/desktop, Tauri) asks the CLI, as JSON on stdout, so the app keeps no logic of its own:
 //   open-mic sessions --json [--repo <dir>]                     the repo's sessions, as the picker lists them
 //   open-mic open --json --audit | --finding <n>                reads the agent, answers a question (stdin), or tests a finding
+//   open-mic open --json --there <playground>                   moves to its computer on Runta, once that is set up
 //   open-mic open --json --repo <dir> --index <n> [--codex]     opens one: the agent's command, where it runs, the watch link
 // Lines for the user (a wake's progress, a Runta note) come back in "notes".
 import { readFileSync } from "node:fs";
@@ -8,10 +9,10 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { PlaygroundState, readAudit, stateDir } from "@open-mic/core";
 import { stdin } from "./app-studio.ts";
-import { remoteProgressLink, type Driver } from "@open-mic/runta";
+import { remoteProgressLink, type Account, type Driver } from "@open-mic/runta";
 import { ago, statusWords } from "./playground-picker.ts";
 import type { SessionChoice } from "./session-picker.ts";
-import { auditOpening, findingOpening, openingFor, pickDriver, repoSessions } from "./window.ts";
+import { auditOpening, findingOpening, openingFor, openingThere, pickDriver, repoSessions } from "./window.ts";
 
 const plain = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "");
 
@@ -19,7 +20,7 @@ export interface AppSession {
   index: number;
   kind: SessionChoice["kind"];
   playground?: string;
-  /** How far it got, for the lobby's card. */
+  /** How far it got, for its row on the home. */
   progress?: { status: string; rounds: number[]; spent_usd: number; limit_usd: number; ago: string };
 }
 
@@ -50,7 +51,7 @@ function progressOf(repo: string, c: SessionChoice): AppSession["progress"] {
 function args() {
   return parseArgs({
     args: process.argv.slice(3),
-    options: { json: { type: "boolean" }, repo: { type: "string" }, index: { type: "string" }, codex: { type: "boolean" }, audit: { type: "boolean" }, finding: { type: "string" } },
+    options: { json: { type: "boolean" }, repo: { type: "string" }, index: { type: "string" }, codex: { type: "boolean" }, audit: { type: "boolean" }, finding: { type: "string" }, there: { type: "string" } },
   }).values;
 }
 
@@ -81,14 +82,19 @@ export async function openJson(cwd: string) {
     if (!finding) throw new Error("that finding isn't in the audit any more");
     return console.log(JSON.stringify({ ...findingOpening(driver, finding), watch: null, notes }));
   }
+  const watchLink = (acct: Account, name: string) =>
+    remoteProgressLink(acct, { repo, name }).then(
+      (l) => l.url,
+      () => null,
+    );
+  if (v.there) {
+    const { acct, opening } = await openingThere(repo, v.there, driver, (l) => notes.push(l));
+    return console.log(JSON.stringify({ ...opening, watch: acct ? await watchLink(acct, v.there) : null, notes }));
+  }
   const { acct, choices } = await repoSessions(repo, (l) => notes.push(l));
   const choice = choices[Number(v.index)];
   if (!choice) throw new Error(`no session ${v.index}: list them again`);
   const opening = await openingFor(repo, choice, driver, acct, (l) => notes.push(l));
-  let watch: string | undefined;
-  if (opening.where === "the playground computer" && acct && choice.kind !== "new")
-    watch = await remoteProgressLink(acct, { repo, name: choice.playground })
-      .then((l) => l.url)
-      .catch(() => undefined);
-  console.log(JSON.stringify({ ...opening, watch: watch ?? null, notes }));
+  const watch = opening.where === "the playground computer" && acct && choice.kind !== "new" ? await watchLink(acct, choice.playground) : null;
+  console.log(JSON.stringify({ ...opening, watch, notes }));
 }

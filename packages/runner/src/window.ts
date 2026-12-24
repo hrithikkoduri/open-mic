@@ -178,6 +178,23 @@ export async function openingFor(repo: string, choice: SessionChoice, driver: Dr
 }
 
 /**
+ * Where a playground just set up on Runta goes on: its own computer. The sessions list can't say so yet: it calls a
+ * session "on Runta" once the agent has started there, which is what this opening does.
+ */
+export async function openingThere(repo: string, playground: string, driver: Driver, say?: (line: string) => void): Promise<{ acct?: Account; opening: Opening }> {
+  const { acct, entries } = await onRunta(repo, say);
+  return { acct, opening: thereOf(repo, playground, driver, entries) };
+}
+
+/** The opening on a playground's own computer; throws with the reason when it can't be opened there now. */
+export function thereOf(repo: string, playground: string, driver: Driver, entries: PlaygroundEntry[]): Opening {
+  const entry = entries.find((e) => e.playground === playground);
+  if (!entry) throw new Error(`couldn't find ${playground}'s computer on Runta`);
+  if (entry.computer_state === "shutdown") throw new Error(`${playground}'s computer was shut down${entry.stopped_why ? `: ${entry.stopped_why}` : ""}`);
+  return { ...onPlaygroundComputer(playground), driver: driverOf(repo, playground, driver) };
+}
+
+/**
  * Which session the window opens: with no playground yet, a new one; otherwise the user picks from the repo's
  * playgrounds (sessionChoices) or starts something new. If Runta refuses to start a shut-down one, the user is told
  * why and picks again: the window never falls back to the laptop on its own. Undefined: they quit.
