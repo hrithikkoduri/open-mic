@@ -83,6 +83,8 @@ export function Conversation({
   terminal,
   terminalNeeded = false,
   quiet = false,
+  placeholder,
+  empty,
   onSend,
   onPick,
 }: {
@@ -98,6 +100,10 @@ export function Conversation({
   terminalNeeded?: boolean;
   /** A live session that has said nothing yet: its terminal is all there is to see. */
   quiet?: boolean;
+  /** What the message box says before anything is typed. */
+  placeholder?: string;
+  /** What shows before the first message. */
+  empty?: React.ReactNode;
   /** Sends a message to the agent. Without it (the sample run) a message is only shown. */
   onSend?: (text: string) => void;
   /** Picks one of a question's choices, by its place in the list. */
@@ -172,7 +178,8 @@ export function Conversation({
         <div className={`convo-chat${mode === "chat" ? "" : " off"}`}>
           <div className="stream" ref={stick.ref} onScroll={stick.onScroll}>
             <div className="stream-in">
-              {!list.length && !pending.length && (
+              {!list.length && !pending.length && empty}
+              {!list.length && !pending.length && !empty && (
                 <div className="stream-empty">
                   <AgentLogo driver={driver} size={22} />
                   <b>{name} is getting started</b>
@@ -247,7 +254,7 @@ export function Conversation({
             <textarea
               rows={1}
               value={draft}
-              placeholder={waiting ? `Answer ${name}…` : `Message ${name}…`}
+              placeholder={waiting ? `Answer ${name}…` : (placeholder ?? `Message ${name}…`)}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {

@@ -4,6 +4,8 @@ import "@xterm/xterm/css/xterm.css";
 import "./styles/tokens.css";
 import "./styles/shell.css";
 import "./styles/lobby.css";
+import "./styles/home.css";
+import "./styles/audit.css";
 import "./styles/conversation.css";
 import "./styles/stage.css";
 import "./styles/leave.css";

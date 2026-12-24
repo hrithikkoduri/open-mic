@@ -23,6 +23,9 @@
       ],
       "@open-mic/core": [
         "../../packages/core/src/watch.ts"
+      ],
+      "@open-mic/audit": [
+        "../../packages/core/src/audit-record.ts"
       ]
     }
   },

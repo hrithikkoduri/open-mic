@@ -7,6 +7,7 @@ import { checkMachine, initialRepo, initialSession, inApp, listSessions, pickRep
 import { LiveStudio } from "./LiveStudio.tsx";
 import { Lobby } from "./Lobby.tsx";
 import { SAMPLE_REPO, sampleSessions } from "./sample.ts";
+import { SampleHome } from "./SampleHome.tsx";
 import { SampleStudio } from "./SampleStudio.tsx";
 import { Setup } from "./Setup.tsx";
 import type { Driver, Session } from "./sessions.ts";
@@ -111,16 +112,7 @@ export function App() {
   if (view.at === "sample-lobby")
     return (
       <>
-        <Lobby
-          repo={SAMPLE_REPO}
-          sessions={sampleSessions}
-          driver={driver}
-          onDriver={setDriver}
-          onOpen={(session) => setView({ at: "sample", session })}
-          sample
-          onLeaveSample={inApp ? () => setView({ at: "lobby" }) : undefined}
-          onShutdown={inApp ? undefined : () => setShuttingDown(true)}
-        />
+        <SampleHome driver={driver} onDriver={setDriver} onOpen={(session) => setView({ at: "sample", session })} onShutdown={() => setShuttingDown(true)} />
         {shuttingDown && <LeaveSheet repo={SAMPLE_REPO} what="shutdown" onClose={() => setShuttingDown(false)} onDone={() => setShuttingDown(false)} />}
       </>
     );

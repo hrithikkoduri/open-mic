@@ -1,0 +1,160 @@
+// One agent's audit. On the right, what was found and which sessions test it; on the left, the coding agent that read the
+// code, to ask about anything else. What it finds joins the list.
+import { useEffect, useState, type ReactNode } from "react";
+import type { AuditRecord, Finding } from "@open-mic/audit";
+import type { ClaudeEvent } from "@open-mic/core";
+import { AgentFace } from "@watch/face.tsx";
+import { AgentFacts } from "./AgentFacts.tsx";
+import { Conversation } from "./Conversation.tsx";
+import { Findings, SessionLink } from "./Findings.tsx";
+import { Back, Reload } from "./icons.tsx";
+import { PoweredByRunta } from "./logos.tsx";
+import type { Driver, Session } from "./sessions.ts";
+import { TopBar } from "./TopBar.tsx";
+
+export interface AuditPageProps {
+  /** The agent's folder, or its repo while it is being read. */
+  name: string;
+  /** Undefined while the agent is being read. */
+  audit?: AuditRecord;
+  /** The files opened so far, while the agent is being read. */
+  reading?: string[];
+  sessions: Session[];
+  driver: Driver;
+  /** The conversation with the coding agent about this audit. */
+  events: ClaudeEvent[];
+  /** Questions to offer before the first one is asked. */
+  suggestions: string[];
+  /** The finding that just joined the list. */
+  added?: number;
+  terminal: ReactNode;
+  onRead(): void;
+  onAsk(question: string): void;
+  onTest(f: Finding): void;
+  onOpen(s: Session): void;
+  onBack(): void;
+  onShutdown?(): void;
+}
+
+function Reading({ files }: { files: string[] }) {
+  return (
+    <main className="first-read">
+      <AgentFace size={112} />
+      <h1>Reading your agent…</h1>
+      <ol>
+        {files.slice(-4).map((f) => (
+          <li key={f}>{f}</li>
+        ))}
+      </ol>
+    </main>
+  );
+}
+
+/** The clock the conversation writes its newest message by: it only runs while there is one to write. */
+function useWriting(count: number): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const started = Date.now();
+    const timer = setInterval(() => {
+      setNow(Date.now());
+      if (Date.now() - started > 2500) clearInterval(timer);
+    }, 60);
+    return () => clearInterval(timer);
+  }, [count]);
+  return now;
+}
+
+export function AuditPage(p: AuditPageProps) {
+  const { audit } = p;
+  const now = useWriting(p.events.length);
+  const [split] = useState(() => Math.min(42, Number(localStorage.getItem("open-mic.split")) || 38));
+  const tied = new Set(audit?.findings.flatMap((f) => f.sessions));
+  const others = p.sessions.filter((s) => s.kind !== "new" && !tied.has(s.playground ?? ""));
+  return (
+    <div className="window">
+      <TopBar>
+        <button className="crumb" onClick={p.onBack}>
+          <Back size={14} />
+          Your agents
+        </button>
+        <span className="crumb-sep">/</span>
+        <span className="crumb here">{audit?.agent.name ?? p.name}</span>
+      </TopBar>
+      {!audit ? (
+        <Reading files={p.reading ?? []} />
+      ) : (
+        <div className="studio" style={{ "--split": `${split}%` } as React.CSSProperties}>
+          <Conversation
+            events={p.events}
+            now={now}
+            driver={p.driver}
+            where="laptop"
+            waiting={false}
+            terminal={p.terminal}
+            placeholder="Ask about anything else in your agent…"
+            empty={
+              <div className="ask-audit">
+                <h2>Ask about anything else</h2>
+                <p>It reads the code to answer. If it finds something worth testing, it joins your list.</p>
+                {p.suggestions.map((q) => (
+                  <button key={q} onClick={() => p.onAsk(q)}>
+                    {q}
+                  </button>
+                ))}
+              </div>
+            }
+            onSend={p.onAsk}
+          />
+          <div className="divider fixed" />
+          <section className="stage">
+            <div className="stage-body">
+              <div className="audit">
+                <header>
+                  <AgentFace size={64} />
+                  <div>
+                    <h1>{audit.agent.name}</h1>
+                    <p>{audit.agent.about}</p>
+                  </div>
+                </header>
+                <section>
+                  <h2>What to test</h2>
+                  <Findings findings={audit.findings} sessions={p.sessions} added={p.added} onTest={p.onTest} onOpen={p.onOpen} />
+                </section>
+                {others.length > 0 && (
+                  <section>
+                    <h2>Other sessions</h2>
+                    <ul className="findings others">
+                      {others.map((s) => (
+                        <li key={s.playground}>
+                          <div>
+                            <h3>{s.playground}</h3>
+                          </div>
+                          <SessionLink session={s} onOpen={p.onOpen} />
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+                <AgentFacts audit={audit} />
+                <footer>
+                  <span>
+                    Read on {new Date(audit.read_at).toLocaleDateString("en-US", { month: "long", day: "numeric" })}
+                    <button className="link" onClick={p.onRead}>
+                      <Reload size={13} /> Read it again
+                    </button>
+                    {p.onShutdown && (
+                      <button className="link" onClick={p.onShutdown} title="Delete this repo's computers on Runta and the keys Open Mic stored">
+                        Shut down…
+                      </button>
+                    )}
+                  </span>
+                  <PoweredByRunta />
+                </footer>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}
