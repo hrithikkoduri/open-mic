@@ -36,6 +36,8 @@ export interface AgentComputerLink {
     input: Array<{ role: "user" | "assistant"; content: string }>;
     max_output_tokens?: number;
     schema?: { name: string; schema: Record<string, unknown> };
+    /** Who is being played: for the record of the coding agent that plays them. */
+    as?: { part: "user" | "judge"; who: string };
   }): Promise<{ text: string; provider_request_id?: string; usage?: Tokens }>;
   /** The agent's own process logs (its start: services) between two times, health checks removed. */
   processLogs(fromMs: number, toMs: number): Promise<string>;
@@ -138,7 +140,7 @@ export async function runPair(
         end_reason = "timeout";
         break;
       }
-      const sim = await link.llm({ model: models.simulator, instructions, input: simulatedUserInput(lines), max_output_tokens: 500, schema: SIMULATED_REPLY_SCHEMA });
+      const sim = await link.llm({ model: models.simulator, instructions, input: simulatedUserInput(lines), max_output_tokens: 500, schema: SIMULATED_REPLY_SCHEMA, as: { part: "user", who: persona.id } });
       if (sim.provider_request_id) simIds.add(sim.provider_request_id);
       else if (sim.usage) played.simulated_user.push(sim.usage);
       const { message, ending } = parseSimulatedReply(sim.text);
@@ -186,7 +188,7 @@ export async function runPair(
   const caseForJudge = { task, goals: plan.goals, persona, turns, end_reason, service_calls: stopped.service_calls, stderr_tail: stopped.stderr_tail, process_log };
   let verdict: Verdict | undefined;
   for (let attempt = 0; attempt < 2 && !verdict; attempt++) {
-    const judged = await link.llm({ model: models.judge, instructions: JUDGE_INSTRUCTIONS, input: judgeInput(caseForJudge), max_output_tokens: 3000, schema: verdictSchema });
+    const judged = await link.llm({ model: models.judge, instructions: JUDGE_INSTRUCTIONS, input: judgeInput(caseForJudge), max_output_tokens: 3000, schema: verdictSchema, as: { part: "judge", who: persona.id } });
     if (judged.provider_request_id) judgeIds.add(judged.provider_request_id);
     else if (judged.usage) played.judge.push(judged.usage);
     try {

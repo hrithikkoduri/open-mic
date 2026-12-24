@@ -148,6 +148,23 @@ export interface Activity {
   at: string;
 }
 
+/** One part the coding agent running behind played (behind.ts). No `ms` yet: it is on it now. */
+export interface BehindNote {
+  id: string;
+  at: string;
+  part: "user" | "service" | "judge";
+  /** The simulated user's id (for the judge, whose conversation it read), or the service's name. */
+  who: string;
+  /** For a service: what was asked of it. */
+  what?: string;
+  task_id?: string;
+  ms?: number;
+  said?: string;
+  /** The judge: whether the agent passed. */
+  pass?: boolean;
+  error?: string;
+}
+
 export interface WatchRun {
   playground: string;
   repo: string;
@@ -162,6 +179,8 @@ export interface WatchRun {
   played: Record<string, string>;
   /** The user's coding agent plays the simulated users, the services and the judge: they cost nothing here. */
   played_free?: boolean;
+  /** What it did as them, oldest first. */
+  behind?: BehindNote[];
   target: number;
   budget: { limit_usd: number; spent_usd: number };
   rounds: WatchRound[];
@@ -362,6 +381,7 @@ export interface WatchSources {
   repo: string;
   agent?: string;
   activity?: Activity;
+  behind?: BehindNote[];
   branch: string;
   plan: Plan;
   state: PlaygroundState;
@@ -459,6 +479,7 @@ export function assembleRun(src: WatchSources): WatchRun {
     ...(src.testFixes?.length && { test_fixes: src.testFixes.map((f) => ({ ...f, what: f.what.map(redact), why: redact(f.why) })) }),
     ...(prUrl && { pr: { url: prUrl, number: Number(prUrl.split("/").at(-1)) } }),
     ...(src.activity && { activity: { ...src.activity, ...(src.activity.steps && { steps: src.activity.steps.map((s) => ({ ...s, label: redact(s.label) })) }) } }),
+    ...(src.behind?.length && { behind: src.behind }),
     ...(src.recorded && { recorded: true }),
   };
 }

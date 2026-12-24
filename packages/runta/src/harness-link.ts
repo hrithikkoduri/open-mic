@@ -4,11 +4,10 @@ import type { ReplayResult as ReplayedCall, SandboxUse, WasteConversation, Waste
 import { beforePair, BeforePairFailure } from "./before-pair.ts";
 import { restoreFresh, savedCheckpoint, type Restorable } from "./checkpoint-reset.ts";
 import { HARNESS_PATH } from "./agent-computer.ts";
-import { askCodingAgent, type CodingAgentAnswer } from "./coding-agent-llm.ts";
+import type { CodingAgentAnswer } from "./coding-agent-llm.ts";
 import { PROXY_LOG, proxyLogToEvents, TRUST_ENV } from "./counting-proxy.ts";
-import type { Driver } from "./drivers.ts";
 import { call } from "./harness-call.ts";
-import { answeringServices } from "./players.ts";
+import { answeringServices, type Players } from "./players.ts";
 import { processLogs } from "./process-logs.ts";
 import { tokenSavingPolicy } from "./network.ts";
 import type { RuntimeLike } from "./shell.ts";
@@ -28,7 +27,7 @@ export async function restoreForPair(rt: RuntimeLike, patchRuntime?: PatchRuntim
  * hosts: the LLM hosts the agent computer may reach (its network lock), for reopening after a budget cut-off.
  * players: the coding agent that plays the simulated users, the judge and the services (playersOf); unset, the plan's models do.
  */
-export function harnessLink(rt: RuntimeLike, config: AgentConfig, { patchRuntime, hosts, players }: { patchRuntime?: PatchRuntime; hosts?: string[]; players?: Driver } = {}) {
+export function harnessLink(rt: RuntimeLike, config: AgentConfig, { patchRuntime, hosts, players }: { patchRuntime?: PatchRuntime; hosts?: string[]; players?: Players } = {}) {
   return {
     /** Send the agent's saved LLM requests again, as they were (the token-saving check's measurement). */
     replay: async (ids: string[]) => (await call<{ results: ReplayedCall[] }>(rt, "replay", { ids })).results,
@@ -56,7 +55,10 @@ export function harnessLink(rt: RuntimeLike, config: AgentConfig, { patchRuntime
       await new Promise((r) => setTimeout(r, 6000)); // rule changes take a few seconds to apply
     },
     clock: async () => Number((await rt.exec(["date", "+%s%3N"])).stdoutText.trim()),
-    start: async (taskId: string) => (await call<{ conversation_id: string }>(rt, "start", { task_id: taskId })).conversation_id,
+    start: async (taskId: string) => {
+      players?.on(taskId);
+      return (await call<{ conversation_id: string }>(rt, "start", { task_id: taskId })).conversation_id;
+    },
     send: async (conversationId: string, text: string, timeoutS: number) => {
       const turn = () => call<{ turn: { messages: FromAdapter[]; ended: string } }>(rt, "send", { conversation_id: conversationId, text, timeout_s: timeoutS });
       return (await (players && config.services.length ? answeringServices(rt, players, turn) : turn())).turn;
@@ -71,8 +73,9 @@ export function harnessLink(rt: RuntimeLike, config: AgentConfig, { patchRuntime
       input: Array<{ role: "user" | "assistant"; content: string }>;
       max_output_tokens?: number;
       schema?: { name: string; schema: Record<string, unknown> };
+      as?: { part: "user" | "judge"; who: string };
     }): Promise<CodingAgentAnswer & { provider_request_id?: string }> =>
-      players ? askCodingAgent(players, request) : (await call<{ result: { text: string; provider_request_id?: string } }>(rt, "llm", request)).result,
+      players ? players.ask(request) : (await call<{ result: { text: string; provider_request_id?: string } }>(rt, "llm", request)).result,
     processLogs: (fromMs: number, toMs: number) => processLogs(rt, fromMs, toMs),
     sandboxesDone: async (fromMs: number) => {
       if (config.sandbox.mode !== "runta") return [];

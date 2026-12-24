@@ -10,7 +10,7 @@ export * from "./bundle.ts";
 export * from "./counting-proxy.ts";
 export * from "./harness-link.ts";
 export * from "./coding-agent-llm.ts";
-export { playersOf } from "./players.ts";
+export { type Players, playersOf } from "./players.ts";
 export * from "./process-logs.ts";
 export * from "./before-pair.ts";
 export * from "./playground-computer.ts";
