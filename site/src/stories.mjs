@@ -29,6 +29,7 @@ const airline = {
   agent: "openai-cs-agents-demo",
   repo: "https://github.com/openai/openai-cs-agents-demo",
   stars: "6.6k",
+  pr: "https://github.com/hrithikkoduri/airline-agent/pull/1",
   title: "The customer left happy. The flight was never booked.",
   about: "We tested OpenAI's sample airline support agent in a simulated world. Five travelers, 20 tasks, and what changed round by round.",
 };
@@ -40,6 +41,8 @@ const TALK = icon('<path d="M4 5h16v11h-9l-4 4v-4H4z"/>');
 const CLOCK = icon('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.500V12l3 2"/>');
 const COIN = icon('<circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.500c-.5-1-1.4-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.9 2.5 2-1 2-2.5 2c-1.2 0-2.2-.6-2.6-1.600M12 6.500V8M12 16v1.5"/>');
 const SAID = icon('<path d="M5 6h14v9h-8l-4 3.500V15H5z"/>');
+const PLAY = icon('<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>');
+const MERGE = icon('<circle cx="6.5" cy="6" r="2.5"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="18" r="2.5"/><path d="M6.5 8.5v7M17.5 15.5V9.5a3 3 0 0 0-3-3H11M13 4l-2.5 2.5L13 9"/>');
 const TICK = icon('<path d="M5 12.500l4.5 4.500L19 7.5"/>');
 
 const PEOPLE = [
@@ -124,6 +127,7 @@ const airlinePage = () => `<main class="story" data-rounds="${ROUNDS.map(([n]) =
     <p class="kicker"><a href="${airline.repo}">${airline.agent}</a> <span>${airline.stars}&nbsp;★</span></p>
     <h1>${airline.title}</h1>
     <p class="dek">OpenAI's sample airline support agent is a great one to learn from, so we tested it with Open Mic. Here is what five simulated travelers found, and how it got better.</p>
+    <p class="go"><a class="btn" href="${airline.path}watch/">${PLAY}Watch every conversation</a><a class="btn ghost" href="${airline.pr}" target="_blank" rel="noreferrer">${MERGE}See the pull request</a></p>
   </div>
   <figure class="tally" aria-label="Tests passing: 6 of 24 in round 1, then 20, 21 and 23 of 24">
     <p><b class="count">23</b> <span>of ${OF} tests pass</span></p>
@@ -168,7 +172,7 @@ const airlinePage = () => `<main class="story" data-rounds="${ROUNDS.map(([n]) =
       <li><b>Its first guess can be the wrong booking.</b> It asks first, but a hurried yes would go through.</li>
       <li><b>Anyone with a confirmation number can use the booking.</b> Fine for a demo, not for a real airline.</li>
     </ul>
-    <p>All the fixes are in <a href="https://github.com/hrithikkoduri/airline-agent/pull/1">one pull request</a>, on our copy.</p>
+    <p>All the fixes are in <a href="${airline.pr}">one pull request</a>, on our copy.</p>
   </div>
 </section>
 
@@ -178,7 +182,14 @@ const airlinePage = () => `<main class="story" data-rounds="${ROUNDS.map(([n]) =
 </section>
 </main>`;
 
+/** The run itself, in the watch page: recorded, so it needs no computer and no key (npm run demo builds it). */
+const airlineWatch = () => `<main class="demo">
+  <p><a href="${airline.path}">← The story</a><b>${airline.agent}, all 116 conversations.</b> From 6 of 24 passing to 23. Play it, or open any test.</p>
+  <iframe src="${airline.path}watch/run/" title="The recorded run of ${airline.agent}, played back"></iframe>
+</main>`;
+
 export const storyPages = () => [
+  { path: "stories/openai-cs-agents-demo/watch/index.html", html: page({ title: `Watch ${airline.agent} get tested`, description: "Every conversation of a real run, round by round: 6 of 24 tests passing, then 23.", path: `${airline.path}watch/`, foot: false, body: airlineWatch() }) },
   { path: "stories/openai-cs-agents-demo/index.html", html: page({ title: airline.title.replace(/\.$/, ""), description: airline.about, path: airline.path, body: airlinePage(), scripts: `<script type="module" src="/story.js"></script>` }) },
 ];
 

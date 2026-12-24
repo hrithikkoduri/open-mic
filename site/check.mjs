@@ -18,7 +18,7 @@ const ids = (file) => new Set([...readFileSync(file, "utf8").matchAll(/\sid="([^
 const broken = [];
 let checked = 0;
 for (const page of pages) {
-  if (relative(dist, page).startsWith(join("demo", "run"))) continue; // the product's own build
+  if (/(^|\/)(demo|watch)\/run\//.test(relative(dist, page))) continue; // the product's own build
   const html = readFileSync(page, "utf8");
   for (const [, , url] of html.matchAll(/\s(href|src)="([^"]+)"/g)) {
     if (/^(https?:|mailto:|data:)/.test(url)) continue;
