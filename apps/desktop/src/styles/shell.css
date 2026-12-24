@@ -247,6 +247,9 @@ button.crumb:hover {
   font-weight: 600;
   color: var(--text);
 }
+.catching-up {
+  height: 100%;
+}
 .spin.big {
   width: 20px;
   height: 20px;

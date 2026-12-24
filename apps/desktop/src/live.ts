@@ -190,8 +190,8 @@ export function useStudio(repo: string, playground: string | undefined, since: n
         const text = await invoke<string>("studio", { repo, playground, since, movedAt, watch });
         if (stopped) return;
         if (text !== raw.current) {
-          raw.current = text;
           setAnswer(JSON.parse(text) as StudioAnswer);
+          raw.current = text; // only once it reads: a broken answer must not pass as seen
         }
         setProblem(undefined);
       } catch (err) {

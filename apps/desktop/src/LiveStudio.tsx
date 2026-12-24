@@ -132,6 +132,7 @@ export function LiveStudio({ repo, agent: agentName, session, finding, driver, o
       terminal={<div ref={agent.slot} className="term-host" />}
       terminalNeeded={agent.needed}
       live
+      loading={Boolean(session) && !answer}
       leaveStops={opened.where === "your laptop" && session?.kind !== "finished"}
       onSend={async (text) => {
         // Written while the plan waits for a yes: the agent stops waiting, and reads this first.

@@ -83,6 +83,8 @@ interface StudioProps {
   terminalNeeded?: boolean;
   /** A live session: its terminal shows until the agent has said something. */
   live?: boolean;
+  /** A session that has been going, before the first look at it: nothing is known yet, so nothing is claimed. */
+  loading?: boolean;
   /** Leaving stops the agent (it runs on this Mac): ask first. */
   leaveStops?: boolean;
   onSend?(text: string): void;
@@ -145,10 +147,12 @@ export function StudioView(p: StudioProps) {
         right={
           <>
             {p.barExtra}
-            <span className={`phase phase-${p.finished ? "done" : yours ? "yours" : snap.phase.key}`}>
-              <i />
-              {p.finished ? "Finished" : yours ? "Waiting for you" : snap.phase.label}
-            </span>
+            {!p.loading && (
+              <span className={`phase phase-${p.finished ? "done" : yours ? "yours" : snap.phase.key}`}>
+                <i />
+                {p.finished ? "Finished" : yours ? "Waiting for you" : snap.phase.label}
+              </span>
+            )}
             {p.watch && (
               <button className="btn" onClick={() => setWatching(true)} title="The live page anyone with the link can watch">
                 <Screen /> Watch page
@@ -213,7 +217,13 @@ export function StudioView(p: StudioProps) {
         <section className="stage">
           <Tabs tab={tab} onTab={setTab} counts={{ Changes: snap.commits.length }} yours={yours} />
           <div className="stage-body" key={tab}>
-            {tab === "Run" && (
+            {tab === "Run" && p.loading && (
+              <div className="opening catching-up">
+                <i className="spin big" />
+                <b>Catching up with the session</b>
+              </div>
+            )}
+            {tab === "Run" && !p.loading && (
               <RunTab
                 run={p.run}
                 snap={snap}
