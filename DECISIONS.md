@@ -853,3 +853,19 @@ real Claude Code on a public agent: read in 58 s with four findings; a question 
 - What the app types for the user, and Claude Code's "No response requested.", are left out of the conversation.
 **Why:** the first person to use it from start to finish got lost at the back button, looked for the plan and couldn't
 find it, and couldn't tell whether anything was happening.
+
+### 103. The coding agent they connected plays the users and the judge (2026-12-24)
+
+- A plan that names no `simulator` or `judge` model is played by the user's own Claude Code (or Codex), in sessions of
+  its own behind the one they talk to: a quick model talks and answers for the services, a strong one judges. The
+  only key asked for is the agent's own. Plans that name models work as before.
+- Each call has no tools, no settings, no saved session and an empty folder: the judge can't see the fixes it grades.
+- The services answer on the agent computer, which can't call out. The question waits there (harness relay.ts) and the
+  runner fetches it while the agent takes its turn.
+- Their tokens are counted and never priced: the budget is the agent's own spending.
+- Signed out, or the plan's limit reached: the round stops and says so, instead of failing every test left.
+- A dropped line to Runta is opened again by itself, three times, then with a button.
+  **Why:** people had connected Claude Code and were then asked for an OpenAI key, and asked why. Checked on 15 real
+  conversations from the Dexter run: 12 verdicts matched the OpenAI judge's criterion by criterion; in the other three the
+  rules as written were on Claude's side. A whole test with it playing everyone took about half a minute, passed the
+  careful agent and failed the careless one.
