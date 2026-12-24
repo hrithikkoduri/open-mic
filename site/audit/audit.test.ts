@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { AuditRecord, NewAudit } from "../../packages/core/src/audit-record.ts";
 import * as ours from "../../packages/mcp/src/audit/secrets.ts";
 // @ts-expect-error the site is plain JavaScript
-import { AUDITS } from "./examples.mjs";
+import { AUDITS } from "./test-audits.mjs";
 // @ts-expect-error the site is plain JavaScript
 import { toRecord } from "./record.mjs";
 // @ts-expect-error the site is plain JavaScript
@@ -98,9 +98,16 @@ describe("the website's audits", () => {
     await day("three", new Date("2026-12-25T00:00:01Z"));
   });
 
-  it("opens the examples, and reads nothing new, while there is nowhere to keep an audit", async () => {
+  it("has no audit of a repo nobody asked about, however well known it is", async () => {
+    const store = folderStore(mkdtempSync(join(tmpdir(), "audits-")));
+    for (const a of AUDITS) expect(await savedAudit(a.facts.slug, { store })).toBeUndefined();
+    const one = reading("sha");
+    await audit(example.facts.slug, { store, env, read: one.read });
+    expect(one.calls.length).toBeGreaterThan(0); // read for real
+  });
+
+  it("reads nothing while there is nowhere to keep an audit", async () => {
     const store = defaultStore({ VERCEL: "1" });
-    expect((await savedAudit(example.facts.slug, { store })).facts.slug).toBe(example.facts.slug);
     const one = reading("newsha");
     await expect(audit(example.facts.slug, { store, env, read: one.read })).rejects.toThrow("right now");
     expect(one.calls).toEqual([]);

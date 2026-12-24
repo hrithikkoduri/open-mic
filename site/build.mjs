@@ -28,7 +28,6 @@ async function build({ clean = true } = {}) {
     writeFileSync(file, html);
   };
   write("index.html", first());
-  cpSync(join(here, "audit", "examples.mjs"), join(out, "examples.js"));
   write("favicon.svg", favicon());
   write("demo/index.html", demo());
   for (const { path, html } of docs) write(path, html);

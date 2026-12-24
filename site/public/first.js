@@ -1,6 +1,4 @@
 // The first page: paste a link, watch the repo being read, see what could go wrong, open it in the app (src/first.mjs).
-import { AUDITS } from "/examples.js";
-
 const DOWNLOAD = document.querySelector("script[data-download]").dataset.download;
 const page = document.getElementById("page");
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -34,8 +32,7 @@ function render() {
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
     return;
   }
-  const saved = AUDITS.find((a) => a.facts.slug.toLowerCase() === slug.toLowerCase());
-  return saved ? report(saved) : live(slug);
+  return live(slug);
 }
 
 const top = (title, line) => `<header><img class="robot" src="/img/agent.svg" width="92" height="92" alt="" /><div><h1>${title}</h1><p class="about" role="status">${line}</p></div></header>`;
@@ -73,9 +70,6 @@ async function live(slug) {
   }
 }
 
-/** 28111 as 28.1k: exact enough to stay true between updates of the examples. */
-const thousands = (n) => (n < 1000 ? String(n) : `${(n / 1000).toFixed(1)}k`);
-
 /** The film, large, over the page. It ends on "Get your free audit": it closes, and the box for that lights up. */
 function film() {
   const show = document.createElement("dialog");
@@ -112,7 +106,6 @@ function home(problem, slug) {
         <li><b>Test rounds</b><span>Your agent goes in, fails, gets fixed, and goes in again.</span></li>
         <li><b>Pull request</b><span>When it holds up, you get the fixes to review.</span></li>
       </ol>
-      <p class="try"><b>Or see one we checked</b>${AUDITS.map((a) => `<span><a href="/${a.facts.slug}">${esc(a.called)}</a> <small title="${a.facts.stars.toLocaleString("en-US")} stars on GitHub">(${thousands(a.facts.stars)} ★)</small></span>`).join(" ")}</p>
     </div>`;
   page.querySelector(".film").addEventListener("click", film);
   const form = page.querySelector("form");
