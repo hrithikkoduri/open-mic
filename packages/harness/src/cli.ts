@@ -48,7 +48,7 @@ if (op === "serve") {
     return (await fetch(`${api}/${id}?expected_revision=${revision}`, { method: "DELETE", headers })).ok;
   };
   console.log(JSON.stringify({ ok: true, sandboxes: await sandboxesDone(Number(values.since ?? 0), del) }));
-} else if (op === "health" || op === "start" || op === "send" || op === "stop" || op === "llm" || op === "replay" || op === "waste") {
+} else if (op === "health" || op === "start" || op === "send" || op === "stop" || op === "llm" || op === "asked" || op === "answer" || op === "replay" || op === "waste") {
   // "-" reads the request body from stdin, for big ones (a whole conversation for the judge).
   const body = json === "-" ? readFileSync(0, "utf8") : json;
   const request = { op, ...(body ? JSON.parse(body) : {}) } as HarnessRequest;

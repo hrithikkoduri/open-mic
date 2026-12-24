@@ -7,6 +7,7 @@ import { dirname } from "node:path";
 import type { AgentConfig } from "@open-mic/core";
 import { Conversation } from "./conversation.ts";
 import { LLM_REQUESTS_FILE } from "./llm-proxy.ts";
+import type { Relay } from "./relay.ts";
 import { replay, savedRequests } from "./replay.ts";
 import { findWaste } from "./waste.ts";
 import { agentEnv } from "./env.ts";
@@ -27,6 +28,8 @@ export interface HarnessOptions {
   loadTask?: (taskId: string) => ActiveTask | undefined;
   /** Makes the runner's simulated-user and judge calls (default: OpenAI with a stub key, swapped by Runta). */
   callLlm?: LlmCaller;
+  /** Where the pretend services' questions wait, when the user's coding agent plays them. */
+  relay?: Relay;
   /** The counting proxy's saved requests, for the token-saving check's replay. */
   requestsFile?: string;
 }
@@ -44,6 +47,7 @@ export async function startHarness({
   fakeService,
   loadTask,
   callLlm = llmCaller({ kind: "openai" }),
+  relay,
   requestsFile = LLM_REQUESTS_FILE,
 }: HarnessOptions): Promise<Harness> {
   const conversations = new Map<string, Conversation>();
@@ -76,6 +80,10 @@ export async function startHarness({
         conversations.delete(request.conversation_id);
         return { ok: true, stopped: await c.stop(), service_calls: fakeService?.calls() ?? [] };
       }
+      case "asked":
+        return { ok: true, asked: (await relay?.fetch(request.wait_s * 1000)) ?? [] };
+      case "answer":
+        return { ok: true, taken: relay?.answer(request.id, request.text === undefined ? { error: request.error ?? "no answer" } : { text: request.text }) ?? false };
       case "replay":
         return { ok: true, results: await replay(requestsFile, request.ids) };
       case "waste":
