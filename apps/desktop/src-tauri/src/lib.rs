@@ -4,6 +4,7 @@
 //! app only draws it.
 
 mod engine;
+mod link;
 mod pty;
 mod shell;
 
@@ -35,13 +36,20 @@ async fn change_agents(add: bool, what: String) -> Result<String, String> {
     .map_err(|e| e.to_string())?
 }
 
-/// The coding agent's command for the audit (JSON): to read the agent, or to answer `question` (on stdin: free text).
+/// The coding agent's command for the audit (JSON): to read the agent, to answer `question` (on stdin: free text), or to
+/// carry on from the audit open-mic.dev made.
 #[tauri::command]
-async fn open_audit(repo: String, question: Option<String>, codex: bool) -> Result<String, String> {
+async fn open_audit(
+    repo: String,
+    question: Option<String>,
+    pick_up: bool,
+    codex: bool,
+) -> Result<String, String> {
+    let what = if pick_up { "--pick-up" } else { "--audit" };
     let flag = if codex { " --codex" } else { "" };
     tauri::async_runtime::spawn_blocking(move || {
         shell::run_with(
-            &format!("{} open --json --audit{flag}", shell::cli()),
+            &format!("{} open --json {what}{flag}", shell::cli()),
             Path::new(&repo),
             &[],
             question.as_deref(),
@@ -301,6 +309,7 @@ fn open_in_browser(url: String) -> Result<(), String> {
 pub fn run() {
     tauri::Builder::default()
         .manage(pty::Terminals::default())
+        .manage(link::Opened::default())
         .setup(|app| {
             engine::init(app.handle());
             Ok(())
@@ -320,11 +329,20 @@ pub fn run() {
             doc,
             pick_repo,
             open_in_browser,
+            link::take_link,
             pty::pty_open,
             pty::pty_write,
             pty::pty_resize,
             pty::pty_close
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Open Mic");
+        .build(tauri::generate_context!())
+        .expect("error while running Open Mic")
+        .run(|_app, _event| {
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { urls } = _event {
+                if let Some(url) = urls.into_iter().find(|u| u.scheme() == "openmic") {
+                    link::arrived(_app, url.to_string());
+                }
+            }
+        });
 }

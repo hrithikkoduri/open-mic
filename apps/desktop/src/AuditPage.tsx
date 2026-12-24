@@ -9,7 +9,7 @@ import { Conversation } from "./Conversation.tsx";
 import { Reader } from "./DocsTab.tsx";
 import { Findings, SessionLink } from "./Findings.tsx";
 import { Back, Reload } from "./icons.tsx";
-import { PoweredByRunta } from "./logos.tsx";
+import { AgentLogo, PoweredByRunta } from "./logos.tsx";
 import type { Driver, Session } from "./sessions.ts";
 import { TopBar } from "./TopBar.tsx";
 
@@ -30,6 +30,10 @@ export interface AuditPageProps {
   suggestions: string[];
   /** The finding that just joined the list. */
   added?: number;
+  /** The coding agent is starting from the website's audit, and hasn't spoken yet. */
+  pickingUp?: boolean;
+  /** The code has moved on since it was read. */
+  changed?: boolean;
   terminal: ReactNode;
   terminalNeeded?: boolean;
   /** Something went wrong, in words. */
@@ -138,7 +142,20 @@ export function AuditPage(p: AuditPageProps) {
           terminalNeeded={p.terminalNeeded}
           placeholder="Ask about anything else in your agent…"
           empty={
-            reading ? undefined : (
+            reading ? undefined : p.pickingUp ? (
+              <div className="stream-empty" role="status">
+                <AgentLogo driver={p.driver} size={22} />
+                <b>
+                  Picking up your audit{" "}
+                  <span className="dots">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                </b>
+                <span>{p.driver === "codex" ? "Codex" : "Claude Code"} is reading what the website found. It will say where to start.</span>
+              </div>
+            ) : (
               <div className="ask-audit">
                 <h2>{audit ? "Ask about anything else" : "Ask about your agent"}</h2>
                 <p>It reads the code to answer. If it finds something worth testing, it joins your list.</p>
@@ -188,7 +205,9 @@ export function AuditPage(p: AuditPageProps) {
                 <AgentFacts audit={audit} />
                 <footer>
                   <span>
-                    Read on {new Date(audit.read_at).toLocaleDateString("en-US", { month: "long", day: "numeric" })}
+                    {p.changed && "The code changed since this was read. "}
+                    Read on {audit.repo && "open-mic.dev on "}
+                    {new Date(audit.read_at).toLocaleDateString("en-US", { month: "long", day: "numeric" })}
                     <button className="link" onClick={p.onRead}>
                       <Reload size={13} /> Read it again
                     </button>

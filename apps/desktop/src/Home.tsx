@@ -18,6 +18,8 @@ export interface Agent {
   slug?: string;
   /** Undefined until it has been read. */
   audit?: AuditRecord;
+  /** The code has moved on since the audit read it. */
+  changed?: boolean;
   /** Read by an older version, which left only a report: when. */
   reported_at?: string;
   sessions: Session[];

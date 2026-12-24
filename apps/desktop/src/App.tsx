@@ -4,7 +4,8 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Home, type Agent } from "./Home.tsx";
 import { LeaveSheet } from "./Leave.tsx";
-import { addAgent, checkMachine, inApp, initialRepo, initialSession, listAgents, pickRepo } from "./live.ts";
+import { Arrival } from "./Arrival.tsx";
+import { addAgent, checkMachine, inApp, initialRepo, initialSession, listAgents, onArrival, pickRepo } from "./live.ts";
 import { LiveAudit } from "./LiveAudit.tsx";
 import { LiveStudio, type Which } from "./LiveStudio.tsx";
 import { Setup } from "./Setup.tsx";
@@ -12,7 +13,10 @@ import type { Driver } from "./sessions.ts";
 
 const Sample = lazy(() => import("./Sample.tsx"));
 
-type View = { at: "home" } | { at: "audit"; folder: string; readNow?: boolean } | ({ at: "session"; folder: string } & Which);
+type View =
+  | { at: "home" }
+  | { at: "audit"; folder: string; /** What the coding agent starts with: reading it, or the website's audit. */ begin?: "read" | "pick-up"; note?: string }
+  | ({ at: "session"; folder: string } & Which);
 const REFRESH_MS = 15_000;
 
 function LiveApp({ driver, onDriver }: { driver: Driver; onDriver(d: Driver): void }) {
@@ -46,18 +50,44 @@ function LiveApp({ driver, onDriver }: { driver: Driver; onDriver(d: Driver): vo
     return () => clearInterval(timer);
   }, [load, view]);
 
-  /** Adds an agent and opens it; one that has never been read is read at once. */
-  const add = useCallback(async (what: { folder: string } | { link: string }): Promise<string | undefined> => {
+  /**
+   * Adds an agent and opens it. With an audit from open-mic.dev, the coding agent carries on from that; one that has never
+   * been read is read at once. `site`: the user came from its audit there, so a site out of reach is worth saying.
+   */
+  const add = useCallback(async (what: ({ folder: string } | { link: string }) & { site?: string }): Promise<string | undefined> => {
     try {
-      const folder = await addAgent(what);
+      const { folder, website } = await addAgent(what);
       const got = await listAgents();
       asked.current++;
       setAgents(got.agents);
-      setView({ at: "audit", folder, readNow: !got.agents.find((a) => a.folder === folder)?.audit });
+      const audited = Boolean(got.agents.find((a) => a.folder === folder)?.audit);
+      const missed = what.site && !audited ? "The website's audit couldn't be fetched, so your coding agent reads the code here instead." : undefined;
+      setView({ at: "audit", folder, begin: website === "brought" ? "pick-up" : audited ? undefined : "read", note: missed });
     } catch (err) {
       return (err as Error).message;
     }
   }, []);
+
+  // Sent here by an audit on open-mic.dev.
+  const [arrived, setArrived] = useState<string>();
+  useEffect(() => onArrival(setArrived), []);
+  const accept = async (what: { folder: string } | { link: string }) => {
+    const why = await add({ ...what, site: arrived! });
+    if (!why) setArrived(undefined);
+    return why;
+  };
+  const arrival = arrived && (
+    <Arrival
+      repo={arrived}
+      leaves={view.at === "session"}
+      onOpen={() => accept({ link: `github.com/${arrived}` })}
+      onFolder={async () => {
+        const folder = await pickRepo();
+        return folder ? accept({ folder }) : undefined;
+      }}
+      onClose={() => setArrived(undefined)}
+    />
+  );
 
   // Started in a repo (Open Mic <repo> [<playground>]), or updated from the version that knew one repo at a time.
   const started = useRef(false);
@@ -70,7 +100,7 @@ function LiveApp({ driver, onDriver }: { driver: Driver; onDriver(d: Driver): vo
       localStorage.removeItem("open-mic.repo");
       const folder = repo ?? before;
       if (!folder) return;
-      const known = await addAgent({ folder }).catch(() => undefined);
+      const known = (await addAgent({ folder }).catch(() => undefined))?.folder;
       await load();
       if (!known || !repo) return;
       const session = playground ? (await listAgents()).agents.find((a) => a.folder === known)?.sessions.find((s) => s.playground === playground) : undefined;
@@ -92,7 +122,19 @@ function LiveApp({ driver, onDriver }: { driver: Driver; onDriver(d: Driver): vo
 
   if (view.at === "session") {
     const which: Which = view.session ? { session: view.session } : { finding: view.finding! };
-    return <SessionView key={`${view.folder}:${view.session?.playground ?? view.finding}`} folder={view.folder} agent={agent?.name ?? view.folder.split("/").pop()!} which={which} driver={driver} leave={leave} />;
+    return (
+      <>
+        <SessionView
+          key={`${view.folder}:${view.session?.playground ?? view.finding}`}
+          folder={view.folder}
+          agent={agent?.name ?? view.folder.split("/").pop()!}
+          which={which}
+          driver={driver}
+          leave={leave}
+        />
+        {arrival}
+      </>
+    );
   }
   if (view.at === "audit" && agent)
     return (
@@ -101,29 +143,34 @@ function LiveApp({ driver, onDriver }: { driver: Driver; onDriver(d: Driver): vo
           key={agent.folder}
           agent={agent}
           driver={driver}
-          readNow={Boolean(view.readNow)}
+          begin={view.begin}
+          note={view.note}
           onTest={(finding) => setView({ at: "session", folder: agent.folder, finding })}
           onOpen={(session) => open(agent.folder, session)}
           onBack={() => setView({ at: "home" })}
           onShutdown={() => setShuttingDown(true)}
         />
         {shuttingDown && <LeaveSheet repo={agent.folder} what="shutdown" onClose={() => setShuttingDown(false)} onDone={() => (setShuttingDown(false), void load())} />}
+        {arrival}
       </>
     );
   return (
-    <Home
-      agents={agents?.map((a) => ({ ...a, sessions: a.sessions.map((s) => ({ ...s, problem: refused[`${a.folder}:${s.playground}`] ?? s.problem })) }))}
-      note={note}
-      driver={driver}
-      onDriver={onDriver}
-      onAudit={(a) => setView({ at: "audit", folder: a.folder })}
-      onSession={(a, s) => open(a.folder, s)}
-      onLink={(link) => add({ link })}
-      onFolder={async () => {
-        const folder = await pickRepo();
-        return folder ? add({ folder }) : undefined;
-      }}
-    />
+    <>
+      <Home
+        agents={agents?.map((a) => ({ ...a, sessions: a.sessions.map((s) => ({ ...s, problem: refused[`${a.folder}:${s.playground}`] ?? s.problem })) }))}
+        note={note}
+        driver={driver}
+        onDriver={onDriver}
+        onAudit={(a) => setView({ at: "audit", folder: a.folder })}
+        onSession={(a, s) => open(a.folder, s)}
+        onLink={(link) => add({ link })}
+        onFolder={async () => {
+          const folder = await pickRepo();
+          return folder ? add({ folder }) : undefined;
+        }}
+      />
+      {arrival}
+    </>
   );
 }
 

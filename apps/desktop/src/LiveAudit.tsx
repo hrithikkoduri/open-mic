@@ -10,7 +10,25 @@ import { useTerm } from "./use-term.ts";
 
 /** Questions any agent's owner might have; the coding agent answers from this agent's code. */
 const QUESTIONS = ["What happens when something it calls fails?", "Can one person see another person's data?", "What does it do when it isn't sure?"];
-export function LiveAudit({ agent, driver, readNow, onTest, onOpen, onBack, onShutdown }: { agent: Agent; driver: Driver; /** Just added: read it at once. */ readNow: boolean; onTest(finding: number): void; onOpen(s: Session): void; onBack(): void; onShutdown(): void }) {
+export function LiveAudit({
+  agent,
+  driver,
+  begin,
+  note,
+  onTest,
+  onOpen,
+  onBack,
+  onShutdown,
+}: {
+  agent: Agent;
+  driver: Driver;
+  /** Just added: what the coding agent does at once. */ begin?: "read" | "pick-up";
+  note?: string;
+  onTest(finding: number): void;
+  onOpen(s: Session): void;
+  onBack(): void;
+  onShutdown(): void;
+}) {
   const { folder } = agent;
   const [since, setSince] = useState(0);
   const [opened, setOpened] = useState<Opened>();
@@ -22,13 +40,13 @@ export function LiveAudit({ agent, driver, readNow, onTest, onOpen, onBack, onSh
   const read = readFrom !== undefined && audit !== undefined && Date.parse(audit.read_at) >= readFrom;
   const reading = readFrom !== undefined && !read && !running.ended;
 
-  const start = async (question?: string) => {
+  const start = async ({ question, pickUp }: { question?: string; pickUp?: boolean } = {}) => {
     setRefused(undefined);
     const now = Date.now() - 1000;
     try {
-      const next = await openAudit(folder, driver, question);
+      const next = await openAudit(folder, driver, { question, pickUp });
       setSince(now);
-      setReadFrom(question ? undefined : now);
+      setReadFrom(question || pickUp ? undefined : now);
       setOpened(next);
     } catch (err) {
       setRefused((err as Error).message);
@@ -41,9 +59,9 @@ export function LiveAudit({ agent, driver, readNow, onTest, onOpen, onBack, onSh
   }, [agent.reported_at, folder]);
   const begun = useRef(false);
   useEffect(() => {
-    if (!readNow || begun.current) return;
+    if (!begin || begun.current) return;
     begun.current = true;
-    void start();
+    void start({ pickUp: begin === "pick-up" });
   });
 
   // A finding that joined since the page last looked: shown arriving.
@@ -67,11 +85,13 @@ export function LiveAudit({ agent, driver, readNow, onTest, onOpen, onBack, onSh
       events={events}
       suggestions={QUESTIONS}
       added={added}
-      problem={refused ?? problem ?? (readFrom && running.ended && !read ? "The reading stopped before it was done. Read it again, or look at the terminal for why." : undefined)}
+      changed={agent.changed}
+      pickingUp={begin === "pick-up" && !refused && !running.ended}
+      problem={refused ?? problem ?? note ?? (readFrom && running.ended && !read ? "The reading stopped before it was done. Read it again, or look at the terminal for why." : undefined)}
       terminal={opened ? <div ref={running.slot} className="term-host" /> : <div className="terminal-note">Your coding agent starts here when you ask something.</div>}
       terminalNeeded={running.needed}
       onRead={() => void start()}
-      onAsk={(question) => (opened && !running.ended ? running.send(question) : void start(question))}
+      onAsk={(question) => (opened && !running.ended ? running.send(question) : void start({ question }))}
       onPick={(index) => running.send(String(index + 1))}
       onTest={(f) => onTest(f.id)}
       onOpen={onOpen}
