@@ -3,7 +3,6 @@
 // their own picture.
 import { Laptop } from "./icons.tsx";
 import runta from "./assets/runta.png";
-import { openInBrowser } from "./live.ts";
 import type { Driver } from "./sessions.ts";
 
 const CLAUDE =
@@ -28,16 +27,4 @@ export const RuntaLogo = ({ size = 16 }: { size?: number }) => <img className="l
 /** The mark for where something runs: this Mac, or Runta. */
 export function Place({ at, size = 13 }: { at: "laptop" | "playground"; size?: number }) {
   return at === "playground" ? <RuntaLogo size={size} /> : <Laptop size={size + 1} />;
-}
-
-/** Where the computers come from. Opens Runta's site. */
-export function PoweredByRunta() {
-  return (
-    <button className="runta-badge" onClick={() => openInBrowser("https://runta.com")} title="The computers your agent and its tests run on">
-      <RuntaLogo size={15} />
-      <span>
-        Powered by <b>Runta</b>
-      </span>
-    </button>
-  );
 }

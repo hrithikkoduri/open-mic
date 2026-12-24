@@ -104,11 +104,13 @@ function home(problem, slug) {
       <h1>Find what breaks your AI agent. Then fix it.</h1>
       <p class="sub">Paste its GitHub link and see what could go wrong for your users.</p>
       <form><label for="repo">github.com/</label><input id="repo" placeholder="you/your-agent" autocomplete="off" autocapitalize="off" spellcheck="false" /><button class="btn">Check my agent</button></form>
-      <p class="fine" role="status"${problem ? " data-bad" : ""}>${problem ? esc(problem) : "Free. No account."} <a href="/#download">Private repo? Check it in the Mac app</a></p>
+      <p class="fine" role="status"${problem ? " data-bad" : ""}>${problem ? esc(problem) : "Free. No account. Public repos."}</p>
+      <p class="mac-row"><a class="btn mac ghost" href="${DOWNLOAD}">Download for Mac</a><span>To audit, test and fix your agents. Private repos too.</span></p>
       <ol class="path">
-        <li><b>Free check</b><span>Here, in about a minute.</span></li>
-        <li><b>Test rounds</b><span>Difficult customers try it, in the Mac app.</span></li>
-        <li><b>Pull request</b><span>What failed, fixed. You review it.</span></li>
+        <li><b>Free check</b><span>We read its code and list what could go wrong.</span></li>
+        <li><b>Simulated world</b><span>Simulated users, tricky tasks, and fake services that break.</span></li>
+        <li><b>Test rounds</b><span>Your agent goes in, fails, gets fixed, and goes in again.</span></li>
+        <li><b>Pull request</b><span>When it holds up, you get the fixes to review.</span></li>
       </ol>
       <p class="try"><b>Or see one we checked</b>${AUDITS.map((a) => `<span><a href="/${a.facts.slug}">${esc(a.called)}</a> <small title="${a.facts.stars.toLocaleString("en-US")} stars on GitHub">(${thousands(a.facts.stars)} ★)</small></span>`).join(" ")}</p>
     </div>`;
@@ -126,7 +128,7 @@ function home(problem, slug) {
     if (slug) return go(`/${slug}`);
     const note = page.querySelector(".fine");
     note.dataset.bad = "";
-    note.firstChild.data = "Paste a GitHub repo, like owner/name. ";
+    note.textContent = "Paste a GitHub repo, like owner/name.";
     box.focus();
   });
 }
@@ -237,12 +239,12 @@ function got(slug) {
 }
 
 const offer = (slug) => `<h2>Reading only tells you so much.</h2>
-      <p>Open Mic puts your agent through these with simulated users, on <a href="https://runta.com" target="_blank" rel="noreferrer">Runta</a>. It fixes what fails and gives you a pull request.</p>
-      <p class="do"><a class="btn big" data-get href="${DOWNLOAD}">Download for Mac</a><a class="btn big ghost" href="${appLink(slug)}">Open in Open Mic</a></p>
+      <p>Open Mic puts your agent through these in a simulated world, on <a href="https://runta.com" target="_blank" rel="noreferrer">Runta</a>. It fixes what fails and gives you a pull request.</p>
+      <p class="do"><a class="btn big mac" data-get href="${DOWNLOAD}">Download for Mac</a><a class="btn big ghost" href="${appLink(slug)}">Open in Open Mic</a></p>
       <p class="fine">This audit comes along. Nothing to copy, no account.</p>`;
 
 const opening = (slug) => `<h2>Two steps, and this audit is in the app.</h2>
-      <ol class="todo"><li><b>Install it.</b> Open the download and drag Open Mic to Applications.</li><li><b>Open your audit.</b> Open Mic gets the code from GitHub, and Claude Code starts from what we found.</li></ol>
+      <ol class="todo"><li><b>Install it.</b> Open the download and drag Open Mic to Applications.</li><li><b>Open your audit.</b> Open Mic gets the code from GitHub, and your Claude Code or Codex starts from what we found.</li></ol>
       <p class="do"><a class="btn big" href="${appLink(slug)}">Open your audit in Open Mic</a></p>
       <p class="fine">Nothing happens? Start Open Mic yourself once, then click again. <a href="${DOWNLOAD}">Download it again</a></p>`;
 

@@ -5,7 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { mark } from "./brand.ts";
 import { Check, Out } from "./icons.tsx";
 import { checkMachine, inApp, openInBrowser, type Machine } from "./live.ts";
-import { AgentLogo, PoweredByRunta } from "./logos.tsx";
+import { AgentLogo } from "./logos.tsx";
+import { PoweredByRunta } from "./RuntaBadge.tsx";
 import { Term } from "./term.ts";
 import { TopBar } from "./TopBar.tsx";
 

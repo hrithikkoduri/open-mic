@@ -37,16 +37,17 @@ h1, h2 { color: var(--ink); font-weight: 600; letter-spacing: -0.025em; text-wra
 .btn { display: inline-flex; align-items: center; justify-content: center; height: 46px; padding: 0 20px; border: 0; border-radius: var(--r); background: var(--ink); color: var(--bg); font: 500 15px/1 var(--sans); text-decoration: none; white-space: nowrap; cursor: pointer; }
 .btn:hover { background: #fff; }
 .btn.big { height: 56px; padding: 0 30px; font-size: 17px; }
+.btn.mac::before { content: ""; width: 1.05em; height: 1.05em; margin: -0.15em 0.55em 0 0; background: currentColor; -webkit-mask: url(/img/apple.svg) center / contain no-repeat; mask: url(/img/apple.svg) center / contain no-repeat; }
 .btn.ghost { border: 1px solid var(--line-2); background: none; color: var(--ink); }
 .btn.ghost:hover { border-color: var(--text-3); background: #1a1a1a; }
 
 /* The first page: the film's stage on the left, from the very top, and one question on the right. The film is black at its
    edges, so the page is black behind it: the stage has no frame, it goes on into the page. */
 body:has(> .home) { background: #000; }
-.home { position: relative; display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); align-items: center; height: calc(100dvh - 72px); min-height: 620px; max-height: 980px; margin-top: -64px; }
+.home { position: relative; display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); align-items: center; min-height: clamp(660px, calc(100dvh - 72px), 980px); margin-top: -64px; }
 .home h1 { font-size: clamp(38px, 4.4vw, 68px); line-height: 1.03; letter-spacing: -0.037em; }
-.home .sub { max-width: 27em; margin-top: 20px; font-size: clamp(17px, 1.4vw, 20px); color: var(--text-2); text-wrap: pretty; }
-.ask { width: 100%; max-width: 720px; padding: 64px 28px 0 clamp(20px, 3.4vw, 60px); }
+.home .sub { max-width: 34em; margin-top: 20px; font-size: clamp(17px, 1.4vw, 20px); color: var(--text-2); text-wrap: pretty; }
+.ask { width: 100%; max-width: 720px; padding: 76px 28px 12px clamp(20px, 3.4vw, 60px); }
 /* The picture is wider than its side and cut there: its words keep room around them, and its lights run into the page. */
 .film { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; min-width: 0; padding: 40px 0 0; border: 0; overflow: hidden; background: none; color: var(--ink); font: 500 16px/1 var(--sans); cursor: pointer; -webkit-mask: linear-gradient(90deg, #000 84%, transparent); mask: linear-gradient(90deg, #000 84%, transparent); }
 .film img { flex: none; width: min(158%, calc((100dvh - 210px) * 16 / 9)); height: auto; -webkit-mask: linear-gradient(transparent, #000 12%, #000 86%, transparent); mask: linear-gradient(transparent, #000 12%, #000 86%, transparent); }
@@ -71,15 +72,16 @@ form input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline
 form input::placeholder { color: #505050; }
 .fine { margin-top: 14px; font-size: 14px; color: var(--text-3); }
 .fine[data-bad] { color: var(--fail); }
-/* What the free check leads to. */
-.path { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 32px; border: 1px solid var(--line-2); border-radius: var(--r); }
-.path li { padding: 15px 18px 16px; }
-.path li + li { border-left: 1px solid var(--line-2); }
-.path b { display: block; font-weight: 500; color: var(--ink); }
-.path li + li b::before { content: "→"; margin-right: 8px; color: var(--text-3); }
-.path span { display: block; margin-top: 3px; font-size: 14px; line-height: 1.45; color: var(--text-2); text-wrap: pretty; }
-.ask .fine a { margin-left: 8px; color: var(--text-2); }
-.try { margin-top: 26px; font-size: 15px; line-height: 1.9; color: var(--text-3); }
+/* What the free check leads to: four steps down one line. */
+.path { margin-top: 26px; }
+.path li { position: relative; display: grid; grid-template-columns: 138px 1fr; gap: 16px; padding: 7px 0 7px 26px; font-size: 15px; line-height: 1.5; }
+.path li::before { content: ""; position: absolute; left: 0; top: 14px; width: 9px; height: 9px; border-radius: 50%; background: var(--text-3); }
+.path li:first-child::before { background: var(--ink); }
+.path li:not(:last-child)::after { content: ""; position: absolute; left: 4px; top: 27px; bottom: -10px; width: 1px; background: var(--line-2); }
+.path b { font-weight: 500; color: var(--ink); }
+.path span { color: var(--text-2); text-wrap: pretty; }
+.mac-row { display: flex; align-items: center; gap: 18px; margin-top: 18px; font-size: 15px; line-height: 1.4; color: var(--text-2); }
+.try { max-width: 500px; margin-top: 26px; font-size: 15px; line-height: 1.9; color: var(--text-3); }
 .try b { display: block; font-size: 14px; font-weight: 400; }
 .try span { margin-right: 16px; white-space: nowrap; }
 .try a { color: var(--text-2); }
@@ -166,6 +168,9 @@ button:hover .chev, summary:hover .chev { color: var(--text); }
 .how > ol > li { display: grid; grid-template-columns: 340px 1fr; gap: 20px 72px; align-items: center; padding: 40px 0; }
 .how > ol > li + li { border-top: 1px solid var(--line-2); }
 .how li > div > p { margin-top: 10px; font-size: 17px; color: var(--text-2); text-wrap: pretty; }
+.how dl { display: grid; grid-template-columns: 70px 1fr; gap: 8px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+.how dt { color: var(--ink); }
+.how dd { color: var(--text-2); text-wrap: pretty; }
 .shown { padding: 20px 24px; border: 1px solid var(--line-2); border-radius: var(--r); background: #0f0f0f; }
 #story .shown p { margin: 0; font-size: 16px; }
 .list { counter-reset: t; }
@@ -203,7 +208,32 @@ button:hover .chev, summary:hover .chev { color: var(--text); }
 .foot nav { display: flex; gap: 24px; }
 .foot a { text-decoration: none; }
 .foot a:hover { color: var(--text); }
-.runta { display: flex; align-items: center; gap: 8px; }
+/* The same badge the app has in its corner: it stays there while the page moves, and where it would cover words (a small
+   window, a phone) it sits at the foot. Pointing at it says why Runta. */
+.runta { position: relative; }
+.badge { display: flex; align-items: center; gap: 8px; }
+.badge b { font-weight: 500; color: var(--text); }
+.why { position: absolute; z-index: 4; right: 0; bottom: 100%; width: 290px; padding-bottom: 12px; visibility: hidden; opacity: 0; transform: translateY(6px); transition: opacity 0.16s, transform 0.16s, visibility 0s 0.16s; }
+.runta:hover .why, .runta:focus-within .why { visibility: visible; opacity: 1; transform: none; transition-delay: 0.1s, 0.1s, 0.1s; }
+.why > div { padding: 18px 20px 19px; border: 1px solid var(--line-2); border-radius: 12px; background: #101010; box-shadow: 0 24px 60px #000c; font-size: 14px; line-height: 1.5; }
+.why b { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
+.why dl { margin-top: 4px; }
+.why dt { margin-top: 9px; font-weight: 500; color: var(--ink); }
+.why dd { color: var(--text-2); text-wrap: pretty; }
+.why a { display: inline-block; margin-top: 14px; font-weight: 500; color: var(--ink); }
+.foot .why a { text-decoration: underline; text-decoration-color: var(--text-3); }
+/* Without a pointer there is nothing to hover: a tap goes to Runta. */
+@media (hover: none) { .why { display: none; } }
+@media (min-width: 1100px) and (min-height: 740px) {
+  .runta { position: fixed; z-index: 3; right: 20px; bottom: 18px; }
+  .badge { height: 36px; padding: 0 15px 0 12px; border: 1px solid var(--line-2); border-radius: 18px; background: #0d0d0d; font-size: 13.5px; transition: border-color 0.15s; }
+  .runta:hover .badge { border-color: var(--text-3); }
+  .foot { min-height: 73px; }
+}
+/* An audit's text reaches that corner in a narrower window: there the badge waits at the foot. */
+@media (max-width: 1220px) {
+  body:has(> .audit) .runta { position: relative; right: 0; bottom: 0; }
+}
 
 /* The docs: four pages, one column */
 .top a[aria-current] { color: var(--text); }
@@ -236,10 +266,9 @@ button:hover .chev, summary:hover .chev { color: var(--text); }
 .demo iframe { flex: 1; width: 100%; border: 0; border-top: 1px solid var(--line-2); }
 
 @media (max-width: 560px) {
-  .path { grid-template-columns: 1fr; }
-  .path li { padding: 12px 16px; }
-  .path li + li { border-left: 0; border-top: 1px solid var(--line-2); }
-  .ask .fine a { display: block; width: fit-content; margin: 4px 0 0; }
+  .path li { grid-template-columns: 1fr; gap: 0; }
+  /* The app is for a Mac: on a phone it waits further down. */
+  .mac-row { display: none; }
   .top { padding: 0 18px; }
   .top nav { gap: 18px; }
   /* GitHub is at the foot too. */

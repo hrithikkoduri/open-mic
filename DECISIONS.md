@@ -936,8 +936,17 @@ seconds behind a button that never changed.
 **Why:** the user made the film for this page, and wanted it captivating without taking over the one thing to do there.
 
 ### 111. The first page sells the fix, not the check (2026-12-24)
-- The headline ends in "Then fix it." Under the box are the three steps: a free check here, test rounds in the Mac app,
-  a pull request. Only the check is called free.
-- A private repo is checked in the app, from its folder. The page says so under the box, at the download, and when
-  someone pastes a repo it can't see.
+- The headline ends in "Then fix it." Under the box are four steps: a free check here, then in the Mac app a simulated
+  world, the test rounds the agent goes through in it, and a pull request. Only the check is called free.
+- The middle step is a simulated world, not only simulated users: its users, tasks and services are all played by AI, and
+  the services fail on purpose. That is what sets Open Mic apart, so "How it works" names the three.
+- A private repo is checked in the app, from its folder. The page says so beside the download button under
+  the box, at the download further down, and when someone pastes a repo it can't see.
 **Why:** the user saw that the page offered an audit and nothing after it, and nothing at all for private repos.
+
+### 112. The badge sells Runta (2026-12-24)
+- "Powered by Runta" sits in the corner of the site as it does in the app. Pointing at it, or reaching it by keyboard,
+  opens a small card that sells Runta for what it calls itself, a persistent agent runtime: a computer that stays, runs
+  for hours, sleeps when idle, safe to break things in. A title and four even points, no text between. Each is true of a test here (docs/architecture.md) and of Runta's own docs and pricing.
+- Where the badge would cover words, in a small window or on a phone, it sits at the foot. A tap goes to Runta.
+**Why:** the user wants people to see why this kind of work needs Runta, on the site and in the app.

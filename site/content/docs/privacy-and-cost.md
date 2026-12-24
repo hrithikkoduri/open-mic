@@ -22,7 +22,7 @@ Your agent never holds its own key. Runta adds it as each request leaves, so not
 | Checking an agent in the app | It uses your Claude or Codex plan. |
 | Your agent's own AI calls while it is tested | Your model provider. You set the limit, and the test stops when it's reached. |
 | The two test computers | Runta, until you finish the session. |
-| The simulated customers and the judge | They use your Claude or Codex plan. |
+| The simulated users and the judge | They use your Claude or Codex plan. |
 
 ## Removing everything
 

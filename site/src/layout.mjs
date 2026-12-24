@@ -4,7 +4,23 @@ export const GITHUB = "https://github.com/hrithikkoduri/open-mic";
 export const RUNTA = "https://runta.com";
 export const DOWNLOAD = `${GITHUB}/releases/latest/download/Open-Mic-apple-silicon.dmg`;
 export const TAGLINE = "Find what breaks your AI agent";
-export const ABOUT = "Open Mic tests your AI agent with difficult customers, fixes what fails and gives you a pull request. Start with a free check of its GitHub repo.";
+export const ABOUT = "Open Mic tests your AI agent in a simulated world, with users, tasks and services that go wrong on purpose. It fixes what fails and gives you a pull request. Start with a free check of its GitHub repo.";
+
+/** What Runta is, and what that gives a test. The Mac app shows the same (apps/desktop/src/RuntaBadge.tsx). */
+const WHY_RUNTA = [
+  ["A computer that stays", "Files and progress are always there."],
+  ["Runs for hours", "Even with your laptop closed."],
+  ["Sleeps when idle", "You only pay for storage."],
+  ["Safe to break things in", "Locked network, no keys inside."],
+];
+const RUNTA_BADGE = `<div class="runta">
+  <div class="why" id="why-runta"><div>
+    <b>Persistent runtimes for AI agents</b>
+    <dl>${WHY_RUNTA.map(([what, why]) => `<dt>${what}</dt><dd>${why}</dd>`).join("")}</dl>
+    <a href="${RUNTA}" target="_blank" rel="noreferrer">Start free on Runta ↗</a>
+  </div></div>
+  <a class="badge" href="${RUNTA}" target="_blank" rel="noreferrer" aria-describedby="why-runta"><img src="/img/runta.png" width="18" height="18" alt="" /><span>Powered by <b>Runta</b></span></a>
+</div>`;
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
@@ -41,7 +57,7 @@ export function page({ title, description = ABOUT, path = "/", body, foot = true
 <body>
 <header class="top"><a href="/" aria-label="Open Mic, home"><img src="/img/wordmark.svg" height="21" alt="Open Mic" /></a><nav aria-label="Site">${links}</nav></header>
 ${body}
-${foot ? `<footer class="foot"><nav aria-label="Foot"><a href="/docs/">Docs</a><a href="${GITHUB}">GitHub</a></nav><a class="runta" href="${RUNTA}"><img src="/img/runta.png" width="18" height="18" alt="" />Powered by Runta</a></footer>` : ""}
+${foot ? `<footer class="foot"><nav aria-label="Foot"><a href="/docs/">Docs</a><a href="${GITHUB}">GitHub</a></nav>${RUNTA_BADGE}</footer>` : ""}
 ${scripts}
 </body>
 </html>

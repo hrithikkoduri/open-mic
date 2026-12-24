@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { AuditRecord } from "@open-mic/audit";
 import { AgentCard } from "./AgentCard.tsx";
 import { Plus } from "./icons.tsx";
-import { PoweredByRunta } from "./logos.tsx";
+import { PoweredByRunta } from "./RuntaBadge.tsx";
 import { SessionCard } from "./SessionCard.tsx";
 import type { Driver, Session } from "./sessions.ts";
 import { Start, StartSheet } from "./Start.tsx";

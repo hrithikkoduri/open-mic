@@ -23,7 +23,8 @@ const story = `<div id="story">
       </div>
     </li>
     <li>
-      <div><h3>Let difficult customers try it</h3><p>The Open Mic app plays people who are rushed, vague or pushy. Nobody real is involved, and nothing real gets changed.</p></div>
+      <div><h3>Put it in a simulated world</h3><p>In the Mac app, AI plays everything around your agent, and you choose how rough it gets. Nothing real is touched.</p>
+        <dl><dt>Users</dt><dd>Rushed, vague or pushy people</dd><dt>Tasks</dt><dd>What they want, and what they forget to mention</dd><dt>Services</dt><dd>Fake replies from what it calls: some down, slow or garbled</dd></dl></div>
       <div class="shown chat">
         ${says("them", "Cancel my flight.")}
         ${says("agent", "Your flight PA441 … has been cancelled successfully.")}
@@ -32,7 +33,7 @@ const story = `<div id="story">
       </div>
     </li>
     <li>
-      <div><h3>Get it fixed</h3><p>Claude Code fixes your agent and tests it again, until it holds up. You get a pull request to review.</p></div>
+      <div><h3>Get it fixed</h3><p>Your own Claude Code or Codex fixes your agent and tests it again, until it holds up. You get a pull request to review.</p></div>
       <div class="shown chat">
         ${says("them", "Cancel today's San Francisco to Los Angeles flight.")}
         ${says("agent", "Shall I cancel FLT-123 on confirmation LL0EZ6?")}
@@ -47,7 +48,7 @@ const story = `<div id="story">
 <section class="app" id="download">
   <h2>Open Mic for Mac</h2>
   <p>It takes the check further: test rounds, fixes, and a pull request. Close it whenever you like. The tests keep going.</p>
-  <p class="do"><a class="btn big" href="${DOWNLOAD}">Download for Mac</a></p>
+  <p class="do"><a class="btn big mac" href="${DOWNLOAD}">Download for Mac</a></p>
   <p class="fine">Needs a Mac with Apple silicon, and Claude Code or Codex.</p>
   <p class="private"><b>Private repo?</b> Choose its folder in the app. Your own Claude Code or Codex reads it on your Mac, and nothing goes to this website.</p>
   <img class="window" src="/img/app.png" width="1920" height="1200" loading="lazy" alt="The Open Mic app during a test: Claude Code explaining what it found on the left; on the right, round 2 running, tests passing, money spent and the goals being tested" />

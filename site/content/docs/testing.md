@@ -1,12 +1,12 @@
 # What happens in a test
 
-Your agent talks to customers who aren't real, over and over, and gets fixed between rounds.
+Your agent runs in a simulated world. AI plays its users, gives them tasks, and answers for the services it calls. It all repeats round after round, and your agent gets fixed in between.
 
 ## Who talks to it
 
-Simulated customers, each with a manner of their own: rushed, vague, pushy or very precise. Each one wants something, and may hold back a detail your agent should ask for.
+Simulated users, each with a manner of their own: rushed, vague, pushy or very precise. Each one wants something, and may hold back a detail your agent should ask for.
 
-They keep talking until they get what they came for, or give up. Every round they also swap requests, so a fix can't rely on one easy customer.
+They keep talking until they get what they came for, or give up. Every round they also swap requests, so a fix can't rely on one easy user.
 
 ## What it can touch
 
