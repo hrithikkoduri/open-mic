@@ -5,10 +5,12 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import {
+  agentName,
   assembleRun,
   commitRound,
   parsePatch,
   playgroundBranch,
+  readActivity,
   readTestFixes,
   tokenFindingsFile,
   type PlaygroundRef,
@@ -74,6 +76,8 @@ export function watchRun(pg: PlaygroundRef, home?: string, claudeLog?: string | 
   return assembleRun({
     playground: pg.name,
     repo: basename(resolve(pg.repo)),
+    agent: agentName(pg.repo),
+    activity: readActivity(pg.repo),
     branch,
     plan,
     state: readState(pg, plan),

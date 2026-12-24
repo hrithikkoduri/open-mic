@@ -5,18 +5,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join } from "node:path";
 import { keepOutOfGit } from "./own-files.ts";
 import { playgroundsRoot } from "./playgrounds.ts";
-
-export interface Activity {
-  /** What is happening, in a few plain words: "Installing your agent on its Runta computer". */
-  now: string;
-  /** Why, in one short line: "it runs locked down, with only its LLM reachable". */
-  why?: string;
-  /** A page the user must open now (connecting GitHub): the panel puts it under YOUR MOVE, so a condensed message can't hide it. */
-  link?: { text: string; url: string };
-  /** A multi-step job (setting up a computer): each step, its reason, and whether it is done. */
-  steps?: Array<{ label: string; why?: string; done: boolean }>;
-  at: string;
-}
+import type { Activity } from "./watch.ts";
 
 export const activityFile = (repo: string) => join(playgroundsRoot(repo), "activity.json");
 
@@ -43,13 +32,15 @@ export function stepLogger(repo: string, now: string, why: string, reasons: Reco
   return {
     log: (label: string) => {
       for (const s of steps) s.done = true;
-      steps.push({ label, why: reasons[label], done: false });
+      steps.push({ label, ...(reasons[label] && { why: reasons[label] }), at: new Date().toISOString(), done: false });
       writeActivity(repo, { now, why, steps });
     },
     finish: (doneNow: string, doneWhy?: string) => {
       for (const s of steps) s.done = true;
       writeActivity(repo, { now: doneNow, why: doneWhy, steps });
     },
+    /** A step failed: the list is dropped, so nothing looks as if it were still running. */
+    stop: (nowInstead: string) => void writeActivity(repo, { now: nowInstead }),
   };
 }
 

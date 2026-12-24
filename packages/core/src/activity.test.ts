@@ -18,8 +18,8 @@ describe("activity", () => {
     steps.log("find or create the playground computer");
     steps.log("install Node");
     expect(readActivity(repo)?.steps).toEqual([
-      { label: "find or create the playground computer", why: undefined, done: true },
-      { label: "install Node", why: "the harness runs on it", done: false },
+      { label: "find or create the playground computer", at: expect.any(String), done: true },
+      { label: "install Node", why: "the harness runs on it", at: expect.any(String), done: false },
     ]);
     steps.finish("Ready");
     expect(readActivity(repo)).toMatchObject({ now: "Ready", steps: [{ done: true }, { done: true }] });

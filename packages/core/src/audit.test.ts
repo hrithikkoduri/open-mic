@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { addFinding, auditTextFile, findAuditText, linkSession, openAudit, readAudit, saveAudit } from "./audit.ts";
+import { addFinding, agentName, auditTextFile, findAuditText, linkSession, openAudit, readAudit, saveAudit } from "./audit.ts";
 import type { NewAudit, NewFinding } from "./audit-record.ts";
 import { listPlaygrounds, nameProblem } from "./playgrounds.ts";
 
@@ -60,6 +60,16 @@ describe("the audit", () => {
     const dir = repo();
     const read = { name: "faq", does: "looks up answers", changes: "Nothing", asks: "n/a" as const };
     expect(saveAudit(dir, { ...audit("It cites real sources."), tools: [read] }).tools[0].changes).toBe("");
+  });
+
+  it("knows the agent's name from the audit, an older report's title, or the folder", () => {
+    const dir = repo();
+    expect(agentName(dir)).toBe(dir.split("/").pop());
+    openAudit(dir);
+    writeFileSync(auditTextFile(dir), "# Open Mic audit: dexter\n");
+    expect(agentName(dir)).toBe("Dexter");
+    saveAudit(dir, { ...audit("It cites real sources."), agent: { name: "Dexter Pro", about: "Finance." } });
+    expect(agentName(dir)).toBe("Dexter Pro");
   });
 
   it("finds an older report where it used to be, and moves it into the folder once", () => {

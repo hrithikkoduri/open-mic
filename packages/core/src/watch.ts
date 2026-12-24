@@ -135,9 +135,24 @@ export interface WatchCommit {
   files: WatchFile[];
 }
 
+/** What is happening now and why (activity.ts keeps it in a file). */
+export interface Activity {
+  /** What is happening, in a few plain words: "Installing your agent on its Runta computer". */
+  now: string;
+  /** Why, in one short line: "it runs locked down, with only its LLM reachable". */
+  why?: string;
+  /** A page the user must open now (connecting GitHub): the panel puts it under YOUR MOVE, so a condensed message can't hide it. */
+  link?: { text: string; url: string };
+  /** A multi-step job (setting up a computer): each step, its reason, when it began, and whether it is done. */
+  steps?: Array<{ label: string; why?: string; at?: string; done: boolean }>;
+  at: string;
+}
+
 export interface WatchRun {
   playground: string;
   repo: string;
+  /** What the agent under test is called: its name in the audit, else the repo's folder. */
+  agent?: string;
   branch: string;
   goals: Array<{ id: string; text: string }>;
   tasks: Array<{ id: string; title: string; goal_ids: string[]; opening?: string }>;
@@ -155,6 +170,8 @@ export interface WatchRun {
   /** Changes to how tests are delivered, made between rounds to fix a bug in a test, each with its reason. */
   test_fixes?: Array<{ round: number; at: string; what: string[]; why: string }>;
   pr?: { url: string; number: number };
+  /** What a long job (setting up a computer) is on now, step by step. */
+  activity?: Activity;
   /** A finished run saved for replay (the hosted demo), not a live one. */
   recorded?: boolean;
 }
@@ -341,6 +358,8 @@ export interface WatchSources {
   playground: string;
   /** The repo's folder name. */
   repo: string;
+  agent?: string;
+  activity?: Activity;
   branch: string;
   plan: Plan;
   state: PlaygroundState;
@@ -372,6 +391,7 @@ export function assembleRun(src: WatchSources): WatchRun {
   return {
     playground: src.playground,
     repo: src.repo,
+    ...(src.agent && { agent: src.agent }),
     branch: src.branch,
     goals: plan.goals,
     tasks: plan.tasks.map((t) => ({ id: t.id, title: t.title, goal_ids: t.goal_ids, opening: t.opening })),
@@ -435,6 +455,7 @@ export function assembleRun(src: WatchSources): WatchRun {
     }),
     ...(src.testFixes?.length && { test_fixes: src.testFixes.map((f) => ({ ...f, what: f.what.map(redact), why: redact(f.why) })) }),
     ...(prUrl && { pr: { url: prUrl, number: Number(prUrl.split("/").at(-1)) } }),
+    ...(src.activity && { activity: { ...src.activity, ...(src.activity.steps && { steps: src.activity.steps.map((s) => ({ ...s, label: redact(s.label) })) }) } }),
     ...(src.recorded && { recorded: true }),
   };
 }

@@ -4,7 +4,7 @@
 //   .open-mic/audit/findings.json   the same, as data: what the agent is and can do, and the findings (AuditRecord)
 // The website's audit (site/audit) hands over the same AuditRecord, so an audit begun there goes on here.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { AuditRecord, type Finding, type NewAudit, type NewFinding } from "./audit-record.ts";
 import { playgroundsRoot } from "./playgrounds.ts";
 
@@ -30,6 +30,19 @@ export function openAudit(repo: string): string {
 
 /** The report's file, wherever it is; undefined before there is one. Changes nothing. */
 export const findAuditText = (repo: string): string | undefined => [auditTextFile(repo), join(playgroundsRoot(repo), "audit.md")].find((f) => existsSync(f));
+
+/** What the repo's agent is called: its name in the audit, or in an older report's title, else the repo's folder. */
+export function agentName(repo: string): string {
+  try {
+    const name = readAudit(repo)?.agent.name;
+    if (name) return name;
+  } catch {
+    // an audit that can't be read: the report's title may still say
+  }
+  const report = findAuditText(repo);
+  const title = report && /^#\s*(?:Open Mic\s+)?audit:\s*(.+)$/im.exec(readFileSync(report, "utf8"))?.[1].trim();
+  return title ? title.charAt(0).toUpperCase() + title.slice(1) : basename(resolve(repo));
+}
 
 /** The audit as data; undefined when there is none, or only an older report without one. */
 export function readAudit(repo: string): AuditRecord | undefined {
