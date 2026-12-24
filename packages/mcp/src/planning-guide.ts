@@ -127,11 +127,9 @@ order"). One to five goals.
   services' data changes between rounds, and how often service calls fail on purpose (down, slow, error, garbled, rate
   limited; 401 and 403 on the services they tick). Write fresh_per_round: 3 and leave the other two out unless the user
   already asked for something.
-- judge: the strongest model the endpoint has with a price (gpt-5.4 on OpenAI, openai/gpt-5.4 on OpenRouter). Every
-  verdict depends on it and it is one call per test; a small judge misreads conversations and fails agents for
-  things they did not do. simulator (and fake_service.model, if you set one): a cheap model with a price
-  (gpt-5.4-mini). They all call the playground's own endpoint: \`llm\` names one from open-mic.yaml (OpenAI or
-  OpenAI-compatible); unset, it is the agent's first such endpoint, else OpenAI. seed: any integer.
+- Leave out judge, simulator and llm: you, the user's own coding agent, play the simulated users, the services and the
+  judge, from a session running behind this one. So the only key they give is their agent's own. Name models
+  (simulator and judge, both, with llm naming the endpoint) only if the user asks for that. seed: any integer.
 - stop rules: target_pass_rate (default 0.9: core and fresh pass rates both at least this) and budget_usd (what the
   user agreed). There is no fixed number of rounds: they go on until the target is met, and you ask the user before the
   budget runs out or after two rounds without progress. Set max_rounds only if the user asks for a cap.

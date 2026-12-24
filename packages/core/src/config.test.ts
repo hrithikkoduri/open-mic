@@ -57,8 +57,9 @@ describe("LLM endpoints", () => {
 
   it("gives the playground's own models the agent's OpenAI-compatible endpoint, or adds OpenAI for an Anthropic-only agent", () => {
     expect(playgroundEndpoint({ llm: [claude, parasail] }).name).toBe("parasail");
-    expect(endpointsNeedingKeys({ llm: [parasail] }).map((e) => e.name)).toEqual(["parasail"]);
-    expect(endpointsNeedingKeys({ llm: [claude] }).map((e) => e.name)).toEqual(["claude", "openai"]);
+    expect(endpointsNeedingKeys({ llm: [parasail] }, "llm").map((e) => e.name)).toEqual(["parasail"]);
+    expect(endpointsNeedingKeys({ llm: [claude] }, "llm").map((e) => e.name)).toEqual(["claude", "openai"]);
+    expect(endpointsNeedingKeys({ llm: [claude] }, "coding_agent").map((e) => e.name)).toEqual(["claude"]);
     expect(() => playgroundEndpoint({ llm: [claude] }, "claude")).toThrow("need an OpenAI or OpenAI-compatible endpoint");
     expect(() => playgroundEndpoint({ llm: [parasail] }, "nope")).toThrow('names the LLM endpoint "nope"');
   });

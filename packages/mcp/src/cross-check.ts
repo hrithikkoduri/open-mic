@@ -1,6 +1,6 @@
 // check_plan's cross-checks (SPEC §5.1): things the schemas alone can't catch, because they span the plan,
 // the agent's config and the price table. Problems block a run; warnings are advice.
-import { corePairs, priceTable, findPrice, playgroundEndpoint, type AgentConfig, type Plan, type PriceTable } from "@open-mic/core";
+import { corePairs, priceTable, findPrice, playerModels, playersOn, playgroundEndpoint, type AgentConfig, type Plan, type PriceTable } from "@open-mic/core";
 
 export interface CrossCheck {
   problems: string[];
@@ -60,14 +60,21 @@ export function crossCheck(plan: Plan, config: AgentConfig, prices: PriceTable =
   for (const name of briefed) if (!configured.has(name)) problems.push(`service brief "${name}" isn't in open-mic.yaml services, so the agent is never pointed at the fake service for it`);
   for (const t of plan.tasks) for (const s of Object.keys(t.service_facts)) if (!briefed.has(s)) problems.push(`plan: task "${t.id}" has facts for service "${s}", which has no brief`);
 
+  const players = playersOn(plan);
   try {
-    playgroundEndpoint(config, plan.llm);
+    if (players === "llm") playgroundEndpoint(config, plan.llm);
+    playerModels(plan);
   } catch (err) {
     problems.push(`plan: ${(err as Error).message}`);
   }
   // The agent's own models are priced too: the report gives its cost per task.
   const agentModels = config.llm.flatMap((e) => e.models.map((m) => [`agent (${e.name})`, m] as const));
-  const models = [["simulator", plan.simulator.model], ["judge", plan.judge.model], ...(plan.fake_service?.model ? ([["fake_service", plan.fake_service.model]] as const) : []), ...agentModels];
+  const models = [
+    ...(plan.simulator ? ([["simulator", plan.simulator.model]] as const) : []),
+    ...(plan.judge ? ([["judge", plan.judge.model]] as const) : []),
+    ...(plan.fake_service?.model ? ([["fake_service", plan.fake_service.model]] as const) : []),
+    ...agentModels,
+  ];
   for (const [role, model] of models) {
     try {
       findPrice(prices, model);
@@ -105,7 +112,8 @@ export function crossCheck(plan: Plan, config: AgentConfig, prices: PriceTable =
         `task "${t.id}": its success criteria cite ${gaps.slice(0, 6).join(", ")}, which ${facts ? "its service_facts don't state" : "nothing states (it has no service_facts)"}. The simulated services can only return what the facts hold: add each figure and year to service_facts in the terms the agent's tool reads, or drop it from the criteria`,
       );
   }
-  if (/mini|nano|haiku|small|lite|flash/i.test(plan.judge.model))
+  if (plan.fake_service?.model && players === "coding_agent") problems.push("plan: fake_service.model is set, but the user's coding agent plays the services: leave it out");
+  if (plan.judge && /mini|nano|haiku|small|lite|flash/i.test(plan.judge.model))
     warnings.push(`the judge is "${plan.judge.model}", a small model: every verdict depends on the judge, and it is one call per test. Use the strongest model the endpoint has with a price`);
   for (const p of plan.personas)
     if (p.behaviours.length === 0)

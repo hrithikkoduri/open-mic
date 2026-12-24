@@ -116,13 +116,17 @@ function Verdict({ view }: { view: PairView }) {
 
 /** Why a test could not run, in plain words; the error itself is one click away. */
 const whyBroke = (error: string) =>
-  /credit|quota|billing|\b402\b/i.test(error)
-    ? "The LLM account that pays for the simulated users and the judge has no credit left. Add credit there, then run the round again."
-    : /\b(408|429|500|502|503|504|529)\b|overloaded|rate.?limit/i.test(error)
-      ? "The LLM provider was overloaded or turning calls away when the simulated user or the judge needed it."
-      : /timed? ?out/i.test(error)
-        ? "Something on our side took too long to answer."
-        : "Something on our side broke before the test could finish.";
+  /^(Claude Code|Codex):.*(\blimit\b)/is.test(error)
+    ? "The plan the simulated users and the judge run on has reached its limit for now. Run the round again once it resets."
+    : /^(Claude Code|Codex):.*(log ?in|sign ?in|api key|authentic|unauthorized)/is.test(error)
+      ? "The coding agent that plays the simulated users and the judge is signed out. Sign it in again, then run the round again."
+      : /credit|quota|billing|\b402\b/i.test(error)
+        ? "The LLM account that pays for the simulated users and the judge has no credit left. Add credit there, then run the round again."
+        : /\b(408|429|500|502|503|504|529)\b|overloaded|rate.?limit/i.test(error)
+          ? "The LLM provider was overloaded or turning calls away when the simulated user or the judge needed it."
+          : /timed? ?out/i.test(error)
+            ? "Something on our side took too long to answer."
+            : "Something on our side broke before the test could finish.";
 
 function Broke({ view }: { view: PairView }) {
   const [open, setOpen] = useState(false);

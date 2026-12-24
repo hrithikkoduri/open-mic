@@ -42,6 +42,15 @@ export const recordingsFile = (repo: string) => join(playgroundsRoot(repo), "rec
 export const tokenFindingsFile = (pg: PlaygroundRef) => join(stateDir(pg), "token-findings.json");
 /** Which coding agent works on this playground (claude or codex): start_playground writes it from the MCP client. */
 export const driverFile = (pg: PlaygroundRef) => join(playgroundDir(pg), "driver");
+/** The coding agent the playground was started with; undefined when it isn't written down. */
+export function playgroundDriver(pg: PlaygroundRef): "claude" | "codex" | undefined {
+  try {
+    const d = readFileSync(driverFile(pg), "utf8").trim();
+    return d === "claude" || d === "codex" ? d : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /** Written when a playground is set aside (open-mic finish): its work is on the laptop, its computers are gone. */
 export const finishedFile = (pg: PlaygroundRef) => join(playgroundDir(pg), "finished.json");

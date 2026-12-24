@@ -4,7 +4,7 @@
 //   parsePatch    `git show --patch` → the files a commit changed, with their diffs
 //   redact        strips the progress link's secret token from anything that is shown or saved
 //   assembleRun   the plan, the state and those three → the whole run
-import type { Plan } from "./plan.ts";
+import { type Plan, playersOn } from "./plan.ts";
 import type { PlaygroundState } from "./results.ts";
 import { playedBy } from "./sampling.ts";
 
@@ -160,6 +160,8 @@ export interface WatchRun {
   personas: Array<{ id: string; name: string; behaviour?: string; tone?: string; voice?: string }>;
   /** Which persona plays each task in its core pair. */
   played: Record<string, string>;
+  /** The user's coding agent plays the simulated users, the services and the judge: they cost nothing here. */
+  played_free?: boolean;
   target: number;
   budget: { limit_usd: number; spent_usd: number };
   rounds: WatchRound[];
@@ -397,6 +399,7 @@ export function assembleRun(src: WatchSources): WatchRun {
     tasks: plan.tasks.map((t) => ({ id: t.id, title: t.title, goal_ids: t.goal_ids, opening: t.opening })),
     personas: plan.personas.map((p) => ({ id: p.id, name: p.name, ...(p.behaviour && { behaviour: p.behaviour }), tone: p.tone, voice: p.voice })),
     played: playedBy(plan),
+    ...(playersOn(plan) === "coding_agent" && { played_free: true }),
     target: plan.target_pass_rate,
     budget: { limit_usd: plan.budget_usd, spent_usd: state.budget.spent_usd },
     rounds: state.rounds.map((r) => ({

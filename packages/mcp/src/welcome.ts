@@ -73,7 +73,7 @@ export function welcomeGuide(f: WelcomeFacts) {
     "- Tell me more: four bullets, then ask the same question without that option:",
     "  your agent runs on its own Runta computer whose network reaches only its LLM hosts, and its keys never go inside it (Runta adds them on the way out);",
     "  a second Runta computer runs me for the rounds, so they keep going when your laptop sleeps, and a private page shows every conversation;",
-    "  costs: Runta credits for the computers and your LLM keys for the agent, simulated users and judge; you set a budget and I ask before going past it;",
+    "  costs: Runta credits for the computers, and your agent's own LLM calls; the simulated users and the judge run on me, so they need no key; you set a budget and I ask before going past it;",
     "  keys are typed only in the panel (or open-mic login / open-mic keys), hidden, never in this chat.",
     MESSAGE_STYLE,
   ].join("\n");

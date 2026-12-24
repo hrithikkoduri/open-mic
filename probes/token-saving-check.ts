@@ -19,7 +19,7 @@ log("setup", Object.fromEntries((await setupForPlayground(acct, real, await buil
 const rt = await findAgentComputer(acct, real);
 if (!rt) throw new Error("no agent computer: run setup_agent_computer first");
 const plan = readPlan(real);
-const link = harnessLink(rt, readAgentConfig(repo), acct.rest.patchRuntime);
+const link = harnessLink(rt, readAgentConfig(repo), { patchRuntime: acct.rest.patchRuntime });
 const policy = async () => (await acct.rest.api<{ data: { llm_token_saving_policy?: unknown } }>("GET", `/v2/runtimes/${rt.id}`)).data.llm_token_saving_policy ?? "not set";
 
 log("token saving before", await policy());

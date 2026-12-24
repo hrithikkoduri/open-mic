@@ -41,7 +41,7 @@ export interface KeyUse {
 /** Who calls the endpoint with the key, in a sentence or two. */
 export function keyWho(e: LlmEndpoint, use: KeyUse): string {
   if (!use.agent) return "Your agent doesn't call OpenAI, but the simulated users, the judge and the fake services do.";
-  return `Your agent calls ${hostOf(e)} with it (it reads the key from ${e.key_env}).${use.playground ? " The simulated users, the judge and the fake services use it too." : ""}`;
+  return `Your agent calls ${hostOf(e)} with it (it reads the key from ${e.key_env}).${use.playground ? " The simulated users, the judge and the fake services use it too." : " Only your agent uses it: the testing itself runs on the coding agent you already connected."}`;
 }
 
 /** How an LLM key is kept: said by open-mic keys and by the panel's key step. Each line is something the code or Runta guarantees. */

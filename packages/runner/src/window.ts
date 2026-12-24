@@ -7,7 +7,7 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { createInterface } from "node:readline/promises";
-import { ASK_AUDIT, driverFile, type Finding, listFinishedPlaygrounds, listPlaygrounds, READ_AUDIT } from "@open-mic/core";
+import { ASK_AUDIT, type Finding, listFinishedPlaygrounds, listPlaygrounds, playgroundDriver, READ_AUDIT } from "@open-mic/core";
 import {
   account,
   agentNote,
@@ -120,14 +120,7 @@ export const auditOpening = (driver: Driver, question?: string): Opening => agen
 export const findingOpening = (driver: Driver, f: Finding): Opening => agentHere(driver, `Open Mic: test finding ${f.id} of the audit: ${f.rule}`);
 
 /** Which agent a laptop playground reopens with: the one that started it (start_playground wrote it), else the default. */
-function driverOf(repo: string, name: string, fallback: Driver): Driver {
-  try {
-    const d = readFileSync(driverFile({ repo, name }), "utf8").trim();
-    return DRIVERS.includes(d as Driver) ? (d as Driver) : fallback;
-  } catch {
-    return fallback;
-  }
-}
+const driverOf = (repo: string, name: string, fallback: Driver): Driver => playgroundDriver({ repo, name }) ?? fallback;
 const onPlaygroundComputer = (name: string): Opening => ({
   left: `${JSON.stringify(process.execPath)} ${JSON.stringify(process.argv[1])} connect ${name} --in-window`,
   where: "the playground computer",
