@@ -26,6 +26,8 @@ import {
   laptopGithubToken,
   type PlaygroundGithub,
 } from "./github.ts";
+import { connectGithub, runtaReach } from "./github-app.ts";
+import { readTarget, slugOfRepo } from "./github-target.ts";
 import { loadRuntaToken } from "./credentials.ts";
 import { agentComputerName, bootIfShutDown, computerName, createAgentComputer, endpointsFor, keyStatus, PINNED_FILE, readAgentConfig, type Account } from "./playground.ts";
 import { newProgressToken, PROGRESS_FILE, PROGRESS_PORT, progressUrl } from "./progress-link.ts";
@@ -149,7 +151,7 @@ function tools(distDir: string, skillsDir: string): string {
 }
 
 /** Puts text in a file on the computer (via a local temp file, so no shell quoting). */
-async function putFile(rt: RuntimeLike, remotePath: string, text: string, mode = "644") {
+export async function putFile(rt: RuntimeLike, remotePath: string, text: string, mode = "644") {
   const local = join(mkdtempSync(join(tmpdir(), "open-mic-put-")), "file");
   writeFileSync(local, text);
   await rt.files.upload(local, `${remotePath}.tmp`);
@@ -223,36 +225,36 @@ export async function setupPlaygroundComputer(
     const secret_ids = Object.fromEntries(Object.entries(keys).filter((e): e is [string, string] => Boolean(e[1])));
     return { name: agentComputerName(pg), id: found.id, secret_ids };
   });
-  // The pull request at the end goes from the user's own GitHub account: the laptop's gh login, kept in Runta.
-  const repo = githubRepoOf(repoDir);
-  const ghToken = repo ? laptopGithubToken() : undefined;
+  // The pull request at the end goes from the user's own GitHub account (the laptop's gh login, kept in Runta).
+  // Or from Runta's GitHub app, when the user connected it (github-target.ts): then their login isn't needed here.
+  const target = readTarget(pg);
+  const via = target?.via ?? "login";
+  const repo = target?.repo ?? githubRepoOf(repoDir);
+  const ghToken = repo && via === "login" ? laptopGithubToken() : undefined;
   // reset: checkpoint restores into a new computer before each conversation (checkpoint-reset.ts): making one needs the
   // account's computer and checkpoint paths, so only then does the token reach beyond this agent computer.
   const wide = readAgentConfig(repoDir).reset.mode === "checkpoint";
-  await step(
-    wide ? "give it the Runta token for your computers (checkpoint reset), and your GitHub login for the PR" : "give it the Runta token for its agent computer only, and your GitHub login for the PR",
-    async () => {
-      const secret = await acct.runta.secrets.set(RUNTA_TOKEN_SECRET, loadRuntaToken());
-      if (readAgentConfig(repoDir).sandbox.mode === "runta") agent.secret_ids.runta = secret.id; // the agent's sandboxes use it too
-      const github =
-        repo && ghToken ? githubSecretRules(repo, (await acct.runta.secrets.set(GITHUB_TOKEN_SECRET, ghToken)).id, (await acct.runta.secrets.set(GITHUB_BASIC_SECRET, githubBasic(ghToken))).id) : [];
-      await acct.rest.patchRuntime(rt.id, {
-        secret_configuration: [
-          {
-            secret_id: secret.id,
-            egress_rules: runtaTokenPaths(wide, agent.id).map((path_pattern) => ({
-              host_pattern: "api.runta.com",
-              path_pattern,
-              action: "header" as const,
-              name: "Authorization",
-              value_template: "Bearer ${secret}",
-            })),
-          },
-          ...github,
-        ],
-      });
-    },
-  );
+  await step(`give it the Runta token for ${wide ? "your computers (checkpoint reset)" : "its agent computer only"}${ghToken ? ", and your GitHub login for the PR" : ""}`, async () => {
+    const secret = await acct.runta.secrets.set(RUNTA_TOKEN_SECRET, loadRuntaToken());
+    if (readAgentConfig(repoDir).sandbox.mode === "runta") agent.secret_ids.runta = secret.id; // the agent's sandboxes use it too
+    const github =
+      repo && ghToken ? githubSecretRules(repo, (await acct.runta.secrets.set(GITHUB_TOKEN_SECRET, ghToken)).id, (await acct.runta.secrets.set(GITHUB_BASIC_SECRET, githubBasic(ghToken))).id) : [];
+    await acct.rest.patchRuntime(rt.id, {
+      secret_configuration: [
+        {
+          secret_id: secret.id,
+          egress_rules: runtaTokenPaths(wide, agent.id).map((path_pattern) => ({
+            host_pattern: "api.runta.com",
+            path_pattern,
+            action: "header" as const,
+            name: "Authorization",
+            value_template: "Bearer ${secret}",
+          })),
+        },
+        ...github,
+      ],
+    });
+  });
   await step("install Node", () => mustSh(rt, installNodeCommand, 300, "installing Node"));
   await step(`install ${driverName(driver)}`, () => mustSh(rt, installDriverCommand(driver), 600, `installing ${driverName(driver)}`));
   await step("install tmux", () =>
@@ -307,17 +309,30 @@ export async function setupPlaygroundComputer(
     // Rule changes take a few seconds to apply.
     await waitUntil(rt, `test "${code(`/v2/runtimes/${agent.id}`)}" = 200 && test "${code("/v2/runtimes")}" = ${wide ? 200 : 401}`, 30);
   });
-  const github = await step("let git and gh use your GitHub login", async (): Promise<PlaygroundSetup["github"]> => {
+  const github = await step(via === "runta" ? "connect it to your GitHub repo" : "let git and gh use your GitHub login", async (): Promise<PlaygroundSetup["github"]> => {
     if (!repo) return { none: "the repo has no GitHub remote: the rounds run, but there is no PR at the end" };
+    if (via === "none") return { none: "the user skipped GitHub: the fixes stay on the playground's branch, and the app's Open a pull request button opens it at the end" };
+    const url = `https://github.com/${repo.owner}/${repo.name}.git`;
+    const pin = async (base_branch: string) => {
+      const pinned: PlaygroundGithub = { owner: repo.owner, name: repo.name, base_branch, via, ...(target?.fork_of && { fork_of: slugOfRepo(target.fork_of) }) };
+      await putFile(rt, GITHUB_FILE, JSON.stringify(pinned) + "\n");
+      await mustSh(rt, `git -C ${repoPath} remote set-url origin ${url} 2>/dev/null || git -C ${repoPath} remote add origin ${url}`);
+      return { repo: slugOfRepo(repo), base_branch };
+    };
+    const laptopBranch = execFileSync("git", ["branch", "--show-current"], { cwd: repoDir, encoding: "utf8" }).trim() || undefined;
+    if (via === "runta") {
+      const reach = await runtaReach(acct, repo);
+      if (reach.state !== "reached") return { none: `Runta can't reach ${slugOfRepo(repo)} on GitHub any more: the fixes stay on the playground's branch` };
+      await connectGithub(acct, rt.id, reach.repo);
+      await mustSh(rt, "rm -f /etc/profile.d/open-mic-gh.sh"); // a login from an earlier setup would be used instead
+      return pin(baseBranch(laptopBranch, reach.branches, reach.repo.default_branch));
+    }
     if (!ghToken) return { none: "gh isn't signed in on the laptop, so there is no PR at the end: the user runs `gh auth login` there, then setup_playground_computer again" };
     const onGithub = laptopGithubBranches(repoDir);
-    const laptopBranch = execFileSync("git", ["branch", "--show-current"], { cwd: repoDir, encoding: "utf8" }).trim() || undefined;
-    const pinned: PlaygroundGithub = { owner: repo.owner, name: repo.name, base_branch: baseBranch(laptopBranch, onGithub.branches, onGithub.default_branch) };
-    await putFile(rt, GITHUB_FILE, JSON.stringify(pinned) + "\n");
-    const url = `https://github.com/${pinned.owner}/${pinned.name}.git`;
-    await mustSh(rt, `git -C ${repoPath} remote set-url origin ${url} 2>/dev/null || git -C ${repoPath} remote add origin ${url}`);
+    // A fork has only the original's default branch.
+    const pinned = await pin(target?.fork_of ? onGithub.default_branch : baseBranch(laptopBranch, onGithub.branches, onGithub.default_branch));
     await mustSh(rt, `${gitStubCredentials} && echo 'export GH_TOKEN=${GITHUB_STUB}' > /etc/profile.d/open-mic-gh.sh`);
-    return { repo: `${pinned.owner}/${pinned.name}`, base_branch: pinned.base_branch };
+    return pinned;
   });
   const progressPage = await step("start the progress page", () => startProgressPage(rt, repoPath, pg.name));
   await step("start the idle watchdog", () => startKeepAwake(rt, repoPath, pg.name));

@@ -31,7 +31,6 @@ export function githubRepoOf(repoDir: string): GithubRepo | undefined {
   return (remotes.find((r) => r.remote === "origin") ?? remotes[0])?.repo;
 }
 
-/** The repo as Runta sees it, or undefined when GitHub isn't connected for it (not installed, or not picked). */
 /** The laptop's GitHub login (`gh auth token`), or undefined when gh isn't installed or signed in. */
 export function laptopGithubToken(): string | undefined {
   try {
@@ -80,4 +79,8 @@ export const GITHUB_FILE = "/opt/open-mic/github.json";
 
 export interface PlaygroundGithub extends GithubRepo {
   base_branch: string;
+  /** Who opens it: Runta's GitHub app, or the user's own login. */
+  via?: "runta" | "login";
+  /** The original, when the repo is the user's fork: never the pull request's target. */
+  fork_of?: string;
 }

@@ -21,3 +21,5 @@ export * from "./playground-list.ts";
 export * from "./wake.ts";
 export * from "./checkpoint-reset.ts";
 export * from "./github.ts";
+export * from "./github-app.ts";
+export * from "./github-target.ts";
