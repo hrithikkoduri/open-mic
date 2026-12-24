@@ -1,12 +1,12 @@
-// The pull request, in the Run tab: connecting GitHub before the tests (or skipping it), and at the end opening it, seeing
-// who opened it, and sending it on to the owners of a repo that was forked. The CLI settles how (runta github-target.ts).
+// The pull request, in the Run tab: connecting GitHub before the tests (or skipping it), and at the end seeing who
+// opened it, or opening it. The CLI settles how (runta github-target.ts).
 import { useEffect, useRef, useState } from "react";
 import { Check, Out } from "./icons.tsx";
 import type { GithubStep, Submitted } from "./live.ts";
 import { GithubLogo, RuntaLogo } from "./logos.tsx";
 
 export interface GithubActions {
-  /** connect, skip, want, open or send. */
+  /** connect, skip, want or open. */
   github(what: string): Promise<Submitted>;
   open(url: string): void;
 }
@@ -117,18 +117,9 @@ export function GithubSettled({ step }: { step: GithubStep }) {
   );
 }
 
-/** The pull request is open. On a fork, it can go on to the original owners, only when the user says so. */
-export function PullRequest({ pr, step, actions }: { pr: { url: string; number: number }; step?: GithubStep; actions: GithubActions }) {
-  const [asking, setAsking] = useState(false);
-  const { busy, problem, act } = useAct(actions);
-  const [sent, setSent] = useState(step?.sent);
+/** The pull request is open: where, and who opened it. */
+export function PullRequest({ pr, step, onOpen }: { pr: { url: string; number: number }; step?: GithubStep; onOpen(url: string): void }) {
   const on = step?.fork_of ? `your fork, ${step.target}` : step?.target;
-  const send = async () => {
-    const r = await act("send");
-    if (!r.ok) return;
-    setAsking(false);
-    if (r.saved) setSent(r.saved);
-  };
   return (
     <section className="now phase-done github-card">
       <div className="eyebrow">Done</div>
@@ -145,36 +136,10 @@ export function PullRequest({ pr, step, actions }: { pr: { url: string; number: 
         </p>
       )}
       <div className="move-actions">
-        <button className="btn primary" onClick={() => actions.open(pr.url)}>
+        <button className="btn primary" onClick={() => onOpen(pr.url)}>
           <GithubLogo /> Open the pull request <Out size={13} />
         </button>
-        {sent ? (
-          <button className="link" onClick={() => actions.open(sent)}>
-            Sent to {step?.fork_of?.split("/")[0]} <Out size={11} />
-          </button>
-        ) : (
-          step?.fork_of &&
-          !asking && (
-            <button className="quiet" onClick={() => setAsking(true)}>
-              Send to the owners
-            </button>
-          )
-        )}
       </div>
-      {asking && !sent && (
-        <div className="github-send">
-          <p>This opens a public pull request on {step?.fork_of}, from your own GitHub account.</p>
-          {problem && <p className="form-refused">{problem}</p>}
-          <div>
-            <button className="btn primary" disabled={Boolean(busy)} onClick={() => void send()}>
-              {busy ? <i className="spin" /> : "Send it"}
-            </button>
-            <button className="btn" disabled={Boolean(busy)} onClick={() => setAsking(false)}>
-              Not now
-            </button>
-          </div>
-        </div>
-      )}
     </section>
   );
 }

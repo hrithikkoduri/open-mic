@@ -334,7 +334,7 @@ export function RunTab({
       ) : (
         !yours &&
         (snap.pr ? (
-          <PullRequest pr={snap.pr} step={github} actions={actions} />
+          <PullRequest pr={snap.pr} step={github} onOpen={actions.open} />
         ) : unopened ? (
           <NoPullRequest step={github} here={finished} actions={actions} />
         ) : (

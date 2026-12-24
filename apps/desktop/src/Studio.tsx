@@ -291,7 +291,7 @@ export function StudioView(p: StudioProps) {
                 onWatch={() => setWatching(true)}
                 actions={{
                   submit: p.onSubmit,
-                  github: (what) => p.onSubmit(`github:${what}`, JSON.stringify({ playground: p.name, pr: snap.pr?.url })),
+                  github: (what) => p.onSubmit(`github:${what}`, JSON.stringify({ playground: p.name })),
                   confirmPlan: () => p.onConfirm(toScoring(measures ?? [])),
                   showPlan: () => setTab("Plan"),
                   answer: () => document.querySelector<HTMLTextAreaElement>(".composer textarea")?.focus(),

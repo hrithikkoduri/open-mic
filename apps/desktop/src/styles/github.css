@@ -141,24 +141,6 @@
   gap: 10px;
   color: var(--text-2);
 }
-.github-send {
-  width: 100%;
-  margin-top: 16px;
-  padding: 13px 15px;
-  border: 1px solid var(--line-2);
-  border-radius: 10px;
-}
-.github-send p {
-  color: var(--text) !important;
-}
-.github-send div {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
-}
-.github-send .btn {
-  margin-top: 0 !important;
-}
 .github-by {
   display: inline-flex;
   align-items: center;

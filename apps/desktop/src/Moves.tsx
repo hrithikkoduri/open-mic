@@ -13,7 +13,7 @@ export interface MoveActions {
   showPlan(): void;
   answer(): void;
   open(url: string): void;
-  /** What the user did about the pull request: connect, skip, want, open or send. */
+  /** What the user did about the pull request: connect, skip, want or open. */
   github(what: string): Promise<Submitted>;
   /** The session's work is on Runta: go there. */
   reopen?(): void;

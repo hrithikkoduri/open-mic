@@ -48,7 +48,6 @@ export interface GithubStep {
   page?: string;
   login: boolean;
   wanted?: boolean;
-  sent?: string;
 }
 
 interface StudioAnswer {
