@@ -1,8 +1,8 @@
 // One round (SPEC §5.4): the round's core and fresh pairs, one at a time, with the budget enforced before each pair.
 // Writes state.json after every pair, so round_status and the progress page see progress as it happens.
-import { samplePairs, type Plan, type PlaygroundRef, type PriceTable } from "@open-mic/core";
+import { samplePairs, usualWork, type Plan, type PlaygroundRef, type PlaygroundState, type PriceTable, type Work } from "@open-mic/core";
 import { PlayersAway } from "@open-mic/runta";
-import { runPair, type AgentComputerLink, type ReplayedCall, type RunPairOptions } from "./run-pair.ts";
+import { runPair, workOf, type AgentComputerLink, type ReplayedCall, type RunPairOptions } from "./run-pair.ts";
 import { passRate, readPairRun, readState, runnerAlive, summarize, totalUsd, writeLiveTurns, writePairRun, writeState } from "./state.ts";
 import { summarizeReplay } from "./token-saving.ts";
 
@@ -31,6 +31,22 @@ export interface RoundOptions extends RunPairOptions {
   token_saving?: boolean;
   /** How long to wait before a test that broke on our side gets its second go. */
   retry_pause_ms?: number;
+}
+
+/** What a task usually takes the agent: the tests of it that passed in earlier rounds. */
+function usualFor(playground: PlaygroundRef, state: PlaygroundState, round: number, taskId: string): Work | undefined {
+  const passed = state.rounds
+    .filter((r) => r.n < round)
+    .flatMap((r) => r.pairs.filter((p) => p.task_id === taskId && p.pass).map((p) => ({ n: r.n, p })))
+    .flatMap(({ n, p }) => {
+      try {
+        const run = readPairRun(playground, n, p.task_id, p.persona_id);
+        return [workOf({ turns: run.turns, usd: run.costs.agent.usd })];
+      } catch {
+        return []; // its result file is gone
+      }
+    });
+  return usualWork(passed);
 }
 
 export async function runRound({ playground, round, plan, prices, link, pid = process.pid, max_pairs, token_saving, retry_pause_ms = 8000, ...pairOptions }: RoundOptions) {
@@ -113,6 +129,7 @@ export async function runRound({ playground, round, plan, prices, link, pid = pr
         try {
           const run = await runPair(link, plan, { task_id: summary.task_id, persona_id: summary.persona_id, kind: summary.kind }, prices, {
             ...pairOptions,
+            usual: usualFor(playground, state, round, summary.task_id),
             onTurns: (turns) => writeLiveTurns(playground, round, summary.task_id, summary.persona_id, turns),
           });
           writePairRun(playground, round, run);

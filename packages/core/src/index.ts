@@ -1,4 +1,6 @@
+export * from "./measures.ts";
 export * from "./plan.ts";
+export * from "./score.ts";
 export * from "./config.ts";
 export * from "./protocol.ts";
 export * from "./results.ts";

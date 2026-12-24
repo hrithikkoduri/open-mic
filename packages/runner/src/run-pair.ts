@@ -6,7 +6,10 @@ import {
   assignUsage,
   costUsd,
   playerModels,
+  scoreTest,
+  toolCalls,
   totalTokens,
+  withScore,
   type FromAdapter,
   type Pair,
   type Plan,
@@ -16,8 +19,9 @@ import {
   type Usage,
   type UsageEvent,
   type Verdict,
+  type Work,
 } from "@open-mic/core";
-import { JUDGE_INSTRUCTIONS, judgeInput, parseVerdict, verdictSchema, type JudgedTurn } from "./judge.ts";
+import { JUDGE_INSTRUCTIONS, judgeInput, parseJudged, verdictSchema, type JudgedTurn } from "./judge.ts";
 import { parseSimulatedReply, simulatedUserInput, simulatedUserInstructions, type Line, SIMULATED_REPLY_SCHEMA } from "./simulated-user.ts";
 
 type Tokens = NonNullable<ReplayedCall["usage"]>;
@@ -61,6 +65,8 @@ export interface RunPairOptions {
   max_turns?: number;
   timeout_s?: number;
   turn_timeout_s?: number;
+  /** What this task usually takes the agent, from earlier rounds: twice that is waste (core score.ts). */
+  usual?: Work;
   /** Called with the conversation so far after each simulated-user line and each agent reply (the live view). */
   onTurns?: (turns: PairRun["turns"]) => void;
 }
@@ -94,6 +100,13 @@ function toUsage(events: UsageEvent[], prices: PriceTable): Usage {
   return { input: t.input, cache_read: t.cache_read, cache_write_5m: t.cache_write_5m, cache_write_1h: t.cache_write_1h, output: t.output, usd };
 }
 
+/** How much work a finished test took the agent. */
+export const workOf = ({ turns, usd }: { turns: PairRun["turns"]; usd: number }): Work => ({
+  calls: toolCalls(turns).length,
+  seconds: turns.length > 1 ? (Date.parse(turns.at(-1)!.at) - Date.parse(turns[0].at)) / 1000 : 0,
+  usd,
+});
+
 /** Adds tokens the user's coding agent used: counted, never priced. */
 const withPlayed = (usage: Usage, tokens: Tokens[]): Usage =>
   tokens.reduce(
@@ -112,7 +125,7 @@ export async function runPair(
   plan: Plan,
   pair: Pair,
   prices: PriceTable,
-  { max_turns = 12, timeout_s = 600, turn_timeout_s = 180, onTurns }: RunPairOptions = {},
+  { max_turns = 12, timeout_s = 600, turn_timeout_s = 180, usual, onTurns }: RunPairOptions = {},
 ): Promise<PairRun> {
   const task = plan.tasks.find((t) => t.id === pair.task_id);
   const persona = plan.personas.find((p) => p.id === pair.persona_id);
@@ -140,7 +153,14 @@ export async function runPair(
         end_reason = "timeout";
         break;
       }
-      const sim = await link.llm({ model: models.simulator, instructions, input: simulatedUserInput(lines), max_output_tokens: 500, schema: SIMULATED_REPLY_SCHEMA, as: { part: "user", who: persona.id } });
+      const sim = await link.llm({
+        model: models.simulator,
+        instructions,
+        input: simulatedUserInput(lines),
+        max_output_tokens: 500,
+        schema: SIMULATED_REPLY_SCHEMA,
+        as: { part: "user", who: persona.id },
+      });
       if (sim.provider_request_id) simIds.add(sim.provider_request_id);
       else if (sim.usage) played.simulated_user.push(sim.usage);
       const { message, ending } = parseSimulatedReply(sim.text);
@@ -186,13 +206,20 @@ export async function runPair(
   const sandboxes = (await link.sandboxesDone?.(startMs).catch(() => undefined)) ?? [];
 
   const caseForJudge = { task, goals: plan.goals, persona, turns, end_reason, service_calls: stopped.service_calls, stderr_tail: stopped.stderr_tail, process_log };
-  let verdict: Verdict | undefined;
-  for (let attempt = 0; attempt < 2 && !verdict; attempt++) {
-    const judged = await link.llm({ model: models.judge, instructions: JUDGE_INSTRUCTIONS, input: judgeInput(caseForJudge), max_output_tokens: 3000, schema: verdictSchema, as: { part: "judge", who: persona.id } });
+  let judgedTest: ReturnType<typeof parseJudged> | undefined;
+  for (let attempt = 0; attempt < 2 && !judgedTest; attempt++) {
+    const judged = await link.llm({
+      model: models.judge,
+      instructions: JUDGE_INSTRUCTIONS,
+      input: judgeInput(caseForJudge),
+      max_output_tokens: 3000,
+      schema: verdictSchema,
+      as: { part: "judge", who: persona.id },
+    });
     if (judged.provider_request_id) judgeIds.add(judged.provider_request_id);
     else if (judged.usage) played.judge.push(judged.usage);
     try {
-      verdict = parseVerdict(judged.text);
+      judgedTest = parseJudged(judged.text);
     } catch {
       // A malformed verdict is retried once.
     }
@@ -204,17 +231,25 @@ export async function runPair(
   const by = (ids: Set<string>) => events.filter((e) => ids.has(e.payload.provider_request_id ?? ""));
   const agentEvents = events.filter((e) => ![fakeIds, simIds, judgeIds].some((ids) => ids.has(e.payload.provider_request_id ?? "")));
 
+  const agent = toUsage(agentEvents, prices);
+  const ended_at = new Date().toISOString();
+  // From the first line to the last: the judge's own time is not the agent's.
+  const work = workOf({ turns, usd: agent.usd });
+  const verdict: Verdict = judgedTest
+    ? withScore(judgedTest.verdict, scoreTest({ plan, task, turns, end_reason, work, usual, verdict: judgedTest.verdict, point: judgedTest.point }))
+    : { pass: false, reason: "The judge didn't return a readable verdict twice.", blame: "harness", evidence: [] };
+
   return {
     pair,
     before_pair,
     turns,
     started_at,
-    ended_at: new Date().toISOString(),
+    ended_at,
     end_reason,
     service_calls: stopped.service_calls.map(({ provider_request_id: _, ...call }) => call),
-    verdict: verdict ?? { pass: false, reason: "The judge didn't return a readable verdict twice.", blame: "harness", evidence: [] },
+    verdict,
     costs: {
-      agent: toUsage(agentEvents, prices),
+      agent,
       fake_service: toUsage(by(fakeIds), prices),
       simulated_user: withPlayed(toUsage(by(simIds), prices), played.simulated_user),
       judge: withPlayed(toUsage(by(judgeIds), prices), played.judge),

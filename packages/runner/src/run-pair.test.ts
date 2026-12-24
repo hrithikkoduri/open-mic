@@ -72,7 +72,12 @@ describe("runPair", () => {
     expect(run.end_reason).toBe("user_satisfied");
     expect(run.turns.map((t) => t.role)).toEqual(["user", "agent", "user", "step", "agent", "user"]);
     expect(run.turns.at(-1)!.text).toBe("great, thanks!");
-    expect(run.verdict).toEqual({ pass: true, reason: "ok", evidence: [], checks: [{ rule: "done", status: "met", why: "ok" }] });
+    expect(run.verdict).toMatchObject({ pass: true, reason: "ok", evidence: [], checks: [{ rule: "done", status: "met", why: "ok" }] });
+    expect(run.verdict.score?.map((s) => [s.id, s.ok])).toEqual([
+      ["job", true],
+      ["waste", true],
+      ["happy", true],
+    ]);
     expect(run.costs.agent).toMatchObject({ input: 1100, output: 90 });
     expect(run.costs.simulated_user).toMatchObject({ input: 220, output: 22 });
     expect(run.costs.judge).toMatchObject({ input: 900, output: 60 });

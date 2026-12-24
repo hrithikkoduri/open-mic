@@ -55,6 +55,7 @@ export function summarize(run: PairRun): PairSummary {
     pass: run.verdict.pass,
     ...(run.verdict.blame && { blame: run.verdict.blame }),
     reason: run.verdict.reason,
+    ...(run.verdict.score && { score: run.verdict.score }),
     usd: totalUsd(run),
     agent_usd: run.costs.agent.usd,
     agent_input_tokens: run.costs.agent.input + run.costs.agent.cache_read + run.costs.agent.cache_write_5m + run.costs.agent.cache_write_1h,

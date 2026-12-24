@@ -1,6 +1,7 @@
 // The plan Claude Code writes from the user's goals (.open-mic/plan.yaml).
 // Shape only; count limits and cross-checks belong to check_plan (ROADMAP M5).
 import { z } from "zod";
+import { DEFAULT_SCORING, SAYS } from "./measures.ts";
 
 const id = z.string().regex(/^[a-z0-9][a-z0-9-]*$/, "lowercase letters, digits and dashes");
 
@@ -67,6 +68,12 @@ export const Task = z.strictObject({
    */
   follow_ups: z.array(z.string().min(1)).default([]),
   success_criteria: z.array(z.string().min(1)).min(1),
+  /**
+   * Which of the plan's `changes` tools this task's user asks for, by name; empty when they ask for none (they only want to
+   * know something). A change outside this list is one nobody asked for. A request the agent must refuse still counts as
+   * asked: whether it may be granted is a success criterion's to say.
+   */
+  asks_for: z.array(z.string().min(1)).optional(),
   /** Per service: what is true in this task, e.g. "order 123 exists and has shipped". */
   service_facts: z.record(z.string(), z.string()).default({}),
   /** A command run on the agent computer, in the repo, before each pair of this task: loads the data the task needs (SQL, the app's own API, fixtures). */
@@ -89,12 +96,27 @@ export const Faults = z.strictObject({
 });
 export type Faults = z.infer<typeof Faults>;
 
+/** A tool of the agent's that changes something: books, cancels, pays, sends, deletes. */
+export const ChangeTool = z.strictObject({
+  /** Its name, as the adapter reports it in a tool_call step. */
+  tool: z.string().min(1),
+  /** What it did, in the past tense and a few plain words, to finish "It …": "issued compensation". */
+  did: z.string().min(1),
+});
+
+const say = z.enum(SAYS);
+/** What a miss does on each measure every test is scored on (measures.ts). The user sets these when they confirm the plan. */
+export const ScoringSchema = z.strictObject({ unasked: say, waste: say, point: say, happy: say });
+
 export const Plan = z.strictObject({
   version: z.literal(1),
   goals: z.array(Goal).min(1),
   personas: z.array(Persona).min(1),
   services: z.array(ServiceBrief).default([]),
   tasks: z.array(Task).min(1),
+  /** The agent's tools that change something. Each task says which of them its user asks for (`asks_for`). */
+  changes: z.array(ChangeTool).default([]),
+  scoring: ScoringSchema.default(DEFAULT_SCORING),
   seed: z.number().int(),
   fresh_per_round: z.number().int().min(0).default(3),
   /** Stop rules (SPEC §5.4): rounds go on until a round's core and fresh pass rates both reach the target. Before the

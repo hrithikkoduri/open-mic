@@ -4,9 +4,11 @@
 //   parsePatch    `git show --patch` → the files a commit changed, with their diffs
 //   redact        strips the progress link's secret token from anything that is shown or saved
 //   assembleRun   the plan, the state and those three → the whole run
+import type { MeasureId, Say, Scored } from "./measures.ts";
 import { type Plan, playersOn } from "./plan.ts";
 import type { PlaygroundState } from "./results.ts";
 import { playedBy } from "./sampling.ts";
+export { DEFAULT_SCORING, MEASURES, warnings, type MeasureId, type Say, type Scored, type Scoring } from "./measures.ts";
 
 export interface WatchTurn {
   role: "user" | "agent" | "step";
@@ -69,6 +71,8 @@ export interface WatchPair {
   turns: WatchTurn[];
   /** The judge's answer for each success criterion. untestable: the test itself made it impossible to judge. */
   checks?: Array<{ rule: string; status: "met" | "not_met" | "untestable"; why: string }>;
+  /** How it did on every measure. Absent in a run from before there were measures. */
+  score?: Scored[];
   /** What was wrong with the test itself, when something was. */
   test_problem?: string;
   /** Known once the conversation is over. */
@@ -181,6 +185,8 @@ export interface WatchRun {
   played_free?: boolean;
   /** What it did as them, oldest first. */
   behind?: BehindNote[];
+  /** What every test is scored on, and what a miss does. */
+  scoring?: Array<{ id: MeasureId; say: Say }>;
   target: number;
   budget: { limit_usd: number; spent_usd: number };
   rounds: WatchRound[];
@@ -367,7 +373,7 @@ export const commitRound = (subject: string): number | undefined => {
 /** What a pair's own file holds that the page shows: the finished run, or just the turns so far while it runs. */
 export interface WatchPairFile {
   turns?: WatchTurn[];
-  verdict?: { evidence?: string[]; checks?: Array<{ rule: string; status: "met" | "not_met" | "untestable"; why: string }>; test_problem?: string };
+  verdict?: { evidence?: string[]; checks?: Array<{ rule: string; status: "met" | "not_met" | "untestable"; why: string }>; score?: Scored[]; test_problem?: string };
   started_at?: string;
   ended_at?: string;
   end_reason?: string;
@@ -405,6 +411,15 @@ const costOf = (c: NonNullable<WatchPairFile["costs"]>[string]): WatchCost => ({
   usd: c.usd,
 });
 
+/** The measures this plan's tests are scored on, in the order they are shown. An agent that changes nothing isn't scored on changing too much. */
+export const scoringOf = (plan: Pick<Plan, "scoring" | "changes">): Array<{ id: MeasureId; say: Say }> => [
+  { id: "job", say: "must" },
+  ...(plan.changes.length ? [{ id: "unasked" as const, say: plan.scoring.unasked }] : []),
+  { id: "waste", say: plan.scoring.waste },
+  { id: "point", say: plan.scoring.point },
+  { id: "happy", say: plan.scoring.happy },
+];
+
 /** One run as the watch page shows it. The live server and a saved recording both build it here. */
 export function assembleRun(src: WatchSources): WatchRun {
   const { plan, state } = src;
@@ -420,6 +435,7 @@ export function assembleRun(src: WatchSources): WatchRun {
     personas: plan.personas.map((p) => ({ id: p.id, name: p.name, ...(p.behaviour && { behaviour: p.behaviour }), tone: p.tone, voice: p.voice })),
     played: playedBy(plan),
     ...(playersOn(plan) === "coding_agent" && { played_free: true }),
+    scoring: scoringOf(plan),
     target: plan.target_pass_rate,
     budget: { limit_usd: plan.budget_usd, spent_usd: state.budget.spent_usd },
     rounds: state.rounds.map((r) => ({
@@ -448,6 +464,7 @@ export function assembleRun(src: WatchSources): WatchRun {
           reason: reason && redact(reason),
           evidence: file?.verdict?.evidence?.map(redact),
           ...(file?.verdict?.checks?.length && { checks: file.verdict.checks.map((c) => ({ rule: redact(c.rule), status: c.status, why: redact(c.why) })) }),
+          ...(file?.verdict?.score?.length && { score: file.verdict.score.map((f) => ({ ...f, text: redact(f.text) })) }),
           ...(file?.verdict?.test_problem && { test_problem: redact(file.verdict.test_problem) }),
           started_at: file?.started_at,
           ended_at: file?.ended_at,

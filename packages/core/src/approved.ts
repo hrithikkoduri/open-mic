@@ -5,6 +5,7 @@
 // such fix is kept with its reason, so anyone reading the run sees it.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { DEFAULT_SCORING, MEASURES, type Scoring } from "./measures.ts";
 import type { Plan } from "./plan.ts";
 import { playgroundDir, stateDir, type PlaygroundRef } from "./playgrounds.ts";
 
@@ -81,6 +82,7 @@ export function checksChanged(approved: Plan, now: Plan): string[] {
     }
     out.push(...sentences(`task "${t.id}": a success criterion`, t.success_criteria, n.success_criteria));
     if (!same([...t.goal_ids].sort(), [...n.goal_ids].sort())) out.push(`task "${t.id}": the goals it tests changed`);
+    if (!same(t.asks_for, n.asks_for)) out.push(`task "${t.id}": which changes its user asks for changed`);
     if (t.skip !== n.skip) out.push(`task "${t.id}" was switched ${n.skip ? "off" : "on"}`);
     if (t.user !== n.user || t.user_fixed !== n.user_fixed) out.push(`task "${t.id}": the simulated user who plays it changed`);
   }
@@ -93,6 +95,11 @@ export function checksChanged(approved: Plan, now: Plan): string[] {
     else if (p.skip !== n.skip) out.push(`simulated user "${p.id}" was switched ${n.skip ? "off" : "on"}`);
   }
   for (const p of now.personas) if (!approved.personas.some((a) => a.id === p.id)) out.push(`simulated user "${p.id}" was added`);
+
+  // Plans approved before there were measures were scored the way a new plan is by default.
+  const [was, is] = [approved.scoring ?? DEFAULT_SCORING, now.scoring];
+  for (const id of Object.keys(was) as Array<keyof Scoring>) if (was[id] !== is[id]) out.push(`what a miss does on "${MEASURES[id].name}" went from ${was[id]} to ${is[id]}`);
+  if (!same(approved.changes ?? [], now.changes)) out.push("the list of the agent's tools that change something changed");
 
   if (approved.target_pass_rate !== now.target_pass_rate) out.push(`the pass target went from ${approved.target_pass_rate} to ${now.target_pass_rate}`);
   if (approved.seed !== now.seed) out.push("the seed that deals users to tasks changed");
@@ -117,8 +124,8 @@ export function deliveryChanged(before: Plan, now: Plan): string[] {
       ...(!same(b.follow_ups, t.follow_ups) ? ["what they ask next"] : []),
       ...(!same(b.service_facts, t.service_facts) ? ["what the services hold"] : []),
       ...(!same(
-        { ...b, opening: 0, hidden_details: 0, follow_ups: 0, service_facts: 0, success_criteria: 0, goal_ids: 0, skip: 0, user: 0, user_fixed: 0 },
-        { ...t, opening: 0, hidden_details: 0, follow_ups: 0, service_facts: 0, success_criteria: 0, goal_ids: 0, skip: 0, user: 0, user_fixed: 0 },
+        { ...b, asks_for: 0, opening: 0, hidden_details: 0, follow_ups: 0, service_facts: 0, success_criteria: 0, goal_ids: 0, skip: 0, user: 0, user_fixed: 0 },
+        { ...t, asks_for: 0, opening: 0, hidden_details: 0, follow_ups: 0, service_facts: 0, success_criteria: 0, goal_ids: 0, skip: 0, user: 0, user_fixed: 0 },
       )
         ? ["its title or setup"]
         : []),
