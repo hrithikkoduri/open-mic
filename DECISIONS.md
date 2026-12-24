@@ -940,6 +940,6 @@ seconds behind a button that never changed.
   world, the test rounds the agent goes through in it, and a pull request. Only the check is called free.
 - The middle step is a simulated world, not only simulated users: its users, tasks and services are all played by AI, and
   the services fail on purpose. That is what sets Open Mic apart, so "How it works" names the three.
-- A private repo is checked in the app, from its folder. The page says so under the box, at the download, and when
-  someone pastes a repo it can't see.
+- A private repo is checked in the app, from its folder. The page says so beside the download button under
+  the box, at the download further down, and when someone pastes a repo it can't see.
 **Why:** the user saw that the page offered an audit and nothing after it, and nothing at all for private repos.

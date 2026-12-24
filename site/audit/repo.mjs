@@ -25,7 +25,7 @@ const github = (path, token, fetchFn) =>
 /** The repo's own facts, and the commit the audit reads, so every link to a line stays right after the next push. */
 export async function repoFacts({ slug }, { token, fetchFn = fetch } = {}) {
   const res = await github(`/repos/${slug}`, token, fetchFn);
-  if (res.status === 404) throw new AuditError("We can't see that repo. It's private, or misspelled.");
+  if (res.status === 404) throw new AuditError("We can't see that repo. If it's private, use the Mac app.");
   if (res.status === 403 || res.status === 429) throw new AuditError("GitHub is limiting our requests right now. Try again in a few minutes.");
   if (!res.ok) throw new AuditError(`GitHub answered with an error (${res.status}). Try again in a minute.`);
   const facts = await res.json();

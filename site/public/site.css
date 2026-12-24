@@ -37,6 +37,7 @@ h1, h2 { color: var(--ink); font-weight: 600; letter-spacing: -0.025em; text-wra
 .btn { display: inline-flex; align-items: center; justify-content: center; height: 46px; padding: 0 20px; border: 0; border-radius: var(--r); background: var(--ink); color: var(--bg); font: 500 15px/1 var(--sans); text-decoration: none; white-space: nowrap; cursor: pointer; }
 .btn:hover { background: #fff; }
 .btn.big { height: 56px; padding: 0 30px; font-size: 17px; }
+.btn.mac::before { content: ""; width: 1.05em; height: 1.05em; margin: -0.15em 0.55em 0 0; background: currentColor; -webkit-mask: url(/img/apple.svg) center / contain no-repeat; mask: url(/img/apple.svg) center / contain no-repeat; }
 .btn.ghost { border: 1px solid var(--line-2); background: none; color: var(--ink); }
 .btn.ghost:hover { border-color: var(--text-3); background: #1a1a1a; }
 
@@ -72,14 +73,14 @@ form input::placeholder { color: #505050; }
 .fine { margin-top: 14px; font-size: 14px; color: var(--text-3); }
 .fine[data-bad] { color: var(--fail); }
 /* What the free check leads to: four steps down one line. */
-.path { margin-top: 28px; }
+.path { margin-top: 26px; }
 .path li { position: relative; display: grid; grid-template-columns: 138px 1fr; gap: 16px; padding: 7px 0 7px 26px; font-size: 15px; line-height: 1.5; }
 .path li::before { content: ""; position: absolute; left: 0; top: 14px; width: 9px; height: 9px; border-radius: 50%; background: var(--text-3); }
 .path li:first-child::before { background: var(--ink); }
 .path li:not(:last-child)::after { content: ""; position: absolute; left: 4px; top: 27px; bottom: -10px; width: 1px; background: var(--line-2); }
 .path b { font-weight: 500; color: var(--ink); }
 .path span { color: var(--text-2); text-wrap: pretty; }
-.ask .fine a { margin-left: 8px; color: var(--text-2); }
+.mac-row { display: flex; align-items: center; gap: 18px; margin-top: 18px; font-size: 15px; line-height: 1.4; color: var(--text-2); }
 .try { margin-top: 26px; font-size: 15px; line-height: 1.9; color: var(--text-3); }
 .try b { display: block; font-size: 14px; font-weight: 400; }
 .try span { margin-right: 16px; white-space: nowrap; }
@@ -241,7 +242,8 @@ button:hover .chev, summary:hover .chev { color: var(--text); }
 
 @media (max-width: 560px) {
   .path li { grid-template-columns: 1fr; gap: 0; }
-  .ask .fine a { display: block; width: fit-content; margin: 4px 0 0; }
+  /* The app is for a Mac: on a phone it waits further down. */
+  .mac-row { display: none; }
   .top { padding: 0 18px; }
   .top nav { gap: 18px; }
   /* GitHub is at the foot too. */
