@@ -1,6 +1,7 @@
 // A real agent's audit. The page shows what is in its folder; the coding agent starts only when there is something for it to
 // do: reading the agent, or the first question. It then stays, in a real terminal here, until the page is left.
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { Picked } from "@open-mic/audit";
 import { spoken } from "@watch/view.ts";
 import { AuditPage } from "./AuditPage.tsx";
 import type { Agent } from "./Home.tsx";
@@ -24,7 +25,7 @@ export function LiveAudit({
   driver: Driver;
   /** Just added: what the coding agent does at once. */ begin?: "read" | "pick-up";
   note?: string;
-  onTest(finding: number): void;
+  onTest(p: Picked): void;
   onOpen(s: Session): void;
   onBack(): void;
   onShutdown(): void;
@@ -93,7 +94,7 @@ export function LiveAudit({
       onRead={() => void start()}
       onAsk={(question) => (opened && !running.ended ? running.send(question) : void start({ question }))}
       onPick={(index) => running.send(String(index + 1))}
-      onTest={(f) => onTest(f.id)}
+      onTest={onTest}
       onOpen={onOpen}
       onBack={onBack}
       onShutdown={onShutdown}

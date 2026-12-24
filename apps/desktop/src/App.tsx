@@ -121,11 +121,11 @@ function LiveApp({ driver, onDriver }: { driver: Driver; onDriver(d: Driver): vo
   };
 
   if (view.at === "session") {
-    const which: Which = view.session ? { session: view.session } : { finding: view.finding! };
+    const which: Which = view.session ? { session: view.session } : { picks: view.picks! };
     return (
       <>
         <SessionView
-          key={`${view.folder}:${view.session?.playground ?? view.finding}`}
+          key={`${view.folder}:${view.session?.playground ?? "new"}`}
           folder={view.folder}
           agent={agent?.name ?? view.folder.split("/").pop()!}
           which={which}
@@ -145,7 +145,7 @@ function LiveApp({ driver, onDriver }: { driver: Driver; onDriver(d: Driver): vo
           driver={driver}
           begin={view.begin}
           note={view.note}
-          onTest={(finding) => setView({ at: "session", folder: agent.folder, finding })}
+          onTest={(picks) => setView({ at: "session", folder: agent.folder, picks })}
           onOpen={(session) => open(agent.folder, session)}
           onBack={() => setView({ at: "home" })}
           onShutdown={() => setShuttingDown(true)}

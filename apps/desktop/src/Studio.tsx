@@ -72,6 +72,8 @@ interface StudioProps {
   todos: Todo[];
   forms: FormMeta[];
   confirm: boolean;
+  /** The user just picked what to test: its plan is being written. */
+  planning?: boolean;
   /** Why the newest facts couldn't be read. */
   problem?: string;
   /** The session is moving to Runta right now. */
@@ -115,7 +117,7 @@ export function StudioView(p: StudioProps) {
   const where = p.where ?? snap.where;
   const behind = useMemo(() => (p.run.behind ?? []).filter((n) => !p.run.recorded || ms(n.at) <= p.now), [p.run, p.now]);
   // How far along: what the agent's log shows, and at least what the app can see for itself.
-  const stage = Math.max(snap.stage, where === "playground" ? 2 : p.run.tasks.length ? 1 : 0);
+  const stage = Math.max(snap.stage, where === "playground" ? 2 : p.run.tasks.length || p.planning ? 1 : 0);
   const lastEvent = snap.events.at(-1);
   const waiting = lastEvent?.kind === "tool" && lastEvent.tool === "Ask" && !lastEvent.answer ? lastEvent.title.replace(/^Asked you:\s*/, "") : undefined;
   const yours = p.todos.length > 0 || Boolean(waiting);
@@ -155,7 +157,7 @@ export function StudioView(p: StudioProps) {
             {!p.loading && (
               <span className={`phase phase-${p.finished ? "done" : yours ? "yours" : snap.phase.key}`}>
                 <i />
-                {p.finished ? "Finished" : yours ? "Waiting for you" : snap.phase.label}
+                {p.finished ? "Finished" : yours ? "Waiting for you" : p.planning ? "Writing the plan" : snap.phase.label}
               </span>
             )}
             {p.watch && (
@@ -254,6 +256,7 @@ export function StudioView(p: StudioProps) {
                 todos={p.todos}
                 forms={p.forms}
                 confirm={p.confirm}
+                planning={p.planning}
                 live={Boolean(p.live)}
                 watch={p.watch?.link}
                 onWatch={() => setWatching(true)}

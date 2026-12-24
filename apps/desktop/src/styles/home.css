@@ -243,29 +243,6 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
-.agent-tools {
-  display: flex;
-  gap: 3px;
-  height: 6px;
-  margin-top: auto;
-}
-.agent-tools i {
-  flex: 1;
-  max-width: 26px;
-  border-radius: 3px;
-}
-.agent-tools .never {
-  background: var(--fail);
-}
-.agent-tools .sometimes {
-  background: var(--live);
-}
-.agent-tools .asks {
-  background: var(--pass);
-}
-.agent-tools .reads {
-  background: #3b3b3b;
-}
 .agent-card footer {
   display: flex;
   align-items: center;

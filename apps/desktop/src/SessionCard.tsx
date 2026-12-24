@@ -36,7 +36,7 @@ const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function SessionCard({ agent, session, onOpen }: { agent: Agent; session: Session; onOpen(): void }) {
   const p = session.progress;
   const { words, tone } = standing(session);
-  const finding = agent.audit?.findings.find((f) => f.sessions.includes(session.playground ?? ""));
+  const about = agent.audit?.findings.filter((f) => f.sessions.includes(session.playground ?? "")) ?? [];
   const tests = p?.tests ?? [];
   // The score is the latest round of the agent as it is; trying the cheaper version on the same tests is not one.
   const last = tests.findLast((t) => !t.tokens && t.passed + t.failed > 0);
@@ -51,10 +51,10 @@ export function SessionCard({ agent, session, onOpen }: { agent: Agent; session:
         <AgentFace size={56} name={agent.name} awake={tone === "live"} />
       </span>
       <span className="session-what">
-        <b>{finding?.rule ?? agent.name}</b>
+        <b>{about.length ? `${about[0].rule.replace(/\.$/, "")}${about.length > 1 ? `, and ${about.length - 1} more` : ""}` : agent.name}</b>
         <span className="session-where">
           <Place at={session.kind === "laptop" ? "laptop" : "playground"} size={13} />
-          {finding ? agent.name : session.kind === "laptop" ? "On this Mac" : "On Runta"}
+          {about.length ? agent.name : session.kind === "laptop" ? "On this Mac" : "On Runta"}
           {p?.ago && ` · ${p.ago === "now" ? "just now" : p.ago}`}
         </span>
         {line && <span className={`session-line${p?.asks || session.problem ? " asks" : ""}`}>{line}</span>}

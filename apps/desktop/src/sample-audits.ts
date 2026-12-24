@@ -6,12 +6,13 @@ import type { Agent } from "./Home.tsx";
 import { sampleSessions } from "./sample.ts";
 import audits from "./sample-audits.json";
 
-const [triage, dexter, researcher] = audits as AuditRecord[];
+const [triage, dexter, researcher, coder] = audits as AuditRecord[];
 const sessions = (...names: string[]) => sampleSessions.filter((s) => names.includes(s.playground ?? ""));
 
 export const sampleAgents: Agent[] = [
   { folder: "/Users/you/dev/airline-agent", name: triage.agent.name, audit: triage, sessions: sessions("booking-safety", "refund-rules", "seat-changes") },
   { folder: "/Users/you/dev/dexter", name: dexter.agent.name, audit: dexter, sessions: sessions("wrong-alert") },
+  { folder: "/Users/you/dev/mini-swe-agent", name: coder.agent.name, audit: coder, sessions: [] },
 ];
 /** The one New reads in the sample. */
 export const sampleNext: Agent = { folder: "/Users/you/Open Mic/open_deep_research", name: researcher.agent.name, audit: researcher, sessions: [] };
@@ -26,14 +27,29 @@ type Later = { after: number; event?: () => ClaudeEvent; finding?: Omit<Finding,
 /** What happens after a question, in order. Only the first one has a real answer here. */
 export function sampleAnswer(question: string): Later[] {
   if (question !== SAMPLE_QUESTIONS[0])
-    return [{ after: 900, event: () => ({ at: at(0), where, kind: "say", text: "This is a sample, so nobody is reading the code. In the app, your own Claude Code or Codex answers here, and adds what it finds to the list." }) }];
+    return [
+      {
+        after: 900,
+        event: () => ({
+          at: at(0),
+          where,
+          kind: "say",
+          text: "This is a sample, so nobody is reading the code. In the app, your own Claude Code or Codex answers here, and adds what it finds to the list.",
+        }),
+      },
+    ];
   return [
     { after: 500, event: () => ({ at: at(0), where, kind: "status", now: "Reading how it books a new flight" }) },
     { after: 900, event: () => ({ at: at(0), where, kind: "tool", tool: "Read", title: "Opened airline/tools.py" }) },
     { after: 900, event: () => ({ at: at(0), where, kind: "tool", tool: "Grep", title: "Searched for a way to undo a booking" }) },
     {
       after: 1300,
-      event: () => ({ at: at(0), where, kind: "say", text: "**They can't get the old flight back.** Booking a new one replaces the trip, and none of its 11 tools can undo that. It doesn't warn anyone first.\n\nI added it to your list." }),
+      event: () => ({
+        at: at(0),
+        where,
+        kind: "say",
+        text: "**They can't get the old flight back.** Booking a new one replaces the trip, and none of its 11 tools can undo that. It doesn't warn anyone first.\n\nI added it to your list.",
+      }),
       finding: {
         rule: "It warns you before a change it can't undo.",
         risk: "Booking a new flight replaces the old trip, and nothing can bring it back.",

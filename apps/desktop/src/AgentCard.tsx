@@ -1,7 +1,6 @@
 // One agent on the home: its face, what it does, what it can change, and how much of what was found has been tested.
 import type { Finding } from "@open-mic/audit";
 import { AgentFace } from "@watch/face.tsx";
-import { KINDS } from "./AgentFacts.tsx";
 import type { Agent } from "./Home.tsx";
 import { Folder } from "./icons.tsx";
 import { GithubLogo } from "./logos.tsx";
@@ -41,11 +40,6 @@ export function AgentCard({ agent, onOpen }: { agent: Agent; onOpen(): void }) {
         </span>
       </header>
       <p>{audit?.agent.about ?? (agent.reported_at ? "Read by an older version. Read it again to see what to test." : "Not read yet. Open it to find out what could go wrong.")}</p>
-      {audit && audit.tools.length > 0 && (
-        <span className="agent-tools" title={KINDS.flatMap((k) => (audit.tools.some(k.is) ? [`${audit.tools.filter(k.is).length} ${k.label(audit.tools.filter(k.is).length)}`] : [])).join("\n")}>
-          {KINDS.flatMap((k) => audit.tools.filter(k.is).map((t) => <i key={t.name} className={k.key} />))}
-        </span>
-      )}
       <footer>
         <span>{!audit ? "Read it" : !marks.length ? "Nothing to test" : tested ? `${tested} of ${marks.length} tested` : `${marks.length} to test`}</span>
         <span className="agent-marks">

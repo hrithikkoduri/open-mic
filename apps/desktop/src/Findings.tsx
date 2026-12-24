@@ -1,7 +1,5 @@
-// The audit's findings: what is worth testing about the agent, each with the session that tests it, or the button that
-// starts one. This list is the repo's home: a session is opened from the thing it is about.
-import { Arrow, Chevron } from "./icons.tsx";
-import type { Finding } from "@open-mic/audit";
+// A session's state in a word, and the link that opens it.
+import { Chevron } from "./icons.tsx";
 import type { Session } from "./sessions.ts";
 
 const percent = (s: Session) => (s.progress?.rounds.length ? `${Math.round(s.progress.rounds.at(-1)! * 100)}%` : undefined);
@@ -26,31 +24,5 @@ export function SessionLink({ session, onOpen }: { session: Session; onOpen(s: S
       {rate && ` · ${rate}`}
       <Chevron size={13} />
     </button>
-  );
-}
-
-export function Findings({ findings, sessions, added, onTest, onOpen }: { findings: Finding[]; sessions: Session[]; added?: number; onTest(f: Finding): void; onOpen(s: Session): void }) {
-  return (
-    <ol className="findings">
-      {findings.map((f) => {
-        const session = f.sessions.map((name) => sessions.find((s) => s.playground === name)).findLast(Boolean);
-        return (
-          <li key={f.id} className={f.id === added ? "just-added" : undefined}>
-            <div>
-              <h3>{f.rule}</h3>
-              <p>{f.risk}</p>
-              {f.question && <p className="asked">You asked: {f.question}</p>}
-            </div>
-            {session ? (
-              <SessionLink session={session} onOpen={onOpen} />
-            ) : (
-              <button className="btn" onClick={() => onTest(f)}>
-                Test this <Arrow size={14} />
-              </button>
-            )}
-          </li>
-        );
-      })}
-    </ol>
   );
 }

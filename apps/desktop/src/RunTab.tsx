@@ -70,19 +70,19 @@ function GettingReady({ steps, now, live, where, paused }: { steps: ReadyStep[];
   );
 }
 
-function Now({ snap, finished }: { snap: Snapshot; finished: boolean }) {
+function Now({ snap, finished, planning = false }: { snap: Snapshot; finished: boolean; planning?: boolean }) {
   const going = snap.phase.key !== "done" && !finished;
   return (
     <section className={`now phase-${snap.phase.key}`}>
       {going && <i className="spin now-spin" />}
       <div className="eyebrow">{snap.phase.key === "done" ? "Done" : "Now"}</div>
-      <h2>{snap.pr ? `Pull request #${snap.pr.number} is open` : (snap.status?.now ?? snap.phase.label)}</h2>
+      <h2>{snap.pr ? `Pull request #${snap.pr.number} is open` : (snap.status?.now ?? (planning ? "Writing the plan for what you picked" : snap.phase.label))}</h2>
       {snap.pr ? (
         <a className="btn" href={snap.pr.url} target="_blank" rel="noreferrer">
           <GithubLogo /> Open the pull request <Out size={13} />
         </a>
       ) : (
-        snap.status?.why && <p>{sentence(snap.status.why)}</p>
+        (snap.status?.why || planning) && <p>{snap.status?.why ? sentence(snap.status.why) : "You see it before anything runs."}</p>
       )}
     </section>
   );
@@ -280,6 +280,7 @@ export function RunTab({
   todos,
   forms,
   confirm,
+  planning = false,
   live,
   watch,
   onWatch,
@@ -295,6 +296,8 @@ export function RunTab({
   todos: Todo[];
   forms: FormMeta[];
   confirm: boolean;
+  /** The user just picked what to test: its plan is being written. */
+  planning?: boolean;
   /** Now is really now: running times count on by themselves. */
   live: boolean;
   /** The watch page's link, once there is one. */
@@ -314,7 +317,11 @@ export function RunTab({
       <Journey stage={stage} done={Boolean(snap.pr) || finished} where={where} />
       <Moves todos={todos.filter((t) => !confirm || !isConfirm(t))} forms={forms} waiting={confirm ? undefined : waiting} actions={actions} />
       {confirm && <PlanCard run={run} onConfirm={actions.confirmPlan} onRead={actions.showPlan} />}
-      {steps ? <GettingReady steps={steps} now={snap.now} live={live} where={where} paused={yours} /> : !yours && (snap.events.length > 0 || snap.pr) && <Now snap={snap} finished={finished} />}
+      {steps ? (
+        <GettingReady steps={steps} now={snap.now} live={live} where={where} paused={yours} />
+      ) : (
+        !yours && (snap.events.length > 0 || snap.pr || planning) && <Now snap={snap} finished={finished} planning={planning} />
+      )}
       {watch && before && !finished && <WatchNotice link={watch} onWatch={onWatch} />}
       {!before ? (
         <>
