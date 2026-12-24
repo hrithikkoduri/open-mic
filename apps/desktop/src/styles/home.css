@@ -103,6 +103,11 @@
   color: var(--text-3);
 }
 
+.home-note {
+  margin-top: 14px;
+  color: #e8c18b;
+}
+
 /* New: a link or a folder. The whole page when there is nothing yet, a sheet after that. */
 .home-start {
   display: grid;
@@ -171,4 +176,12 @@
   gap: 10px;
   margin-top: 26px;
   color: var(--text-3);
+}
+
+/* The foot of the home and the setup screen. */
+.home-foot {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 20px 14px;
 }

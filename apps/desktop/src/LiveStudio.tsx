@@ -2,13 +2,13 @@
 // real terminal here (term.ts), and the studio shows what it says and does from its own log, asked again every couple
 // of seconds (live.ts useStudio). When setup on the laptop finishes, the agent moves to the playground computer by
 // itself, as it does in the terminal window (runner panel-app.ts autoMove).
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { WatchRun } from "@open-mic/core";
 import { listSessions, openInBrowser, openSession, readDoc, submitForm, useStudio } from "./live.ts";
 import type { Driver, Opened, Session } from "./sessions.ts";
 import { StudioView } from "./Studio.tsx";
-import { Term } from "./term.ts";
 import { TopBar } from "./TopBar.tsx";
+import { useTerm } from "./use-term.ts";
 
 const NOTHING_YET: WatchRun = {
   playground: "",
@@ -27,40 +27,29 @@ const NOTHING_YET: WatchRun = {
 /** Time to read the agent's last words on the laptop before it moves (the terminal window waits the same). */
 const MOVE_AFTER_MS = 4000;
 
-export function LiveStudio({ repo, session, driver, onLeave }: { repo: string; session: Session; driver: Driver; onLeave(problem?: string): void }) {
+/** `session`: one from the list. Or `finding`: a new one, on that finding of the audit. */
+export type Which = { session: Session; finding?: undefined } | { session?: undefined; finding: number };
+
+export function LiveStudio({ repo, session, finding, driver, onLeave }: { repo: string; driver: Driver; onLeave(problem?: string): void } & Which) {
   const [since] = useState(() => Date.now() - 1000);
   const [opened, setOpened] = useState<Opened>();
-  const [name, setName] = useState(session.playground);
+  const [name, setName] = useState(session?.playground);
   const [movedAt, setMovedAt] = useState<string>();
-  const [needed, setNeeded] = useState(false);
   const [moving, setMoving] = useState(false);
-  const term = useRef<Term>(undefined);
-  const slot = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let gone = false;
-    openSession(repo, session.index, driver).then(
+    openSession(repo, session ? { index: session.index } : { finding }, driver).then(
       (o) => !gone && setOpened(o),
       (err: Error) => !gone && onLeave(err.message),
     );
     return () => {
       gone = true;
     };
-  }, [repo, session.index, driver, onLeave]);
+  }, [repo, session?.index, finding, driver, onLeave]);
 
   // The agent's terminal: one for each place it runs (this Mac, then the playground computer).
-  useEffect(() => {
-    if (!opened || !slot.current) return;
-    const t = new Term(slot.current);
-    term.current = t;
-    t.onWaiting = setNeeded;
-    void t.start(opened.left, repo);
-    return () => {
-      t.close();
-      term.current = undefined;
-      setNeeded(false);
-    };
-  }, [opened, repo]);
+  const agent = useTerm(opened, repo);
 
   const { answer, problem } = useStudio(repo, name, since, movedAt, opened?.watch, Boolean(opened));
   useEffect(() => {
@@ -74,7 +63,7 @@ export function LiveStudio({ repo, session, driver, onLeave }: { repo: string; s
       try {
         const there = (await listSessions(repo, driver)).sessions.find((s) => s.playground === playground && (s.kind === "runta" || s.kind === "wake"));
         if (!there) throw new Error(`${playground} isn't on Runta yet`);
-        const next = await openSession(repo, there.index, driver);
+        const next = await openSession(repo, { index: there.index }, driver);
         setName(playground);
         setMovedAt(new Date().toISOString());
         setOpened(next);
@@ -104,8 +93,8 @@ export function LiveStudio({ repo, session, driver, onLeave }: { repo: string; s
         <TopBar />
         <div className="opening">
           <i className="spin big" />
-          <b>{session.kind === "wake" ? `Starting ${session.playground}'s computers again` : `Opening ${session.playground ?? "a new session"}`}</b>
-          <span>{session.kind === "wake" ? "About a minute. Same files, same watch link." : "One moment."}</span>
+          <b>{session?.kind === "wake" ? `Starting ${session.playground}'s computers again` : `Opening ${session?.playground ?? "a new session"}`}</b>
+          <span>{session?.kind === "wake" ? "About a minute. Same files, same watch link." : "One moment."}</span>
         </div>
       </div>
     );
@@ -118,19 +107,19 @@ export function LiveStudio({ repo, session, driver, onLeave }: { repo: string; s
       run={answer?.run ?? NOTHING_YET}
       now={Date.now()}
       where={opened.where === "the playground computer" ? "playground" : "laptop"}
-      finished={session.kind === "finished"}
+      finished={session?.kind === "finished"}
       todos={answer?.todos ?? []}
       forms={answer?.forms ?? []}
       confirm={Boolean(answer?.confirm)}
       problem={problem ?? opened.notes.at(-1)}
       moving={moving}
       watch={opened.watch ? { url: opened.watch, link: opened.watch, shown: opened.watch.replace(/\?t=.*$/, "?t=…") } : undefined}
-      terminal={<div ref={slot} className="term-host" />}
-      terminalNeeded={needed}
+      terminal={<div ref={agent.slot} className="term-host" />}
+      terminalNeeded={agent.needed}
       live
-      leaveStops={opened.where === "your laptop" && session.kind !== "finished"}
-      onSend={(text) => term.current?.send(text)}
-      onPick={(index) => term.current?.send(String(index + 1))}
+      leaveStops={opened.where === "your laptop" && session?.kind !== "finished"}
+      onSend={agent.send}
+      onPick={(index) => agent.send(String(index + 1))}
       onSubmit={(form, value) => submitForm(repo, form, value)}
       onConfirm={async () => void (await submitForm(repo, "confirm"))}
       onOpenLink={openInBrowser}

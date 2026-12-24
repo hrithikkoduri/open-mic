@@ -2,7 +2,9 @@
 // and everything the studio shows for it (packages/runner/src/app-bridge.ts, app-studio.ts). The app decides nothing.
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import type { AuditRecord } from "@open-mic/audit";
 import type { WatchRun } from "@open-mic/core";
+import type { Agent } from "./Home.tsx";
 import { sampleLeavePlan, sampleMachine } from "./sample-machine.ts";
 import type { Driver, Opened, SessionList } from "./sessions.ts";
 
@@ -37,6 +39,10 @@ interface StudioAnswer {
   todos: Todo[];
   forms: FormMeta[];
   confirm: boolean;
+  /** While an agent is being read: the files opened so far. */
+  opened?: string[];
+  /** The repo's audit as it is now. */
+  audit?: AuditRecord;
   handoff?: string;
   problem?: string;
 }
@@ -60,9 +66,35 @@ export const initialSession = () => invoke<string | null>("initial_session").cat
 export const openInBrowser = (url: string) => (inApp ? void invoke("open_in_browser", { url }).catch(() => undefined) : void window.open(url, "_blank", "noreferrer"));
 export const listSessions = async (repo: string, driver: Driver) => JSON.parse(await invoke<string>("sessions", { repo, codex: driver === "codex" })) as SessionList;
 
-export async function openSession(repo: string, index: number, driver: Driver): Promise<Opened> {
+/** The agents the app knows, each with its audit and sessions (runner app-agents.ts). */
+export async function listAgents(): Promise<{ agents: Agent[]; notes: string[] }> {
   try {
-    return JSON.parse(await invoke<string>("open_session", { repo, index, codex: driver === "codex" })) as Opened;
+    return JSON.parse(await invoke<string>("agents")) as { agents: Agent[]; notes: string[] };
+  } catch (err) {
+    throw new Error(cliError(err));
+  }
+}
+/** Adds an agent from its folder, or from a GitHub link (which is downloaded first). Answers its folder. */
+export async function addAgent(what: { folder: string } | { link: string }): Promise<string> {
+  try {
+    return (JSON.parse(await invoke<string>("change_agents", { add: true, what: JSON.stringify(what) })) as { folder: string }).folder;
+  } catch (err) {
+    throw new Error(cliError(err));
+  }
+}
+/** The coding agent, to read the repo's agent, or to answer a question about it. */
+export async function openAudit(repo: string, driver: Driver, question?: string): Promise<Opened> {
+  try {
+    return JSON.parse(await invoke<string>("open_audit", { repo, question, codex: driver === "codex" })) as Opened;
+  } catch (err) {
+    throw new Error(cliError(err));
+  }
+}
+
+/** A session from the list, or a new one on a finding of the audit. */
+export async function openSession(repo: string, which: { index: number } | { finding: number }, driver: Driver): Promise<Opened> {
+  try {
+    return JSON.parse(await invoke<string>("open_session", { repo, ...which, codex: driver === "codex" })) as Opened;
   } catch (err) {
     throw new Error(cliError(err));
   }

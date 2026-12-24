@@ -6,7 +6,7 @@ export interface Session {
   index: number;
   kind: "runta" | "wake" | "laptop" | "finished" | "new";
   playground?: string;
-  /** How far it got, for the lobby's card. */
+  /** How far it got, for its row on the home. */
   progress?: { status: string; rounds: number[]; spent_usd: number; limit_usd: number; ago: string };
   /** Why it can't be opened right now, in Runta's words made plain. */
   problem?: string;

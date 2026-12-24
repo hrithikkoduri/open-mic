@@ -3,7 +3,6 @@ import "@fontsource-variable/geist-mono";
 import "@xterm/xterm/css/xterm.css";
 import "./styles/tokens.css";
 import "./styles/shell.css";
-import "./styles/lobby.css";
 import "./styles/home.css";
 import "./styles/audit.css";
 import "./styles/conversation.css";

@@ -12,23 +12,28 @@ import { TopBar } from "./TopBar.tsx";
 /** One agent the app knows: its code on this Mac, its audit once it is read, and its sessions. */
 export interface Agent {
   folder: string;
-  audit: AuditRecord;
+  /** owner/name on GitHub, when it came from there. */
+  slug?: string;
+  /** Undefined until it has been read. */
+  audit?: AuditRecord;
   sessions: Session[];
 }
 
-const tested = (a: Agent) => a.audit.findings.filter((f) => f.sessions.some((name) => a.sessions.some((s) => s.playground === name && s.kind === "finished"))).length;
+/** What the agent is called: its own name once read, else its folder's. */
+export const nameOf = (a: Agent) => a.audit?.agent.name ?? a.folder.split("/").pop()!;
+const tested = (a: Agent) => (a.audit?.findings ?? []).filter((f) => f.sessions.some((name) => a.sessions.some((s) => s.playground === name && s.kind === "finished"))).length;
 
 function AuditRow({ agent, onOpen }: { agent: Agent; onOpen(): void }) {
-  const total = agent.audit.findings.length;
+  const total = agent.audit?.findings.length;
   const done = tested(agent);
   return (
     <li>
       <button onClick={onOpen}>
         <span>
-          <b>{agent.audit.agent.name}</b>
-          <em>{agent.audit.repo?.slug ?? agent.folder}</em>
+          <b>{nameOf(agent)}</b>
+          <em>{agent.slug ?? agent.audit?.repo?.slug ?? agent.folder}</em>
         </span>
-        <span className="state">{done ? `${done} of ${total} tested` : `${total} to test`}</span>
+        <span className="state">{total === undefined ? "Not read yet" : done ? `${done} of ${total} tested` : `${total} to test`}</span>
         <Chevron size={14} />
       </button>
     </li>
@@ -38,13 +43,13 @@ function AuditRow({ agent, onOpen }: { agent: Agent; onOpen(): void }) {
 function SessionRow({ agent, session, onOpen }: { agent: Agent; session: Session; onOpen(): void }) {
   const [why, setWhy] = useState(false);
   const { words, tone } = standing(session);
-  const finding = agent.audit.findings.find((f) => f.sessions.includes(session.playground ?? ""));
+  const finding = agent.audit?.findings.find((f) => f.sessions.includes(session.playground ?? ""));
   return (
     <li>
       <button onClick={() => (session.problem ? setWhy((w) => !w) : onOpen())}>
         <span>
           <b>{finding?.rule.replace(/\.$/, "") ?? session.playground}</b>
-          <em>{agent.audit.agent.name}</em>
+          <em>{nameOf(agent)}</em>
         </span>
         <span className={`state ${tone}`}>
           <i />
@@ -58,27 +63,34 @@ function SessionRow({ agent, session, onOpen }: { agent: Agent; session: Session
 }
 
 export interface HomeProps {
-  agents: Agent[];
+  /** Undefined while they are being looked up. */
+  agents?: Agent[];
+  /** Something to know about the list, like Runta being out of reach. */
+  note?: string;
   driver: Driver;
   /** What the link box starts with. */
   link?: string;
   onDriver(d: Driver): void;
   onAudit(a: Agent): void;
   onSession(a: Agent, s: Session): void;
-  /** Reads the agent at a GitHub link; says why it can't. */
-  onLink(link: string): string | undefined;
-  onFolder(): void;
+  /** Adds the agent at a GitHub link and opens it; says why it can't. */
+  onLink(link: string): Promise<string | undefined>;
+  onFolder(): Promise<string | undefined>;
 }
 
 export function Home(p: HomeProps) {
   const [starting, setStarting] = useState(false);
   const start = { driver: p.driver, link: p.link, onDriver: p.onDriver, onLink: p.onLink, onFolder: p.onFolder };
-  const going = p.agents.flatMap((agent) => agent.sessions.filter((s) => s.kind !== "new" && s.kind !== "finished").map((session) => ({ agent, session })));
+  const going = (p.agents ?? []).flatMap((agent) => agent.sessions.filter((s) => s.kind !== "new" && s.kind !== "finished").map((session) => ({ agent, session })));
   return (
     <div className="window">
       <TopBar />
       <main className="home">
-        {!p.agents.length ? (
+        {!p.agents ? (
+          <div className="home-start">
+            <i className="spin big" />
+          </div>
+        ) : !p.agents.length ? (
           <div className="home-start">
             <Start {...start} />
           </div>
@@ -90,6 +102,7 @@ export function Home(p: HomeProps) {
                 <Plus /> New
               </button>
             </header>
+            {p.note && <p className="home-note">{p.note}</p>}
             <div className="home-lists">
               <section>
                 <h2>Audits</h2>
@@ -115,7 +128,7 @@ export function Home(p: HomeProps) {
           </div>
         )}
       </main>
-      <footer className="lobby-foot">
+      <footer className="home-foot">
         <PoweredByRunta />
       </footer>
       {starting && <StartSheet {...start} onClose={() => setStarting(false)} />}

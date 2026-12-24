@@ -92,7 +92,7 @@ export function Setup({ onReady }: { onReady(): void }) {
       <TopBar />
       <main className="setup">
         <div className="setup-col">
-          <span className="lobby-mark" dangerouslySetInnerHTML={{ __html: mark(8) }} />
+          <span dangerouslySetInnerHTML={{ __html: mark(8) }} />
           <h1>{ready ? "This Mac is ready" : "Getting this Mac ready"}</h1>
           <p>Open Mic and everything it runs on are inside this app. It works through a coding agent, so that is the one thing it looks for.</p>
 
@@ -173,7 +173,7 @@ export function Setup({ onReady }: { onReady(): void }) {
           </footer>
         </div>
       </main>
-      <footer className="lobby-foot">
+      <footer className="home-foot">
         <PoweredByRunta />
       </footer>
     </div>

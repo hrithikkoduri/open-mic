@@ -40,8 +40,8 @@ export function SampleHome({ driver, onDriver, onOpen, onShutdown }: { driver: D
       later(after, () => {
         if (step.event) setEvents((all) => [...all, step.event!()]);
         if (!step.finding || !agent) return;
-        const id = agent.audit.findings.length + 1;
-        setAgents((all) => all.map((a) => (a.folder === agent.folder ? { ...a, audit: { ...a.audit, findings: [...a.audit.findings, { ...step.finding!, id }] } } : a)));
+        const id = agent.audit!.findings.length + 1;
+        setAgents((all) => all.map((a) => (a.folder === agent.folder ? { ...a, audit: { ...a.audit!, findings: [...a.audit!.findings, { ...step.finding!, id }] } } : a)));
         setAdded(id);
       });
     }
@@ -56,8 +56,8 @@ export function SampleHome({ driver, onDriver, onOpen, onShutdown }: { driver: D
         onDriver={onDriver}
         onAudit={(a) => (setEvents([]), setAdded(undefined), setOpen(a.folder))}
         onSession={(_, s) => onOpen(s)}
-        onLink={(link) => (link.includes(sampleNext.audit.repo!.slug) ? void read(sampleNext) : "This is a sample: it can only read the link it started with.")}
-        onFolder={() => read(sampleNext)}
+        onLink={async (link) => (link.includes(SAMPLE_LINK.replace("github.com/", "")) ? void read(sampleNext) : "This is a sample: it can only read the link it started with.")}
+        onFolder={async () => void read(sampleNext)}
       />
     );
   return (
@@ -68,7 +68,7 @@ export function SampleHome({ driver, onDriver, onOpen, onShutdown }: { driver: D
       sessions={agent?.sessions ?? []}
       driver={driver}
       events={events}
-      suggestions={agent?.audit === sampleAgents[0].audit || agent?.folder === sampleAgents[0].folder ? SAMPLE_QUESTIONS : SAMPLE_QUESTIONS.slice(2)}
+      suggestions={agent?.folder === sampleAgents[0].folder ? SAMPLE_QUESTIONS : SAMPLE_QUESTIONS.slice(2)}
       added={added}
       terminal={<div className="terminal-note">The agent's own terminal shows here. The sample has none.</div>}
       onRead={() => agent && read(agent)}
