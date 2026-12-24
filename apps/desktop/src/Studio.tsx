@@ -75,6 +75,9 @@ interface StudioProps {
   problem?: string;
   /** The session is moving to Runta right now. */
   moving?: boolean;
+  /** The line to Runta dropped: it is being opened again, or that didn't work. The work there goes on either way. */
+  line?: "back" | "lost";
+  onReconnect?(): void;
   /** The watch page: what to show in the app, and the real link. */
   watch?: { url: string; link: string };
   /** Shown in the bar: the sample run's playback. */
@@ -195,6 +198,16 @@ export function StudioView(p: StudioProps) {
         <div className="notice">
           <Place at="playground" size={13} />
           <b>Moving to Runta…</b> From here the session keeps going with this app closed.
+        </div>
+      ) : p.line ? (
+        <div className="notice">
+          {p.line === "back" ? <i className="spin" /> : <Place at="playground" size={13} />}
+          <b>{p.line === "back" ? "Reconnecting to Runta…" : "The connection to Runta was lost."}</b> What runs there keeps going.
+          {p.line === "lost" && (
+            <button className="btn small" onClick={p.onReconnect}>
+              Reconnect
+            </button>
+          )}
         </div>
       ) : (
         p.problem && <div className="trouble">{p.problem}</div>

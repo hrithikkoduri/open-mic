@@ -27,6 +27,10 @@ const NOTHING_YET: WatchRun = {
 /** Time to read the agent's last words on the laptop before it moves (the terminal window waits the same). */
 const MOVE_AFTER_MS = 4000;
 const MOVE_TRIES = 3;
+/** The line to Runta dropped (this Mac slept, the network went): when to try it again. After the last, the user does. */
+const RECONNECT_AFTER_MS = [1500, 5000, 15_000];
+/** A line that held this long was a good one: the next drop starts from the first wait again. */
+const HELD_MS = 60_000;
 
 /** `session`: one from the list. Or `finding`: a new one, on that finding of the audit. */
 export type Which = { session: Session; finding?: undefined } | { session?: undefined; finding: number };
@@ -59,25 +63,22 @@ export function LiveStudio({ repo, agent: agentName, session, finding, driver, o
 
   const [refused, setRefused] = useState<string>();
   /** Carries on where `find` says: on the playground's own computer. True once it is open there. */
-  const goThere = useCallback(
-    async (playground: string, find: () => Promise<Opened>) => {
-      setMoving(true);
-      setRefused(undefined);
-      try {
-        const next = await find();
-        setName(playground);
-        setMovedAt(new Date().toISOString());
-        setOpened(next);
-        return true;
-      } catch (err) {
-        setRefused(`Couldn't open it on Runta: ${(err as Error).message}`);
-        return false;
-      } finally {
-        setMoving(false);
-      }
-    },
-    [],
-  );
+  const goThere = useCallback(async (playground: string, find: () => Promise<Opened>) => {
+    setMoving(true);
+    setRefused(undefined);
+    try {
+      const next = await find();
+      setName(playground);
+      setMovedAt(new Date().toISOString());
+      setOpened(next);
+      return true;
+    } catch (err) {
+      setRefused(`Couldn't open it on Runta: ${(err as Error).message}`);
+      return false;
+    } finally {
+      setMoving(false);
+    }
+  }, []);
 
   // Its computer was just set up: the agent moves there by itself. After a few refusals it stays here, with the reason.
   const handoff = opened?.where === "your laptop" ? answer?.handoff : undefined;
@@ -98,6 +99,30 @@ export function LiveStudio({ repo, agent: agentName, session, finding, driver, o
       const there = (await listSessions(repo, driver)).sessions.find((s) => s.playground === playground && (s.kind === "runta" || s.kind === "wake"));
       return openSession(repo, there ? { index: there.index } : { there: playground }, driver);
     });
+
+  // The work goes on there whatever happens to this line, so it is simply opened again.
+  const dropped = opened?.where === "the playground computer" && agent.ended && session?.kind !== "finished";
+  const line = useRef({ tries: 0, since: 0 });
+  const [gaveUp, setGaveUp] = useState(false);
+  const again = useRef(reopen);
+  again.current = reopen;
+  useEffect(() => void (line.current.since = Date.now()), [opened]);
+  useEffect(() => {
+    if (!dropped || !name || moving) return;
+    if (Date.now() - line.current.since > HELD_MS) line.current.tries = 0;
+    const wait = RECONNECT_AFTER_MS[line.current.tries];
+    if (wait === undefined) return setGaveUp(true);
+    const timer = setTimeout(() => {
+      line.current.tries++;
+      void again.current(name);
+    }, wait);
+    return () => clearTimeout(timer);
+  }, [dropped, name, moving]);
+  const reconnect = () => {
+    line.current.tries = 0;
+    setGaveUp(false);
+    if (name) void reopen(name);
+  };
 
   const loadDoc = useCallback((id: string) => readDoc(repo, name, id, opened?.watch), [repo, name, opened?.watch]);
 
@@ -127,7 +152,9 @@ export function LiveStudio({ repo, agent: agentName, session, finding, driver, o
       forms={answer?.forms ?? []}
       confirm={Boolean(answer?.confirm)}
       problem={refused ?? problem ?? opened.notes.at(-1)}
-      moving={moving}
+      moving={moving && opened.where === "your laptop"}
+      line={dropped || (moving && opened.where !== "your laptop") ? (gaveUp ? "lost" : "back") : undefined}
+      onReconnect={reconnect}
       watch={opened.watch ? { url: opened.watch, link: opened.watch } : undefined}
       terminal={<div ref={agent.slot} className="term-host" />}
       terminalNeeded={agent.needed}
