@@ -19,7 +19,7 @@ const audited = (dir: string) =>
     outside: [],
     wastes: [],
     tools: [],
-    findings: [{ rule: "It only removes the alert you meant.", risk: "Removing one never asks.", proof: [{ file: "src/agent.ts", line: 2 }] }],
+    findings: [{ rule: "It only removes the alert you meant", risk: "Removing one never asks.", proof: [{ file: "src/agent.ts", line: 2 }] }],
   });
 
 describe("a claim's lines", () => {
@@ -34,7 +34,7 @@ describe("a session from a finding", () => {
     const dir = repo();
     audited(dir);
     const started = startPlayground(dir, "wrong-alert", undefined, undefined, 1);
-    expect(started.ok && !started.exists && started.guide).toContain("It only removes the alert you meant. (from the audit: Removing one never asks.)");
+    expect(started.ok && !started.exists && started.guide).toContain("It only removes the alert you meant (from the audit: Removing one never asks.)");
     expect(readAudit(dir)!.findings[0].sessions).toEqual(["wrong-alert"]);
   });
 
