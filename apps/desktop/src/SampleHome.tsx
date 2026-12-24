@@ -8,7 +8,10 @@ import { sampleSessions } from "./sample.ts";
 import { SAMPLE_LINK, SAMPLE_QUESTIONS, SAMPLE_READING, sampleAgents, sampleAnswer, sampleNext } from "./sample-audits.ts";
 import type { Driver, Session } from "./sessions.ts";
 
-let kept: { agents: Agent[]; open?: string } = { agents: new URLSearchParams(window.location.search).has("empty") ? [] : sampleAgents };
+let kept: { agents: Agent[]; open?: string } = {
+  agents: new URLSearchParams(window.location.search).has("empty") ? [] : sampleAgents,
+  open: sampleAgents.find((a) => a.folder.endsWith(`/${new URLSearchParams(window.location.search).get("agent")}`))?.folder,
+};
 
 export function SampleHome({ driver, onDriver, onOpen, onShutdown }: { driver: Driver; onDriver(d: Driver): void; onOpen(s: Session): void; onShutdown(): void }) {
   const [agents, setAgents] = useState(kept.agents);

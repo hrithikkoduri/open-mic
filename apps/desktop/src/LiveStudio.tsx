@@ -3,6 +3,7 @@
 // of seconds (live.ts useStudio). When setup on the laptop finishes, the agent moves to the playground computer by
 // itself, as it does in the terminal window (runner panel-app.ts autoMove).
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { Picked } from "@open-mic/audit";
 import type { WatchRun } from "@open-mic/core";
 import { listSessions, openInBrowser, openSession, readDoc, submitForm, useStudio } from "./live.ts";
 import type { Driver, Opened, Session } from "./sessions.ts";
@@ -32,10 +33,10 @@ const RECONNECT_AFTER_MS = [1500, 5000, 15_000];
 /** A line that held this long was a good one: the next drop starts from the first wait again. */
 const HELD_MS = 60_000;
 
-/** `session`: one from the list. Or `finding`: a new one, on that finding of the audit. */
-export type Which = { session: Session; finding?: undefined } | { session?: undefined; finding: number };
+/** `session`: one from the list. Or `picks`: a new one, on what was picked from the audit. */
+export type Which = { session: Session; picks?: undefined } | { session?: undefined; picks: Picked };
 
-export function LiveStudio({ repo, agent: agentName, session, finding, driver, onLeave }: { repo: string; agent: string; driver: Driver; onLeave(problem?: string): void } & Which) {
+export function LiveStudio({ repo, agent: agentName, session, picks, driver, onLeave }: { repo: string; agent: string; driver: Driver; onLeave(problem?: string): void } & Which) {
   const [since] = useState(() => Date.now() - 1000);
   const [opened, setOpened] = useState<Opened>();
   const [name, setName] = useState(session?.playground);
@@ -44,14 +45,14 @@ export function LiveStudio({ repo, agent: agentName, session, finding, driver, o
 
   useEffect(() => {
     let gone = false;
-    openSession(repo, session ? { index: session.index } : { finding }, driver).then(
+    openSession(repo, session ? { index: session.index } : { picks }, driver).then(
       (o) => !gone && setOpened(o),
       (err: Error) => !gone && onLeave(err.message),
     );
     return () => {
       gone = true;
     };
-  }, [repo, session?.index, finding, driver, onLeave]);
+  }, [repo, session?.index, picks, driver, onLeave]);
 
   // The agent's terminal: one for each place it runs (this Mac, then the playground computer).
   const agent = useTerm(opened, repo);
@@ -148,7 +149,9 @@ export function LiveStudio({ repo, agent: agentName, session, finding, driver, o
       now={Date.now()}
       where={opened.where === "the playground computer" ? "playground" : "laptop"}
       finished={session?.kind === "finished"}
-      todos={answer?.todos ?? []}
+      // Just picked: until the test has its name, there is nothing to ask of the user.
+      todos={picks && !name ? [] : (answer?.todos ?? [])}
+      planning={Boolean(picks) && !answer?.run.tasks.length}
       forms={answer?.forms ?? []}
       confirm={Boolean(answer?.confirm)}
       problem={refused ?? problem ?? opened.notes.at(-1)}

@@ -118,8 +118,14 @@ const agentHere = (driver: Driver, message: string, title?: string, allowed: str
 export const auditOpening = (driver: Driver, question?: string): Opening => agentHere(driver, question ? `${ASK_AUDIT} ${question}` : READ_AUDIT, undefined, AUDIT_TOOLS);
 /** The coding agent carrying on from the audit open-mic.dev made: it starts out knowing it. */
 export const pickUpOpening = (driver: Driver): Opening => agentHere(driver, PICK_UP_AUDIT, undefined, AUDIT_TOOLS);
-/** A new session, on one of the audit's findings. */
-export const findingOpening = (driver: Driver, f: Finding): Opening => agentHere(driver, `Open Mic: test finding ${f.id} of the audit: ${f.rule}`);
+/** A new session, on what the user picked from the audit: its findings, together, and whether to cut its cost too. */
+export const picksOpening = (driver: Driver, findings: Finding[], cheaper: boolean): Opening =>
+  agentHere(
+    driver,
+    findings.length
+      ? `Open Mic: test ${findings.length === 1 ? "finding" : "findings"} ${findings.map((f) => f.id).join(", ")} of the audit. Cost round: ${cheaper ? "yes" : "no"}.`
+      : "Open Mic: make my agent cost less, from the audit.",
+  );
 
 /** Which agent a laptop playground reopens with: the one that started it (start_playground wrote it), else the default. */
 const driverOf = (repo: string, name: string, fallback: Driver): Driver => playgroundDriver({ repo, name }) ?? fallback;

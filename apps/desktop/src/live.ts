@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { AuditRecord } from "@open-mic/audit";
+import type { AuditRecord, Picked } from "@open-mic/audit";
 import type { WatchRun } from "@open-mic/core";
 import type { Agent } from "./Home.tsx";
 import { repoOfLink } from "./link.ts";
@@ -110,10 +110,10 @@ export async function openAudit(repo: string, driver: Driver, { question, pickUp
   }
 }
 
-/** A session from the list, a new one on a finding of the audit, or one just set up on Runta, on its computer `there`. */
-export async function openSession(repo: string, which: { index: number } | { finding: number } | { there: string }, driver: Driver): Promise<Opened> {
+/** A session from the list, a new one on what was picked from the audit, or one just set up on Runta, on its computer `there`. */
+export async function openSession(repo: string, which: { index: number } | { picks: Picked } | { there: string }, driver: Driver): Promise<Opened> {
   try {
-    return JSON.parse(await invoke<string>("open_session", { repo, ...which, codex: driver === "codex" })) as Opened;
+    return JSON.parse(await invoke<string>("open_session", { repo, ...("picks" in which ? { picks: JSON.stringify(which.picks) } : which), codex: driver === "codex" })) as Opened;
   } catch (err) {
     throw new Error(cliError(err));
   }

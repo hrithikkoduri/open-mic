@@ -4,7 +4,26 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { driverFile, finishedFile, linkSession, listPlaygrounds, nameProblem, Plan, planFile, playgroundDir, readConfirm, reportTextPath, resolvePlayground, samplePairs, writeActivity, writeApproved, writeConfirm, writeMove } from "@open-mic/core";
+import {
+  driverFile,
+  type Finding,
+  finishedFile,
+  linkSession,
+  listPlaygrounds,
+  nameProblem,
+  Plan,
+  planFile,
+  playgroundDir,
+  readAudit,
+  readConfirm,
+  reportTextPath,
+  resolvePlayground,
+  samplePairs,
+  writeActivity,
+  writeApproved,
+  writeConfirm,
+  writeMove,
+} from "@open-mic/core";
 import { readState } from "@open-mic/runner";
 import { account, driverOfClient, endpointsFor, keyStatus, loadRuntaToken, readAgentConfig, readPlan, readWholePlan, type Driver } from "@open-mic/runta";
 import { parse } from "yaml";
@@ -103,7 +122,11 @@ export function registerPlaygroundTools(server: McpServer) {
       }
       if (answer?.change_requested_at) {
         writeConfirm(pg.repo, undefined);
-        return text({ ok: true, answer: "change_requested", next: "The user wrote something instead of confirming. Answer it, or change the plan and run check_plan; ask only if it isn't clear what they want. Then call confirm_plan again." });
+        return text({
+          ok: true,
+          answer: "change_requested",
+          next: "The user wrote something instead of confirming. Answer it, or change the plan and run check_plan; ask only if it isn't clear what they want. Then call confirm_plan again.",
+        });
       }
       if (!answer?.confirmed_at)
         return text({ ok: true, answer: "waiting", next: "The form is still open in the panel. Say in one line that the plan waits for their confirm on the right, then call confirm_plan again." });
@@ -193,11 +216,15 @@ export function registerPlaygroundTools(server: McpServer) {
         ...repoArg,
         name: z.string().describe("The playground's name, from the goal: lowercase words with hyphens, like wrong-booking"),
         goal: z.string().optional().describe("What the user wants to be sure of, in their words"),
-        finding: z.number().int().optional().describe("The number of the audit's finding it tests, when it starts from one: the audit then shows its result"),
+        findings: z
+          .array(z.number().int())
+          .optional()
+          .describe("The numbers of the audit's findings it tests, when it starts from them: all in this one playground, and the audit then shows its result"),
+        cost_round: z.boolean().optional().describe("When it starts from the audit: whether the user also picked cutting what the agent costs"),
       },
     },
-    async ({ repo, name, goal, finding }) => {
-      const result = startPlayground(repo ?? process.cwd(), name, goal, driverOfClient(server.server.getClientVersion()?.name), finding);
+    async ({ repo, name, goal, findings, cost_round }) => {
+      const result = startPlayground(repo ?? process.cwd(), name, goal, driverOfClient(server.server.getClientVersion()?.name), { findings, costRound: cost_round });
       return text(result, !result.ok);
     },
   );
@@ -220,7 +247,20 @@ export function registerPlaygroundTools(server: McpServer) {
   );
 }
 
-export function startPlayground(repo: string, name: string, goal?: string, driver?: Driver, finding?: number) {
+/** What the user picked, as the goals the plan must hold. */
+const oneOf = (f: Finding) => `${f.rule} (from the audit: ${f.risk})${f.scenario ? ` The user was shown this scenario, so make it one of the tasks: ${f.scenario}` : ""}`;
+const fromAudit = (picked: Finding[]) =>
+  picked.length === 1
+    ? oneOf(picked[0])
+    : `${picked.length} things the user picked from the audit. Give each a goal of its own in this one plan, however many that is, and at least one task (past five goals, one or two each):\n${picked.map((f) => `- ${oneOf(f)}`).join("\n")}`;
+const costWords = (cheaper: boolean, tests: boolean) =>
+  !cheaper
+    ? "They did not pick cutting its cost: set optimize_tokens: false."
+    : tests
+      ? "They also picked cutting what it pays for again and again (the wastes in .open-mic/audit): keep optimize_tokens: true."
+      : "They only picked cutting what it costs (the wastes in .open-mic/audit): keep optimize_tokens: true, and make the goals the main things it must still do right while it costs less.";
+
+export function startPlayground(repo: string, name: string, goal?: string, driver?: Driver, { findings = [], costRound }: { findings?: number[]; costRound?: boolean } = {}) {
   const problem = nameProblem(name);
   if (problem) return { ok: false as const, error: problem };
   const others = listPlaygrounds(repo).filter((n) => n !== name);
@@ -239,12 +279,10 @@ export function startPlayground(repo: string, name: string, goal?: string, drive
       other_playgrounds: others,
       next: "This playground already has a plan. Ask the user whether to continue it (check_plan, then the rounds) or start a new one with another name.",
     };
-  let from;
-  try {
-    from = finding === undefined ? undefined : linkSession(repo, finding, name);
-  } catch (err) {
-    return { ok: false as const, error: (err as Error).message };
-  }
+  const audit = findings.length ? readAudit(repo) : undefined;
+  const gone = findings.find((id) => !audit?.findings.some((f) => f.id === id));
+  if (gone !== undefined) return { ok: false as const, error: `the audit has no finding ${gone}` };
+  const from = findings.map((id) => linkSession(repo, id, name));
   mkdirSync(playgroundDir({ repo, name }), { recursive: true });
   if (driver) writeFileSync(driverFile({ repo, name }), driver + "\n"); // the window reopens it with the same agent
   return {
@@ -252,6 +290,11 @@ export function startPlayground(repo: string, name: string, goal?: string, drive
     playground: name,
     exists: false,
     other_playgrounds: Object.fromEntries(others.map((n) => [n, summary(repo, n)])),
-    guide: planningGuide({ playground: name, goal: goal ?? (from && `${from.rule} (from the audit: ${from.risk})`), configExists: existsSync(join(repo, "open-mic.yaml")), signedIn: signedIn() }),
+    guide: planningGuide({
+      playground: name,
+      goal: [...(from.length ? [fromAudit(from)] : goal ? [goal] : []), ...(costRound === undefined ? [] : [costWords(costRound, from.length > 0)])].join("\n") || undefined,
+      configExists: existsSync(join(repo, "open-mic.yaml")),
+      signedIn: signedIn(),
+    }),
   };
 }

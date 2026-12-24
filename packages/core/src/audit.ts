@@ -5,7 +5,7 @@
 // The website's audit (site/audit) hands over the same AuditRecord, so an audit begun there goes on here.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { AuditRecord, type Finding, type NewAudit, type NewFinding, type WebsiteAudit } from "./audit-record.ts";
+import { AuditRecord, type Finding, type NewAudit, type NewFinding, type Picked, type WebsiteAudit } from "./audit-record.ts";
 import { playgroundsRoot } from "./playgrounds.ts";
 
 /** The first words of what the desktop app asks the coding agent; the MCP server tells it what each means. */
@@ -72,7 +72,8 @@ const heading = (rule: string) => rule.trim().replace(/\.$/, "");
 
 /** `found` after `had`: a rule already there stays as it is, with its sessions; the others get the next numbers. */
 function added(had: Finding[], found: NewFinding[], from: Finding["from"], at: string): Finding[] {
-  const all = [...had];
+  // A finding from before audits wrote scenarios gets its one from a newer read.
+  const all = had.map((x) => ({ ...x, ...(!x.scenario && { scenario: found.find((f) => same(f.rule, x.rule))?.scenario }) }));
   for (const f of found) if (!all.some((x) => same(x.rule, f.rule))) all.push({ ...f, rule: heading(f.rule), id: Math.max(0, ...all.map((x) => x.id)) + 1, from, added_at: at, sessions: [] });
   return all;
 }
@@ -135,7 +136,7 @@ export function auditReport(a: AuditRecord): string {
       "It has no tools.",
     ),
     "## What to test",
-    a.findings.map((f, i) => `${i + 1}. **${f.rule.replace(/\.$/, "")}.** ${f.risk}${f.proof.map(at).join("")}`).join("\n"),
+    a.findings.map((f, i) => `${i + 1}. **${f.rule.replace(/\.$/, "")}.** ${f.risk}${f.scenario ? ` To test it: ${f.scenario}` : ""}${f.proof.map(at).join("")}`).join("\n"),
   ].join("\n\n")}\n`;
 }
 
@@ -154,6 +155,13 @@ export function addFinding(repo: string, finding: NewFinding, now = new Date().t
     `${report}${report.includes(section) ? "" : `\n\n${section}`}\n- **${heading(finding.rule)}.** ${finding.risk} (${finding.proof.map((p) => `\`${p.file}:${p.line}\``).join(", ")})\n`,
   );
   return findings.at(-1)!;
+}
+
+/** The findings the user picked. Refuses one the audit no longer holds. */
+export function pickedFindings(repo: string, picked: Picked): Finding[] {
+  const found = readAudit(repo)?.findings.filter((f) => picked.findings.includes(f.id)) ?? [];
+  if (found.length < new Set(picked.findings).size) throw new Error("something you picked isn't in the audit any more: open it again");
+  return found;
 }
 
 /** Remembers that a playground tests this finding. */

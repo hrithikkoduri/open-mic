@@ -21,11 +21,11 @@ If you already checked it on [open-mic.dev](/), press **Open in Open Mic** there
 
 Otherwise press **New** in the app, and paste a GitHub link or choose a folder.
 
-You get a short list of what to test. You can also ask your own questions about the agent, on the left.
+You get a short list of what to test. For each one you see what we found in the code, and what we would try. You can also ask your own questions about the agent, on the left.
 
 ## Test it
 
-1. Press **Test this** next to the thing you want to test.
+1. Tick what you want to test: one thing, several, or everything. Then press the button at the bottom. It all goes into one test.
 2. Read the plan: who will talk to your agent, what they will ask, and how much it may spend. To change something, just say so on the left.
 3. Press **Confirm and start**. Nothing runs, and nothing is spent, before that.
 4. The first time, the app asks for your Runta account and your agent's key.

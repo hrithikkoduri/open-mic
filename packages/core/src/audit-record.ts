@@ -8,6 +8,8 @@ export const NewFinding = z.strictObject({
   rule: z.string().min(3).max(160),
   /** Why this agent might break it, in a sentence or two. */
   risk: z.string().min(3).max(400),
+  /** What a simulated user would say or do to put the rule to the test, in a sentence. Older audits have none. */
+  scenario: z.string().min(3).max(300).optional(),
   proof: z.array(Proof).min(1),
   /** What the user asked that led to it, when they did. */
   question: z.string().optional(),
@@ -40,6 +42,14 @@ export const AuditRecord = z.strictObject({
   ...facts,
   findings: z.array(Finding),
 });
+
+/** What the user ticked on the audit's page, to test together. */
+export const Picked = z.strictObject({
+  findings: z.array(z.number().int().positive()),
+  /** Also cut what it pays for again and again, in a last round. */
+  cheaper: z.boolean(),
+});
+export type Picked = z.infer<typeof Picked>;
 
 /** An audit as open-mic.dev hands it over (site/audit/record.mjs): always of a public repo, at one version of its code. */
 export const WebsiteAudit = NewAudit.extend({ version: z.literal(1), repo: z.strictObject({ slug: z.string(), sha: z.string() }), read_at: z.string() });

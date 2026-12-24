@@ -218,7 +218,9 @@ it("leaves the app's own words out of the conversation, and keeps the user's", (
     user("Open Mic: carry on with the wrong-booking playground"),
     { ...user("No response requested."), kind: "say" as const },
     user("Open Mic: a question about my agent, for its audit: what if a payment fails?"),
-    user("Open Mic: test finding 2 of the audit: It asks first"),
+    user("Open Mic: test finding 2 of the audit. Cost round: no."),
+    user("Open Mic: test findings 1, 2, 5 of the audit. Cost round: yes."),
+    user("Open Mic: make my agent cost less, from the audit."),
     user("Open Mic: pick up my agent's audit from open-mic.dev"),
     user("Open Mic looks nice"),
   ];
