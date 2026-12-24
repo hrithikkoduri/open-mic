@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { PlaygroundState, readAudit, stateDir } from "@open-mic/core";
 import { stdin } from "./app-studio.ts";
-import { remoteProgressLink, type Account, type Driver } from "@open-mic/runta";
+import { readPlan, remoteProgressLink, type Account, type Driver } from "@open-mic/runta";
 import { ago, statusWords } from "./playground-picker.ts";
 import type { SessionChoice } from "./session-picker.ts";
 import { auditOpening, findingOpening, openingFor, openingThere, pickDriver, repoSessions } from "./window.ts";
@@ -21,18 +21,54 @@ export interface AppSession {
   kind: SessionChoice["kind"];
   playground?: string;
   /** How far it got, for its row on the home. */
-  progress?: { status: string; rounds: number[]; spent_usd: number; limit_usd: number; ago: string; asleep?: boolean };
+  progress?: {
+    status: string;
+    rounds: number[];
+    spent_usd: number;
+    limit_usd: number;
+    ago: string;
+    asleep?: boolean;
+    /** Each test round: how many tests passed, how many didn't, and how many there were (some may not have run). */
+    tests?: Array<{ passed: number; failed: number; total: number; tokens?: boolean }>;
+    /** What the coding agent waits for the user to do. */
+    asks?: string;
+    /** The simulated users in the plan. */
+    people?: Array<{ id: string; name: string; behaviour?: string }>;
+  };
 }
 
 /** One number a test round: how many of its core tests passed. */
 const rates = (state: PlaygroundState | undefined) => (state?.rounds ?? []).filter((r) => !r.token_saving && r.core_pass_rate !== undefined).map((r) => r.core_pass_rate!);
+
+const testsOf = (state: PlaygroundState | undefined) =>
+  (state?.rounds ?? []).map((r) => ({
+    passed: r.pairs.filter((p) => p.status === "done" && p.pass).length,
+    failed: r.pairs.filter((p) => p.status === "done" && !p.pass).length,
+    total: r.pairs.length,
+    ...(r.token_saving && { tokens: true }), // the cheaper version tried on the same tests, not a round of fixes
+  }));
+
+/** The simulated users of a session, from its plan on this computer; none before there is a plan. */
+function peopleOf(repo: string, playground: string) {
+  try {
+    return readPlan({ repo, name: playground }).personas.map(({ id, name, behaviour }) => ({ id, name, ...(behaviour && { behaviour }) }));
+  } catch {
+    return [];
+  }
+}
 
 function progressOf(repo: string, c: SessionChoice): AppSession["progress"] {
   if (c.kind === "new") return undefined;
   if (c.kind === "finished") {
     const f = c.finished;
     const when = f.finished_at ? new Date(f.finished_at).toLocaleDateString([], { month: "short", day: "numeric" }) : "";
-    return { status: [`${f.rounds} round${f.rounds === 1 ? "" : "s"}`, f.branch && `fixes on ${f.branch}`].filter(Boolean).join(" · "), rounds: f.core_pass_rate === undefined ? [] : [f.core_pass_rate], spent_usd: 0, limit_usd: 0, ago: when };
+    return {
+      status: [`${f.rounds} round${f.rounds === 1 ? "" : "s"}`, f.branch && `fixes on ${f.branch}`].filter(Boolean).join(" · "),
+      rounds: f.core_pass_rate === undefined ? [] : [f.core_pass_rate],
+      spent_usd: 0,
+      limit_usd: 0,
+      ago: when,
+    };
   }
   if (c.kind === "laptop") {
     let state: PlaygroundState | undefined;
@@ -41,17 +77,44 @@ function progressOf(repo: string, c: SessionChoice): AppSession["progress"] {
     } catch {
       state = undefined; // no rounds ran on this laptop
     }
-    return { status: c.note.charAt(0).toUpperCase() + c.note.slice(1), rounds: rates(state), spent_usd: state?.budget.spent_usd ?? 0, limit_usd: state?.budget.limit_usd ?? 0, ago: "" };
+    return {
+      status: c.note.charAt(0).toUpperCase() + c.note.slice(1),
+      rounds: rates(state),
+      spent_usd: state?.budget.spent_usd ?? 0,
+      limit_usd: state?.budget.limit_usd ?? 0,
+      ago: "",
+      tests: testsOf(state),
+      people: peopleOf(repo, c.playground),
+    };
   }
   const s = c.entry.state;
-  const status = c.kind === "wake" ? (c.entry.stopped_why ?? "Runta shut it down. Opening it starts it again") : c.entry.computer_state !== "running" ? "Asleep. Opening it wakes it" : plain(statusWords(c.entry));
-  return { status: status.charAt(0).toUpperCase() + status.slice(1), rounds: rates(s), spent_usd: s?.budget.spent_usd ?? 0, limit_usd: s?.budget.limit_usd ?? 0, ago: ago(c.entry.last_activity_ms), ...(c.kind === "runta" && c.entry.computer_state !== "running" && { asleep: true }) };
+  const status =
+    c.kind === "wake" ? (c.entry.stopped_why ?? "Runta shut it down. Opening it starts it again") : c.entry.computer_state !== "running" ? "Asleep. Opening it wakes it" : plain(statusWords(c.entry));
+  return {
+    status: status.charAt(0).toUpperCase() + status.slice(1),
+    rounds: rates(s),
+    spent_usd: s?.budget.spent_usd ?? 0,
+    limit_usd: s?.budget.limit_usd ?? 0,
+    ago: ago(c.entry.last_activity_ms),
+    tests: testsOf(s),
+    people: peopleOf(repo, c.playground),
+    ...(c.kind === "runta" && c.entry.asks && { asks: c.entry.asks }),
+    ...(c.kind === "runta" && c.entry.computer_state !== "running" && { asleep: true }),
+  };
 }
 
 function args() {
   return parseArgs({
     args: process.argv.slice(3),
-    options: { json: { type: "boolean" }, repo: { type: "string" }, index: { type: "string" }, codex: { type: "boolean" }, audit: { type: "boolean" }, finding: { type: "string" }, there: { type: "string" } },
+    options: {
+      json: { type: "boolean" },
+      repo: { type: "string" },
+      index: { type: "string" },
+      codex: { type: "boolean" },
+      audit: { type: "boolean" },
+      finding: { type: "string" },
+      there: { type: "string" },
+    },
   }).values;
 }
 

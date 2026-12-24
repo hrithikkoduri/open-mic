@@ -17,6 +17,8 @@ export interface PlaygroundEntry {
   state?: PlaygroundState;
   /** Claude Code has moved to the playground computer (known only while the computer runs). */
   claude_started?: boolean;
+  /** What the coding agent there waits for the user to do (show_move), when it does. */
+  asks?: string;
   /** Why Runta shut it down, in the user's words, when it says (credit used up, …): shown on the picker row. */
   stopped_why?: string;
   /** When the state file last changed (ms since 1970), as a stand-in for the last activity. */
@@ -26,11 +28,11 @@ export interface PlaygroundEntry {
 const LISTED = ["running", "suspended", "paused", "creating", "shutdown"];
 
 /**
- * First line: whether Claude Code has moved there. Then, if there is one, the state file's time and contents: it is the
- * only one under /work/*\/.open-mic/<name>/state/ (one repo per playground computer).
+ * First line: whether Claude Code has moved there. Second: what it waits for the user to do, as it wrote it, or nothing.
+ * Then, if there is one, the state file's time and contents: it is the only one under /work/*\/.open-mic/<name>/state/ (one repo per playground computer).
  */
 const readStateCommand = (playground: string) =>
-  `test -e ${CLAUDE_STARTED} && echo claude || echo laptop; f=$(ls /work/*/.open-mic/${playground}/state/state.json 2>/dev/null | head -1); [ -n "$f" ] && stat -c %Y "$f" && cat "$f"; true`;
+  `test -e ${CLAUDE_STARTED} && echo claude || echo laptop; cat /work/*/.open-mic/move.json 2>/dev/null | tr -d '\\n'; echo; f=$(ls /work/*/.open-mic/${playground}/state/state.json 2>/dev/null | head -1); [ -n "$f" ] && stat -c %Y "$f" && cat "$f"; true`;
 
 /**
  * of: only that repo folder's playgrounds, so no other repo's computer is asked anything. Both parts of the name must
@@ -50,8 +52,9 @@ export async function listPlaygroundEntries({ runta, rest }: Account, of?: { has
       try {
         const out = await sh(r as unknown as RuntimeLike, readStateCommand(parts.playground), 20);
         if (out.code !== 0) return entry;
-        const [where, mtime, ...json] = out.out.split("\n");
-        const started = { ...entry, claude_started: where.trim() === "claude" };
+        const [where, move, mtime, ...json] = out.out.split("\n");
+        const asks = moveText(move);
+        const started = { ...entry, claude_started: where.trim() === "claude", ...(asks && { asks }) };
         if (!mtime?.trim()) return started;
         return { ...started, last_activity_ms: Number(mtime) * 1000, state: PlaygroundState.parse(JSON.parse(json.join("\n"))) };
       } catch {
@@ -59,6 +62,15 @@ export async function listPlaygroundEntries({ runta, rest }: Account, of?: { has
       }
     }),
   );
+}
+
+/** The move as show_move wrote it (core activity.ts); undefined when there is none, or it is being written. */
+export function moveText(line: string): string | undefined {
+  try {
+    return (JSON.parse(line) as { text?: string }).text;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Runta's reason for a shut-down computer (its error_code), in plain words; undefined when it gives none or can't be asked. */
