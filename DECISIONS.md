@@ -905,3 +905,13 @@ it was waiting for an answer.
   moved to docs/ in this repo, and their old addresses lead there.
 - The app is signed with an Apple Developer ID and checked by Apple (`npm run release`), so opening it takes no extra steps.
 **Why:** the user found the old page too detailed and too different from the first one, and wants anyone to understand it.
+
+### 108. Pick what to test from one list, and test it together (2026-12-24)
+- The audit's page is one list to tick: what this agent should always do for the people who use it, and why it might not, from its code. The same page
+  fits any agent, because each line is about that agent: a coding agent gets "It stays in the right folder", an airline
+  one "It only changes the requested booking". When it wastes money, its cost is one more line in the list.
+- Everything starts ticked, and everything ticked goes into one test: one plan with a goal for each, one pull request. The
+  plan is still confirmed first.
+- What it does without asking, looks up or calls is only there to read, folded below. Nothing in it is a choice.
+**Why:** the user saw red squares and couldn't tell what they were, and could test only one thing at a time. A first
+version had a second list to tick, of actions, each "in your test" or not: they asked what they were testing, then.
