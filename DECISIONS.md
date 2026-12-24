@@ -840,3 +840,16 @@ command waiting to happen. Tried on Runta with a throwaway session and nothing b
 - What the user types reaches the CLI on stdin and goes into a shell line only inside single quotes.
 **Why:** three screens for one thing were confusing, and a report nobody could ask about was a dead end. Checked with the
 real Claude Code on a public agent: read in 58 s with four findings; a question answered in 21 s added a fifth.
+
+### 102. Each screen shows the one thing that matters now (2026-12-23)
+- There is one way back from anywhere: Your agents. A session's title is the agent's name, never its folder's.
+- The plan is shown where it is confirmed. Writing to the agent instead of confirming counts as asking for something else:
+  it stops waiting, answers or changes the plan, and asks again.
+- Until the first round there is no score or spending to show, so the Run tab and the watch page show the same live list:
+  what is done, what is going on now with its time and its current step, and what is next (progress-page ready.ts).
+  Setting up the agent's computer now reports its steps, as the playground computer's setup did.
+- The watch page is announced when it is ready. It shows the conversation large, with the round's tests beside it; the
+  coding agent's work, the changes and the spending open in a drawer. It uses the app's design language.
+- What the app types for the user, and Claude Code's "No response requested.", are left out of the conversation.
+**Why:** the first person to use it from start to finish got lost at the back button, looked for the plan and couldn't
+find it, and couldn't tell whether anything was happening.
