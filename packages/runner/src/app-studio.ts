@@ -186,6 +186,7 @@ export async function studioJson(cwd: string) {
       Object.assign(f, { activity: remote.activity, agentMove: remote.move, signedIn: true, missingKeys: [] });
       f.remote = { state: remote.state, pairsPerRound: remote.pairs_per_round.core + remote.pairs_per_round.fresh, stopped: over, asking: remote.stop && !over ? remote.stop.detail : undefined, started: true };
       run = await ask<WatchRun>(page, "/api/watch");
+      run.activity ??= remote.activity; // a computer set up by an older version says it only in its state
     } catch (err) {
       problem = `Can't reach the playground computer (${(err as Error).message}). Trying again.`;
       run = emptyRun(repo, name, null);
@@ -254,6 +255,12 @@ export async function submitJson(cwd: string) {
     const confirm = readConfirm(repo);
     if (confirm) writeConfirm(repo, { ...confirm, confirmed_at: new Date().toISOString() });
     return done({ ok: true, saved: "Plan confirmed" });
+  }
+  // They wrote to the agent instead of confirming: it stops waiting, reads what they wrote, and asks again.
+  if (form === "plan-change") {
+    const confirm = readConfirm(repo);
+    if (confirm) writeConfirm(repo, { ...confirm, change_requested_at: new Date().toISOString() });
+    return done({ ok: true });
   }
   if (form === "handoff-taken") {
     rmSync(handoffFile(repo), { force: true });

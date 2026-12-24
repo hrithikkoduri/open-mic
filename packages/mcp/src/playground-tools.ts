@@ -103,7 +103,7 @@ export function registerPlaygroundTools(server: McpServer) {
       }
       if (answer?.change_requested_at) {
         writeConfirm(pg.repo, undefined);
-        return text({ ok: true, answer: "change_requested", next: "Ask the user what to change, edit the plan, run check_plan, then call confirm_plan again." });
+        return text({ ok: true, answer: "change_requested", next: "The user wrote something instead of confirming. Answer it, or change the plan and run check_plan; ask only if it isn't clear what they want. Then call confirm_plan again." });
       }
       if (!answer?.confirmed_at)
         return text({ ok: true, answer: "waiting", next: "The form is still open in the panel. Say in one line that the plan waits for their confirm on the right, then call confirm_plan again." });
