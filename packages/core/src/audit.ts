@@ -8,6 +8,10 @@ import { join } from "node:path";
 import { AuditRecord, type Finding, type NewAudit, type NewFinding } from "./audit-record.ts";
 import { playgroundsRoot } from "./playgrounds.ts";
 
+/** The first words of what the desktop app asks the coding agent; the MCP server tells it what each means. */
+export const READ_AUDIT = "Open Mic: audit my agent";
+export const ASK_AUDIT = "Open Mic: a question about my agent, for its audit:";
+
 /** The folder's name: no playground may take it. */
 export const AUDIT_FOLDER = "audit";
 export const auditDir = (repo: string) => join(playgroundsRoot(repo), AUDIT_FOLDER);
@@ -41,10 +45,13 @@ function write(repo: string, audit: AuditRecord): AuditRecord {
 
 const same = (a: string, b: string) => a.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() === b.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
+/** A rule reads as a heading: no full stop at its end. */
+const heading = (rule: string) => rule.trim().replace(/\.$/, "");
+
 /** `found` after `had`: a rule already there stays as it is, with its sessions; the others get the next numbers. */
 function added(had: Finding[], found: NewFinding[], from: Finding["from"], at: string): Finding[] {
   const all = [...had];
-  for (const f of found) if (!all.some((x) => same(x.rule, f.rule))) all.push({ ...f, id: Math.max(0, ...all.map((x) => x.id)) + 1, from, added_at: at, sessions: [] });
+  for (const f of found) if (!all.some((x) => same(x.rule, f.rule))) all.push({ ...f, rule: heading(f.rule), id: Math.max(0, ...all.map((x) => x.id)) + 1, from, added_at: at, sessions: [] });
   return all;
 }
 
@@ -54,7 +61,9 @@ function added(had: Finding[], found: NewFinding[], from: Finding["from"], at: s
  */
 export function saveAudit(repo: string, audit: NewAudit, { from = "audit", read_at = new Date().toISOString(), version }: { from?: "website" | "audit"; read_at?: string; version?: AuditRecord["repo"] } = {}): AuditRecord {
   const had = readAudit(repo);
-  const { findings, ...now } = audit;
+  const { findings, ...rest } = audit;
+  // A tool that has nothing to ask about only reads, however "changes nothing" was put into words.
+  const now = { ...rest, tools: rest.tools.map((t) => (t.asks === "n/a" ? { ...t, changes: "" } : t)) };
   return write(repo, { version: 1, ...(version && { repo: version }), read_at, ...now, findings: added(had?.findings ?? [], findings, from, read_at) });
 }
 
@@ -67,8 +76,8 @@ export function addFinding(repo: string, finding: NewFinding, now = new Date().t
   write(repo, { ...had, findings });
   const file = auditTextFile(repo);
   const report = existsSync(file) ? readFileSync(file, "utf8").trimEnd() : "";
-  const heading = "## Asked later";
-  writeFileSync(file, `${report}${report.includes(heading) ? "" : `\n\n${heading}`}\n- **${finding.rule}** ${finding.risk} (${finding.proof.map((p) => `\`${p.file}:${p.line}\``).join(", ")})\n`);
+  const section = "## Asked later";
+  writeFileSync(file, `${report}${report.includes(section) ? "" : `\n\n${section}`}\n- **${heading(finding.rule)}.** ${finding.risk} (${finding.proof.map((p) => `\`${p.file}:${p.line}\``).join(", ")})\n`);
   return findings.at(-1)!;
 }
 

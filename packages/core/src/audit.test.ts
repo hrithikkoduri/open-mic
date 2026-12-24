@@ -37,7 +37,7 @@ describe("the audit", () => {
     saveAudit(dir, audit("It never makes up a number."));
     const asked = addFinding(dir, { ...finding("It says so when a payment fails."), question: "What if a payment fails?" });
     addFinding(dir, finding("It asks before it deletes."));
-    expect(asked).toMatchObject({ id: 2, from: "asked", question: "What if a payment fails?" });
+    expect(asked).toMatchObject({ id: 2, rule: "It says so when a payment fails", from: "asked", question: "What if a payment fails?" });
     expect(addFinding(dir, finding("it says so when a payment fails")).id).toBe(2); // the same thing again adds nothing
     const report = readFileSync(auditTextFile(dir), "utf8");
     expect(report.match(/## Asked later/g)).toHaveLength(1);
@@ -54,6 +54,12 @@ describe("the audit", () => {
       [1, "audit", ["made-up-numbers"]],
       [2, "website", []],
     ]);
+  });
+
+  it("counts a tool as reading only when it has nothing to ask about, whatever words were used", () => {
+    const dir = repo();
+    const read = { name: "faq", does: "looks up answers", changes: "Nothing", asks: "n/a" as const };
+    expect(saveAudit(dir, { ...audit("It cites real sources."), tools: [read] }).tools[0].changes).toBe("");
   });
 
   it("finds an older report where it used to be, and moves it into the folder once", () => {
