@@ -1,7 +1,7 @@
 // The pull request, when it isn't the coding agent on Runta that opens it: after a run whose user skipped GitHub. The one
 // made on the way (rounds-guide prSteps) needs none of this. Always on the user's own repo or fork, never on someone else's.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { playgroundBranch, playgroundDir, type PlaygroundRef } from "@open-mic/core";
@@ -90,9 +90,10 @@ async function reached(acct: Account, repo: GithubRepo): Promise<RuntaRepo> {
 
 /** On a short-lived computer: what is done there with git and gh is Runta's app. `access`: the repo it is let in for. */
 export async function throughRunta(acct: Account, pg: PlaygroundRef, branch: string, access: RuntaRepo): Promise<string> {
-  const { repo } = readTarget(pg)!;
+  const { repo, fork_of } = readTarget(pg)!;
   const { title, body } = textOf(pg);
-  const bundle = join(mkdtempSync(join(tmpdir(), "open-mic-pr-")), "fixes.bundle");
+  const dir = mkdtempSync(join(tmpdir(), "open-mic-pr-"));
+  const bundle = join(dir, "fixes.bundle");
   git(pg.repo, "bundle", "create", bundle, `refs/heads/${branch}`);
   const rt = (await acct.runta.runtimes.create(`open-mic-pr-${Date.now().toString(36)}`, { vcpus: 2, memoryMib: 2048, timeoutMs: 300_000 })) as unknown as RuntimeLike;
   try {
@@ -103,9 +104,12 @@ export async function throughRunta(acct: Account, pg: PlaygroundRef, branch: str
     await putFile(rt, "/tmp/body.md", body);
     await putFile(rt, "/tmp/title.txt", title);
     const slug = slugOfRepo(repo);
+    // A folder with only recent history sends only that: the rest comes from GitHub, and their folder stays as it is.
+    const rest = git(pg.repo, "rev-parse", "--is-shallow-repository").trim() === "true" ? [repo, ...(fork_of ? [fork_of] : [])] : [];
+    const history = rest.map((from, i) => `git fetch -q https://github.com/${slugOfRepo(from)}.git "+refs/heads/*:refs/history/${i}/*" && `).join("");
     await mustSh(
       rt,
-      `bash -lc 'git init -q /tmp/pr && cd /tmp/pr && git fetch -q /tmp/fixes.bundle refs/heads/${branch}:refs/heads/${branch} && git push -q https://github.com/${slug}.git ${branch}'`,
+      `bash -lc 'git init -q /tmp/pr && cd /tmp/pr && ${history}git fetch -q /tmp/fixes.bundle refs/heads/${branch}:refs/heads/${branch} && git push -q https://github.com/${slug}.git ${branch}'`,
       180,
       "sending the fixes to GitHub",
     );
@@ -121,5 +125,6 @@ export async function throughRunta(acct: Account, pg: PlaygroundRef, branch: str
   } finally {
     await disconnectGithub(acct, rt.id);
     await rt.delete();
+    rmSync(dir, { recursive: true, force: true });
   }
 }
