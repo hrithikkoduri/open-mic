@@ -146,6 +146,9 @@ button.test:hover {
   font-size: 12.5px;
   color: var(--text-3);
 }
+.test-what span[data-warned] {
+  color: var(--live);
+}
 .test-state {
   flex: none;
   display: grid;

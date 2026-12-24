@@ -1,6 +1,6 @@
 // The round's tests beside the conversation: who called, what they wanted, how it went. Picking one opens it. The rounds
 // are the buttons on top, each with how many passed, so it shows at a glance whether the fixes helped.
-import type { WatchRun } from "@open-mic/core";
+import { warnings, type WatchRun } from "@open-mic/core";
 import { Check, Cross, Face } from "../face.tsx";
 import { Dots } from "../panes/Dots.tsx";
 import { BLAME } from "../panes/thread.ts";
@@ -19,6 +19,8 @@ function about(p: PairView): string {
   if (p.status === "judging") return "The judge is reading it";
   if (p.status === "broken") return "Couldn't run: not the agent's result";
   if (p.status === "failed" && p.pair.blame && p.pair.blame !== "agent") return BLAME[p.pair.blame] ?? p.pair.blame;
+  const warned = warnings(p.pair.score);
+  if (p.status === "passed" && warned.length) return warned[0].text;
   return p.person.name === p.person.behaviour ? p.person.name : `${p.person.first}, ${p.person.behaviour.toLowerCase()}`;
 }
 
@@ -61,11 +63,18 @@ export function Tests(props: { snap: Snapshot; run: WatchRun; round?: RoundView;
       <ol className="test-list">
         {round.pairs.map((p) => (
           <li key={p.key}>
-            <button type="button" className="test" data-status={p.status} aria-current={p.key === props.selected || undefined} onClick={() => props.onPick(p)} title={p.pair.kind === "fresh" ? "Shuffled this round: another person tries this task" : undefined}>
+            <button
+              type="button"
+              className="test"
+              data-status={p.status}
+              aria-current={p.key === props.selected || undefined}
+              onClick={() => props.onPick(p)}
+              title={p.pair.kind === "fresh" ? "Shuffled this round: another person tries this task" : undefined}
+            >
               <Face person={p.person} size={30} />
               <span className="test-what">
                 <b>{p.title}</b>
-                <span>{about(p)}</span>
+                <span data-warned={(p.status === "passed" && warnings(p.pair.score).length > 0) || undefined}>{about(p)}</span>
               </span>
               <span className="test-state">
                 <State p={p} />

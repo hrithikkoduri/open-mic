@@ -2,8 +2,10 @@
 import type { WatchRun } from "@open-mic/core";
 import { Face } from "@watch/face.tsx";
 import { money, type Model } from "@watch/view.ts";
+import { LockedNote, Scored, type Measured } from "./Scored.tsx";
 
-export function PlanTab({ run, model }: { run: WatchRun; model: Model }) {
+/** onMeasures: while the plan waits to be confirmed. */
+export function PlanTab({ run, model, measures, onMeasures }: { run: WatchRun; model: Model; measures?: Measured; onMeasures?(m: Measured): void }) {
   if (!run.tasks.length)
     return (
       <div className="reading">
@@ -27,6 +29,16 @@ export function PlanTab({ run, model }: { run: WatchRun; model: Model }) {
           ))}
         </ol>
       </section>
+
+      {measures && (
+        <section>
+          <div className="eyebrow measures-head">
+            How every test is scored
+            {!onMeasures && <LockedNote />}
+          </div>
+          <Scored measures={measures} onChange={onMeasures} />
+        </section>
+      )}
 
       <section>
         <div className="eyebrow">Stop when</div>

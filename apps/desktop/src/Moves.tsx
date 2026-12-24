@@ -3,7 +3,7 @@
 // the CLI, and saved to Runta. It never shows, and never goes on a command line.
 import { useState } from "react";
 import type { FormMeta, Submitted, Todo } from "./live.ts";
-import { Check, Lock, Out } from "./icons.tsx";
+import { Check, Out } from "./icons.tsx";
 
 export interface MoveActions {
   /** Checks and saves a form's value. */
@@ -40,8 +40,7 @@ function KeyForm({ form, actions }: { form: FormMeta; actions: MoveActions }) {
     );
   return (
     <div className="form">
-      <h3>{form.title}</h3>
-      <p className="form-about">{form.about}</p>
+      <h2>{form.title}</h2>
       <ol className="form-steps">
         {form.steps.map((s, i) => (
           <li key={i}>
@@ -73,9 +72,13 @@ function KeyForm({ form, actions }: { form: FormMeta; actions: MoveActions }) {
         </button>
       </form>
       {result?.refused && <p className="form-refused">{result.refused}</p>}
-      <p className="form-kept">
-        <Lock size={13} /> {form.kept.join(" ")}
-      </p>
+      <ul className="form-kept">
+        {form.kept.map((k) => (
+          <li key={k}>
+            <Check size={12} /> {k}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -86,19 +89,24 @@ export const isConfirm = (t: Todo) => /^Confirm the plan/.test(t.text);
 export function Moves({ todos, forms, waiting, actions }: { todos: Todo[]; forms: FormMeta[]; waiting?: string; actions: MoveActions }) {
   const list: Todo[] = todos.length ? todos : waiting ? [{ text: waiting }] : [];
   if (!list.length) return null;
-  const login = forms.find((f) => f.id === "login");
-  const keys = forms.filter((f) => f.id !== "login");
+  const formsOf = (t: Todo) => (t.command === "open-mic login" ? forms.filter((f) => f.id === "login") : t.command === "open-mic keys" ? forms.filter((f) => f.id !== "login") : []);
   return (
     <section className="now yours">
       <div className="eyebrow">Your move</div>
       <ol className="moves">
         {list.map((t, i) => {
+          // A key's own title says what it is for, so the step's line above it would only repeat it.
+          const asks = formsOf(t);
+          if (asks.length)
+            return asks.map((f) => (
+              <li key={f.id}>
+                <KeyForm form={f} actions={actions} />
+              </li>
+            ));
           return (
             <li key={i}>
               <h2>{t.text}</h2>
               {t.why && <p>{t.why}</p>}
-              {t.command === "open-mic login" && login && <KeyForm form={login} actions={actions} />}
-              {t.command === "open-mic keys" && keys.map((f) => <KeyForm key={f.id} form={f} actions={actions} />)}
               <div className="move-actions">
                 {t.url && (
                   <button className="btn primary" onClick={() => actions.open(t.url!)}>

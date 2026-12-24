@@ -1,39 +1,13 @@
 // One test, opened: who the simulated user was, the verdict with the judge's reasons, and the conversation itself,
 // with what the agent did between its lines (handoffs, tool calls).
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import type { MeasureId } from "@open-mic/core";
 import { AgentFace, Face } from "@watch/face.tsx";
 import { Markdown } from "@watch/md.tsx";
-import { BLAME, ending, thread } from "@watch/panes/thread.ts";
-import type { PairView } from "@watch/view.ts";
-import { Back, Check, Chevron, Cross, Wrench } from "./icons.tsx";
-
-function Verdict({ p }: { p: PairView }) {
-  if (p.status !== "passed" && p.status !== "failed") return null;
-  const passed = p.status === "passed";
-  return (
-    <section className={`verdict ${p.status}`}>
-      <div className="verdict-head">
-        <span className="verdict-mark">{passed ? <Check /> : <Cross />}</span>
-        <b>{passed ? "Passed" : "Didn't pass"}</b>
-        {!passed && p.pair.blame && <span className="chip">{BLAME[p.pair.blame] ?? p.pair.blame}</span>}
-      </div>
-      {p.pair.reason && <p>{p.pair.reason}</p>}
-      {p.pair.checks && (
-        <ul className="checks">
-          {p.pair.checks.map((c, i) => (
-            <li key={i} className={c.status}>
-              <span>{c.status === "met" ? <Check size={12} /> : c.status === "not_met" ? <Cross size={12} /> : "–"}</span>
-              <div>
-                <b>{c.rule}</b>
-                <em>{c.why}</em>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
+import { ending, thread, type Item } from "@watch/panes/thread.ts";
+import { scoreOf, type PairView } from "@watch/view.ts";
+import { Back, Chevron, Wrench } from "./icons.tsx";
+import { ScoreCard } from "./Score.tsx";
 
 /** step: to the test before (-1) or after (+1) this one in its round; the arrow keys do the same. */
 export function TestDrawer({ p, agent, place, onStep, onClose }: { p?: PairView; agent: string; place?: string; onStep(by: -1 | 1): void; onClose(): void }) {
@@ -47,9 +21,14 @@ export function TestDrawer({ p, agent, place, onStep, onClose }: { p?: PairView;
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [p, onStep, onClose]);
+  const body = useRef<HTMLDivElement>(null);
   if (!p) return null;
   const items = thread(p.turns, p.pair.turns);
   const over = p.status === "passed" || p.status === "failed";
+  // The moments the score points at, marked where they happened.
+  const missed = over ? scoreOf(p.pair).filter((s) => !s.ok && s.at !== undefined) : [];
+  const missAt = (it: Item) => ("turn" in it ? missed.find((s) => s.at === it.turn) : undefined);
+  const see = (id: MeasureId) => body.current?.querySelector(`[data-measure="${id}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
   return (
     <>
       <div className="scrim" onClick={onClose} />
@@ -73,25 +52,32 @@ export function TestDrawer({ p, agent, place, onStep, onClose }: { p?: PairView;
             Close
           </button>
         </header>
-        <div className="drawer-body">
+        <div className="drawer-body" ref={body}>
           <h2>{p.title}</h2>
-          <Verdict p={p} />
+          {over && <ScoreCard p={p} onSee={see} />}
           <div className="eyebrow">The conversation</div>
           <div className="chat">
             {items.map((it, i) => {
+              const miss = missAt(it);
+              const flagged = miss ? ` flagged ${miss.say}` : "";
+              const note = miss && <span className={`flag ${miss.say}`}>{miss.text}</span>;
               if (it.kind === "user")
                 return (
-                  <div key={i} className="line them">
+                  <div key={i} className={`line them${flagged}`} data-measure={miss?.id}>
                     <Face person={p.person} size={26} />
-                    <div className="bubble">{it.text}</div>
+                    <div className="bubble">
+                      {it.text}
+                      {note}
+                    </div>
                   </div>
                 );
               if (it.kind === "agent")
                 return (
-                  <div key={i} className="line agent">
+                  <div key={i} className={`line agent${flagged}`} data-measure={miss?.id}>
                     <div className="bubble">
                       <span className="speaker">{it.speaker}</span>
                       <Markdown text={it.text} />
+                      {note}
                     </div>
                     <AgentFace size={26} name={agent} />
                   </div>
@@ -104,7 +90,7 @@ export function TestDrawer({ p, agent, place, onStep, onClose }: { p?: PairView;
                 );
               if (it.kind === "tool")
                 return (
-                  <div key={i} className={`did${it.failed ? " failed" : ""}`}>
+                  <div key={i} className={`did${it.failed ? " failed" : ""}${flagged}`} data-measure={miss?.id}>
                     <Wrench size={13} />
                     <div>
                       <code>{it.tool}</code>
@@ -113,6 +99,7 @@ export function TestDrawer({ p, agent, place, onStep, onClose }: { p?: PairView;
                           {k}: <b>{v}</b>
                         </span>
                       ))}
+                      {note}
                     </div>
                   </div>
                 );

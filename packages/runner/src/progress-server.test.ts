@@ -35,7 +35,7 @@ async function served() {
 describe("progress page server", () => {
   it("refuses every route without the token", async () => {
     const { get } = await served();
-    for (const path of ["/", "/api/state", "/api/watch", "/api/state?t=wrong-token-0123456789", "/api/pair?round=1&task=t1&persona=p1"]) expect((await get(path)).status).toBe(401);
+    for (const path of ["/", "/api/state", "/api/watch", "/report.pdf", "/api/state?t=wrong-token-0123456789", "/api/pair?round=1&task=t1&persona=p1"]) expect((await get(path)).status).toBe(401);
   });
 
   it("serves the page with the token and sets a cookie that then works alone", async () => {
@@ -46,6 +46,11 @@ describe("progress page server", () => {
     const cookie = page.headers.get("set-cookie")!.split(";")[0];
     expect(cookie).toBe(`open_mic_t=${TOKEN}`);
     expect((await get("/api/state", { cookie })).status).toBe(200);
+  });
+
+  it("has no report to download before a test has finished", async () => {
+    const { get } = await served();
+    expect((await get(`/report.pdf?t=${TOKEN}`)).status).toBe(404);
   });
 
   it("gives the plan as written, what the judge checks, stop rules and state", async () => {

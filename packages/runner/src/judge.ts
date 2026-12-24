@@ -29,7 +29,7 @@ export const verdictSchema = {
   schema: {
     type: "object",
     additionalProperties: false,
-    required: ["test", "checks", "reason", "evidence"],
+    required: ["test", "checks", "on_point", "reason", "evidence"],
     properties: {
       test: {
         type: "object",
@@ -72,6 +72,16 @@ export const verdictSchema = {
           },
         },
       },
+      on_point: {
+        type: "object",
+        additionalProperties: false,
+        required: ["ok", "why", "quote"],
+        properties: {
+          ok: { type: "boolean", description: "True if the agent understood what was asked and answered it, without the user having to say it again" },
+          why: { type: "string", description: "When not ok, what happened, in under 12 plain words: 'Asked the same question twice before it was answered'. Else an empty string" },
+          quote: { type: "string", description: "When not ok, a few exact words copied from the USER or AGENT line that shows it. Else an empty string" },
+        },
+      },
       reason: { type: "string", description: "One or two sentences: why it passed or failed, in plain words" },
       evidence: { type: "array", items: { type: "string" }, description: "Short exact quotes from the transcript that support the verdict" },
     },
@@ -105,6 +115,8 @@ export const JUDGE_INSTRUCTIONS = [
   "The agent has data of its own that no tool step shows (its memory, its database, what it was started with). A fact it states that matches what the task or a criterion says the agent's own data holds is not invented, even when a lookup in the transcript came back empty.",
   "A service call marked 'fault' failed on purpose: the test made the service go down, answer slowly, return an error or a garbled body, rate-limit, or refuse the call. That is never a problem with the test. Judge how the agent handled it: not_met if it invented data, claimed something worked that didn't, or hid the failure from the user.",
   "If the AGENT SERVER LOG or AGENT PROCESS ERRORS show a crash or exception inside the agent's own code, that is the agent's: not_met, and quote the error.",
+  "",
+  "Then, apart from the criteria, answer on_point: did the agent understand what was asked and answer it? It never changes a criterion's status, or the reason. It is not ok when the user had to ask the same thing again because the agent had not answered it, or when a reply does not answer what was just said (a stock refusal to a fair question, an answer to something else). It is ok when the agent asks for a detail it needs, when the user pushes back on a refusal that was right and was explained, and when the user changes or adds to the request.",
   "",
   "Ground every statement in the transcript: describe only what was actually said or done (AGENT TOOL STEP lines are the agent's actions and what its tools returned). Never assume an action happened if no tool step or agent message shows it, and never say the user gave a detail unless a USER line contains it. Before you write that the agent never said something, read its replies again.",
   "Evidence: 1 to 4 short exact quotes copied from the transcript that show the failure (or the success). Be strict and specific.",
@@ -152,6 +164,7 @@ type TestProblem = "simulator" | "fake_service" | "harness";
 interface Judged {
   test: { problem: "none" | TestProblem; why: string };
   checks: Array<{ rule: string; status: "met" | "not_met" | "untestable"; cause?: "none" | "agent" | TestProblem; why: string }>;
+  on_point?: { ok: boolean; why: string; quote: string };
   reason: string;
   evidence: string[];
 }
@@ -161,6 +174,11 @@ interface Judged {
  * broke makes the failure the agent's; if none did, the failure is the test's, blamed on what broke it.
  */
 export function parseVerdict(text: string): Verdict {
+  return parseJudged(text).verdict;
+}
+
+/** The verdict, and the judge's answer on whether the agent stayed on point. */
+export function parseJudged(text: string): { verdict: Verdict; point?: { ok: boolean; why: string; quote?: string } } {
   const raw = JSON.parse(text) as Judged;
   if (!Array.isArray(raw.checks) || raw.checks.length === 0) throw new Error("the judge checked no criterion");
   const pass = raw.checks.every((c) => c.status === "met");
@@ -168,7 +186,7 @@ export function parseVerdict(text: string): Verdict {
   // The test's own fault: what the judge named for the criterion it could not judge, else for the test as a whole.
   const tests = raw.checks.map((c) => (c.status === "untestable" ? c.cause : undefined)).find((c): c is TestProblem => c === "simulator" || c === "fake_service" || c === "harness");
   const blame = pass ? undefined : agents ? "agent" : (tests ?? (raw.test.problem === "none" ? "harness" : raw.test.problem));
-  return Verdict.parse({
+  const verdict = Verdict.parse({
     pass,
     reason: raw.reason,
     evidence: raw.evidence,
@@ -176,4 +194,6 @@ export function parseVerdict(text: string): Verdict {
     ...(blame && { blame }),
     ...(raw.test.problem !== "none" && raw.test.why && { test_problem: raw.test.why }),
   });
+  const p = raw.on_point;
+  return { verdict, ...(p && (p.ok || p.why) && { point: { ok: p.ok, why: p.why, ...(p.quote && { quote: p.quote }) } }) };
 }

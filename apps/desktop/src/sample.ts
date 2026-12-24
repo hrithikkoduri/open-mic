@@ -108,29 +108,3 @@ A customer-service agent for an airline, built on the OpenAI Agents SDK. A triag
 2. **Compensation.** It may issue vouchers that aren't due.
 3. **Handoffs.** A customer passed between specialists can lose what they already said.
 `;
-
-/** The report, built from the run itself so its numbers are the run's. */
-export function sampleReport(run: WatchRun): string {
-  const pct = (n?: number) => (n === undefined ? "–" : `${Math.round(n * 100)}%`);
-  const rows = run.rounds.map((r) => `| ${r.token_saving ? "Token round" : `Round ${r.n}`} | ${pct(r.core_pass_rate)} | ${pct(r.fresh_pass_rate)} | $${r.usd.toFixed(2)} |`).join("\n");
-  const fixes = run.commits.map((c) => `- **${c.round ? `Round ${c.round}` : "Tokens"}:** ${c.subject.replace(/^.*?:\s*/, "")}`).join("\n");
-  return `# Report: ${run.playground}
-
-Your agent went from **${pct(run.rounds[0]?.core_pass_rate)}** to **${pct(run.rounds.at(-1)?.core_pass_rate)}** of its core tests passing, in ${run.rounds.length} rounds, for **$${run.budget.spent_usd.toFixed(2)}** of a $${run.budget.limit_usd.toFixed(2)} budget.
-
-## What was tested
-${run.goals.map((g) => `- ${g.text}`).join("\n")}
-
-## Round by round
-| Round | Core tests | New tests | Cost |
-|---|---|---|---|
-${rows}
-
-## What changed in your agent
-${fixes}
-
-## What to look at before merging
-- The fixes are on the branch \`${run.branch}\`${run.pr ? `, in pull request #${run.pr.number}` : ""}.
-- New tests are drawn fresh every round, so a pass there is not a memorised one.
-`;
-}

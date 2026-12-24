@@ -192,6 +192,32 @@ async fn doc(
     .map_err(|e| e.to_string())?
 }
 
+/// Saves the session's report as a PDF in Downloads and shows it in Finder. Answers as the CLI does (JSON).
+#[tauri::command]
+async fn save_report(
+    repo: String,
+    playground: String,
+    watch: Option<String>,
+) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let script = format!(
+            "{} report-pdf --json --playground {}",
+            shell::cli(),
+            word(&playground)?
+        );
+        let answer = run_watching(&script, &repo, watch.as_deref())?;
+        let saved: serde_json::Value = serde_json::from_str(&answer).unwrap_or_default();
+        if let Some(file) = saved["file"].as_str() {
+            let _ = std::process::Command::new("open")
+                .args(["-R", file])
+                .spawn();
+        }
+        Ok(answer)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Is this computer ready (JSON, runner app-machine.ts): the coding agents, Open Mic inside them, git. Adds this
 /// build's Open Mic to Claude Code and Codex when it isn't there yet, or when `install` asks.
 #[tauri::command]
@@ -245,6 +271,22 @@ async fn leave(
             script += " --yes";
         }
         shell::run(&script, Path::new(&repo))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// The keys Open Mic has of the user's (JSON, runner app-keys.ts): what each is for and where it is kept, never a value.
+/// With `remove`, their ids joined by commas, it removes exactly those.
+#[tauri::command]
+async fn secrets(remove: Option<String>) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut script = format!("{} secrets --json", shell::cli());
+        if let Some(ids) = &remove {
+            let ids = ids.split(',').map(word).collect::<Result<Vec<_>, _>>()?;
+            script += &format!(" --remove {}", ids.join(","));
+        }
+        shell::run(&script, &home())
     })
     .await
     .map_err(|e| e.to_string())?
@@ -321,6 +363,7 @@ pub fn run() {
             initial_session,
             machine,
             leave,
+            secrets,
             agents,
             change_agents,
             open_audit,
@@ -329,6 +372,7 @@ pub fn run() {
             studio,
             submit,
             doc,
+            save_report,
             pick_repo,
             open_in_browser,
             link::take_link,

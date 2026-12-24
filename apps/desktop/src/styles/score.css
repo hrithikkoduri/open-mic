@@ -1,0 +1,272 @@
+/* What every test is scored on (Scored.tsx), and how the tests did (Score.tsx). */
+.plan-card h3 {
+  margin-top: 20px;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.plan-card .scored {
+  margin-top: 10px;
+}
+.scored {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+.plan .scored {
+  margin-top: 10px;
+}
+.scored li,
+.plan-card .scored li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 12px 11px 16px;
+  border-top: 0;
+}
+.scored li + li,
+.plan-card .scored li + li {
+  border-top: 1px solid var(--line);
+}
+.scored li > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.scored b {
+  display: block;
+  font-weight: 500;
+}
+.scored em,
+.plan-card .scored li em {
+  display: block;
+  flex: none;
+  font-style: normal;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.by,
+.plan-card .scored li .by {
+  flex: none;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.say {
+  position: relative;
+  flex: none;
+}
+.say-btn,
+.plan-card .scored li .say-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: 112px;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-s);
+  font-size: 12.5px;
+  color: var(--text);
+}
+.say-btn svg,
+.plan-card .scored li .say-btn svg {
+  margin: 0 0 0 auto;
+  color: var(--text-3);
+}
+.say-btn[aria-haspopup] svg {
+  transform: rotate(90deg);
+}
+.say-btn.still,
+.plan-card .scored li .say-btn.still {
+  border-color: transparent;
+  color: var(--text-2);
+}
+button.say-btn:hover {
+  background: var(--raise);
+}
+.say-btn i,
+.say-menu i {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+.say-btn.must i,
+.say-menu i.must {
+  background: var(--text);
+}
+.say-btn.warn i,
+.say-menu i.warn {
+  background: var(--live);
+}
+.say-menu {
+  position: absolute;
+  top: calc(100% + 5px);
+  right: 0;
+  z-index: 5;
+  width: 142px;
+  padding: 4px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: var(--raise);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+.say-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 6px;
+  font-size: 12.5px;
+}
+.say-menu button:hover {
+  background: var(--raise-2);
+}
+.say-menu svg {
+  margin-left: auto;
+}
+.goal-pips button {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--raise-2);
+}
+.goal-pips button:hover:not(:disabled) {
+  outline: 2px solid var(--text-2);
+  outline-offset: 1px;
+}
+.goal-pips .warned {
+  background: var(--live);
+}
+.goal-pips .noted {
+  background: var(--text-3);
+}
+.tally .warn {
+  color: var(--live);
+}
+.test-warned {
+  flex: none;
+  font-size: 12px;
+  color: var(--live);
+}
+.scorecard {
+  padding: 0;
+}
+.scorecard .verdict-head {
+  padding: 14px 16px;
+}
+.scorecard .verdict-head b span {
+  font-weight: 500;
+  color: var(--live);
+}
+.score-rows > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 16px;
+  border-top: 1px solid var(--line);
+}
+.score-rows > li > div {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.45;
+}
+.score-rows > li > div > b {
+  display: block;
+  font-weight: 500;
+}
+.score-rows > li > div > em {
+  display: block;
+  font-style: normal;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.score-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+}
+.score-rows > .ok .score-mark {
+  color: var(--pass);
+}
+.score-rows > .must .score-mark {
+  color: var(--fail);
+}
+.score-rows > .warn .score-mark {
+  color: var(--live);
+}
+.score-rows > .must > div > em,
+.score-rows > .warn > div > em {
+  color: var(--text);
+}
+.scorecard .by {
+  width: 92px;
+  text-align: right;
+}
+.flag {
+  display: block !important;
+  margin-top: 7px !important;
+  font-size: 12px;
+  font-weight: 500;
+}
+.flag.must {
+  color: var(--fail) !important;
+}
+.flag.warn {
+  color: var(--live) !important;
+}
+.did.flagged.must {
+  border-color: rgba(248, 81, 73, 0.55);
+}
+.did.flagged.warn {
+  border-color: rgba(226, 160, 78, 0.55);
+}
+.line.flagged.warn .bubble {
+  box-shadow: 0 0 0 1px rgba(226, 160, 78, 0.55);
+}
+
+.say-btn {
+  white-space: nowrap;
+}
+.plan-card footer {
+  border-top: 0;
+}
+.measures-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.locked-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-3);
+}
+.score-rows .checks {
+  margin: 10px 0 2px;
+}
+.scorecard .test-problem {
+  margin: 0;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+}
+
+.save-report {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.save-report em {
+  font-style: normal;
+  font-size: 12.5px;
+  color: var(--fail);
+}

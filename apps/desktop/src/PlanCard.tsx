@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { WatchRun } from "@open-mic/core";
 import { money } from "@watch/view.ts";
 import { Aim, Flag, People } from "./icons.tsx";
+import { Scored, type Measured } from "./Scored.tsx";
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
@@ -14,12 +15,11 @@ function whoTalks(personas: WatchRun["personas"]): string {
   return names.length === 1 ? `${names[0]} talks to it` : `${names.slice(0, -1).join(", ")} and ${names.at(-1)} talk to it`;
 }
 
-export function PlanCard({ run, onConfirm, onRead }: { run: WatchRun; onConfirm(): Promise<void>; onRead(): void }) {
+export function PlanCard({ run, measures, onMeasures, onConfirm, onRead }: { run: WatchRun; measures?: Measured; onMeasures(m: Measured): void; onConfirm(): Promise<void>; onRead(): void }) {
   const [confirming, setConfirming] = useState(false);
   return (
     <section className="plan-card">
       <h2>Here's the plan. Nothing runs until you confirm.</h2>
-      <p>Want something different? Say it in the conversation.</p>
       <ul>
         {run.goals.map((g) => (
           <li key={g.id}>
@@ -41,6 +41,12 @@ export function PlanCard({ run, onConfirm, onRead }: { run: WatchRun; onConfirm(
           <em>Your limits</em>
         </li>
       </ul>
+      {measures && (
+        <>
+          <h3>How every test is scored</h3>
+          <Scored measures={measures} onChange={onMeasures} />
+        </>
+      )}
       <footer>
         <button className="btn" onClick={onRead}>
           See every test

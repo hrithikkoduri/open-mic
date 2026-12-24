@@ -4,7 +4,8 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { WatchRun } from "@open-mic/core";
 import { Drawer } from "./Drawer.tsx";
-import { Branch, Mark, Out } from "./face.tsx";
+import { wordmark } from "./brand.ts";
+import { AgentFace, Branch, Down, Out } from "./face.tsx";
 import { Before } from "./panes/Before.tsx";
 import { ChatPane } from "./panes/ChatPane.tsx";
 import { ClaudePane } from "./panes/ClaudePane.tsx";
@@ -12,12 +13,17 @@ import { Changes } from "./rails/Changes.tsx";
 import { DiffDrawer } from "./rails/DiffDrawer.tsx";
 import { Economics } from "./rails/Economics.tsx";
 import { Tests } from "./rails/Tests.tsx";
+import { hasReport, Report } from "./report/Report.tsx";
 import { useClock } from "./replay.ts";
+import { Results } from "./results/Results.tsx";
 import { Timeline } from "./Timeline.tsx";
 import { follow as nextFollow, ms, prepare, snapshot, type Follow, type PairView } from "./view.ts";
 
 const asked = new URLSearchParams(window.location.search);
 const inApp = asked.get("in") === "app";
+
+/** The page's three places: who is talking now, how it is going, and what came of it. */
+type Place = "live" | "results" | "report";
 
 export function App({ run, offset }: { run: WatchRun; offset?: number }) {
   const model = useMemo(() => prepare(run), [run]);
@@ -29,7 +35,9 @@ export function App({ run, offset }: { run: WatchRun; offset?: number }) {
   const [diff, setDiff] = useState<{ sha: string; path?: string }>();
   // ?tokens in the address opens the page on the token economics, so that view can be linked to.
   const [open, setOpen] = useState<"claude" | "changes" | "tokens" | undefined>(asked.has("tokens") ? "tokens" : undefined);
-  /** On a phone one side shows at a time. */
+  /** What the viewer chose to see. Until they do: the conversation going on, and the report once the run is over. */
+  const [chosen, setChosen] = useState<Place>();
+  /** On a phone the conversation and the tests take turns. */
   const [side, setSide] = useState<"chat" | "tests">("chat");
 
   const all = snap.rounds.flatMap((r) => r.pairs);
@@ -44,8 +52,11 @@ export function App({ run, offset }: { run: WatchRun; offset?: number }) {
   const commit = diff && snap.commits.find((c) => c.sha === diff.sha);
   const close = useCallback(() => setOpen(undefined), []);
 
+  const reported = hasReport(run, snap.now);
+  const place: Place = chosen === "report" && !reported ? "live" : (chosen ?? (reported ? "report" : "live"));
   const pick = (p: PairView) => {
     setPinned(p.key);
+    setChosen("live");
     setSide("chat");
   };
   const follow = () => {
@@ -62,27 +73,48 @@ export function App({ run, offset }: { run: WatchRun; offset?: number }) {
       <header className="top">
         {!inApp && (
           <>
-            <span className="brand">
-              <Mark />
-              <span className="word">
-                <b>OPEN</b> <b>MIC</b>
-              </span>
+            <span className="brand" dangerouslySetInnerHTML={{ __html: wordmark(2) }} />
+            <span className="agent-name">
+              <AgentFace size={24} name={run.agent} />
+              <b>{run.agent ?? run.repo}</b>
             </span>
-            <b className="agent-name">{run.agent ?? run.repo}</b>
           </>
         )}
         <span className="pill phase" data-phase={snap.phase.key}>
           <i className="dot" />
           {snap.phase.label}
         </span>
+        {snap.rounds.length > 0 && (
+          <nav className="places" aria-label="Show">
+            {(
+              [
+                ["live", "Live"],
+                ["results", "Results"],
+                ["report", "Report"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                aria-current={place === id || undefined}
+                disabled={id === "report" && !reported}
+                title={id === "report" && !reported ? "Written when the run is over" : undefined}
+                onClick={() => setChosen(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+        )}
         <div className="top-right">
-          <button type="button" className="btn" onClick={() => setOpen("claude")}>
-            <span className="claude-mark">✻</span> Claude Code
+          <button type="button" className="btn" title="What Claude Code is doing" onClick={() => setOpen("claude")}>
+            <span className="claude-mark">✻</span> <span>Claude Code</span>
           </button>
-          <button type="button" className="btn" onClick={() => setOpen("changes")}>
-            <Branch /> Changes{changes > 0 && <em>{changes}</em>}
+          <button type="button" className="btn" title="What changed" onClick={() => setOpen("changes")}>
+            <Branch /> <span>Changes</span>
+            {changes > 0 && <em>{changes}</em>}
           </button>
-          {snap.pr && (
+          {snap.pr && place !== "report" && (
             <a className="btn primary" href={snap.pr.url} target="_blank" rel="noreferrer">
               Pull request #{snap.pr.number}
               <Out />
@@ -91,7 +123,29 @@ export function App({ run, offset }: { run: WatchRun; offset?: number }) {
         </div>
       </header>
 
-      {snap.rounds.length > 0 ? (
+      {snap.rounds.length > 0 && place === "report" ? (
+        <main className="page">
+          <Report
+            run={run}
+            actions={
+              // In the desktop app the report has its own place, with its own button: a page inside it can't save a file.
+              !inApp && (
+                <a className="btn" href="report.pdf" download>
+                  <Down /> Download PDF
+                </a>
+              )
+            }
+            onTest={(t) => {
+              const p = all.find((x) => x.round === t.round && x.pair.task_id === t.task_id && x.pair.persona_id === t.persona_id);
+              if (p) pick(p);
+            }}
+          />
+        </main>
+      ) : snap.rounds.length > 0 && round && place === "results" ? (
+        <main className="page">
+          <Results run={run} snap={snap} round={round} onRound={setPinnedRound} onPick={pick} onDiff={(sha) => setDiff({ sha })} />
+        </main>
+      ) : snap.rounds.length > 0 ? (
         <>
           <nav className="sides" aria-label="Show">
             <button type="button" aria-pressed={side === "chat"} onClick={() => setSide("chat")}>

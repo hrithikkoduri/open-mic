@@ -24,7 +24,7 @@ function segments(model: Model, clock: Clock): Segment[] {
     const from = v(r.started_at);
     const to = v(r.ended_at);
     if (from > at) out.push({ key: `gap${i}`, label: i === 0 ? "Setup" : "Fix", kind: i === 0 ? "setup" : "fix", from: at, to: from });
-    out.push({ key: `r${r.n}`, label: r.token_saving ? "Token saving" : `Round ${r.n}`, kind: "round", from, to, round: r.n });
+    out.push({ key: `r${r.n}`, label: r.token_saving ? "Cost check" : `Round ${r.n}`, kind: "round", from, to, round: r.n });
     at = to;
   });
   if (clock.axis.end > at) out.push({ key: "wrap", label: model.run.pr ? "Report and PR" : "Wrap-up", kind: "wrap", from: at, to: clock.axis.end });

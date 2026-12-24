@@ -44,6 +44,32 @@ export function keyWho(e: LlmEndpoint, use: KeyUse): string {
   return `Your agent calls ${hostOf(e)} with it (it reads the key from ${e.key_env}).${use.playground ? " The simulated users, the judge and the fake services use it too." : " Only your agent uses it: the testing itself runs on the coding agent you already connected."}`;
 }
 
+/** "an OpenAI key", and for an address we have no name for, "a key for llm.acme.com". */
+const aKey = (name: string) => (name.includes(".") ? `a key for ${name}` : `${/^([aeiou]|x)/i.test(name) ? "an" : "a"} ${name} key`);
+
+/** What the agent runs on, in the user's words: "gpt-5", "deepseek-v3 through Fireworks" (another provider's model), "OpenAI" when there are many. */
+function runsOn(e: LlmEndpoint): string {
+  const label = endpointLabel(e);
+  const models = e.models.map((m) => m.split("/").at(-1)!); // accounts/fireworks/models/deepseek-v3 -> deepseek-v3
+  if (!models.length || models.length > 2) return label;
+  const theirs = e.kind !== "openai-compatible" || models.every((m) => m.toLowerCase().includes(label.toLowerCase()));
+  return `${models.join(" and ")}${theirs ? "" : ` through ${label}`}`;
+}
+
+/** Why a key is asked for, as the form's title: what the agent runs on, and so whose key it needs. `more`: it calls other endpoints too. */
+export function whyKey(e: LlmEndpoint, use: KeyUse, more: boolean): string {
+  const key = aKey(endpointLabel(e));
+  if (!use.agent) return `The simulated users and the judge run on ${runsOn(e)}, so they need ${key}`;
+  return `Your agent ${more ? "uses" : "runs on"} ${runsOn(e)}, so it needs ${key}`;
+}
+export const whySandboxKey = (label: string) => `Your agent runs its code on ${label}, so it needs ${aKey(label)}`;
+
+/** How a key is kept, in the forms: one short line each. The terminal's own screens say it at length (keyKept, runtaKept). */
+export const KEPT_ON_RUNTA = ["Saved in your Runta account, not on this computer.", "Your agent never sees it."];
+export const KEPT_HERE = ["Saved only on this computer.", "Sent only to Runta.", "Never put in the chat."];
+export const keyPays = (use: KeyUse) =>
+  !use.agent ? "Pays for the simulated users and the judge." : use.playground ? "Pays for your agent and the simulated users." : "Pays only for your agent's own replies.";
+
 /** How an LLM key is kept: said by open-mic keys and by the panel's key step. Each line is something the code or Runta guarantees. */
 export function keyKept(e: LlmEndpoint, page: string | undefined): string[] {
   const label = endpointLabel(e);

@@ -10,6 +10,7 @@ import { readPlan } from "@open-mic/runta";
 import { PROGRESS_PAGE } from "./progress-page.ts";
 import { livePath, pairPath, readState } from "./state.ts";
 import { whyStop } from "./stop-rules.ts";
+import { pdfName, reportPdf } from "./report-pdf.ts";
 import { watchRun } from "./watch-data.ts";
 
 /** Everything the page shows except conversations: the plan as written (what the judge checks) and the rounds. */
@@ -93,6 +94,17 @@ export function startProgressServer({ playground, token, port, host = "0.0.0.0" 
     try {
       if (url.pathname === "/") return sendLarge(req, res, "text/html; charset=utf-8", PROGRESS_PAGE(), { "set-cookie": `open_mic_t=${token}; HttpOnly; Secure; SameSite=Strict; Path=/` });
       if (url.pathname === "/api/watch") return sendWatch(req, res, playground);
+      if (url.pathname === "/report.pdf") {
+        const run = watchRun(playground, undefined, null);
+        return void reportPdf(run).then(
+          (pdf) => {
+            if (!pdf) return send(res, 404, "text/plain; charset=utf-8", "no test has finished yet");
+            res.writeHead(200, { "content-type": "application/pdf", "content-disposition": `attachment; filename="report.pdf"; filename*=UTF-8''${encodeURIComponent(pdfName(run))}`, ...SAFE });
+            res.end(pdf);
+          },
+          (err: Error) => send(res, 500, "application/json", JSON.stringify({ error: err.message })),
+        );
+      }
       if (url.pathname === "/api/state") return send(res, 200, "application/json", JSON.stringify(progressData(playground)));
       if (url.pathname === "/api/pair") {
         const round = Number(url.searchParams.get("round"));

@@ -7,7 +7,7 @@ import type { AuditRecord, Picked } from "@open-mic/audit";
 import type { WatchRun } from "@open-mic/core";
 import type { Agent } from "./Home.tsx";
 import { repoOfLink } from "./link.ts";
-import { sampleLeavePlan, sampleMachine } from "./sample-machine.ts";
+import { sampleKeys, sampleLeavePlan, sampleMachine } from "./sample-machine.ts";
 import type { Driver, Opened, SessionList } from "./sessions.ts";
 
 /** Running as the desktop app (not a browser tab showing the sample). */
@@ -25,8 +25,8 @@ export interface Todo {
 /** A key's form, as the CLI describes it (runner key-flows.ts FormStep, without its functions). */
 export interface FormMeta {
   id: string;
+  /** Why it is asked for: "Your agent runs on gpt-5, so it needs an OpenAI key". */
   title: string;
-  about: string;
   steps: Array<{ label: string; detail: string; note?: string; link?: string }>;
   kept: string[];
   input: string;
@@ -135,6 +135,16 @@ export async function readDoc(repo: string, playground: string | undefined, id: 
   }
 }
 
+/** Saves the report as a PDF in Downloads. Answers why not, when it couldn't. */
+export async function saveReport(repo: string, playground: string, watch?: string | null): Promise<string | undefined> {
+  try {
+    const got = JSON.parse(await invoke<string>("save_report", { repo, playground, watch })) as { ok: boolean; why?: string };
+    return got.ok ? undefined : (got.why ?? "The PDF couldn't be saved.");
+  } catch (err) {
+    return cliError(err);
+  }
+}
+
 /** One coding agent on this computer (runner app-machine.ts). */
 interface AgentCheck {
   installed: boolean;
@@ -156,6 +166,39 @@ export async function checkMachine(install = false): Promise<Machine> {
   if (!inApp) return sampleMachine(install);
   try {
     return JSON.parse(await invoke<string>("machine", { install })) as Machine;
+  } catch (err) {
+    throw new Error(cliError(err));
+  }
+}
+
+/** One key of the user's, as the CLI knows it (runner app-keys.ts KeptKey). Never its value. */
+export interface KeptKey {
+  id: string;
+  name: string;
+  what: string;
+  here: boolean;
+  runta: boolean;
+  /** Sessions on Runta that can't continue without it. */
+  used_by: string[];
+  /** Where the key itself is canceled: removing it here doesn't. */
+  page?: string;
+  from_shell?: boolean;
+}
+
+export async function listKeys(): Promise<{ keys: KeptKey[]; problem?: string }> {
+  if (!inApp) return sampleKeys();
+  try {
+    return JSON.parse(await invoke<string>("secrets")) as { keys: KeptKey[]; problem?: string };
+  } catch (err) {
+    throw new Error(cliError(err));
+  }
+}
+
+/** Removes exactly these. Answers which went, and why any didn't. */
+export async function removeKeys(ids: string[]): Promise<{ removed: string[]; failed: Record<string, string> }> {
+  if (!inApp) return new Promise((done) => setTimeout(() => done({ removed: ids, failed: {} }), 900));
+  try {
+    return JSON.parse(await invoke<string>("secrets", { remove: ids.join(",") })) as { removed: string[]; failed: Record<string, string> };
   } catch (err) {
     throw new Error(cliError(err));
   }

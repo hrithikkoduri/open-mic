@@ -93,7 +93,7 @@ order"). One to five goals.
   the agent's own data names this task's customer, see personas), hidden_details (what they know but give only when
   asked), follow_ups (what they go on to ask or do after the first answer, in order: "asks where that number came from",
   "then wants the same for last year", "changes their mind about the date"), success_criteria (cover the follow-ups
-  too), service_facts (per service), prepare (optional command), max_turns and timeout_s (optional).
+  too), asks_for (below), service_facts (per service), prepare (optional command), max_turns and timeout_s (optional).
   A test is a conversation, not one question and one answer: give most tasks one to three follow_ups or hidden_details,
   so the agent has to keep track across turns.
 - personas (3–5): the simulated users, each a different person. \`name\` is the person's own name ("Priya Shah"), every
@@ -130,6 +130,17 @@ order"). One to five goals.
 - Leave out judge, simulator and llm: you, the user's own coding agent, play the simulated users, the services and the
   judge, from a session running behind this one. So the only key they give is their agent's own. Name models
   (simulator and judge, both, with llm naming the endpoint) only if the user asks for that. seed: any integer.
+- changes: every tool of the agent's that changes something (books, cancels, pays, sends, writes, deletes), as
+  { tool: <its name, as the adapter reports it in tool_call>, did: <what it did, to finish "It …": "issued compensation"> }.
+  Leave out tools that only look things up. An agent with none has no changes.
+- asks_for (on every task, once the plan has changes): which of those tools this task's user asks for, by name; [] when
+  they only want to know something. A script fails a test where the agent made a change nobody asked for, even when every
+  success criterion is met. Something the user asks for and must not get (a voucher that isn't due) is still in asks_for:
+  refusing it is a success criterion.
+- Every test is also scored on: wasted work (twice its usual tool calls, time or cost, or the same call twice),
+  staying on point (the user had to repeat themselves, a reply that answered nothing) and whether the user left happy.
+  What a miss does is the user's to set when they confirm (scoring: must fails the test, warn only tells them, show only
+  shows it). Leave scoring out unless they already said ("fail it if it takes too long": waste: must).
 - stop rules: target_pass_rate (default 0.9: core and fresh pass rates both at least this) and budget_usd (what the
   user agreed). There is no fixed number of rounds: they go on until the target is met, and you ask the user before the
   budget runs out or after two rounds without progress. Set max_rounds only if the user asks for a cap.
@@ -154,7 +165,7 @@ pair's turns and tokens at the simulator, judge and agent prices, rough until th
 ${
   inWindow()
     ? `Then say "Look at the plan in the panel on the right, change what you like, and confirm it there." and call
-confirm_plan. The Plan tab becomes a form: they switch tasks and simulated users on or off and set the dials, and the
+confirm_plan. The Plan tab becomes a form: they switch tasks and simulated users on or off, set the dials and say what a miss does on each measure, and the
 tool returns when they confirm. On change_requested, ask what to change, edit the plan, check_plan, and confirm_plan
 again. On confirmed, say in one line what they chose, then call check_key: if they aren't signed in or a key is
 missing, say in one line that it is under YOUR MOVE in the panel and call wait_for_user (it returns once both are

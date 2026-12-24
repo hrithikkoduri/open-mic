@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Picked } from "@open-mic/audit";
 import type { WatchRun } from "@open-mic/core";
-import { listSessions, openInBrowser, openSession, readDoc, submitForm, useStudio } from "./live.ts";
+import { listSessions, openInBrowser, openSession, readDoc, saveReport, submitForm, useStudio } from "./live.ts";
 import type { Driver, Opened, Session } from "./sessions.ts";
 import { StudioView } from "./Studio.tsx";
 import { TopBar } from "./TopBar.tsx";
@@ -171,10 +171,11 @@ export function LiveStudio({ repo, agent: agentName, session, picks, driver, onL
       }}
       onPick={(index) => agent.send(String(index + 1))}
       onSubmit={(form, value) => submitForm(repo, form, value)}
-      onConfirm={async () => void (await submitForm(repo, "confirm"))}
+      onConfirm={async (scoring) => void (await submitForm(repo, "confirm", JSON.stringify(scoring)))}
       onOpenLink={openInBrowser}
       onReopen={name ? () => void reopen(name) : undefined}
       loadDoc={loadDoc}
+      onSaveReport={() => (name ? saveReport(repo, name, opened?.watch) : Promise.resolve("The session has no name yet."))}
       onLeave={() => onLeave()}
     />
   );

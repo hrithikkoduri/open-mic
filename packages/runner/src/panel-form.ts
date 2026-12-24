@@ -99,8 +99,8 @@ export function renderForm(f: Form, width: number, now: number, more: boolean): 
     return { lines, hint: "esc closes" };
   }
   if (f.done.length) lines.push("");
-  if (f.steps.length > 1) lines.push(bold(step.title) + tone.muted(`  ${f.at + 1} of ${f.steps.length}`)); // one step: its YOUR MOVE line says it
-  lines.push(...muted(step.about));
+  const which = f.steps.length > 1 ? tone.muted(`  ${f.at + 1} of ${f.steps.length}`) : "";
+  wrapPlain(step.title, width - 8).forEach((l, i, all) => lines.push(bold(l) + (i === all.length - 1 ? which : "")));
   lines.push("");
   let pageRow: number | undefined;
   const labelWidth = Math.max(...step.steps.map((s) => s.label.length));

@@ -5,9 +5,9 @@
 //   open-mic doc --json      one of the session's documents (the audit, the report)
 // A session on Runta is read from its watch page (OPEN_MIC_WATCH_URL: the link with its token, passed in the
 // environment); one on the laptop from the repo's own files, with the same functions the watch page's server uses.
-import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
   type AuditRecord,
@@ -24,19 +24,29 @@ import {
   writeConfirm,
   type PlaygroundRef,
   type PlaygroundState,
+  ScoringSchema,
   type WatchRun,
 } from "@open-mic/core";
-import { account, computerName, currentConversation, endpointsFor, keyStatus, loadRuntaToken, playgroundRepoPath, readAgentConfig, repoHash, sh, type RuntimeLike } from "@open-mic/runta";
+import { account, computerName, currentConversation, editPlan, loadRuntaToken, missingKeys, playgroundRepoPath, readAgentConfig, repoHash, sh, type RuntimeLike } from "@open-mic/runta";
 import { keySteps, loginStep, type FormStep } from "./key-flows.ts";
 import type { Todo } from "./panel.ts";
 import { newestPlayground } from "./panel-facts.ts";
+import { pdfName, reportPdf } from "./report-pdf.ts";
 import { watchRun } from "./watch-data.ts";
-import { todos, type WindowFacts } from "./window-view.ts";
+import { KEY_LATER, todos, type WindowFacts } from "./window-view.ts";
 
 const values = () =>
   parseArgs({
     args: process.argv.slice(3),
-    options: { json: { type: "boolean" }, repo: { type: "string" }, playground: { type: "string" }, since: { type: "string" }, "moved-at": { type: "string" }, form: { type: "string" }, id: { type: "string" } },
+    options: {
+      json: { type: "boolean" },
+      repo: { type: "string" },
+      playground: { type: "string" },
+      since: { type: "string" },
+      "moved-at": { type: "string" },
+      form: { type: "string" },
+      id: { type: "string" },
+    },
   }).values;
 
 /** A form the app draws: what the panel's form shows, without the functions behind it. */
@@ -114,6 +124,8 @@ function localRun(repo: string, pg: PlaygroundRef | undefined, since: number): W
  */
 const KEYS_FRESH_MS = 20_000;
 const keysCache = (repo: string) => join(tmpdir(), `open-mic-keys-${repoHash(repo)}.json`);
+/** The next look asks Runta again. */
+export const forgetKeyForms = (repo: string) => rmSync(keysCache(repo), { force: true });
 async function storedKeys(repo: string, pg: PlaygroundRef): Promise<{ missing: string[]; forms: FormMeta[] }> {
   const file = keysCache(repo);
   try {
@@ -122,9 +134,7 @@ async function storedKeys(repo: string, pg: PlaygroundRef): Promise<{ missing: s
   } catch {
     // nothing kept yet
   }
-  const endpoints = endpointsFor(readAgentConfig(repo), pg);
-  const stored = await keyStatus(account(), endpoints.map((e) => e.name));
-  const missing = endpoints.filter((e) => !stored[e.name]).map((e) => e.name);
+  const missing = await missingKeys(account(), readAgentConfig(repo), pg);
   const forms = missing.length ? (await keySteps(repo)).map(meta) : [];
   writeFileSync(file, JSON.stringify({ at: Date.now(), playground: pg.name, missing, forms }), { mode: 0o600 });
   return { missing, forms };
@@ -184,7 +194,13 @@ export async function studioJson(cwd: string) {
       const remote = await ask<RemoteState>(page, "/api/state");
       const over = remote.stop?.reason === "target_met" || remote.stop?.reason === "max_rounds";
       Object.assign(f, { activity: remote.activity, agentMove: remote.move, signedIn: true, missingKeys: [] });
-      f.remote = { state: remote.state, pairsPerRound: remote.pairs_per_round.core + remote.pairs_per_round.fresh, stopped: over, asking: remote.stop && !over ? remote.stop.detail : undefined, started: true };
+      f.remote = {
+        state: remote.state,
+        pairsPerRound: remote.pairs_per_round.core + remote.pairs_per_round.fresh,
+        stopped: over,
+        asking: remote.stop && !over ? remote.stop.detail : undefined,
+        started: true,
+      };
       run = await ask<WatchRun>(page, "/api/watch");
       run.activity ??= remote.activity; // a computer set up by an older version says it only in its state
     } catch (err) {
@@ -213,7 +229,8 @@ export async function studioJson(cwd: string) {
     }
     run = localRun(repo, pg, Number(v.since ?? 0));
   }
-  const list = todos(f);
+  // One thing at a time: a key is asked for once we know whose, and Runta (where it is kept) comes first.
+  const list = todos(f).filter((t) => t.text !== KEY_LATER && (t.command !== "open-mic keys" || keyForms.length));
   const forms: FormMeta[] = [];
   if (list.some((t) => t.command === "open-mic login")) forms.push(meta(loginStep()));
   if (list.some((t) => t.command === "open-mic keys")) forms.push(...keyForms);
@@ -230,7 +247,18 @@ export async function studioJson(cwd: string) {
   } catch {
     audit = undefined; // being written
   }
-  const answer: StudioAnswer = { playground: name, where: f.where, run, todos: list, forms, confirm: Boolean(f.confirmAsked), ...(audit && { audit }), ...(!name && log && { opened: filesOpened(readFileSync(log, "utf8"), repo) }), ...(handoff && { handoff }), ...(problem && { problem }) };
+  const answer: StudioAnswer = {
+    playground: name,
+    where: f.where,
+    run,
+    todos: list,
+    forms,
+    confirm: Boolean(f.confirmAsked),
+    ...(audit && { audit }),
+    ...(!name && log && { opened: filesOpened(readFileSync(log, "utf8"), repo) }),
+    ...(handoff && { handoff }),
+    ...(problem && { problem }),
+  };
   console.log(JSON.stringify(answer));
 }
 
@@ -253,6 +281,15 @@ export async function submitJson(cwd: string) {
   const done = (o: object) => console.log(JSON.stringify(o));
   if (form === "confirm") {
     const confirm = readConfirm(repo);
+    // What a miss does on each measure, as they left it. Written before the confirm: that is what locks the plan.
+    const chosen = await stdin();
+    if (confirm && chosen) {
+      const scoring = ScoringSchema.parse(JSON.parse(chosen));
+      editPlan(
+        { repo, name: confirm.playground },
+        (Object.keys(scoring) as Array<keyof typeof scoring>).map((id) => ({ path: ["scoring", id], value: scoring[id] })),
+      );
+    }
     if (confirm) writeConfirm(repo, { ...confirm, confirmed_at: new Date().toISOString() });
     return done({ ok: true, saved: "Plan confirmed" });
   }
@@ -273,7 +310,7 @@ export async function submitJson(cwd: string) {
   const checked = await step.check(value);
   if (checked.refused) return done({ ok: false, refused: checked.refused });
   const saved = await step.save(value);
-  rmSync(keysCache(repo), { force: true }); // the next look asks Runta again
+  forgetKeyForms(repo);
   done({ ok: true, saved, notes: checked.notes ?? [] });
 }
 
@@ -295,4 +332,25 @@ export async function docJson(cwd: string) {
   } catch {
     console.log(JSON.stringify({}));
   }
+}
+
+/** Saves the report as a PDF in Downloads, and answers where. The run is this Mac's, or the one on the playground computer. */
+export async function pdfJson(cwd: string) {
+  const v = values();
+  const repo = v.repo ?? cwd;
+  const page = watchPage();
+  if (!v.playground) throw new Error("which playground?");
+  const run = page ? await ask<WatchRun>(page, "/api/watch") : watchRun({ repo, name: v.playground }, undefined, null);
+  const pdf = await reportPdf(run);
+  if (!pdf) return console.log(JSON.stringify({ ok: false, why: "No test has finished yet, so there is nothing to save." }));
+  // Never over a file that is there: "… 2.pdf", as a browser would.
+  const name = pdfName(run).replace(/\.pdf$/, "");
+  const free = (n: number): string => {
+    const file = join(homedir(), "Downloads", `${name}${n > 1 ? ` ${n}` : ""}.pdf`);
+    return existsSync(file) ? free(n + 1) : file;
+  };
+  const file = free(1);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, pdf);
+  console.log(JSON.stringify({ ok: true, file }));
 }

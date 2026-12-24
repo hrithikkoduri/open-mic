@@ -1,0 +1,106 @@
+/* Results: how the run is going, in one look (results/Results.tsx). It borrows the report's lists and its first figure. */
+.results .rp {
+  width: min(920px, 100%);
+}
+.results header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.results .rp h1 {
+  margin: 0;
+  font-size: 32px;
+}
+.results .rows li {
+  gap: 18px;
+}
+.results .rows b {
+  flex: none;
+  width: 58px;
+  font-weight: 500;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+.squares {
+  flex: none;
+  display: flex;
+  gap: 4px;
+}
+.squares button {
+  width: 13px;
+  height: 13px;
+  border-radius: 4px;
+  background: var(--raise-2);
+  transition: transform 0.12s;
+}
+.squares button:hover:not(:disabled) {
+  transform: scale(1.35);
+}
+.squares button:disabled {
+  cursor: default;
+}
+.squares [data-state="ok"] {
+  background: var(--pass);
+}
+.squares [data-state="must"] {
+  background: var(--fail);
+}
+.squares [data-state="warn"] {
+  background: var(--live);
+}
+.squares [data-state="show"] {
+  background: var(--text-3);
+}
+.squares [data-state="live"] {
+  background: var(--live);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+.fixes.rp-list li {
+  padding: 0;
+}
+.fixes button {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  padding: 13px 16px;
+  text-align: left;
+}
+.fixes button:hover {
+  background: var(--raise);
+}
+.fixes button > span {
+  flex: 1;
+  min-width: 0;
+}
+.fixes button b {
+  display: block;
+  font-weight: 600;
+}
+.fixes button > span > span {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.fixes em {
+  flex: none;
+  font: 12px var(--mono);
+}
+.fixes [data-plus] {
+  font-style: normal;
+  color: var(--pass);
+}
+.fixes [data-minus] {
+  font-style: normal;
+  color: var(--fail);
+}
+@container (max-width: 620px) {
+  .results .rows li {
+    gap: 8px 14px;
+  }
+  .results .rows b {
+    margin-left: auto;
+  }
+}

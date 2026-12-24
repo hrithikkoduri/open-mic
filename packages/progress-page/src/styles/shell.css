@@ -11,7 +11,8 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  height: 52px;
+  position: relative;
+  height: 56px;
   padding: 0 14px 0 20px;
   border-bottom: 1px solid var(--line);
   min-width: 0;
@@ -24,23 +25,59 @@
   padding-right: 14px;
   border-right: 1px solid var(--line-2);
 }
-.word {
-  font: 400 14px/1 var(--pixel);
-  white-space: nowrap;
-}
-.word b {
-  font-weight: 400;
-  color: var(--brand-1);
-}
-.word b + b {
-  color: var(--brand-live);
-}
 .agent-name {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.agent-name b {
   min-width: 0;
   overflow: hidden;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* The page's three places, in the middle of the bar whatever stands beside them. */
+.places {
+  position: absolute;
+  left: 50%;
+  display: flex;
+  height: 100%;
+  transform: translateX(-50%);
+}
+.places button {
+  position: relative;
+  padding: 0 16px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+.places button:hover:not(:disabled) {
+  color: var(--text);
+}
+.places button:disabled {
+  color: var(--text-3);
+  opacity: 0.6;
+  cursor: default;
+}
+.places button[aria-current] {
+  color: var(--text);
+}
+.places button[aria-current]::after {
+  content: "";
+  position: absolute;
+  right: 16px;
+  bottom: -1px;
+  left: 16px;
+  height: 2px;
+  background: var(--text);
+}
+/* The results and the report take the whole width. */
+.page {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-width: 0;
+  overflow-y: auto;
 }
 .top-right {
   display: flex;
@@ -297,6 +334,12 @@
   .app {
     grid-template-columns: minmax(0, 1fr) 300px;
   }
+  .top-right .btn:not(.primary) > span:not(.claude-mark) {
+    display: none;
+  }
+  .top .phase {
+    display: none;
+  }
 }
 
 /* A phone: the conversation or the tests, one at a time. */
@@ -314,9 +357,27 @@
     padding: 10px 14px;
   }
   .top-right {
-    margin-left: 0;
+    margin-left: auto;
   }
-  .word,
+  .brand {
+    display: none;
+  }
+  .places {
+    position: static;
+    order: 3;
+    width: calc(100% + 28px);
+    height: 40px;
+    margin: 0 -14px -11px;
+    border-top: 1px solid var(--line);
+    transform: none;
+  }
+  .places button {
+    flex: 1;
+    text-align: center;
+  }
+  .page {
+    grid-row: 2 / 4;
+  }
   .tl-when,
   .tl-label {
     display: none;

@@ -1,9 +1,13 @@
 // What a run produces: transcripts, verdicts, rounds and the playground state the progress page reads.
 import { z } from "zod";
+import { MEASURE_IDS, SAYS } from "./measures.ts";
 
 export const Pair = z.object({ task_id: z.string(), persona_id: z.string(), kind: z.enum(["core", "fresh"]) });
 
 export const Turn = z.object({ role: z.enum(["user", "agent", "step"]), text: z.string(), at: z.iso.datetime() });
+
+/** How a test did on one measure (measures.ts Scored). */
+export const ScoredSchema = z.object({ id: z.enum(MEASURE_IDS), say: z.enum(SAYS), ok: z.boolean(), text: z.string(), at: z.number().int().min(0).optional() });
 
 export const Verdict = z.object({
   pass: z.boolean(),
@@ -13,6 +17,8 @@ export const Verdict = z.object({
   evidence: z.array(z.string()).default([]),
   /** Each success criterion and how it came out. untestable: the test itself made it impossible to judge. */
   checks: z.array(z.object({ rule: z.string(), status: z.enum(["met", "not_met", "untestable"]), why: z.string() })).optional(),
+  /** Every measure the test was scored on; a miss on a "must" fails it. Absent in runs from before there were measures. */
+  score: z.array(ScoredSchema).optional(),
   /** What was wrong with the test itself (the simulated user strayed, the simulated data was missing), when something was. */
   test_problem: z.string().optional(),
 });
@@ -58,6 +64,8 @@ export const PairSummary = z.object({
   agent_usd: z.number().min(0).optional(),
   /** The agent's input tokens in this pair (uncached, cached and cache writes), from our proxy: what token saving cuts. */
   agent_input_tokens: z.number().int().min(0).optional(),
+  /** Every measure, as in the pair's verdict: what round_status and the report show of it. */
+  score: z.array(ScoredSchema).optional(),
   /** Set when the pair couldn't run (e.g. the agent's service wouldn't come back). */
   error: z.string().optional(),
 });

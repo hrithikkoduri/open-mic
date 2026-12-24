@@ -92,6 +92,8 @@ export function refuseRound(state: PlaygroundState, plan: Rules, n: number, toke
     if (!plan.optimize_tokens && !plan.token_saving_check) return "the plan has optimize_tokens and token_saving_check both off";
     if (!tokenSavingDue(state, plan)) return "the token round runs once, after the rounds are over, with budget left";
     if (n !== next) return `the token round is round ${next}`;
+    // It checks the cost fixes: with none, it would only spend a round to learn nothing.
+    if (!plan.token_saving_check && !finished(state).at(-1)?.token_commit) return "no cost fix has been committed since the last round, so there is nothing for the token round to check";
     return undefined;
   }
   const stop = whyStop(state, plan);

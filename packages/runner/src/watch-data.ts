@@ -13,6 +13,8 @@ import {
   readActivity,
   readBehind,
   readTestFixes,
+  reportFile,
+  ReportWords,
   tokenFindingsFile,
   type PlaygroundRef,
   type TokenFindings,
@@ -61,6 +63,15 @@ const tokenFindings = (pg: PlaygroundRef): TokenFindings | undefined => {
   }
 };
 
+/** What the coding agent wrote about the run (write_report), when it has. A report from before then has only numbers. */
+const reportWords = (pg: PlaygroundRef): ReportWords | undefined => {
+  try {
+    return ReportWords.safeParse((JSON.parse(readFileSync(reportFile(pg), "utf8")) as { words?: unknown }).words).data;
+  } catch {
+    return undefined; // not written, or being written
+  }
+};
+
 const readJson = (path: string): WatchPairFile | undefined => {
   try {
     return JSON.parse(readFileSync(path, "utf8")) as WatchPairFile;
@@ -98,5 +109,6 @@ export function watchRun(pg: PlaygroundRef, home?: string, claudeLog?: string | 
     commits: playgroundCommits(pg.repo, branch),
     testFixes: readTestFixes(pg),
     tokenFindings: tokenFindings(pg),
+    report: reportWords(pg),
   });
 }

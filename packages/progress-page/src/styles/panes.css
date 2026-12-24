@@ -5,12 +5,16 @@
   flex-direction: column;
   min-height: 0;
 }
+/* The conversation keeps a readable width, however wide the window is; its head lines up with it. */
+.chat {
+  --side: max(24px, calc((100% - 840px) / 2));
+}
 .chat-head {
   flex: none;
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 18px 24px 14px;
+  padding: 22px var(--side) 16px;
 }
 .chat-who {
   flex: 1;
@@ -19,9 +23,9 @@
 .chat-head h1 {
   margin: 0;
   overflow: hidden;
-  font-size: 17px;
+  font-size: 20px;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -39,7 +43,7 @@
 .brief {
   flex: 1;
   min-height: 0;
-  padding: 22px 24px;
+  padding: 22px var(--side);
   overflow-y: auto;
 }
 .brief section + section {
@@ -290,9 +294,9 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
   min-height: 0;
-  padding: 24px;
+  padding: 24px var(--side);
   overflow-y: auto;
 }
 .turn {
@@ -360,13 +364,14 @@
   width: 6px;
   height: 6px;
 }
+/* What the agent did before it answered: quiet, on a line of its own beside the bubble. */
 .steps {
   display: grid;
-  gap: 5px;
+  gap: 6px;
   max-width: 100%;
-  padding: 9px 13px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  margin: 2px 0 4px;
+  padding: 2px 0 2px 14px;
+  border-left: 2px solid var(--line-2);
   font-size: 12px;
   color: var(--text-2);
 }
@@ -478,7 +483,7 @@
 .chat-tabs {
   flex: none;
   display: flex;
-  padding: 0 24px 14px;
+  padding: 0 var(--side) 14px;
   border-bottom: 1px solid var(--line);
 }
 /* A test's calls to outside services, as a view of their own beside the conversation. */
@@ -587,6 +592,78 @@
 .verdict[data-pass="true"] .verdict-mark {
   color: var(--pass);
 }
+.verdict-warned {
+  color: var(--live);
+}
+/* Each measure the test was scored on: how it did, what was found, and who says so. */
+.score {
+  display: grid;
+  margin: 12px -18px 10px;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--line);
+}
+.score > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 18px;
+  border-top: 1px solid var(--line);
+  font-family: var(--sans);
+}
+.score > li > div {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.45;
+}
+.score > li > div > b {
+  display: block;
+  font-weight: 500;
+}
+.score > li > div > span {
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.score > li > .linkish,
+.score > li > .by {
+  flex: none;
+  margin-left: 0;
+}
+.score-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+}
+.score > [data-state="ok"] .score-mark {
+  color: var(--pass);
+}
+.score > [data-state="must"] .score-mark {
+  color: var(--fail);
+}
+.score > [data-state="warn"] .score-mark .bang {
+  border-color: var(--live);
+  color: var(--live);
+}
+.score > [data-state="must"] > div > span,
+.score > [data-state="warn"] > div > span {
+  color: var(--text);
+}
+/* On the line a measure is about: what went wrong there. */
+.flag {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--live);
+}
+.flag[data-say="must"] {
+  color: var(--fail);
+}
+.flag[data-say="show"] {
+  color: var(--text-2);
+}
 /* The judge's answer rule by rule: a tick, a cross, or a mark for one the test itself spoiled. */
 .checks {
   display: grid;
@@ -627,10 +704,6 @@
 }
 .test-problem {
   color: var(--text-2);
-}
-/* A verdict that goes against how the user left: one muted line saying why. */
-.verdict-mood {
-  color: var(--text-3);
 }
 /* A test that could not run: neutral, never the red of a failure. */
 .bang {
@@ -687,6 +760,11 @@
 }
 
 @media (max-width: 759px) {
+  .chat-head h1 {
+    font-size: 17px;
+    white-space: normal;
+    text-wrap: balance;
+  }
   .chat-head,
   .chat-tabs {
     padding-right: 14px;

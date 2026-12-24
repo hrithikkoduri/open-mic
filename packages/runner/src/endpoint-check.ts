@@ -9,17 +9,30 @@ export interface EndpointCheck {
   problems: string[];
 }
 
-/** Known places to make a key, by host (an endpoint's key_page wins). */
-const KEY_PAGES: Record<string, string> = {
-  "api.openai.com": "https://platform.openai.com/api-keys",
-  "api.anthropic.com": "https://platform.claude.com/settings/keys",
-  "openrouter.ai": "https://openrouter.ai/settings/keys",
-  "api.parasail.io": "https://platform.parasail.io/keys",
+/** What people call a provider, and where a key is made there, by host (an endpoint's key_page wins). */
+const PROVIDERS: Record<string, { name: string; page: string }> = {
+  "api.openai.com": { name: "OpenAI", page: "https://platform.openai.com/api-keys" },
+  "api.anthropic.com": { name: "Anthropic", page: "https://platform.claude.com/settings/keys" },
+  "openrouter.ai": { name: "OpenRouter", page: "https://openrouter.ai/settings/keys" },
+  "api.parasail.io": { name: "Parasail", page: "https://platform.parasail.io/keys" },
+  "api.deepseek.com": { name: "DeepSeek", page: "https://platform.deepseek.com/api_keys" },
+  "api.fireworks.ai": { name: "Fireworks", page: "https://app.fireworks.ai/settings/users/api-keys" },
+  "api.groq.com": { name: "Groq", page: "https://console.groq.com/keys" },
+  "api.mistral.ai": { name: "Mistral", page: "https://console.mistral.ai/api-keys" },
+  "api.together.xyz": { name: "Together", page: "https://api.together.ai/settings/api-keys" },
+  "api.x.ai": { name: "xAI", page: "https://console.x.ai" },
+  "api.cohere.ai": { name: "Cohere", page: "https://dashboard.cohere.com/api-keys" },
+  "generativelanguage.googleapis.com": { name: "Gemini", page: "https://aistudio.google.com/apikey" },
+  "api.e2b.dev": { name: "E2B", page: "https://e2b.dev/dashboard?tab=keys" },
+  "app.daytona.io": { name: "Daytona", page: "https://app.daytona.io/dashboard/keys" },
 };
-export const keyPageOf = (e: LlmEndpoint): string | undefined => e.key_page ?? KEY_PAGES[hostOf(e)];
-
-/** A readable name for an endpoint: OpenAI, Anthropic, or its host. */
-export const endpointLabel = (e: Pick<LlmEndpoint, "kind" | "base_url">) => (e.kind === "openai" && !e.base_url ? "OpenAI" : e.kind === "anthropic" && !e.base_url ? "Anthropic" : hostOf(e));
+/** A provider by its host: its name, or the host itself when we don't know it. */
+export const providerName = (host: string) => PROVIDERS[host]?.name ?? host;
+export const providerPage = (host: string): string | undefined => PROVIDERS[host]?.page;
+/** A provider by the name a key was stored under: "deepseek". */
+export const providerNamed = (name: string) => Object.values(PROVIDERS).find((p) => p.name.toLowerCase() === name.toLowerCase());
+export const keyPageOf = (e: LlmEndpoint): string | undefined => e.key_page ?? providerPage(hostOf(e));
+export const endpointLabel = (e: Pick<LlmEndpoint, "kind" | "base_url">) => providerName(hostOf(e));
 
 const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 const words = (s: string) =>

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import type { AuditRecord } from "@open-mic/audit";
 import { AgentCard } from "./AgentCard.tsx";
-import { Plus } from "./icons.tsx";
+import { Key, Plus } from "./icons.tsx";
+import { KeysSheet } from "./Keys.tsx";
 import { PoweredByRunta } from "./RuntaBadge.tsx";
 import { SessionCard } from "./SessionCard.tsx";
 import type { Driver, Session } from "./sessions.ts";
@@ -43,11 +44,18 @@ export interface HomeProps {
 
 export function Home(p: HomeProps) {
   const [starting, setStarting] = useState(false);
+  const [keys, setKeys] = useState(false);
   const start = { driver: p.driver, link: p.link, onDriver: p.onDriver, onLink: p.onLink, onFolder: p.onFolder };
   const going = (p.agents ?? []).flatMap((agent) => agent.sessions.filter((s) => s.kind !== "new" && s.kind !== "finished").map((session) => ({ agent, session })));
   return (
     <div className="window">
-      <TopBar />
+      <TopBar
+        right={
+          <button className="btn" onClick={() => setKeys(true)}>
+            <Key /> Keys
+          </button>
+        }
+      />
       <main className="home">
         {!p.agents ? (
           <div className="home-start">
@@ -95,6 +103,7 @@ export function Home(p: HomeProps) {
       <footer className="home-foot">
         <PoweredByRunta />
       </footer>
+      {keys && <KeysSheet onClose={() => setKeys(false)} />}
       {starting && <StartSheet {...start} onClose={() => setStarting(false)} />}
     </div>
   );

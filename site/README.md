@@ -38,7 +38,7 @@ The replay under `public/demo/run/` is built from `packages/progress-page` and c
 own. To refresh it after the watch page or the recording changes, from the repo's root:
 
 ```bash
-(cd packages/progress-page && VITE_DEMO=1 npx vite build --outDir ../../site/public/demo/run --emptyOutDir)
+npm run demo
 ```
 
 ## The audit

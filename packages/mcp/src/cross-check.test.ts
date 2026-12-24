@@ -81,4 +81,15 @@ describe("crossCheck", () => {
     expect(r.problems).toContain('plan: the plan names the LLM endpoint "openrouter", which open-mic.yaml doesn\'t have');
     expect(r.problems).toContain('plan: agent (parasail) model "parasail-deepseek-v4.1" has no price; add it to .open-mic/prices.yaml with its source page');
   });
+  it("needs every task to say which changes its user asks for, by names the plan lists", () => {
+    const changes = [{ tool: "refund", did: "refunded an order" }];
+    const [first] = base.tasks;
+    expect(crossCheck(Plan.parse({ ...base, changes }), config).problems).toContain(
+      `plan: task "${first.id}" doesn't say which changes its user asks for: add asks_for, with [] when they ask for none`,
+    );
+    expect(crossCheck(Plan.parse({ ...base, changes, tasks: [{ ...first, asks_for: ["reefund"] }] }), config).problems).toContain(
+      `plan: task "${first.id}" asks_for "reefund", which isn't in the plan's changes`,
+    );
+    expect(crossCheck(Plan.parse({ ...base, changes, tasks: [{ ...first, asks_for: [] }] }), config).problems.filter((p) => p.includes("asks_for"))).toEqual([]);
+  });
 });

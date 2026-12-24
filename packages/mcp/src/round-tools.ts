@@ -6,7 +6,25 @@ import { existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from "no
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { guardPlan, handoffFile, lockPlan, playgroundBranch, readApproved, reportFile, reportTextPath, stateDir, stepLogger, tokenFindingsFile, writeApproved } from "@open-mic/core";
+import {
+  guardPlan,
+  handoffFile,
+  lockPlan,
+  playgroundBranch,
+  readApproved,
+  readAudit,
+  reportFacts,
+  reportFile,
+  reportMarkdown,
+  reportTextPath,
+  reportTitle,
+  ReportWords,
+  stateDir,
+  stepLogger,
+  tokenFindingsFile,
+  wordsProblems,
+  writeApproved,
+} from "@open-mic/core";
 import {
   account,
   buildHarnessBundle,
@@ -21,7 +39,7 @@ import {
   setupPlaygroundComputer,
   driverOfClient,
 } from "@open-mic/runta";
-import { markWaiting, readPairRun, readState, refuseRound, reportData, runnerAlive, tokenEconomicsReport, whyStop, writeState } from "@open-mic/runner";
+import { markWaiting, readPairRun, readState, refuseRound, reportData, runnerAlive, tokenEconomicsReport, watchRun, whyStop, writeState } from "@open-mic/runner";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, text } from "./args.ts";
 import { stageAgentCode } from "./stage-agent-code.ts";
@@ -353,16 +371,44 @@ export function registerRoundTools(server: McpServer) {
   server.registerTool(
     "write_report",
     {
-      title: "Write the report data",
+      title: "Write the report",
       description:
-        "Writes .open-mic/<playground>/report.json: scores per round, the agent's cost per task before and after, what still fails with its blame, and the budget. Write the report from it, in plain words, to .open-mic/<playground>/report.md: it becomes the pull request's text. It is not committed.",
-      inputSchema: playgroundArgs,
+        "The report the user keeps: shown in the app and on the watch page, downloadable as a PDF, and the pull request's text. Call it first without words: it answers with the run's numbers, the audit's findings and what to write. Then call it again with words. Open Mic works out every number itself; you write only what was caught, what was wrong and is fixed, and what is left.",
+      inputSchema: { ...playgroundArgs, words: ReportWords.optional().describe("Your part of the report, once you have read what the first call answered") },
     },
-    failSafe(async (args) => {
+    failSafe(async ({ words, ...args }) => {
       const pg = playgroundOf(args);
       const data = reportData(readState(pg, readPlan(pg)));
-      writeFileSync(reportFile(pg), JSON.stringify(data, null, 2) + "\n");
-      return text({ ...data, write_the_report_to: reportTextPath(pg.name) });
+      const run = watchRun(pg, undefined, null);
+      const facts = reportFacts(run);
+      if (!words || !facts) {
+        writeFileSync(reportFile(pg), JSON.stringify(data, null, 2) + "\n");
+        const audit = readAudit(pg.repo);
+        return text({
+          ...data,
+          ...(audit && { audit_caught: audit.findings.map((f) => ({ rule: f.rule, risk: f.risk, file: f.proof[0]?.file })) }),
+          next: facts ? WRITE_THE_WORDS : "No test has finished, so there is nothing to report: tell the user what stopped the run.",
+        });
+      }
+      const problems = wordsProblems(run, words);
+      if (problems.length) return text({ ok: false, error: "the report names things that aren't in this run", problems, next: "Fix these and call write_report again with words" }, true);
+      writeFileSync(reportFile(pg), JSON.stringify({ ...data, words }, null, 2) + "\n");
+      writeFileSync(join(pg.repo, reportTextPath(pg.name)), reportMarkdown(facts, words));
+      return text({
+        ok: true,
+        title: reportTitle(facts),
+        pull_request_text: reportTextPath(pg.name),
+        next: "The report is in the app and on the watch page, with a button to download it as a PDF. Go on to the pull request: its text is the file above, as it is.",
+      });
     }),
   );
 }
+
+/** What makes the words good. The numbers are already on the page, so repeating them only makes it longer. */
+const WRITE_THE_WORDS = [
+  "Now write the words and call write_report again with them. Someone who has never seen this code reads it in two minutes: plain words, no file names in a sentence, no tool or function names, no numbers (the page shows them all beside your words).",
+  "summary: one sentence with the worst thing the agent did to a user and that it no longer does.",
+  "caught: what reading the code turned up before any test (audit_caught), most serious first, each a short sentence about what could go wrong for a user. Leave out what turned out not to matter.",
+  'fixed: one entry for each real problem the tests found and you fixed, most serious first. title says what is true now ("It never touches someone else\'s booking"); was says what it did to a user before; now says what you changed and how that stops it; round and test point to the test that showed it. Join fixes that solve one problem.',
+  "left: what still needs a person: a test that fails, a passed_with_a_warning worth fixing, a risk no test covers. Say it straight, and why it matters. Empty when there is nothing.",
+].join("\n");

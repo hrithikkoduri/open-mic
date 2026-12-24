@@ -1,6 +1,6 @@
 // The window's bar: the mark, where you are, and what the session is doing. The whole bar drags the window.
 import type { ReactNode } from "react";
-import { wordmark } from "./brand.ts";
+import { wordmark } from "@watch/brand.ts";
 
 export function TopBar({ children, right }: { children?: ReactNode; right?: ReactNode }) {
   return (

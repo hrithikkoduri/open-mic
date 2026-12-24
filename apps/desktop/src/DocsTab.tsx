@@ -9,6 +9,8 @@ export interface StudioDoc {
   path: string;
   /** Shown while it isn't written yet: when it will be. */
   pending: string;
+  /** A document that is a page of its own, instead of text to load. */
+  page?: ReactNode;
 }
 
 /** Markdown with real headings: the watch page's renderer sets every heading the same, a document needs its levels. */
@@ -40,6 +42,7 @@ export function DocsTab({ docs, load }: { docs: StudioDoc[]; load(id: string): P
   const [loading, setLoading] = useState(true);
   const doc = docs.find((d) => d.id === id) ?? docs[0];
   useEffect(() => {
+    if (doc.page) return;
     let gone = false;
     setLoading(true);
     void load(doc.id).then((t) => {
@@ -50,7 +53,7 @@ export function DocsTab({ docs, load }: { docs: StudioDoc[]; load(id: string): P
     return () => {
       gone = true;
     };
-  }, [doc.id, load]);
+  }, [doc.id, doc.page === undefined, load]);
   const body = text[doc.id];
   return (
     <div className="docs">
@@ -66,7 +69,9 @@ export function DocsTab({ docs, load }: { docs: StudioDoc[]; load(id: string): P
         ))}
       </nav>
       <div className="doc-scroll" key={doc.id}>
-        {body ? (
+        {doc.page ? (
+          doc.page
+        ) : body ? (
           <Reader text={body} />
         ) : (
           <div className="empty-note">

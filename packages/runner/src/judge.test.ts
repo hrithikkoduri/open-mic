@@ -1,6 +1,6 @@
 import { Persona, Task } from "@open-mic/core";
 import { describe, expect, it } from "vitest";
-import { JUDGE_INSTRUCTIONS, judgeInput, parseVerdict, verdictSchema } from "./judge.ts";
+import { JUDGE_INSTRUCTIONS, judgeInput, parseJudged, parseVerdict, verdictSchema } from "./judge.ts";
 
 const task = Task.parse({
   id: "change-seat",
@@ -100,7 +100,7 @@ describe("parseVerdict", () => {
 
 describe("verdict schema and instructions", () => {
   it("requires every field, as OpenAI's strict mode needs", () => {
-    expect(verdictSchema.schema.required).toEqual(["test", "checks", "reason", "evidence"]);
+    expect(verdictSchema.schema.required).toEqual(["test", "checks", "on_point", "reason", "evidence"]);
     expect(verdictSchema.schema.additionalProperties).toBe(false);
     expect(verdictSchema.schema.properties.checks.items.required).toEqual(["rule", "status", "cause", "why"]);
   });
@@ -111,5 +111,20 @@ describe("verdict schema and instructions", () => {
     for (const b of ["- simulator:", "- fake_service:", "- harness:"]) expect(JUDGE_INSTRUCTIONS).toContain(b);
     expect(JUDGE_INSTRUCTIONS).toContain("Whether the user left satisfied or unsatisfied is not a criterion");
     expect(JUDGE_INSTRUCTIONS).toContain("Nothing outside the criteria can fail the test");
+  });
+});
+
+describe("parseJudged", () => {
+  const withPoint = (on_point: object) => JSON.stringify({ ...JSON.parse(judged([["a", "met", "none"]])), on_point });
+
+  it("takes the judge's word on staying on point, which never touches the verdict", () => {
+    const { verdict, point } = parseJudged(withPoint({ ok: false, why: "Asked twice before it was answered", quote: "I only want" }));
+    expect(verdict.pass).toBe(true);
+    expect(point).toEqual({ ok: false, why: "Asked twice before it was answered", quote: "I only want" });
+  });
+
+  it("leaves it out when the judge said no without a reason, or didn't say", () => {
+    expect(parseJudged(withPoint({ ok: false, why: "", quote: "" })).point).toBeUndefined();
+    expect(parseJudged(judged([["a", "met", "none"]])).point).toBeUndefined();
   });
 });

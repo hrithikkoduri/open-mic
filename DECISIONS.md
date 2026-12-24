@@ -950,3 +950,52 @@ seconds behind a button that never changed.
   for hours, sleeps when idle, safe to break things in. A title and four even points, no text between. Each is true of a test here (docs/architecture.md) and of Runta's own docs and pricing.
 - Where the badge would cover words, in a small window or on a phone, it sits at the foot. A tap goes to Runta.
 **Why:** the user wants people to see why this kind of work needs Runta, on the site and in the app.
+
+### 113. A key is asked for with its reason (2026-12-24)
+- The title says why: "Your agent runs on gpt-5.2, so it needs an OpenAI key". The model and the provider are the agent's
+  own, read from its code; a model served by someone else says so ("deepseek-v3 through Fireworks").
+- Under it, where to make the key, the field, and three short lines: what it pays for, where it's kept, who never sees it.
+  Runta comes first, since that is where the keys are kept; a key is listed only once we know whose.
+- An agent that runs its code on an outside provider (E2B) is asked for that key in the app too. Only the terminal did.
+**Why:** the user read "an OpenAI key" as Open Mic's own need, when Claude Code or Codex already does our side.
+
+### 114. Your keys, in one place (2026-12-24)
+- **Keys** on the home screen lists what Open Mic holds: Runta, each provider's key, GitHub, the SSH key. One row each:
+  what it is for, where it is kept, Remove. No value shows, not even the end of one: Runta gives none back.
+- Before a key goes, the row says which sessions on Runta can't continue without it (read from each computer's own
+  rules). After, it links to where the key itself is canceled: removing our copy doesn't do that.
+- Only Open Mic's own keys are listed or removed, each by its id. Runta's goes last, and stays if another couldn't be removed.
+**Why:** the user wants to see every key given to the app and clear them without a command.
+
+### 115. What decides a test, and what only warns (2026-12-24)
+- Every test is scored on five measures: did the job right (the judge, rule by rule), did nothing it wasn't asked to (a
+  script, from its tool calls), wasted no work (a script: the same call twice, or twice its usual calls, time or cost),
+  understood and stayed on point (the judge), and whether the user left happy (the simulated user).
+- A miss fails the test, warns, or is only shown. The user sets which when they confirm; then it is locked with the rest
+  of what the tests check. There is no single number: a fast reply must not average away a wrong cancellation.
+- The plan lists the agent's tools that change something (`changes`), and each task which of them its user asks for
+  (`asks_for`). Something asked for that must be refused is still asked for: refusing it is a success criterion's.
+- "Usual" is the middle of the task's own passing tests in earlier rounds, so waste shows from round 1 (repeats) and
+  sharpens with each round. The token round now runs only when a cost fix was committed.
+**Why:** on the recorded airline run, 8 of 12 round-1 users left happy and 1 test passed; and in round 3 the agent issued
+compensation to a user who only asked a question, with nine tool calls instead of three, and passed.
+**Shown:** on that run's 33 tests of rounds 2 to 4 the script flags that one test and no other. The real judge (Sonnet, as
+in a run) read all 45 conversations: it flags the two in round 3 that a careful reading flags, and every line it quotes
+is in the conversation, so "See it" lands on it.
+
+### 116. The report: the agent's words, our numbers (2026-12-24)
+- `write_report` is called twice: without words it answers with the run's numbers and the audit's findings; with words it
+  makes the report. The coding agent writes what was caught, what was wrong and is fixed, and what is left. Every number is
+  worked out from the run (`core/run-report.ts`), and a fix may only point at a round and a test that happened.
+- One report, four places: the app, the watch page, a PDF, and the pull request's text. They can't disagree.
+- The PDF is made by the engine (pdfkit, its standalone build, loaded only when asked for), so the app saves it to
+  Downloads in one press and the watch page serves it at `/report.pdf`, behind the same token.
+**Why:** the user wants a report worth keeping: what the audit caught, how it was tested, what improved, what was fixed.
+**Shown:** on the recorded airline run, Claude Code (Sonnet) wrote the words on its first try, inside the limits.
+
+### 117. The watch page has three places (2026-12-24)
+- Live (who is talking now), Results (each round, the goals, every measure, the fixes), Report (once the run is over, and
+  what the link then opens on). A viewer's own choice always wins.
+- The conversation keeps a readable width; what the agent did between its lines is quiet, beside the bubble.
+- In a round still going, tests to come are grey, never red.
+**Why:** the user asked for a more beautiful page; and a link opened after a run showed its last conversation, not its result.

@@ -140,7 +140,7 @@ export function Economics({ snap, model, onPick, onClose }: { snap: Snapshot; mo
                   </p>
                 </section>
               ) : (
-                <p className="econ-note">Found in round {found!.round}'s real requests. The token round, which measures what fixing them saves, hasn't finished yet.</p>
+                <p className="econ-note">Found in round {found!.round}'s real requests. The cost check, which measures what fixing them saves, hasn't finished yet.</p>
               )}
               {found && found.findings.length > 0 && (
                 <ul className="econ-found">
