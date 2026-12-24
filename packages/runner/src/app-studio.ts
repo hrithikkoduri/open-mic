@@ -26,17 +26,25 @@ import {
   type PlaygroundState,
   type WatchRun,
 } from "@open-mic/core";
-import { account, computerName, currentConversation, endpointsFor, keyStatus, loadRuntaToken, playgroundRepoPath, readAgentConfig, repoHash, sh, type RuntimeLike } from "@open-mic/runta";
+import { account, computerName, currentConversation, loadRuntaToken, missingKeys, playgroundRepoPath, readAgentConfig, repoHash, sh, type RuntimeLike } from "@open-mic/runta";
 import { keySteps, loginStep, type FormStep } from "./key-flows.ts";
 import type { Todo } from "./panel.ts";
 import { newestPlayground } from "./panel-facts.ts";
 import { watchRun } from "./watch-data.ts";
-import { todos, type WindowFacts } from "./window-view.ts";
+import { KEY_LATER, todos, type WindowFacts } from "./window-view.ts";
 
 const values = () =>
   parseArgs({
     args: process.argv.slice(3),
-    options: { json: { type: "boolean" }, repo: { type: "string" }, playground: { type: "string" }, since: { type: "string" }, "moved-at": { type: "string" }, form: { type: "string" }, id: { type: "string" } },
+    options: {
+      json: { type: "boolean" },
+      repo: { type: "string" },
+      playground: { type: "string" },
+      since: { type: "string" },
+      "moved-at": { type: "string" },
+      form: { type: "string" },
+      id: { type: "string" },
+    },
   }).values;
 
 /** A form the app draws: what the panel's form shows, without the functions behind it. */
@@ -122,9 +130,7 @@ async function storedKeys(repo: string, pg: PlaygroundRef): Promise<{ missing: s
   } catch {
     // nothing kept yet
   }
-  const endpoints = endpointsFor(readAgentConfig(repo), pg);
-  const stored = await keyStatus(account(), endpoints.map((e) => e.name));
-  const missing = endpoints.filter((e) => !stored[e.name]).map((e) => e.name);
+  const missing = await missingKeys(account(), readAgentConfig(repo), pg);
   const forms = missing.length ? (await keySteps(repo)).map(meta) : [];
   writeFileSync(file, JSON.stringify({ at: Date.now(), playground: pg.name, missing, forms }), { mode: 0o600 });
   return { missing, forms };
@@ -184,7 +190,13 @@ export async function studioJson(cwd: string) {
       const remote = await ask<RemoteState>(page, "/api/state");
       const over = remote.stop?.reason === "target_met" || remote.stop?.reason === "max_rounds";
       Object.assign(f, { activity: remote.activity, agentMove: remote.move, signedIn: true, missingKeys: [] });
-      f.remote = { state: remote.state, pairsPerRound: remote.pairs_per_round.core + remote.pairs_per_round.fresh, stopped: over, asking: remote.stop && !over ? remote.stop.detail : undefined, started: true };
+      f.remote = {
+        state: remote.state,
+        pairsPerRound: remote.pairs_per_round.core + remote.pairs_per_round.fresh,
+        stopped: over,
+        asking: remote.stop && !over ? remote.stop.detail : undefined,
+        started: true,
+      };
       run = await ask<WatchRun>(page, "/api/watch");
       run.activity ??= remote.activity; // a computer set up by an older version says it only in its state
     } catch (err) {
@@ -213,7 +225,8 @@ export async function studioJson(cwd: string) {
     }
     run = localRun(repo, pg, Number(v.since ?? 0));
   }
-  const list = todos(f);
+  // One thing at a time: a key is asked for once we know whose, and Runta (where it is kept) comes first.
+  const list = todos(f).filter((t) => t.text !== KEY_LATER && (t.command !== "open-mic keys" || keyForms.length));
   const forms: FormMeta[] = [];
   if (list.some((t) => t.command === "open-mic login")) forms.push(meta(loginStep()));
   if (list.some((t) => t.command === "open-mic keys")) forms.push(...keyForms);
@@ -230,7 +243,18 @@ export async function studioJson(cwd: string) {
   } catch {
     audit = undefined; // being written
   }
-  const answer: StudioAnswer = { playground: name, where: f.where, run, todos: list, forms, confirm: Boolean(f.confirmAsked), ...(audit && { audit }), ...(!name && log && { opened: filesOpened(readFileSync(log, "utf8"), repo) }), ...(handoff && { handoff }), ...(problem && { problem }) };
+  const answer: StudioAnswer = {
+    playground: name,
+    where: f.where,
+    run,
+    todos: list,
+    forms,
+    confirm: Boolean(f.confirmAsked),
+    ...(audit && { audit }),
+    ...(!name && log && { opened: filesOpened(readFileSync(log, "utf8"), repo) }),
+    ...(handoff && { handoff }),
+    ...(problem && { problem }),
+  };
   console.log(JSON.stringify(answer));
 }
 

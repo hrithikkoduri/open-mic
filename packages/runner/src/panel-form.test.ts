@@ -6,7 +6,6 @@ const plain = (lines: string[]) => lines.map((l) => l.replace(/\x1b\[[0-9;]*m/g,
 const step = (over: Partial<FormStep> = {}): FormStep => ({
   id: "login",
   title: "Sign in to Runta",
-  about: "Your agent runs on Runta.",
   steps: [{ label: "Sign up", detail: "dashboard.runta.com/login", link: "https://dashboard.runta.com/login" }],
   kept: ["Saved only on this computer."],
   input: "Runta API key",

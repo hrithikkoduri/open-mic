@@ -1,18 +1,17 @@
 // The steps behind YOUR MOVE's "Sign in to Runta" and "Add the key" (SPEC §5.10, §7): what each key is for, where to
 // make it, how it's kept, the check with its provider and where it's saved. The panel's inline form walks them; open-mic
 // login and open-mic keys use the same checks, so the terminal and the panel never disagree.
-import { keySecretName, playersOn, playgroundEndpoint, resolvePlayground, type LlmEndpoint, type PlaygroundRef } from "@open-mic/core";
-import { account, credentialsPath, endpointsFor, keyStatus, readAgentConfig, readPlan, saveRuntaToken } from "@open-mic/runta";
+import { keySecretName, playersOn, playgroundEndpoint, resolvePlayground, SANDBOX_KEY, type AgentConfig, type LlmEndpoint, type PlaygroundRef } from "@open-mic/core";
+import { account, endpointsFor, missingKeys, readAgentConfig, readPlan, saveRuntaToken, type Account } from "@open-mic/runta";
 import { Runta } from "@runta/runta-sdk";
-import { checkEndpoint, endpointLabel, keyPageOf } from "./endpoint-check.ts";
-import { keyKept, keyWho, RUNTA_ABOUT, RUNTA_DASHBOARD, runtaKept, type KeyUse } from "./onboarding.ts";
-import { tilde } from "./style.ts";
+import { checkEndpoint, endpointLabel, keyPageOf, providerName, providerPage } from "./endpoint-check.ts";
+import { KEPT_HERE, KEPT_ON_RUNTA, keyPays, RUNTA_DASHBOARD, whyKey, whySandboxKey, type KeyUse } from "./onboarding.ts";
 
 export interface FormStep {
   /** "login", or "key:<endpoint name>": what the desktop app submits a value to. */
   id: string;
+  /** Why it is asked for, in one line: "Your agent runs on gpt-5, so it needs an OpenAI key". */
   title: string;
-  about: string;
   /** Numbered: where to go and what to do there. A step with a link opens it on a click. */
   steps: Array<{ label: string; detail: string; note?: string; link?: string }>;
   kept: string[];
@@ -43,14 +42,13 @@ export function loginStep(): FormStep {
   let computers = 0;
   return {
     id: "login",
-    title: "Sign in to Runta",
-    about: RUNTA_ABOUT,
+    title: "Your tests run on Runta, so they need a Runta key",
     steps: [
-      { label: "Sign up or sign in", detail: shortUrl(RUNTA_DASHBOARD), link: RUNTA_DASHBOARD, note: "New accounts get $50 in free credits. No card needed." },
+      { label: "Sign up or sign in", detail: shortUrl(RUNTA_DASHBOARD), link: RUNTA_DASHBOARD, note: "$50 in free credits. No card needed." },
       { label: "Create an API key", detail: "Settings → Runta API Keys" },
-      { label: "Paste it below", detail: "It starts with rt and stays hidden." },
+      { label: "Paste it below", detail: "Runta checks it, then it's saved." },
     ],
-    kept: runtaKept(tilde(credentialsPath())),
+    kept: KEPT_HERE,
     input: "Runta API key",
     page: RUNTA_DASHBOARD,
     checking: "Checking with Runta…",
@@ -80,42 +78,73 @@ export async function keyTargets(repo: string, playground?: string) {
     // no playground or plan yet: only the agent needs a key
   }
   const endpoints = endpointsFor(config, pg);
-  const stored = await keyStatus(
-    acct,
-    endpoints.map((e) => e.name),
-  );
+  const missing = await missingKeys(acct, config, pg);
+  const stored = Object.fromEntries(endpoints.map((e) => [e.name, !missing.includes(e.name)]));
   const use = (e: LlmEndpoint): KeyUse => ({ agent: config.llm.some((x) => x.name === e.name), playground: e.name === shared });
-  return { acct, endpoints, stored, use };
+  return { acct, config, endpoints, stored, missing, use };
 }
 
-/** One step per endpoint with no stored key. */
+/** Where to make a key and where it goes: the same two lines for every provider. */
+const keyLines = (label: string, page?: string) => [
+  { label: "Create a key", detail: page ? shortUrl(page) : `Where you manage ${label}`, link: page },
+  { label: "Paste it below", detail: `${label} checks it, then it's saved.` },
+];
+
+/** One step per key that isn't stored: the agent's LLM endpoints, then the outside provider it runs code on. */
 export async function keySteps(repo: string): Promise<FormStep[]> {
   const t = await keyTargets(repo);
-  const todo = t.endpoints.filter((e) => !t.stored[e.name]);
-  return todo.map((e) => {
-    const label = endpointLabel(e);
-    const page = keyPageOf(e);
-    const models = e.models.length ? ` and that ${e.models.join(", ")} ${e.models.length === 1 ? "is" : "are"} there` : "";
-    return {
-      id: `key:${e.name}`,
-      title: `${label} API key`,
-      about: keyWho(e, t.use(e)),
-      steps: [
-        { label: "Create a key", detail: page ? shortUrl(page) : `in your ${label} account`, link: page },
-        { label: "Paste it below", detail: `It stays hidden. ${label} checks it${models}, then it's saved to Runta.` },
-      ],
-      kept: keyKept(e, page),
-      input: `${label} API key`,
-      page,
-      checking: `Checking with ${label}…`,
-      check: async (value) => {
-        const c = await checkEndpoint(e, value);
-        return { refused: c.refused, notes: c.problems };
-      },
-      save: async (value) => {
-        const secret = await t.acct.runta.secrets.set(keySecretName(e.name), value);
-        return `${label} key saved in your Runta account as "${secret.displayName}"`;
-      },
-    };
-  });
+  const more = t.endpoints.length > 1;
+  const steps = t.endpoints
+    .filter((e) => !t.stored[e.name])
+    .map((e): FormStep => {
+      const label = endpointLabel(e);
+      const page = keyPageOf(e);
+      return {
+        id: `key:${e.name}`,
+        title: whyKey(e, t.use(e), more),
+        steps: keyLines(label, page),
+        kept: [keyPays(t.use(e)), ...KEPT_ON_RUNTA],
+        input: `${label} API key`,
+        page,
+        checking: `Checking with ${label}…`,
+        check: async (value) => {
+          const c = await checkEndpoint(e, value);
+          return { refused: c.refused, notes: c.problems };
+        },
+        save: async (value) => {
+          await t.acct.runta.secrets.set(keySecretName(e.name), value);
+          return `${label} key saved in your Runta account`;
+        },
+      };
+    });
+  const sandbox = t.missing.includes(SANDBOX_KEY) && sandboxStep(t.config, t.acct);
+  return sandbox ? [...steps, sandbox] : steps;
+}
+
+/** The key of the outside provider the agent runs its code on (sandbox: external), if it has one. */
+export function sandboxStep(config: Pick<AgentConfig, "sandbox">, acct: Account): FormStep | undefined {
+  const s = config.sandbox;
+  if (s.mode !== "external") return undefined;
+  const label = providerName(s.host);
+  const page = providerPage(s.host);
+  return {
+    id: `key:${SANDBOX_KEY}`,
+    title: whySandboxKey(label),
+    steps: keyLines(label, page),
+    kept: ["Pays only for the code your agent runs.", ...KEPT_ON_RUNTA],
+    input: `${label} API key`,
+    page,
+    checking: `Checking with ${label}…`,
+    check: async (value) => {
+      const status = await fetch(`https://${s.host}/`, { headers: { [s.header]: s.value_template.replace("${secret}", value) } })
+        .then((r) => r.status)
+        .catch(() => 0);
+      // Reachable and not refused is all this can say; the first test conversation checks it for real.
+      return status === 401 || status === 403 ? { refused: `${label} refused this key (${status}). Copy all of it and paste it again.` } : {};
+    },
+    save: async (value) => {
+      await acct.runta.secrets.set(keySecretName(SANDBOX_KEY), value);
+      return `${label} key saved in your Runta account`;
+    },
+  };
 }

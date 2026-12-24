@@ -9,6 +9,7 @@ import {
   endpointsNeedingKeys,
   keySecretName,
   playersOn,
+  SANDBOX_KEY,
   sandboxKeyNames,
   Plan,
   planFile,
@@ -219,6 +220,16 @@ export function endpointsFor(config: AgentConfig, pg?: PlaygroundRef): LlmEndpoi
     }
   }
   return endpointsNeedingKeys(config, "coding_agent");
+}
+
+/**
+ * The keys the user still has to give, by name: the LLM endpoints' and an outside code provider's (E2B). Runta's own token
+ * is not one of them: setup stores it.
+ */
+export async function missingKeys(acct: Account, config: AgentConfig, pg?: PlaygroundRef): Promise<string[]> {
+  const names = [...endpointsFor(config, pg).map((e) => e.name), ...(config.sandbox.mode === "external" ? [SANDBOX_KEY] : [])];
+  const stored = await keyStatus(acct, names);
+  return names.filter((n) => !stored[n]);
 }
 
 const storedIds = (keys: Record<string, string | undefined>) => Object.fromEntries(Object.entries(keys).filter((e): e is [string, string] => Boolean(e[1])));

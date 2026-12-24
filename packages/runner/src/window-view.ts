@@ -41,6 +41,9 @@ export interface WindowFacts {
 const spend = (f: WindowFacts) => `$${f.remote!.state.budget.spent_usd.toFixed(2)} of $${f.remote!.state.budget.limit_usd.toFixed(0)}`;
 const pct = (r?: number) => (r === undefined ? "–" : `${Math.round(r * 100)}%`);
 
+/** Said before the config names the LLM: a step to come, not one to do now. */
+export const KEY_LATER = "Add the key for your agent's LLM, once Claude Code finds which";
+
 /**
  * Everything that is the user's to do now, in order: signing in and the key are both listed while both are pending
  * (Enter runs the first one with an open-mic command). Empty when nothing is theirs.
@@ -63,7 +66,7 @@ export function todos(f: WindowFacts): Todo[] {
   if (f.signedIn === false) out.push({ text: "Sign in to Runta: a free account, $50 in credits", command: "open-mic login" });
   // The key stays listed until it is stored: before the config names the LLM (no command yet), and while it is checked.
   if (f.missingKeys?.length) out.push({ text: `Add the key for ${f.missingKeys.join(", ")}`, command: "open-mic keys" });
-  else if (!f.configWritten) out.push({ text: "Add the key for your agent's LLM, once Claude Code finds which" });
+  else if (!f.configWritten) out.push({ text: KEY_LATER });
   else if (f.missingKeys === undefined) out.push({ text: "Add the key for your agent's LLM", command: "open-mic keys" });
   if (f.remote?.asking) out.push({ text: `Answer Claude Code: ${f.remote.asking}. Keep going or stop?` });
   // Claude Code moves there by itself after setup; this is for coming back later (reopening open-mic on the laptop).

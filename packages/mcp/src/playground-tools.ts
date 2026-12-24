@@ -25,7 +25,7 @@ import {
   writeMove,
 } from "@open-mic/core";
 import { readState } from "@open-mic/runner";
-import { account, driverOfClient, endpointsFor, keyStatus, loadRuntaToken, readAgentConfig, readPlan, readWholePlan, type Driver } from "@open-mic/runta";
+import { account, driverOfClient, loadRuntaToken, missingKeys, readAgentConfig, readPlan, readWholePlan, type Driver } from "@open-mic/runta";
 import { parse } from "yaml";
 import { z } from "zod";
 import { playgroundArgs, playgroundOf, repoArg, text } from "./args.ts";
@@ -62,7 +62,7 @@ function whereItStands(repo: string, name: string): string {
   return s.rounds ? `${s.rounds} round${s.rounds === 1 ? "" : "s"} so far, $${s.spent_usd.toFixed(2)} spent` : "plan ready, no rounds yet";
 }
 
-/** What the panel's steps are waiting on, as facts: signed in to Runta, and each LLM key stored. */
+/** What the panel's steps are waiting on, as facts: signed in to Runta, and each key the agent needs stored. */
 async function panelSteps(repo: string): Promise<{ signedIn: boolean; missingKeys: string[] }> {
   if (!signedIn()) return { signedIn: false, missingKeys: [] };
   let pg;
@@ -71,12 +71,7 @@ async function panelSteps(repo: string): Promise<{ signedIn: boolean; missingKey
   } catch {
     pg = undefined; // no playground yet: the default endpoints
   }
-  const endpoints = endpointsFor(readAgentConfig(repo), pg);
-  const stored = await keyStatus(
-    account(),
-    endpoints.map((e) => e.name),
-  );
-  return { signedIn: true, missingKeys: endpoints.filter((e) => !stored[e.name]).map((e) => e.name) };
+  return { signedIn: true, missingKeys: await missingKeys(account(), readAgentConfig(repo), pg) };
 }
 
 export function registerPlaygroundTools(server: McpServer) {
