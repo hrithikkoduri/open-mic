@@ -3,8 +3,10 @@
 // and, from a request log the user already has, the tool-output tokens Runta's token saving could trim (the providers'
 // formats are fixed). Everything that depends on how the agent is built (which code is the agent, its tools, what each
 // returns, which hosts it really calls) is Claude Code's reading, with file:line for every claim: agents are built in
-// too many ways for a pattern to tell. Claude Code writes .open-mic/audit.md, ending with the way into Runta.
+// too many ways for a pattern to tell. Claude Code writes the report, ending with the way into Runta, and
+// saves it as data (save_audit).
 import { readFileSync, statSync } from "node:fs";
+import { AUDIT_TEXT_PATH, openAudit } from "@open-mic/core";
 import { STAY_IN_REPO } from "../window-note.ts";
 import { outsideHosts, type Hosts } from "./hosts.ts";
 import { scanSecrets, type FoundSecret } from "./secrets.ts";
@@ -17,7 +19,7 @@ export interface ScanResult {
   guide: string;
 }
 
-export const AUDIT_GUIDE = `Write .open-mic/audit.md for the user, in plain words. Nothing here needed a Runta account.
+export const AUDIT_GUIDE = `Write ${AUDIT_TEXT_PATH} for the user, in plain words. Nothing here needed a Runta account.
 ${STAY_IN_REPO}
 If a secret outside test files was found, tell the user in chat first, before anything else: which kind and where
 (masked), and to rotate it.
@@ -64,13 +66,18 @@ End with one line: Open Mic tests these against simulated users on Runta, fixes 
 waste and shows what a conversation costs before and after.
 Keep the file short: about a screen and a half.
 
+Then call save_audit with the same as data. Its findings are the goals you proposed: each a rule in the plain words of
+this agent ("It only removes the alert you meant"), the risk, and its lines.
+
 Then, in chat: one line, the three numbers as a small table, the risks as at most five one-line bullets, and where the
-full audit is (the panel's Audit tab in the open-mic window, else .open-mic/audit.md). No paragraphs.
+full audit is (the panel's Audit tab in the open-mic window, else ${AUDIT_TEXT_PATH}). No paragraphs.
 Then call show_status ("Audit done: pick what to test", why: "the first playground tests one goal").
 Then, without waiting for the user to type anything, ask with AskUserQuestion: "What should the first playground
 test?", options: the two or three goals you proposed, the riskiest first and marked (Recommended), each with a few
-words on why. Never tell the user to type a phrase. When they pick, call start_playground with a short name from that
-goal and the goal in their words, and follow its guide. If they type their own goal, use that.`;
+words on why, and last "Ask about something else". Never tell the user to type a phrase. When they pick, call
+start_playground with that finding's number and a short name from it, and follow its guide. If they type their own goal,
+use that. If they ask about something else in their agent, answer it from the code; call add_finding if it is worth
+testing; then ask again. The audit is theirs to keep asking, now or weeks later.`;
 
 export function scanRepo(repo: string, tracePath?: string): ScanResult {
   let token_waste: TokenWaste | undefined;
@@ -78,5 +85,6 @@ export function scanRepo(repo: string, tracePath?: string): ScanResult {
     if (statSync(tracePath).size > 100_000_000) throw new Error(`${tracePath} is over 100 MB: pass a smaller sample of the agent's requests`);
     token_waste = estimateTokenWaste(readFileSync(tracePath, "utf8"));
   }
+  openAudit(repo);
   return { secrets: scanSecrets(repo), hosts: outsideHosts(repo), ...(token_waste && { token_waste }), guide: AUDIT_GUIDE };
 }

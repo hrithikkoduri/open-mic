@@ -4,7 +4,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { driverFile, finishedFile, listPlaygrounds, nameProblem, Plan, planFile, playgroundDir, readConfirm, reportTextPath, resolvePlayground, samplePairs, writeActivity, writeApproved, writeConfirm, writeMove } from "@open-mic/core";
+import { driverFile, finishedFile, linkSession, listPlaygrounds, nameProblem, Plan, planFile, playgroundDir, readConfirm, reportTextPath, resolvePlayground, samplePairs, writeActivity, writeApproved, writeConfirm, writeMove } from "@open-mic/core";
 import { readState } from "@open-mic/runner";
 import { account, driverOfClient, endpointsFor, keyStatus, loadRuntaToken, readAgentConfig, readPlan, readWholePlan, type Driver } from "@open-mic/runta";
 import { parse } from "yaml";
@@ -193,10 +193,11 @@ export function registerPlaygroundTools(server: McpServer) {
         ...repoArg,
         name: z.string().describe("The playground's name, from the goal: lowercase words with hyphens, like wrong-booking"),
         goal: z.string().optional().describe("What the user wants to be sure of, in their words"),
+        finding: z.number().int().optional().describe("The number of the audit's finding it tests, when it starts from one: the audit then shows its result"),
       },
     },
-    async ({ repo, name, goal }) => {
-      const result = startPlayground(repo ?? process.cwd(), name, goal, driverOfClient(server.server.getClientVersion()?.name));
+    async ({ repo, name, goal, finding }) => {
+      const result = startPlayground(repo ?? process.cwd(), name, goal, driverOfClient(server.server.getClientVersion()?.name), finding);
       return text(result, !result.ok);
     },
   );
@@ -219,7 +220,7 @@ export function registerPlaygroundTools(server: McpServer) {
   );
 }
 
-export function startPlayground(repo: string, name: string, goal?: string, driver?: Driver) {
+export function startPlayground(repo: string, name: string, goal?: string, driver?: Driver, finding?: number) {
   const problem = nameProblem(name);
   if (problem) return { ok: false as const, error: problem };
   const others = listPlaygrounds(repo).filter((n) => n !== name);
@@ -238,6 +239,12 @@ export function startPlayground(repo: string, name: string, goal?: string, drive
       other_playgrounds: others,
       next: "This playground already has a plan. Ask the user whether to continue it (check_plan, then the rounds) or start a new one with another name.",
     };
+  let from;
+  try {
+    from = finding === undefined ? undefined : linkSession(repo, finding, name);
+  } catch (err) {
+    return { ok: false as const, error: (err as Error).message };
+  }
   mkdirSync(playgroundDir({ repo, name }), { recursive: true });
   if (driver) writeFileSync(driverFile({ repo, name }), driver + "\n"); // the window reopens it with the same agent
   return {
@@ -245,6 +252,6 @@ export function startPlayground(repo: string, name: string, goal?: string, drive
     playground: name,
     exists: false,
     other_playgrounds: Object.fromEntries(others.map((n) => [n, summary(repo, n)])),
-    guide: planningGuide({ playground: name, goal, configExists: existsSync(join(repo, "open-mic.yaml")), signedIn: signedIn() }),
+    guide: planningGuide({ playground: name, goal: goal ?? (from && `${from.rule} (from the audit: ${from.risk})`), configExists: existsSync(join(repo, "open-mic.yaml")), signedIn: signedIn() }),
   };
 }

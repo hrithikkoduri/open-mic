@@ -9,6 +9,7 @@ import { playgroundArgs, playgroundOf, repoArg, text } from "./args.ts";
 import { scanRepo } from "./audit/scan-repo.ts";
 import { checkPlan } from "./check-plan.ts";
 import { registerAgentComputerTools } from "./agent-computer-tools.ts";
+import { registerAuditTools } from "./audit-tools.ts";
 import { registerPlaygroundTools } from "./playground-tools.ts";
 import { registerRoundTools } from "./round-tools.ts";
 
@@ -70,6 +71,7 @@ server.registerTool(
   },
 );
 
+registerAuditTools(server);
 registerPlaygroundTools(server);
 registerAgentComputerTools(server);
 registerRoundTools(server);
