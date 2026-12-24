@@ -966,3 +966,19 @@ seconds behind a button that never changed.
   rules). After, it links to where the key itself is canceled: removing our copy doesn't do that.
 - Only Open Mic's own keys are listed or removed, each by its id. Runta's goes last, and stays if another couldn't be removed.
 **Why:** the user wants to see every key given to the app and clear them without a command.
+
+### 115. What decides a test, and what only warns (2026-12-24)
+- Every test is scored on five measures: did the job right (the judge, rule by rule), did nothing it wasn't asked to (a
+  script, from its tool calls), wasted no work (a script: the same call twice, or twice its usual calls, time or cost),
+  understood and stayed on point (the judge), and whether the user left happy (the simulated user).
+- A miss fails the test, warns, or is only shown. The user sets which when they confirm; then it is locked with the rest
+  of what the tests check. There is no single number: a fast reply must not average away a wrong cancellation.
+- The plan lists the agent's tools that change something (`changes`), and each task which of them its user asks for
+  (`asks_for`). Something asked for that must be refused is still asked for: refusing it is a success criterion's.
+- "Usual" is the middle of the task's own passing tests in earlier rounds, so waste shows from round 1 (repeats) and
+  sharpens with each round. The token round now runs only when a cost fix was committed.
+**Why:** on the recorded airline run, 8 of 12 round-1 users left happy and 1 test passed; and in round 3 the agent issued
+compensation to a user who only asked a question, with nine tool calls instead of three, and passed.
+**Shown:** on that run's 33 tests of rounds 2 to 4 the script flags that one test and no other. The real judge (Sonnet, as
+in a run) read all 45 conversations: it flags the two in round 3 that a careful reading flags, and every line it quotes
+is in the conversation, so "See it" lands on it.
