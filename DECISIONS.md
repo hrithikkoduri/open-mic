@@ -869,3 +869,11 @@ find it, and couldn't tell whether anything was happening.
   conversations from the Dexter run: 12 verdicts matched the OpenAI judge's criterion by criterion; in the other three the
   rules as written were on Claude's side. A whole test with it playing everyone took about half a minute, passed the
   careful agent and failed the careless one.
+
+### 104. The one that plays the tests has a thread you can watch (2026-12-24)
+- Each part it plays is written down as it starts and as it ends (state/behind.jsonl, core behind.ts): the user it was and
+  what they said, the service and what it answered, the judgement and why. The run carries the newest 200.
+- In the app it is a second tab of the left pane, "Playing the tests", from the move to Runta on. It is only to watch:
+  nobody talks to it, so it can't be steered in the middle of a test.
+- Looking in on a round is no longer a line in the conversation each time, only while it is what's going on.
+**Why:** the user asked where they could see it. Its results showed on the watch page, the thread itself nowhere.
