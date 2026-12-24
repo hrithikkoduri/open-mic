@@ -43,10 +43,10 @@ h1, h2 { color: var(--ink); font-weight: 600; letter-spacing: -0.025em; text-wra
 /* The first page: the film's stage on the left, from the very top, and one question on the right. The film is black at its
    edges, so the page is black behind it: the stage has no frame, it goes on into the page. */
 body:has(> .home) { background: #000; }
-.home { position: relative; display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); align-items: center; height: calc(100dvh - 72px); min-height: 620px; max-height: 980px; margin-top: -64px; }
+.home { position: relative; display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); align-items: center; min-height: clamp(660px, calc(100dvh - 72px), 980px); margin-top: -64px; }
 .home h1 { font-size: clamp(38px, 4.4vw, 68px); line-height: 1.03; letter-spacing: -0.037em; }
-.home .sub { max-width: 27em; margin-top: 20px; font-size: clamp(17px, 1.4vw, 20px); color: var(--text-2); text-wrap: pretty; }
-.ask { width: 100%; max-width: 720px; padding: 64px 28px 0 clamp(20px, 3.4vw, 60px); }
+.home .sub { max-width: 34em; margin-top: 20px; font-size: clamp(17px, 1.4vw, 20px); color: var(--text-2); text-wrap: pretty; }
+.ask { width: 100%; max-width: 720px; padding: 76px 28px 12px clamp(20px, 3.4vw, 60px); }
 /* The picture is wider than its side and cut there: its words keep room around them, and its lights run into the page. */
 .film { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; min-width: 0; padding: 40px 0 0; border: 0; overflow: hidden; background: none; color: var(--ink); font: 500 16px/1 var(--sans); cursor: pointer; -webkit-mask: linear-gradient(90deg, #000 84%, transparent); mask: linear-gradient(90deg, #000 84%, transparent); }
 .film img { flex: none; width: min(158%, calc((100dvh - 210px) * 16 / 9)); height: auto; -webkit-mask: linear-gradient(transparent, #000 12%, #000 86%, transparent); mask: linear-gradient(transparent, #000 12%, #000 86%, transparent); }
@@ -71,13 +71,14 @@ form input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline
 form input::placeholder { color: #505050; }
 .fine { margin-top: 14px; font-size: 14px; color: var(--text-3); }
 .fine[data-bad] { color: var(--fail); }
-/* What the free check leads to. */
-.path { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 32px; border: 1px solid var(--line-2); border-radius: var(--r); }
-.path li { padding: 15px 18px 16px; }
-.path li + li { border-left: 1px solid var(--line-2); }
-.path b { display: block; font-weight: 500; color: var(--ink); }
-.path li + li b::before { content: "→"; margin-right: 8px; color: var(--text-3); }
-.path span { display: block; margin-top: 3px; font-size: 14px; line-height: 1.45; color: var(--text-2); text-wrap: pretty; }
+/* What the free check leads to: four steps down one line. */
+.path { margin-top: 28px; }
+.path li { position: relative; display: grid; grid-template-columns: 138px 1fr; gap: 16px; padding: 7px 0 7px 26px; font-size: 15px; line-height: 1.5; }
+.path li::before { content: ""; position: absolute; left: 0; top: 14px; width: 9px; height: 9px; border-radius: 50%; background: var(--text-3); }
+.path li:first-child::before { background: var(--ink); }
+.path li:not(:last-child)::after { content: ""; position: absolute; left: 4px; top: 27px; bottom: -10px; width: 1px; background: var(--line-2); }
+.path b { font-weight: 500; color: var(--ink); }
+.path span { color: var(--text-2); text-wrap: pretty; }
 .ask .fine a { margin-left: 8px; color: var(--text-2); }
 .try { margin-top: 26px; font-size: 15px; line-height: 1.9; color: var(--text-3); }
 .try b { display: block; font-size: 14px; font-weight: 400; }
@@ -239,9 +240,7 @@ button:hover .chev, summary:hover .chev { color: var(--text); }
 .demo iframe { flex: 1; width: 100%; border: 0; border-top: 1px solid var(--line-2); }
 
 @media (max-width: 560px) {
-  .path { grid-template-columns: 1fr; }
-  .path li { padding: 12px 16px; }
-  .path li + li { border-left: 0; border-top: 1px solid var(--line-2); }
+  .path li { grid-template-columns: 1fr; gap: 0; }
   .ask .fine a { display: block; width: fit-content; margin: 4px 0 0; }
   .top { padding: 0 18px; }
   .top nav { gap: 18px; }
