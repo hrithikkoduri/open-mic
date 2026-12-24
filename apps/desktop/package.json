@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "engine": "node scripts/bundle-engine.mjs",
     "app": "node scripts/bundle-engine.mjs && RUSTFLAGS=\"--remap-path-prefix=$HOME=~\" tauri build && node scripts/make-dmg.mjs",
+    "release": "APPLE_SIGNING_IDENTITY='Developer ID Application' OPEN_MIC_NOTARY_PROFILE=open-mic npm run app",
     "tauri": "tauri"
   },
   "dependencies": {

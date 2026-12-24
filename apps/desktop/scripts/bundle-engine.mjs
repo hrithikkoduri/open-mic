@@ -48,4 +48,10 @@ if (!existsSync(saved) || sha(saved) !== SHA256[target]) {
 }
 if (sha(saved) !== SHA256[target]) throw new Error(`${tarball} doesn't match its published SHA-256: not using it`);
 execFileSync("tar", ["-xzf", saved, "-C", engine, "--strip-components=2", `node-${NODE}-${target}/bin/node`]);
+// 3. A release signs everything in the app with one identity (npm run release).
+const identity = process.env.APPLE_SIGNING_IDENTITY;
+if (identity)
+  execFileSync("codesign", ["--force", "--options", "runtime", "--timestamp", "--entitlements", join(desktop, "src-tauri", "node.entitlements"), "--sign", identity, join(engine, "node")], {
+    stdio: "inherit",
+  });
 console.log(`engine ready: Open Mic ${version} + Node ${NODE} (${target}) in ${engine}`);
