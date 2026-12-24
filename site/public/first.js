@@ -107,7 +107,7 @@ function home(problem, slug) {
       <p class="fine" role="status"${problem ? " data-bad" : ""}>${problem ? esc(problem) : "Free. No account."} <a href="/#download">Private repo? Check it in the Mac app</a></p>
       <ol class="path">
         <li><b>Free check</b><span>We read its code and list what could go wrong.</span></li>
-        <li><b>Simulated users</b><span>AI plays your users and tries to make it slip up.</span></li>
+        <li><b>Simulated world</b><span>AI users, tasks and services that misbehave.</span></li>
         <li><b>Pull request</b><span>It fixes what failed, and you review the changes.</span></li>
       </ol>
       <p class="try"><b>Or see one we checked</b>${AUDITS.map((a) => `<span><a href="/${a.facts.slug}">${esc(a.called)}</a> <small title="${a.facts.stars.toLocaleString("en-US")} stars on GitHub">(${thousands(a.facts.stars)} ★)</small></span>`).join(" ")}</p>

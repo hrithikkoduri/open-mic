@@ -166,6 +166,9 @@ button:hover .chev, summary:hover .chev { color: var(--text); }
 .how > ol > li { display: grid; grid-template-columns: 340px 1fr; gap: 20px 72px; align-items: center; padding: 40px 0; }
 .how > ol > li + li { border-top: 1px solid var(--line-2); }
 .how li > div > p { margin-top: 10px; font-size: 17px; color: var(--text-2); text-wrap: pretty; }
+.how dl { display: grid; grid-template-columns: 70px 1fr; gap: 8px 14px; margin-top: 18px; font-size: 15px; line-height: 1.5; }
+.how dt { color: var(--ink); }
+.how dd { color: var(--text-2); text-wrap: pretty; }
 .shown { padding: 20px 24px; border: 1px solid var(--line-2); border-radius: var(--r); background: #0f0f0f; }
 #story .shown p { margin: 0; font-size: 16px; }
 .list { counter-reset: t; }

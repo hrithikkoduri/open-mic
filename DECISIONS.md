@@ -936,8 +936,10 @@ seconds behind a button that never changed.
 **Why:** the user made the film for this page, and wanted it captivating without taking over the one thing to do there.
 
 ### 111. The first page sells the fix, not the check (2026-12-24)
-- The headline ends in "Then fix it." Under the box are the three steps: a free check here, test rounds in the Mac app,
+- The headline ends in "Then fix it." Under the box are the three steps: a free check here, a simulated world in the Mac app,
   a pull request. Only the check is called free.
+- The middle step is a simulated world, not only simulated users: its users, tasks and services are all played by AI, and
+  the services fail on purpose. That is what sets Open Mic apart, so "How it works" names the three.
 - A private repo is checked in the app, from its folder. The page says so under the box, at the download, and when
   someone pastes a repo it can't see.
 **Why:** the user saw that the page offered an audit and nothing after it, and nothing at all for private repos.

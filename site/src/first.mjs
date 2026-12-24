@@ -23,7 +23,8 @@ const story = `<div id="story">
       </div>
     </li>
     <li>
-      <div><h3>Let simulated users try it</h3><p>In the Mac app, AI plays people who use your agent: rushed, vague or pushy ones. Nobody real is involved, and nothing real gets changed.</p></div>
+      <div><h3>Put it in a simulated world</h3><p>In the Mac app, AI plays everything around your agent, and you choose how rough it gets. Nothing real is touched.</p>
+        <dl><dt>Users</dt><dd>Rushed, vague or pushy people</dd><dt>Tasks</dt><dd>What they want, and what they forget to mention</dd><dt>Services</dt><dd>Fake replies from what it calls: some down, slow or garbled</dd></dl></div>
       <div class="shown chat">
         ${says("them", "Cancel my flight.")}
         ${says("agent", "Your flight PA441 … has been cancelled successfully.")}

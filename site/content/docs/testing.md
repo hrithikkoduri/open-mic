@@ -1,6 +1,6 @@
 # What happens in a test
 
-Your agent talks to simulated users, played by AI, over and over. It gets fixed between rounds.
+Your agent runs in a simulated world. AI plays its users, gives them tasks, and answers for the services it calls. It all repeats round after round, and your agent gets fixed in between.
 
 ## Who talks to it
 

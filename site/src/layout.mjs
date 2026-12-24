@@ -4,7 +4,7 @@ export const GITHUB = "https://github.com/hrithikkoduri/open-mic";
 export const RUNTA = "https://runta.com";
 export const DOWNLOAD = `${GITHUB}/releases/latest/download/Open-Mic-apple-silicon.dmg`;
 export const TAGLINE = "Find what breaks your AI agent";
-export const ABOUT = "Open Mic tests your AI agent with simulated users, fixes what fails and gives you a pull request. Start with a free check of its GitHub repo.";
+export const ABOUT = "Open Mic tests your AI agent in a simulated world, with users, tasks and services that go wrong on purpose. It fixes what fails and gives you a pull request. Start with a free check of its GitHub repo.";
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
