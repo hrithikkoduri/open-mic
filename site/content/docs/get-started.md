@@ -21,7 +21,7 @@ If you already checked it on [open-mic.dev](/), press **Open in Open Mic** there
 
 Otherwise press **New** in the app, and paste a GitHub link or choose a folder.
 
-You get a short list of what to test. You can also ask your own questions about the agent, on the left.
+You get a short list of what to test. For each one you see what we found in the code, and what we would try. You can also ask your own questions about the agent, on the left.
 
 ## Test it
 

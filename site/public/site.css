@@ -119,7 +119,10 @@ button:hover .chev, summary:hover .chev { color: var(--text); }
 .tests li { position: relative; padding: 17px 0 18px 38px; border-top: 1px solid var(--line); counter-increment: t; }
 .tests li::before { content: counter(t); position: absolute; left: 2px; font: 500 15px/28px var(--mono); color: var(--text-3); }
 .tests h3 { margin: 0; font-size: 19px; line-height: 1.4; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
-.tests li p { margin-top: 3px; color: var(--text-2); }
+.tests dl { display: grid; grid-template-columns: 74px 1fr; gap: 5px 14px; margin-top: 7px; }
+.tests dt { color: var(--text-3); }
+.tests dd { color: var(--text-2); }
+.tests .tried { color: var(--ink); }
 
 /* What to do about it */
 .next { margin-top: 40px; padding: 34px 36px 32px; border: 1px solid var(--line-2); border-radius: var(--r); background: #0f0f0f; animation: in 0.45s ease-out both; }
@@ -233,6 +236,9 @@ button:hover .chev, summary:hover .chev { color: var(--text); }
   .more li { grid-template-columns: 1fr auto; gap: 1px 14px; }
   .more li span { grid-area: 2 / 1 / 3 / 3; }
   .more li a { grid-area: 1 / 2; }
+  .tests li { padding-left: 28px; }
+  .tests dl { grid-template-columns: 1fr; gap: 1px; }
+  .tests dd + dt { margin-top: 8px; }
   .next { padding: 26px 20px; }
   .next .btn { width: 100%; }
   .how { padding: 60px 18px 0; }

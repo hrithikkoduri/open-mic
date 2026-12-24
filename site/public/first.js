@@ -163,7 +163,7 @@ async function report(a) {
     </section>`,
     `<section class="tests">
       <h2>What we'd test first</h2>
-      <ol>${a.tests.map((t, i) => { const p = proofOf(a, t); return `<li><h3>${esc(plain.tests[i].rule)}</h3><p>${esc(plain.tests[i].risk)} <a href="${p.url}" title="${esc(p.code)}" target="_blank" rel="noreferrer">See the code</a></p></li>`; }).join("")}</ol>
+      <ol>${a.tests.map((t, i) => { const p = proofOf(a, t); return `<li><h3>${esc(plain.tests[i].rule)}</h3><dl><dt>We found</dt><dd>${esc(plain.tests[i].risk)} <a href="${p.url}" title="${esc(p.code)}" target="_blank" rel="noreferrer">See the code</a></dd>${plain.tests[i].scenario ? `<dt>We'd try</dt><dd class="tried">${esc(plain.tests[i].scenario)}</dd>` : ""}</dl></li>`; }).join("")}</ol>
     </section>`,
     ...(a.tools.length ? [`<section class="can"><h2>What it can do</h2>${actions(a)}</section>`] : []),
     `<section class="next">
