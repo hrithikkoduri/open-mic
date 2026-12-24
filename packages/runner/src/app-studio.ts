@@ -11,11 +11,11 @@ import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
   claudeEvents,
+  findAuditText,
   handoffFile,
   planFile,
   playgroundBranch,
   playgroundDir,
-  playgroundsRoot,
   readActivity,
   readConfirm,
   readMove,
@@ -145,7 +145,7 @@ export async function studioJson(cwd: string) {
   const page = watchPage();
   const f: WindowFacts = {
     playground: name,
-    auditDone: existsSync(join(playgroundsRoot(repo), "audit.md")),
+    auditDone: Boolean(findAuditText(repo)),
     planWritten: Boolean(pg && existsSync(planFile(pg))),
     configWritten: existsSync(join(repo, "open-mic.yaml")),
     where: page ? "the playground computer" : "your laptop",
@@ -244,14 +244,15 @@ export async function docJson(cwd: string) {
   const v = values();
   const repo = v.repo ?? cwd;
   const pg = v.playground ? { repo, name: v.playground } : undefined;
-  const local = v.id === "audit" ? join(playgroundsRoot(repo), "audit.md") : pg ? join(playgroundDir(pg), "report.md") : undefined;
+  const local = v.id === "audit" ? findAuditText(repo) : pg ? join(playgroundDir(pg), "report.md") : undefined;
   if (local && existsSync(local)) return console.log(JSON.stringify({ text: readFileSync(local, "utf8") }));
   if (!pg || !process.env.OPEN_MIC_WATCH_URL) return console.log(JSON.stringify({}));
   try {
     const acct = account();
     const rt = (await acct.runta.runtimes.list(["running"])).find((r) => r.name === computerName("playground", pg));
-    const remote = v.id === "audit" ? ".open-mic/audit.md" : `.open-mic/${pg.name}/report.md`;
-    const out = rt ? await sh(rt as unknown as RuntimeLike, `cat ${playgroundRepoPath(repo)}/${remote}`, 30) : undefined;
+    // A computer set up before the audit had its own folder has the report beside it.
+    const there = v.id === "audit" ? ["audit/audit.md", "audit.md"] : [`${pg.name}/report.md`];
+    const out = rt ? await sh(rt as unknown as RuntimeLike, `cd ${playgroundRepoPath(repo)}/.open-mic && { ${there.map((f) => `cat ${f} 2>/dev/null`).join(" || ")}; }`, 30) : undefined;
     console.log(JSON.stringify(out?.code === 0 ? { text: out.out } : {}));
   } catch {
     console.log(JSON.stringify({}));

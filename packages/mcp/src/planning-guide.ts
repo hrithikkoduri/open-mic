@@ -207,7 +207,7 @@ export const planningGuide = ({ playground, goal, configExists, signedIn = false
     MESSAGE_STYLE,
     STAY_IN_REPO,
     ...(inWindow() ? [WINDOW_NOTE] : []),
-    "If .open-mic/audit.md exists (the zero-signup audit), read it first: its goals and outside hosts are a head start.",
+    "If .open-mic/audit/audit.md exists (the zero-signup audit), read it first: its goals and outside hosts are a head start.",
     ...(goal ? ["", `The user's goal, in their words: ${goal}`] : []),
     "",
     configExists ? REUSE_CONFIG : READ_AND_CONFIG,

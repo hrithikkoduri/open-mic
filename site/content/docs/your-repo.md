@@ -10,7 +10,7 @@ Open Mic keeps its own files in your folder, and git never sees them: it ignores
 | --- | --- |
 | `open-mic.yaml` | How to install, start and talk to your agent. Shared by every playground in the repo. |
 | `.open-mic/adapter.py` | A small script that passes messages between Open Mic and your agent. |
-| `.open-mic/audit.md` | The audit. |
+| `.open-mic/audit/` | The audit of your agent: the report (`audit.md`), and its findings with the playgrounds that tested each (`findings.json`). |
 | `.open-mic/<playground>/plan.yaml` | The plan: goals, tasks, simulated users, service briefs, dials, budget. |
 | `.open-mic/<playground>/state/` | Each round's results. |
 | `.open-mic/<playground>/report.md` | The report. It becomes the pull request's text. |

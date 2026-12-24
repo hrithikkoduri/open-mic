@@ -38,7 +38,7 @@ Claude Code asks where you want to start. From here it walks you through, one st
 
 ## 1. The audit
 
-Pick the audit first. Claude Code reads your agent's code and writes `.open-mic/audit.md`: leaked keys, the outside hosts your agent calls, and where it wastes tokens. It is free, needs no account, and ends with two to four goals worth testing.
+Pick the audit first. Claude Code reads your agent's code and writes `.open-mic/audit/audit.md`: leaked keys, the outside hosts your agent calls, and where it wastes tokens. It is free, needs no account, and ends with two to four goals worth testing.
 
 ## 2. The plan
 

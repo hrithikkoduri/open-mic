@@ -9,6 +9,7 @@ import {
   nameProblem,
   planFile,
   playedBy,
+  findAuditText,
   playgroundsRoot,
   readActivity,
   readConfirm,
@@ -88,9 +89,9 @@ export function watchPlayground(repo: string): Watch {
     const named = newestPlayground(repo);
     if (named && named !== f.playground) tmuxOk("set", "@open_mic_title", `${named} · ${basename(repo)}`); // the window's header
     f.playground = named;
-    const auditFile = join(playgroundsRoot(repo), "audit.md");
-    f.auditDone = existsSync(auditFile);
-    w.audit = f.auditDone ? readFileSync(auditFile, "utf8") : undefined;
+    const auditFile = findAuditText(repo);
+    f.auditDone = Boolean(auditFile);
+    w.audit = auditFile && readFileSync(auditFile, "utf8");
     f.configWritten = existsSync(join(repo, "open-mic.yaml"));
     if (f.where === "your laptop") {
       f.activity = readActivity(repo); // on the playground computer, its own (remote) wins

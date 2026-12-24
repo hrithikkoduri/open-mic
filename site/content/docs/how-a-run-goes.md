@@ -8,7 +8,7 @@ Five steps. The first three happen on your laptop; the rounds happen on Runta; t
 
 **Where:** your laptop. **Needs:** nothing.
 
-Claude Code reads your agent's repo and writes `.open-mic/audit.md`. It leads with three findings:
+Claude Code reads your agent's repo and writes `.open-mic/audit/audit.md`. It leads with three findings:
 
 | Finding | What is checked |
 | --- | --- |
