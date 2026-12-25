@@ -40,18 +40,15 @@ const TICK = icon('<path d="M5 12.500l4.5 4.500L19 7.5"/>');
 
 const PLACE = ["Reaches its AI model, nothing else", "No real keys inside", "Four tests at once", "A fresh start for every test", "Keeps going with the laptop shut"];
 
-/** The one failure that ran through a whole round: how often, and what each user had just asked. */
-const crash = (faces, { title, n, text, why, since, error, asked }) => `<section class="crash">
+/** The one failure that ran through a whole round: what each user asked, how that ended then, and what they are told now. */
+const crash = (faces, { title, why, before, after, error, asked, fix }) => `<section class="crash">
   <h2>${title}</h2>
+  <p class="cause">${why}</p>
   <div class="crashed">
-    <div>
-      <p class="n"><b>${n}</b> of ${OF} conversations crashed</p>
-      <p>${text}</p>
-      <p><b>Why</b> ${why}</p>
-      <p class="since">${since}</p>
-    </div>
-    <ul>${asked.map(([id, name, q]) => `<li><p><img src="${faces}/${id}.svg" width="32" height="32" alt="${name}" /><span>${q}</span></p><code>${error}</code></li>`).join("")}</ul>
+    <div class="heads"><h3>They asked</h3><h3><span>${before[0]}</span>${before[1]}</h3><h3><span>${after[0]}</span>${after[1]}</h3></div>
+    ${asked.map(([id, name, q, round, a]) => `<div class="q"><p class="them"><img src="${faces}/${id}.svg" width="34" height="34" alt="${name}" /><span>${q}</span></p><p class="died"><b>Crashed</b><code>${error}</code></p><p class="told"><img src="${faces}/agent.svg" width="34" height="34" alt="The agent" /><span>${a}<small>Round ${round}</small></span></p></div>`).join("\n    ")}
   </div>
+  <p class="fix"><b>The fix</b> ${fix}</p>
 </section>`;
 
 const last = (list) => list[list.length - 1];

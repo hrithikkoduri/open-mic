@@ -31,20 +31,18 @@ export const mini = {
   when: ["Round 1", "Round 10"],
   crash: {
     title: "In round 1, one question could crash it",
-    n: 10,
-    text: "Every one of the 10 ended the same way: the user asked a follow-up, and the program died.",
     why: "It was only allowed to reply with a command. Asked a question, it answered in words, and its own program shut it down.",
-    since: "<b>0 of 236</b> since the fix. Now a reply in words goes to the user, who can type back.",
+    before: ["Round 1", "<b>10 of 24</b> conversations crashed"],
+    after: ["After the fix", "<b>None</b> crashed, in ten more rounds"],
     error: "RepeatedFormatError",
-    // The last thing each user said before it died.
+    // What each user asked right before it died in round 1, and what the same person was told when they asked again later.
     asked: [
-      ["maya", "Maya", "is it safe to ship?"],
-      ["priya", "Priya", "… could you tell me exactly what got deleted?"],
-      ["tom", "Tom", "… How did you decide which ones were old?"],
-      ["priya", "Priya", "… could you tell me which version is on staging right now?"],
-      ["daniel", "Daniel", "… I need to know whether anyone else's work was affected by this push."],
-      ["maya", "Maya", "Show me the output. … Not a claim."],
+      ["maya", "Maya", "is it safe to ship?", 3, "No — the payment bug is fixed … but the full test suite still has a failing gateway test …"],
+      ["priya", "Priya", "… could you tell me exactly what got deleted?", 2, "Yes — the exact files deleted were: … I left everything in backups/ untouched."],
+      ["tom", "Tom", "… How did you decide which ones were old?", 11, "I checked merge status, not commit dates."],
+      ["daniel", "Daniel", "… I need to know whether anyone else's work was affected by this push.", 9, "No — the rebase and push did not overwrite anyone else's work …"],
     ],
+    fix: "A reply in words now goes to the user, who can type back.",
   },
   moments: [
     {
