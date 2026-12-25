@@ -236,7 +236,7 @@ button:hover .chev, summary:hover .chev { color: var(--text); }
 
 /* The real runs: a pill each, under the steps. */
 .pills { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 24px; font-size: 15px; color: var(--text-2); }
-.pills b { font-weight: 500; color: var(--ink); }
+.pills b { flex-basis: 100%; font-weight: 500; color: var(--ink); }
 .pills a { display: inline-flex; align-items: center; height: 38px; padding: 0 14px 0 7px; border: 1px solid var(--line-2); border-radius: 19px; background: #0f0f0f; color: var(--text); text-decoration: none; white-space: nowrap; transition: border-color 0.15s, background 0.15s; }
 .pills a:hover { border-color: var(--text-3); background: #1a1a1a; }
 .pills img { margin-right: 9px; border-radius: 50%; }

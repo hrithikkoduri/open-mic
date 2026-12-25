@@ -22,7 +22,7 @@ picks.forEach((b, n) =>
 );
 if (!still) {
   show(0);
-  play = scores.slice(1).map((_, i) => setTimeout(show, 1500 + i * 1100, i + 1));
+  play = scores.slice(1).map((_, i) => setTimeout(show, 1500 + i * Math.min(1100, 5400 / (scores.length - 1)), i + 1));
 }
 
 // The moments share one place. On a wide screen it holds still while the page moves through them; on a phone, tap.
