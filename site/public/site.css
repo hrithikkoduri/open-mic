@@ -520,7 +520,17 @@ body:has(> .why-page) { background: #000; }
 .why-link small { font: 400 13px/1 var(--mono); color: #b98c50; }
 .why-link svg { width: 15px; height: 15px; }
 /* With room for it, it sits in the top bar, in line with the headline, and takes no height from the page. */
-@media (min-width: 1280px) { .why-link { position: absolute; z-index: 3; top: 13px; left: calc(46% + clamp(20px, 3.4vw, 60px)); margin: 0; } }
+@media (min-width: 1280px) {
+  .why-link { position: absolute; z-index: 3; top: 13px; left: calc(46% + clamp(20px, 3.4vw, 60px)); margin: 0; }
+  /* The page uses the whole window: what it says sits in the middle, and a taller window spreads it out. */
+  .home { min-height: clamp(660px, 100dvh, 1080px); }
+  .home .ask { padding: 72px 28px 0 clamp(20px, 3.4vw, 60px); }
+  .home .sub { margin-top: clamp(18px, 2.7vh, 30px); }
+  .home form { margin-top: clamp(28px, 4.2vh, 46px); }
+  .home .mac-row { margin-top: clamp(16px, 2.6vh, 28px); }
+  .home .path { margin-top: clamp(22px, 3.8vh, 44px); }
+  .home .pills { margin-top: clamp(20px, 3.6vh, 42px); }
+}
 
 @media (max-width: 860px) {
   .why-page { grid-template-rows: 54dvh 1fr auto; }
