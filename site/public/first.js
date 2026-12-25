@@ -15,7 +15,7 @@ const wait = (ms) => {
 function slugOf(text) {
   const m = text.trim().replace(/^git@github\.com:/, "").replace(/^(https?:\/\/)?(www\.)?(github\.com|open-mic\.dev)\//, "").match(/^([\w.-]+)\/([\w.-]+)/);
   // This site's own pages have two-part addresses too.
-  return m && !/^(docs|demo|stories)$/.test(m[1]) && `${m[1]}/${m[2].replace(/\.git$/, "")}`;
+  return m && !/^(docs|demo|stories|why-runta)$/.test(m[1]) && `${m[1]}/${m[2].replace(/\.git$/, "")}`;
 }
 const go = (url) => {
   history.pushState(null, "", url);
@@ -95,6 +95,7 @@ function home(problem, slug) {
   page.innerHTML = `
     <button class="film" aria-label="Watch the film, 37 seconds, with sound"><img src="/film/poster.webp" width="1920" height="1080" alt="A robot alone on a stage, in the spotlight. Above it: It bombed, crossed out. Then it didn't." /><span><i aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M8 5.2v13.6L19 12z" fill="currentColor" /></svg></i>Watch the film<small>0:37</small></span></button>
     <div class="ask">
+      ${document.getElementById("why").innerHTML}
       <h1>Find what breaks your AI agent. Then fix it.</h1>
       <p class="sub">Paste its GitHub link and see what could go wrong for your users.</p>
       <form><label for="repo">github.com/</label><input id="repo" placeholder="you/your-agent" autocomplete="off" autocapitalize="off" spellcheck="false" /><button class="btn">Check my agent</button></form>
