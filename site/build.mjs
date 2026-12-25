@@ -1,4 +1,5 @@
 // Builds open-mic.dev into dist/: plain HTML, one stylesheet, a few lines of script. No framework.
+// One page has a 3D stage (src/why), bundled with three.js.
 //   node build.mjs           build
 //   node build.mjs --serve   serve dist/ on http://localhost:4321, rebuilding when a page is asked for
 import { execFileSync } from "node:child_process";
@@ -7,6 +8,7 @@ import { createServer } from "node:http";
 import { dirname, extname, join } from "node:path";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
+import { build as bundle } from "esbuild";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const out = join(here, "dist");
@@ -19,6 +21,7 @@ async function build({ clean = true } = {}) {
   const { demo } = await fresh("demo.mjs");
   const docs = (await fresh("docs.mjs")).docsPages();
   const stories = (await fresh("stories.mjs")).storyPages();
+  const why = (await fresh("why.mjs")).whyPage();
 
   if (clean) rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
@@ -31,8 +34,10 @@ async function build({ clean = true } = {}) {
   write("index.html", first());
   write("favicon.svg", favicon());
   write("demo/index.html", demo());
-  for (const { path, html } of [...docs, ...stories]) write(path, html);
-  return 2 + docs.length + stories.length;
+  for (const { path, html } of [...docs, ...stories, why]) write(path, html);
+  // The one page with a 3D stage: three.js and the stage, in one file.
+  await bundle({ entryPoints: [join(here, "src/why/main.js")], outfile: join(out, "why.js"), bundle: true, minify: true, format: "esm", target: "es2022", legalComments: "none" });
+  return 3 + docs.length + stories.length;
 }
 
 /** The site's one function (api/audit.mjs), called as Vercel calls it. */

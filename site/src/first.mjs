@@ -2,6 +2,7 @@
 // and shows the audit in its place; every /owner/name address serves this same file (vercel.json).
 import { DOWNLOAD, page } from "./layout.mjs";
 import { storyPills } from "./stories.mjs";
+import { whyLink } from "./why.mjs";
 
 // One customer, before and after. Their words and the agent's are from the recorded run of a sample airline agent
 // (packages/progress-page/src/recordings/booking-safety.json: cancel-commuter-flight, rounds 1 and 3), shortened with "…".
@@ -59,6 +60,7 @@ const story = `<div id="story">
 export const first = () =>
   page({
     body: `<main id="page"></main>
+<template id="why">${whyLink()}</template>
 <template id="stories">${storyPills()}</template>
 <noscript><style>#story { display: block !important; }</style></noscript>
 ${story}`,
