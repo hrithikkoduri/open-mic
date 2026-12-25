@@ -45,7 +45,8 @@ h1, h2 { color: var(--ink); font-weight: 600; letter-spacing: -0.025em; text-wra
    edges, so the page is black behind it: the stage has no frame, it goes on into the page. */
 body:has(> .home) { background: #000; }
 .home { position: relative; display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); align-items: center; min-height: clamp(660px, calc(100dvh - 72px), 980px); margin-top: -64px; }
-.home h1 { font-size: clamp(38px, 4.4vw, 68px); line-height: 1.03; letter-spacing: -0.037em; }
+/* Two lines beside the film, at any width. */
+.home h1 { font-size: clamp(38px, 4.1vw, 64px); line-height: 1.03; letter-spacing: -0.037em; }
 .home .sub { max-width: 34em; margin-top: 20px; font-size: clamp(17px, 1.4vw, 20px); color: var(--text-2); text-wrap: pretty; }
 .ask { width: 100%; max-width: 720px; padding: 76px 28px 12px clamp(20px, 3.4vw, 60px); }
 /* The picture is wider than its side and cut there: its words keep room around them, and its lights run into the page. */
@@ -518,6 +519,8 @@ body:has(> .why-page) { background: #000; }
 .why-link:hover { border-color: #e7a24b; background: #e7a24b26; }
 .why-link small { font: 400 13px/1 var(--mono); color: #b98c50; }
 .why-link svg { width: 15px; height: 15px; }
+/* With room for it, it sits in the top bar, in line with the headline, and takes no height from the page. */
+@media (min-width: 1280px) { .why-link { position: absolute; z-index: 3; top: 13px; left: calc(46% + clamp(20px, 3.4vw, 60px)); margin: 0; } }
 
 @media (max-width: 860px) {
   .why-page { grid-template-rows: 54dvh 1fr auto; }
