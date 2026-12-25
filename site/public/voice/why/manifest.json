@@ -1,0 +1,32 @@
+{
+ "world": {
+  "text": "Before your agent meets real customers, it needs practice. So Open Mic builds it a little world. Pushy customers, messy tasks, fake services. But that world has to live somewhere.",
+  "seconds": 12.5,
+  "version": "216f7191"
+ },
+ "sealed": {
+  "text": "That's Runta. The world is sealed, so your agent only reaches what you allow. When it deletes the backups, nobody loses a thing.",
+  "seconds": 8.7,
+  "version": "1d832c51"
+ },
+ "always": {
+  "text": "Testing and fixing takes hours. So close your laptop. Go to bed. The world keeps running, and your agent keeps getting better.",
+  "seconds": 8.6,
+  "version": "09eb150b"
+ },
+ "many": {
+  "text": "And one customer at a time is slow. So you get four copies of your agent, each in its own world, all at the same time.",
+  "seconds": 8.3,
+  "version": "3a840702"
+ },
+ "keys": {
+  "text": "Your keys never go in, either. Runta adds your AI key at the door, on the way out. Your agent can't leak what it never had.",
+  "seconds": 7.8,
+  "version": "f8532d1e"
+ },
+ "why": {
+  "text": "Sealed. Always on. Four at once. No keys inside. If your agent is going to fail, let it fail here.",
+  "seconds": 8,
+  "version": "2868ef3a"
+ }
+}
