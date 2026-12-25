@@ -320,6 +320,20 @@ button:hover .chev, summary:hover .chev { color: var(--text); }
 }
 @keyframes said { from { opacity: 0; transform: translateY(10px); } }
 @media (prefers-reduced-motion: reduce) { .live .on .talk p { animation: none !important; } }
+.story .dek b { font-weight: 500; color: var(--ink); }
+.crashed { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: 0; margin-top: 22px; border: 1px solid #5c2b28; border-radius: 14px; background: #0f0f0f; overflow: hidden; }
+.crashed > div { padding: 26px 28px 28px; background: #1c1110; }
+.crashed > div p { margin-top: 14px; font-size: 16px; line-height: 1.5; color: var(--text-2); text-wrap: pretty; }
+.crashed > div p b { font-weight: 600; color: var(--ink); }
+.crashed > div .n { margin: 0; font-size: 17px; color: var(--text); }
+.crashed .n b { display: block; font-size: 76px; line-height: 1; letter-spacing: -0.04em; color: #ff7b72; }
+.crashed > div .since { padding-top: 14px; border-top: 1px solid #45211f; }
+.crashed > div .since b { color: #56d364; }
+.crashed ul { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 24px; align-content: center; padding: 26px 28px; }
+.crashed li p { display: flex; align-items: flex-start; gap: 10px; }
+.crashed li img { flex: none; border-radius: 50%; }
+.crashed li span { padding: 8px 13px 9px; border-radius: 4px 14px 14px; background: #262626; font-size: 15.5px; line-height: 1.4; color: var(--ink); text-wrap: pretty; }
+.crashed code { display: inline-block; margin: 8px 0 0 42px; padding: 4px 10px; border: 1px solid #7a3530; border-radius: 6px; background: #2a1614; font: 500 13px/1.4 var(--mono); color: #ff7b72; }
 .by-round ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
 .by-round li { display: flex; gap: 18px; padding: 20px; border: 1px solid var(--line-2); border-radius: 14px; background: #0f0f0f; }
 .col { flex: none; display: flex; flex-direction: column; gap: 3px; width: 16px; }
@@ -349,7 +363,7 @@ button:hover .chev, summary:hover .chev { color: var(--text); }
 @media (max-width: 899px) {
   .story { padding: 28px 20px 0; }
   .story section { margin-top: 56px; }
-  .story header, .cells, .versus, .two { grid-template-columns: minmax(0, 1fr); }
+  .story header, .cells, .versus, .two, .crashed, .crashed ul { grid-template-columns: minmax(0, 1fr); }
   .cells > div + div, .versus .now { border-left: 0; border-top: 1px solid var(--line-2); }
   .tabs { gap: 8px; }
   .tabs button { padding: 11px 12px; }

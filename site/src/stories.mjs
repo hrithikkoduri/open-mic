@@ -20,10 +20,10 @@ const chat = (faces, who, name, lines) =>
     .join("")}</div>`;
 
 /** One moment: the first try and after the fixes, side by side. They share one place on the page (public/story.js). */
-const moment = (faces, { who, name, first = "First try", before, after, fix }, i) => `<article class="moment" id="moment-${i + 1}">
+const moment = (faces, [first, last], { who, name, later = { who, name }, before, after, fix }, i) => `<article class="moment" id="moment-${i + 1}">
   <div class="versus">
     <div><h4>${first}</h4>${chat(faces, who, name, before)}</div>
-    <div class="now"><h4>After the fixes</h4>${chat(faces, who, name, after)}</div>
+    <div class="now"><h4>${last}</h4>${chat(faces, later.who, later.name, after)}</div>
   </div>
   <p class="fix"><b>The fix</b> ${fix}</p>
 </article>`;
@@ -39,6 +39,20 @@ const PAPER = icon('<path d="M7 3.5h7l4 4v13H7zM14 3.5v4h4M10 12h5M10 15.5h5"/>'
 const TICK = icon('<path d="M5 12.500l4.5 4.500L19 7.5"/>');
 
 const PLACE = ["Reaches its AI model, nothing else", "No real keys inside", "Four tests at once", "A fresh start for every test", "Keeps going with the laptop shut"];
+
+/** The one failure that ran through a whole round: how often, and what each user had just asked. */
+const crash = (faces, { title, n, text, why, since, error, asked }) => `<section class="crash">
+  <h2>${title}</h2>
+  <div class="crashed">
+    <div>
+      <p class="n"><b>${n}</b> of ${OF} conversations crashed</p>
+      <p>${text}</p>
+      <p><b>Why</b> ${why}</p>
+      <p class="since">${since}</p>
+    </div>
+    <ul>${asked.map(([id, name, q]) => `<li><p><img src="${faces}/${id}.svg" width="32" height="32" alt="${name}" /><span>${q}</span></p><code>${error}</code></li>`).join("")}</ul>
+  </div>
+</section>`;
 
 const last = (list) => list[list.length - 1];
 const storyPage = (s) => `<main class="story" data-rounds="${s.scores.join(",")}">
@@ -66,11 +80,13 @@ const storyPage = (s) => `<main class="story" data-rounds="${s.scores.join(",")}
   </div>
 </section>
 
-<section class="moments" style="--n:${s.moments.length}">
+${s.crash ? `${crash(s.faces, s.crash)}
+
+` : ""}<section class="moments" style="--n:${s.moments.length}">
   <div class="stage">
     <h2>Three moments, in their own words</h2>
     <div class="tabs" role="group" aria-label="Choose a moment">${s.moments.map((m, i) => `<button type="button" aria-pressed="${i === 0}"><b>${m.title}</b><span>${m.about}</span><i aria-hidden="true"></i></button>`).join("")}</div>
-    <div class="shows">${s.moments.map((m, i) => moment(s.faces, m, i)).join("")}</div>
+    <div class="shows">${s.moments.map((m, i) => moment(s.faces, s.when ?? ["First try", "After the fixes"], m, i)).join("")}</div>
   </div>
 </section>
 
